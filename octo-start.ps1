@@ -101,45 +101,57 @@ try {
     }
     $onWindows = $IsWindows -or (-not ($IsMacOS -or $IsLinux))
 
-    # Dev servers left over from an earlier run: when the job host of this script dies without
+    # Processes left over from an earlier run: when the job host of this script dies without
     # reaching the finally block below (Start-Octo killed, terminal closed, crash), the ng serve
-    # processes survive and keep 4201/4202 bound. Every run records the PIDs of the servers it
-    # started in a file of its own, in a directory under the user's profile (the shared temp
-    # directory would let another local user plant a record). The next run ends exactly those
-    # process trees before the ports are checked, but only when the run that recorded them is no
-    # longer running: the directory is shared by every checkout and worktree of the user, and a
-    # live run's servers are not leftovers. Only processes this script started are touched.
+    # processes and the processes below them can survive and keep 4201/4202 bound. Every run
+    # records the PIDs of the servers it started in a file of its own, in a directory under the
+    # user's profile (the shared temp directory would let another local user plant a record); on
+    # Linux and macOS also the descendants of the servers it finds while they run, and on every
+    # platform the processes its cleanup could not end. The next run ends exactly those process
+    # trees before the ports are checked, but only when the run that recorded them is no longer
+    # running: the directory is shared by every checkout and worktree of the user, and a live
+    # run's processes are not leftovers. Only processes this script started, or found below them,
+    # are touched.
     $pidDir = Join-Path ([System.Environment]::GetFolderPath("LocalApplicationData", "Create")) "octo-frontend-libraries"
     New-Item -ItemType Directory -Path $pidDir -Force | Out-Null
     $pidFile = Join-Path $pidDir "octo-start-$PID.pids"
 
     # Record format: a first line "owner|<start time of this run as UTC ticks>" (the run's PID is in
-    # the file name), then one line per server: "<pid>|<start time as UTC ticks>". The start times are
-    # the PID reuse guard: a process that now runs under a recorded PID but started at another time is
-    # not the one recorded.
+    # the file name), then one line per recorded process: "<pid>|<start time as UTC ticks>". The start
+    # times are the PID reuse guard: a process that now runs under a recorded PID but started at
+    # another time is not the one recorded. Processes kept for a later start (by the cleanup of a run,
+    # or below when they cannot be stopped) go, without an owner line, into a record named
+    # "octo-start-<pid>-ended-<UTC ticks>.pids": the run that wrote it has ended, even when its
+    # PowerShell process still runs (a rerun in the same pwsh has the same PID and owner start time).
+    # Result: the process, $null when no process runs under the PID, $false when the process that runs
+    # under it started at another time, or 'unknown' when its start time cannot be read.
     function Test-SameProcess($id, $ticks) {
         $process = Get-Process -Id $id -ErrorAction Ignore
         if (-not $process) { return $null }
-        # An unreadable start time cannot be matched: treat it as a match, so nothing is killed on a guess.
-        try { $startedTicks = $process.StartTime.ToUniversalTime().Ticks } catch { return $process }
+        # An unreadable start time cannot be matched. The owner check below counts 'unknown' as alive; a
+        # recorded process with it is neither stopped nor used as a parent, so nothing is killed on a guess.
+        try { $startedTicks = $process.StartTime.ToUniversalTime().Ticks } catch { return 'unknown' }
         if ([math]::Abs($startedTicks - [long]$ticks) -gt 20000000) { return $false }
         return $process
     }
 
-    function Stop-RecordedServers {
+    function Invoke-LeftoverCleanup {
         foreach ($record in @(Get-ChildItem -LiteralPath $pidDir -Filter "octo-start-*.pids" -ErrorAction Ignore)) {
             $lines = @(Get-Content -LiteralPath $record.FullName -ErrorAction Ignore)
-            # The run that wrote the record is still running (another checkout or worktree of this
-            # user, which shares this directory): its servers are not left over. Leave them alone;
-            # the port check below then reports the busy port. A record without an owner line counts
-            # as owned while any process runs under the PID in its name.
+            # A record named "octo-start-<pid>.pids" belongs to a run that may still be running (another
+            # checkout or worktree of this user, which shares this directory): while it runs, its
+            # processes are not left over. Leave them alone; the port check below then reports the busy
+            # port. Such a record without an owner line counts as owned while any process runs under the
+            # PID in its name. Every other record belongs to a run that has ended: its processes are left
+            # over, without an owner check.
             $ownerLine = $lines | Where-Object { $_ -match '^owner\|\d+$' } | Select-Object -First 1
+            $ownerPid = $null
             if ($record.BaseName -match '^octo-start-(\d+)$') {
                 $ownerPid = [int]$Matches[1]
                 if ($ownerLine) { $ownerAlive = [bool](Test-SameProcess $ownerPid ($ownerLine -split '\|')[1]) }
                 else { $ownerAlive = [bool](Get-Process -Id $ownerPid -ErrorAction Ignore) }
                 if ($ownerAlive) {
-                    Write-Output "Dev servers of a running octo-start.ps1 (PID $ownerPid) are not leftovers, leaving them alone"
+                    Write-Output "Processes recorded by a running octo-start.ps1 (PID $ownerPid) are not leftovers, leaving them alone"
                     continue
                 }
             }
@@ -148,11 +160,15 @@ try {
                 $recordedPid, $recordedTicks = $entry -split '\|'
                 $recorded = Test-SameProcess ([int]$recordedPid) $recordedTicks
                 if ($null -eq $recorded) { continue }
+                if ($recorded -is [string]) {
+                    Write-Output "PID $recordedPid from an earlier run: its start time cannot be read, leaving it alone"
+                    continue
+                }
                 if ($recorded -isnot [System.Diagnostics.Process]) {
                     Write-Output "PID $recordedPid from an earlier run belongs to another process now, leaving it alone"
                     continue
                 }
-                Write-Output "Stopping leftover dev server from an earlier run (PID $recordedPid)"
+                Write-Output "Stopping leftover process from an earlier run (PID $recordedPid)"
                 try { $recorded.Kill($true) }
                 catch {
                     Write-Output "Could not stop PID ${recordedPid}: $($_.Exception.Message)"
@@ -160,9 +176,13 @@ try {
                 }
             }
             # Keep the entries that could not be stopped, so a later run tries again instead of
-            # finding a busy port nobody knows about.
-            if ($kept.Count -gt 0) { Set-Content -LiteralPath $record.FullName -Value (@($ownerLine | Where-Object { $_ }) + $kept) }
-            else { Remove-Item -LiteralPath $record.FullName -Force -ErrorAction Ignore }
+            # finding a busy port nobody knows about: without an owner line, in a record named as
+            # ended (an ended record in place, else a new one), never in a file named like a live run's.
+            if ($kept.Count -gt 0 -and $null -eq $ownerPid) { Set-Content -LiteralPath $record.FullName -Value $kept }
+            else {
+                if ($kept.Count -gt 0) { Set-Content -LiteralPath (Join-Path $pidDir "octo-start-$ownerPid-ended-$([DateTime]::UtcNow.Ticks).pids") -Value $kept }
+                Remove-Item -LiteralPath $record.FullName -Force -ErrorAction Ignore
+            }
         }
     }
 
@@ -184,7 +204,7 @@ try {
         return (Test-PortFree $port)
     }
 
-    Stop-RecordedServers
+    Invoke-LeftoverCleanup
     foreach ($port in @(4201, 4202)) {
         if (-not (Wait-PortFree $port)) {
             # Same policy as the Refinery Studio start script: do not start against a busy port.
@@ -195,6 +215,108 @@ try {
 
     # Map configuration to Angular configuration name
     $ngConfiguration = if ($configuration -eq "Release") { "production" } else { "development" }
+
+    # Windows: each dev server goes into one job object right after its start. The job ends all of its
+    # processes when its last handle closes; only this script holds that handle (it is not inherited).
+    # So the servers and every process below them, also one started detached, end when this script's
+    # process ends, also when it is killed before the cleanup below, and the cleanup ends the
+    # descendants of a server that exited on its own by terminating the job. A process started below
+    # a server before the server is in the job, or one that leaves the job on purpose, is not reached.
+    # When the job object cannot be created or a server cannot be put into it, one line says so and
+    # the servers run as without it. Linux and macOS have no job object: there the monitor loop
+    # records the descendants of the servers (Add-ServerDescendant below).
+    $job = [IntPtr]::Zero
+    $jobWarned = $false
+    function Write-JobWarning([string]$reason) {
+        if ($script:jobWarned) { return }
+        $script:jobWarned = $true
+        Write-Output "Could not use a job object for the dev servers ($reason): processes below a dev server that exits on its own can keep running after the script ends"
+    }
+    $jobType = $null
+    if ($onWindows) {
+        try {
+            $jobSource = @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+namespace OctoFrontendLibraries {
+    public static class DevServerJob_SourceHash {
+        [StructLayout(LayoutKind.Sequential)]
+        struct BasicLimitInformation {
+            public long PerProcessUserTimeLimit; public long PerJobUserTimeLimit; public uint LimitFlags;
+            public UIntPtr MinimumWorkingSetSize; public UIntPtr MaximumWorkingSetSize; public uint ActiveProcessLimit;
+            public UIntPtr Affinity; public uint PriorityClass; public uint SchedulingClass;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        struct IoCounters {
+            public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        struct ExtendedLimitInformation {
+            public BasicLimitInformation Basic; public IoCounters Io; public UIntPtr ProcessMemoryLimit;
+            public UIntPtr JobMemoryLimit; public UIntPtr PeakProcessMemoryUsed; public UIntPtr PeakJobMemoryUsed;
+        }
+        const int JobObjectBasicProcessIdList = 3;
+        const int JobObjectExtendedLimitInformation = 9;
+        const uint KillOnJobClose = 0x2000;
+        const uint BreakawayOk = 0x800;
+        const int ErrorMoreData = 234;
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimitInformation info, uint length);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool TerminateJobObject(IntPtr job, uint exitCode);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool QueryInformationJobObject(IntPtr job, int infoClass, IntPtr info, int length, out int returned);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool CloseHandle(IntPtr handle);
+
+        // A job that ends all of its processes when its last handle closes; the handle is not inheritable.
+        public static IntPtr Create() {
+            IntPtr job = CreateJobObject(IntPtr.Zero, null);
+            if (job == IntPtr.Zero) throw new Win32Exception();
+            var info = new ExtendedLimitInformation();
+            info.Basic.LimitFlags = KillOnJobClose | BreakawayOk;
+            if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref info, (uint)Marshal.SizeOf(typeof(ExtendedLimitInformation)))) {
+                var error = new Win32Exception();
+                CloseHandle(job);
+                throw error;
+            }
+            return job;
+        }
+        public static void Assign(IntPtr job, IntPtr process) { if (!AssignProcessToJobObject(job, process)) throw new Win32Exception(); }
+        public static void Terminate(IntPtr job) { if (!TerminateJobObject(job, 1)) throw new Win32Exception(); }
+        public static void Close(IntPtr job) { if (!CloseHandle(job)) throw new Win32Exception(); }
+        // The process ids of the processes in the job.
+        public static int[] ProcessIds(IntPtr job) {
+            for (int capacity = 64; ; capacity *= 2) {
+                int size = 2 * sizeof(uint) + capacity * IntPtr.Size;
+                IntPtr buffer = Marshal.AllocHGlobal(size);
+                try {
+                    int returned;
+                    if (QueryInformationJobObject(job, JobObjectBasicProcessIdList, buffer, size, out returned)) {
+                        int count = Marshal.ReadInt32(buffer, sizeof(uint));
+                        var ids = new int[count];
+                        for (int i = 0; i < count; i++) ids[i] = (int)Marshal.ReadIntPtr(buffer, 2 * sizeof(uint) + i * IntPtr.Size).ToInt64();
+                        return ids;
+                    }
+                    if (Marshal.GetLastWin32Error() != ErrorMoreData || capacity >= 65536) throw new Win32Exception();
+                }
+                finally { Marshal.FreeHGlobal(buffer); }
+            }
+        }
+    }
+}
+'@
+            # The type name carries a hash of its source. A type stays loaded for the life of its PowerShell
+            # process, so a rerun in one interactive pwsh after the script changed gets the new body, never
+            # the old one. (Start-Octo runs the script in a job of its own and octo-devstack with pwsh -File:
+            # there each run is a new process.)
+            $jobSourceHash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($jobSource.Replace("`r", "")))).Substring(0, 8)
+            $jobTypeName = "OctoFrontendLibraries.DevServerJob_$jobSourceHash"
+            if (-not ($jobTypeName -as [type])) { Add-Type -TypeDefinition $jobSource.Replace("DevServerJob_SourceHash", "DevServerJob_$jobSourceHash") }
+            $jobType = $jobTypeName -as [type]
+            $job = $jobType::Create()
+        }
+        catch { Write-JobWarning $_.Exception.Message }
+    }
 
     # Start demo-app and legacy-demo-app using System.Diagnostics.Process
     # This works correctly both standalone and when called from Start-Job (no console/terminal required)
@@ -219,6 +341,13 @@ try {
         $proc = [System.Diagnostics.Process]::new()
         $proc.StartInfo = $psi
         $proc.Start() | Out-Null
+        # Into the job before anything else, so the processes it starts are in the job too. The caller
+        # prints a failure: output of this function would end up in its return value.
+        $script:assignError = $null
+        if ($job -ne [IntPtr]::Zero) {
+            try { $jobType::Assign($job, $proc.Handle) }
+            catch { $script:assignError = "${project}: $($_.Exception.Message)" }
+        }
         $proc.StandardInput.Close()
 
         return $proc
@@ -228,16 +357,107 @@ try {
     $projectNames = @("demo-app", "legacy-demo-app")
     $ports = @(4201, 4202)
 
+    # Linux and macOS: the descendants of the servers, PID -> start time as UTC ticks, recorded while
+    # they run. Each is also added to the record file, so the next start ends it when this script does
+    # not reach its cleanup. A recorded descendant stays recorded after its server has exited.
+    $descendants = @{}
+    # PID -> start time as UTC ticks of each server, as recorded at its start.
+    $serverTicks = @{}
+    $descendantReadMs = 2000
+    $descendantRead = [System.Diagnostics.Stopwatch]::StartNew()
+
+    # Linux: state and parent PID of a process from /proc/<pid>/stat, the first two fields after the
+    # last ')' (the process name before it may contain spaces and parentheses); $null when the file
+    # cannot be read (the process is gone). State Z (zombie) or X (dead) means the process has ended.
+    function Get-LinuxProcessStat($id) {
+        try { $stat = [System.IO.File]::ReadAllText("/proc/$id/stat") } catch { return $null }
+        $fields = $stat.Substring($stat.LastIndexOf(')') + 2).Split(' ')
+        return @{ State = $fields[0]; ParentId = [int]$fields[1] }
+    }
+    function Test-LinuxProcessEnded($id) {
+        $stat = Get-LinuxProcessStat $id
+        return (-not $stat -or $stat.State -ceq 'Z' -or $stat.State -ceq 'X')
+    }
+
+    # PID -> parent PID of every running process, read once. Linux: /proc/<pid>/stat; a process that
+    # is gone before its file is read, a zombie and a dead one are skipped. macOS: ps with these two
+    # columns only. Throws when the list cannot be read: an exception, an exit code of ps other than 0,
+    # or no line that parses.
+    function Get-ParentProcessIdMap {
+        $parentOf = @{}
+        if ($IsLinux) {
+            foreach ($dir in [System.IO.Directory]::EnumerateDirectories('/proc')) {
+                $name = [System.IO.Path]::GetFileName($dir)
+                if ($name -notmatch '^\d+$') { continue }
+                $stat = Get-LinuxProcessStat $name
+                if (-not $stat -or $stat.State -ceq 'Z' -or $stat.State -ceq 'X') { continue }
+                $parentOf[[int]$name] = $stat.ParentId
+            }
+        }
+        else {
+            $lines = @(& /bin/ps -A -o 'pid=,ppid=' 2>$null)
+            if ($LASTEXITCODE -ne 0) { throw "ps exited with exit code $LASTEXITCODE" }
+            foreach ($line in $lines) {
+                $pair = "$line".Trim() -split '\s+'
+                if ($pair.Count -eq 2 -and $pair[0] -match '^\d+$' -and $pair[1] -match '^\d+$') { $parentOf[[int]$pair[0]] = [int]$pair[1] }
+            }
+        }
+        if ($parentOf.Count -eq 0) { throw "no process in the list" }
+        return $parentOf
+    }
+
+    # Records every running process whose parent is a running server or an already recorded
+    # descendant, down to the last level of one read of the process list. A recorded descendant only
+    # counts as a parent while it is the same process (start time); a running process whose PID is
+    # recorded for a process that is not the same any more is recorded again with its own start time.
+    # A descendant is found only while its parent is a running server or a recorded descendant at one
+    # of the reads: one started through a short-lived launcher, or that loses its parent between two
+    # reads, is not recorded. When the process list cannot be read, one line says so, once per run.
+    $descendantWarned = $false
+    function Add-ServerDescendant {
+        try { $parentOf = Get-ParentProcessIdMap }
+        catch {
+            if (-not $script:descendantWarned) {
+                $script:descendantWarned = $true
+                Write-Output "Could not read the process list ($($_.Exception.Message)): the descendants of the dev servers are not recorded"
+            }
+            return
+        }
+        $parents = @{}
+        foreach ($proc in $processes) {
+            if (-not $(try { $proc.HasExited -eq $true } catch { $false })) { $parents[$proc.Id] = $true }
+        }
+        foreach ($id in @($descendants.Keys)) {
+            if ($parentOf.ContainsKey($id) -and (Test-SameProcess $id $descendants[$id]) -is [System.Diagnostics.Process]) { $parents[$id] = $true }
+        }
+        do {
+            $added = 0
+            foreach ($id in @($parentOf.Keys)) {
+                if ($parents.ContainsKey($id) -or -not $parents.ContainsKey($parentOf[$id])) { continue }
+                $found = Get-Process -Id $id -ErrorAction Ignore
+                if (-not $found) { continue }
+                try { $ticks = $found.StartTime.ToUniversalTime().Ticks } catch { continue }
+                $descendants[$id] = $ticks
+                $parents[$id] = $true
+                Add-Content -LiteralPath $pidFile -Value "$id|$ticks"
+                $added++
+            }
+        } while ($added -gt 0)
+    }
+
     try {
         # The owner line first, so another run sees that this one is alive. Each server is recorded
         # right after its start, so a failed second start still leaves the first one recorded and
         # reaches the finally block below.
-        Set-Content -LiteralPath $pidFile -Value "owner|$((Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks)"
+        $ownerLine = "owner|$((Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks)"
+        Set-Content -LiteralPath $pidFile -Value $ownerLine
         for ($i = 0; $i -lt $projectNames.Count; $i++) {
             Write-Host "Starting $($projectNames[$i]) on https://localhost:$($ports[$i])" -ForegroundColor Cyan
             $proc = Start-NgServe $projectNames[$i] $ports[$i]
             $processes += $proc
-            Add-Content -LiteralPath $pidFile -Value "$($proc.Id)|$($proc.StartTime.ToUniversalTime().Ticks)"
+            $serverTicks[$proc.Id] = $proc.StartTime.ToUniversalTime().Ticks
+            Add-Content -LiteralPath $pidFile -Value "$($proc.Id)|$($serverTicks[$proc.Id])"
+            if ($assignError) { Write-JobWarning $assignError }
         }
 
         # One pending ReadLineAsync per stream. Each pass forwards every line that arrives within
@@ -258,7 +478,8 @@ try {
         # both servers exited: at the start of a pass, or after a forwarded line, so a child that keeps
         # writing cannot hold a pass. When the script ends because one server exited on its own (below),
         # the drain starts with that decision instead. The limit is checked after each line and at the
-        # end of each pass, so it can be passed by one 20 ms wait per open stream. As soon as one server
+        # end of each pass, so it can be passed by one 20 ms wait per open stream, and on Linux and macOS
+        # by one read of the process list at the start of a pass (below). As soon as one server
         # has exited, each stream gets at most $turnLimitMs per pass, so a stream that keeps writing
         # neither hides the last lines of the others nor holds the pass away from the exit check below.
         # While both servers run, a turn has no such limit. HasExited of both servers is read after each
@@ -295,6 +516,11 @@ try {
         $exitsJudged = $false
         $serverExitCode = $null
         while ($true) {
+            # Linux and macOS: one read of the process list per pass, at most every $descendantReadMs.
+            if (-not $onWindows -and $descendantRead.ElapsedMilliseconds -ge $descendantReadMs) {
+                Add-ServerDescendant
+                $descendantRead.Restart()
+            }
             if (-not $drain -and @(@($processes.HasExited) -eq $true).Count -eq $processes.Count) { $drain = [System.Diagnostics.Stopwatch]::StartNew() }
 
             # Forward every complete line; a null line is the end of that stream.
@@ -381,13 +607,95 @@ try {
     }
     finally {
         Write-Host "Stopping servers..." -ForegroundColor Yellow
+        # After a console Ctrl+C the pipeline is stopped, and the first Write-Output in this block ends
+        # it. Every step therefore runs first; the messages are collected and written at the very end.
+        $messages = [System.Collections.Generic.List[string]]::new()
+        $cleanupBegan = [DateTime]::UtcNow
         foreach ($proc in $processes) {
             if (-not $proc.HasExited) {
-                try { $proc.Kill($true) } catch { Write-Output "Could not stop PID $($proc.Id): $($_.Exception.Message)" }
+                try { $proc.Kill($true) } catch { $messages.Add("Could not stop PID $($proc.Id): $($_.Exception.Message)") }
             }
         }
-        Remove-Item -LiteralPath $pidFile -Force -ErrorAction Ignore
+        # Then the descendants of both servers, also those of a server that exited before. Windows: the
+        # job object is terminated. Linux and macOS: each recorded descendant that is still the same
+        # process (start time) is ended with its process tree; a process that now runs under a recorded
+        # PID but started at another time, or whose start time cannot be read, is left alone.
+        $ending = @($processes)
+        $recordedTicks = @{}
+        foreach ($id in $serverTicks.Keys) { $recordedTicks[$id] = $serverTicks[$id] }
+        if ($job -ne [IntPtr]::Zero) {
+            try { $jobType::Terminate($job) }
+            catch { $messages.Add("Could not terminate the job object of the dev servers: $($_.Exception.Message)") }
+        }
+        foreach ($id in @($descendants.Keys)) {
+            $descendant = Test-SameProcess $id $descendants[$id]
+            if ($descendant -isnot [System.Diagnostics.Process]) { continue }
+            try { $descendant.Kill($true) } catch { $messages.Add("Could not stop PID ${id}: $($_.Exception.Message)") }
+            $ending += $descendant
+            $recordedTicks[$id] = $descendants[$id]
+        }
+        # Wait at most $cleanupWaitMs until none of these processes runs (Linux: a process in state Z or
+        # X, or without /proc/<pid>/stat, has ended) and, on Windows, no process is left in the job. The
+        # record file is removed only then. Otherwise the processes that still run are kept for the next
+        # start, which ends them before it checks the ports: their entries, with the start time this
+        # script recorded, go into this run's record file, without the owner line, and the file is renamed
+        # as ended; one line names exactly these PIDs. A process of the job this script did not record is
+        # kept only when its start time, read once, lies before the cleanup began (a PID reused after that
+        # belongs to a later process); one still running that is not kept gets a line of its own. When the
+        # processes of the job cannot be read, the entries recorded so far are kept the same way.
+        $cleanupWaitMs = 2000
+        $cleanupWait = [System.Diagnostics.Stopwatch]::StartNew()
+        $jobUnreadable = $null
+        $jobStarted = @{}
+        while ($true) {
+            # PID -> start ticks to keep, or $null for a process that still runs but is not kept.
+            $remaining = @{}
+            foreach ($proc in $ending) {
+                $ended = $(try { $proc.HasExited -eq $true } catch { $false }) -or ($IsLinux -and (Test-LinuxProcessEnded $proc.Id))
+                if (-not $ended) { $remaining[$proc.Id] = $recordedTicks[$proc.Id] }
+            }
+            if ($job -ne [IntPtr]::Zero) {
+                try { $jobProcessIds = $jobType::ProcessIds($job) }
+                catch { $jobUnreadable = $_.Exception.Message; break }
+                foreach ($id in $jobProcessIds) {
+                    if ($remaining.Contains($id)) { continue }
+                    if ($recordedTicks.Contains($id)) { $remaining[$id] = $recordedTicks[$id]; continue }
+                    if (-not $jobStarted.Contains($id)) {
+                        $found = Get-Process -Id $id -ErrorAction Ignore
+                        $jobStarted[$id] = if ($found) { try { $found.StartTime.ToUniversalTime() } catch { $null } } else { $null }
+                    }
+                    $started = $jobStarted[$id]
+                    $remaining[$id] = if ($started -and $started -lt $cleanupBegan) { $started.Ticks } else { $null }
+                }
+            }
+            if ($remaining.Count -eq 0 -or $cleanupWait.ElapsedMilliseconds -ge $cleanupWaitMs) { break }
+            Start-Sleep -Milliseconds 50
+        }
+        $entries = @()
+        if ($jobUnreadable) {
+            $entries = @(Get-Content -LiteralPath $pidFile -ErrorAction Ignore | Where-Object { $_ -match '^\d+\|\d+$' })
+            $messages.Add("Could not read the processes of the job object of the dev servers ($jobUnreadable): the recorded processes are kept for the next start")
+        }
+        else {
+            $keptIds = @($remaining.Keys | Where-Object { $null -ne $remaining[$_] } | Sort-Object)
+            $otherIds = @($remaining.Keys | Where-Object { $null -eq $remaining[$_] } | Sort-Object)
+            $entries = @(foreach ($id in $keptIds) { "$id|$($remaining[$id])" })
+            if ($keptIds.Count -gt 0) { $messages.Add("Still running after the cleanup, kept in the record file for the next start: PID $($keptIds -join ', ')") }
+            if ($otherIds.Count -gt 0) { $messages.Add("Still running after the cleanup, not kept (its start time cannot be read or is later than the cleanup): PID $($otherIds -join ', ')") }
+        }
+        if ($entries.Count -gt 0) {
+            Set-Content -LiteralPath $pidFile -Value $entries
+            $endedFile = Join-Path $pidDir "octo-start-$PID-ended-$([DateTime]::UtcNow.Ticks).pids"
+            try { Move-Item -LiteralPath $pidFile -Destination $endedFile -ErrorAction Stop }
+            catch { $messages.Add("Could not rename the record file $pidFile to ${endedFile}: $($_.Exception.Message)") }
+        }
+        else { Remove-Item -LiteralPath $pidFile -Force -ErrorAction Ignore }
+        if ($job -ne [IntPtr]::Zero) {
+            try { $jobType::Close($job) }
+            catch { $messages.Add("Could not close the job object of the dev servers: $($_.Exception.Message)") }
+        }
         Write-Host "Servers stopped." -ForegroundColor Yellow
+        foreach ($message in $messages) { Write-Output $message }
     }
 }
 finally {
