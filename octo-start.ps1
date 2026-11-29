@@ -773,10 +773,6 @@ namespace OctoFrontendLibraries {
         $fields = $stat.Substring($stat.LastIndexOf(')') + 2).Split(' ')
         return @{ State = $fields[0]; ParentId = [int]$fields[1] }
     }
-    function Test-LinuxProcessEnded($id) {
-        $stat = Get-LinuxProcessStat $id
-        return (-not $stat -or $stat.State -ceq 'Z' -or $stat.State -ceq 'X')
-    }
 
     # PID -> parent PID of every running process, read once. Linux: /proc/<pid>/stat; a process that
     # is gone before its file is read, a zombie and a dead one are skipped. macOS: ps with these two
@@ -1120,7 +1116,8 @@ namespace OctoFrontendLibraries {
                 [void]$triedDescendants.Add($id)
             }
             # Wait at most $cleanupWaitMs until none of these processes runs (Linux: a process in state Z or
-            # X, or without /proc/<pid>/stat, has ended; macOS: a zombie, which HasExited does not see because it
+            # X, or without a /proc/<pid> entry, has ended, while one whose stat file cannot be read but whose
+            # entry is there still counts as running; macOS: a zombie, which HasExited does not see because it
             # still answers kill(pid, 0), has ended) and, on Windows, no process is left in the job. In every pass
             # each recorded descendant whose start time could not be read is checked again: gone or another
             # process by now, it is dropped without a line; readable and the same process, it is ours and still
@@ -1153,7 +1150,7 @@ namespace OctoFrontendLibraries {
                     }
                 }
                 foreach ($proc in $ending) {
-                    $ended = $(try { $proc.HasExited -eq $true } catch { $false }) -or ($IsLinux -and (Test-LinuxProcessEnded $proc.Id)) -or ($IsMacOS -and (Test-ProcessGone $proc))
+                    $ended = $(try { $proc.HasExited -eq $true } catch { $false }) -or (($IsLinux -or $IsMacOS) -and (Test-ProcessGone $proc))
                     if (-not $ended) { $remaining[$proc.Id] = $recordedTicks[$proc.Id] }
                 }
                 if ($job -ne [IntPtr]::Zero) {
