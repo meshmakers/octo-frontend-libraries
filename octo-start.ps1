@@ -154,7 +154,8 @@ try {
     # the temporary file after a failure get up to 5 attempts about 100 ms apart, as another process can
     # hold a file for a moment. Returns $null, or the message of the error when the file could not be
     # written; a temporary file that could not be deleted gets a note of its own.
-    function Write-RecordFile([string]$path, [string[]]$lines) {
+    # With -NoReplace an existing file is never replaced: the write fails with "a file with this name exists".
+    function Write-RecordFile([string]$path, [string[]]$lines, [switch]$NoReplace) {
         $temp = Join-Path $pidDir "write-$PID-$([guid]::NewGuid().ToString('N')).tmp"
         $message = $null
         $moved = $false
@@ -163,8 +164,9 @@ try {
             catch { $message = $_.Exception.GetBaseException().Message }
             if (-not $message) {
                 for ($attempt = 1; ; $attempt++) {
-                    try { [System.IO.File]::Move($temp, $path, $true); $moved = $true; break }
+                    try { [System.IO.File]::Move($temp, $path, -not $NoReplace); $moved = $true; break }
                     catch {
+                        if ($NoReplace -and [System.IO.File]::Exists($path)) { Clear-CaughtError $_; $message = 'a file with this name exists; it is left for a later start'; break }
                         if ($attempt -ge 5) { $message = $_.Exception.GetBaseException().Message; break }
                         Clear-CaughtError $_
                         Start-Sleep -Milliseconds 100
@@ -246,6 +248,7 @@ try {
     # Safety net: a record whose first line is the owner line of a process that is still the same running
     # process (not this one; an earlier run in this pwsh has ended) belongs to a live run, whatever the
     # file is called now. $sourcePid is the PID the record was written under (from the record's name).
+    # Returns the owner's process, 'unknown' when its start time cannot be read, else $false.
     function Test-LiveOwner($lines, $sourcePid) {
         if ($null -eq $sourcePid -or [int]$sourcePid -le 0 -or [int]$sourcePid -eq $PID -or $lines.Count -eq 0 -or $lines[0] -notmatch '^owner\|(\d+)$') { return $false }
         # As in the owner and claimer checks, a start time that cannot be read counts as
@@ -253,7 +256,8 @@ try {
         # the same user is not known). The cost: a leftover whose PID now belongs to a process whose start time
         # cannot be read stays until that process ends.
         $owner = Test-SameProcess ([int]$sourcePid) $Matches[1]
-        return ($owner -is [System.Diagnostics.Process] -or $owner -is [string])
+        if ($owner -is [System.Diagnostics.Process] -or $owner -is [string]) { return $owner }
+        return $false
     }
     # Leaves a claimed file under an ended name, so a later start handles it at once (5 attempts about 100 ms
     # apart). The ended name keeps the PID the record was written under (else this run's), so the safety net
@@ -375,6 +379,7 @@ try {
                 continue
             }
             $hold = $null
+            $reader = $null
             # Set once the claimed file is removed or back under a name of its own; otherwise it leaves this
             # step under an ended name (a failed write, an exit, a stop).
             $claimedDone = $false
@@ -440,8 +445,9 @@ try {
                     # Safety net: the record of a live run is never handled as a leftover. It goes back under its live
                     # name when that is free (5 attempts about 100 ms apart), else it leaves this step under an ended
                     # name with the PID it was written under, so the same check protects it again; nothing it lists
-                    # is stopped.
-                    if (Test-LiveOwner $lines $sourcePid) {
+                    # is stopped. An owner whose start time cannot be read gets one line once its record is back.
+                    $liveOwner = Test-LiveOwner $lines $sourcePid
+                    if ($liveOwner) {
                         if ($hold) { $hold.Dispose(); $hold = $null }
                         $liveName = Join-Path $pidDir "octo-start-$sourcePid.pids"
                         $backError = 'the live name is taken'
@@ -452,6 +458,9 @@ try {
                                 Clear-CaughtError $_
                                 Start-Sleep -Milliseconds 100
                             }
+                        }
+                        if (-not $backError -and $liveOwner -is [string]) {
+                            Write-Output "Kept the record file $liveName for PID ${sourcePid}: its start time cannot be read; it is handled once that process has ended"
                         }
                         if ($backError) {
                             $released = Invoke-ClaimedRelease $claimed $sourcePid
@@ -678,12 +687,13 @@ namespace OctoFrontendLibraries {
             try { $jobType::Assign($job, $proc.Handle) }
             catch { $script:assignError = "${project}: $($_.Exception.GetBaseException().Message)" }
         }
-        # Recorded at once, with plain statements and .NET calls only, so a stop of the script during
-        # the start (a pipeline stop interrupts it at the next command) cannot leave the server unrecorded.
+        # Recorded at once, with plain statements and .NET calls only (no "+=" on an array either: pwsh 7.4.2
+        # raises a pending stop there, 7.6.10 does not), so a stop of the script during the start cannot
+        # leave the server unrecorded.
         # Until its line is in this run's own record (its first line is this run's owner line), the server
         # counts as missing from it.
         $script:appendFailed[$proc.Id] = $true
-        $script:processes += $proc
+        $script:processes.Add($proc)
         $script:serverTicks[$proc.Id] = $proc.StartTime.ToUniversalTime().Ticks
         try {
             $firstLine = $null
@@ -701,13 +711,16 @@ namespace OctoFrontendLibraries {
         return $proc
     }
 
-    $processes = @()
+    $processes = [System.Collections.Generic.List[object]]::new()
     # Servers the monitor loop could not stop: the cleanup tries again without repeating the line.
     $loopStopFailed = @{}
     # Processes whose line could not be added to this run's record.
     $appendFailed = @{}
     # Set when the try block below ends or fails; without it, the cleanup runs after a stop.
     $tryCompleted = $false
+    # Set once this run's owner line is written: only then is the file under the live name this run's own,
+    # and only then does the cleanup remove it.
+    $ownerWritten = $false
     $projectNames = @("demo-app", "legacy-demo-app")
     $ports = @(4201, 4202)
 
@@ -823,9 +836,11 @@ namespace OctoFrontendLibraries {
     try {
         # The owner line first, so another run sees that this one is alive. Each server is recorded
         # right after its start (in Start-NgServe), so a failed second start still leaves the first one
-        # recorded and reaches the finally block below.
+        # recorded and reaches the finally block below. It never replaces a file under this name: one put
+        # there after the leftover step (a record another start moved back) would lose its entries.
         $ownerLine = "owner|$((Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks)"
-        $writeError = Write-RecordFile $pidFile @($ownerLine)
+        $writeError = Write-RecordFile $pidFile @($ownerLine) -NoReplace
+        $ownerWritten = -not $writeError
         foreach ($note in $recordNotes) { Write-Output $note }
         $recordNotes.Clear()
         if ($writeError) {
@@ -1005,9 +1020,11 @@ namespace OctoFrontendLibraries {
         $triedServers = [System.Collections.Generic.HashSet[int]]::new()
         $triedDescendants = [System.Collections.Generic.HashSet[int]]::new()
         # The work runs in an inner try, from its first line on: a stop that arrives during the cleanup
-        # (after a normal end) cuts it, and the inner finally, which a stop does not cut, still ends every
-        # pending server and recorded descendant that is still the same process, terminates and closes
-        # the job and writes the messages.
+        # (after a normal end) cuts it, and the inner finally, which a stop that arrived during the inner
+        # try does not cut, still ends every pending server and recorded descendant that is still the same
+        # process, terminates and closes the job and writes the messages. A stop that arrives only while the
+        # inner finally runs (the inner try ended normally) cuts that finally at its next command; the
+        # record files are complete by then, some lines can be missing.
         try {
             Write-Host "Stopping servers..." -ForegroundColor Yellow
             # First every recorded process (the servers with the start time recorded at their start, the
@@ -1031,7 +1048,10 @@ namespace OctoFrontendLibraries {
                 }
                 else { $endedWritten = $true }
             }
-            if ($endedWritten -or $recordedTicks.Count -eq 0) {
+            # A file under the live name that this run did not write (its owner-line write failed) is left
+            # for a later start.
+            if (-not $ownerWritten) { $liveRemoveTried = $true }
+            elseif ($endedWritten -or $recordedTicks.Count -eq 0) {
                 $liveRemoveTried = $true
                 $removeError = Invoke-RecordRemoval $pidFile
                 if ($removeError) { $messages.Add("Could not remove the record file $pidFile ($removeError)") }
