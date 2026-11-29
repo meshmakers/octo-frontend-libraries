@@ -7,7 +7,7 @@
 
 <header class="head">
   <span class="sparkle" aria-hidden="true">✦</span>
-  <h2 class="title" id="assistant-panel-title">{{ m().title }}</h2>
+  <h2 class="title" id="assistant-panel-title">{{ assistant.agentName() || m().title }}</h2>
   @if (connected()) {
     <span class="chip-neutral" [title]="m().readsWithYourPermissions">{{ m().readsWithYourPermissions }}</span>
   }

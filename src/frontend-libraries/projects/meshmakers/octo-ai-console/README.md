@@ -37,7 +37,17 @@ providers: [
 
 `api: 'fake'` swaps in `FakeAgentConversationApi`: the same contract answered in memory (envelopes
 with sequences, `run-start`/`run-end`, error codes, confirm/reject), for local development without
-a backend and for specs. Nothing else changes.
+a backend and for specs. Nothing else changes. Message and tool-call ids are made unique per turn
+(`<runId>:<id>`), so a script may reuse `m1`. For manual testing of the error, refusal and high-risk
+states, `fakeAgentScenarioOptions(scenario)` returns the options of a named scenario
+(`FAKE_AGENT_SCENARIOS`: `default`, `ai-not-enabled`, `spend-cap`, `not-authorized`,
+`agent-missing`, `agent-disabled`, `turn-error`, `runner-unavailable`, `high-risk`, `stale`,
+`expired`, `missing-rights`; `parseFakeAgentScenario` validates a switch value). The host decides
+how a tester selects one, and only in development builds.
+
+The transport's `agentName` signal holds the display name of the conversation's agent (from the
+agent list when `newSession({ agentId })` names a listed agent, else from the session response of
+the first send); the assistant panel shows it as its title.
 
 | Contract (stream event / call) | Panel (`AssistantStreamEvent` / transport) |
 |--------------------------------|--------------------------------------------|

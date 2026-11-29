@@ -19,7 +19,7 @@
   </div>
   <footer class="proposal-foot">
     @if (outcome(); as result) {
-      <span class="proposal-decision" [class.refused]="result.status === 'refused'" role="status" data-testid="proposal-outcome">
+      <span class="proposal-decision" tabindex="-1" [class.refused]="result.status === 'refused'" role="status" data-testid="proposal-outcome">
         @switch (result.status) {
           @case ('executing') { {{ m().proposalExecuting }} }
           @case ('executed') { {{ m().proposalExecuted }} }
@@ -33,11 +33,11 @@
         <button type="button" class="btn" data-testid="proposal-ask-again" (click)="askAgain.emit(proposal())">{{ m().askAgain }}</button>
       }
     } @else if (decisionLabel(); as label) {
-      <span class="proposal-decision" role="status">{{ label }}</span>
+      <span class="proposal-decision" tabindex="-1" role="status">{{ label }}</span>
     } @else {
-      <button type="button" class="btn primary" (click)="run.emit(proposal())">{{ m().run }}</button>
+      <button type="button" class="btn primary" (click)="onRun()">{{ m().run }}</button>
       <button type="button" class="btn" (click)="edit.emit(proposal())">{{ m().edit }}</button>
-      <button type="button" class="btn" (click)="discard.emit(proposal())">{{ m().discard }}</button>
+      <button type="button" class="btn" (click)="onDiscard()">{{ m().discard }}</button>
     }
   </footer>
 </article>

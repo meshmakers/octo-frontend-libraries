@@ -26,6 +26,16 @@ starts a new empty "Unreleased" section.
   running, done (with an audit link) or not done (reason; "Ask again" for stale or expired
   proposals). A double click sends one decision; a `High` risk proposal asks the host's
   `ASSISTANT_PROPOSAL_CONFIRMATION` first; Edit prefills the composer and sends nothing (AB#9725).
+- Optional `AssistantTransport.agentName` (`AssistantService.agentName`): the panel title shows the
+  conversation agent's display name ("System Builder") instead of "Assistant";
+  `AgentAssistantTransport` fills it from the agent list and the session response (AB#9576).
+- Focus: after Run or Discard the proposal card moves a focus that dropped with the buttons to
+  "Ask again", the audit link or the decision text; a focus elsewhere (a confirmation dialog) is left
+  alone (AB#9576).
+- `FakeAgentConversationApi`: message and tool-call ids are unique per turn (a second answer no
+  longer merges into the first bubble); named scenarios for manual testing
+  (`FAKE_AGENT_SCENARIOS`, `parseFakeAgentScenario`, `fakeAgentScenarioOptions`, e.g. `spend-cap`,
+  `agent-disabled`, `high-risk`, `stale`) (AB#9576).
 
 ### octo-meshboard: keyboard focus on the tiles of a board (AB#9938, AB#9939)
 

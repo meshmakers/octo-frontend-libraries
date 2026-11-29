@@ -293,6 +293,12 @@ export interface AssistantTransport {
   // --- Optional capabilities (AB#5621). The panel only shows the matching UI when present. ---
 
   /**
+   * Display name of the agent the current conversation talks to (e.g. "System Builder"); the panel
+   * shows it as its title. `null` or absent = the generic title.
+   */
+  readonly agentName?: Signal<string | null>;
+
+  /**
    * Accepted file attachments. When set, the composer gets an "Attach file" button and
    * {@link AssistantSendRequest.files} carries the files; a turn may then have empty text.
    */

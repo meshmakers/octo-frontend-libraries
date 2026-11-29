@@ -7,7 +7,7 @@ import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contrac
 import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport } from './agent-assistant.transport';
 import { BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
 import { AGENT_CONVERSATION_API, AgentApiError, AgentConversationApi } from './agent-conversation-api';
-import { FAKE_BUILDER_AGENT, FakeAgentConversationApi, FakeAgentConversationOptions } from './fake-agent-conversation-api';
+import { FAKE_AGENT_SCENARIOS, FAKE_BUILDER_AGENT, FakeAgentConversationApi, FakeAgentConversationOptions, FakeAgentScenario, fakeAgentScenarioOptions, parseFakeAgentScenario } from './fake-agent-conversation-api';
 
 const CHIPS: AssistantContextChip[] = [
   { id: 'tenant:t1', kind: 'tenant', label: 'Tenant: t1', value: 't1' },
@@ -274,8 +274,34 @@ describe('AgentAssistantTransport', () => {
       for (const turn of [first, second]) {
         expect(turn.done()).toBe(true);
         expect(turn.events.map(event => event.type)).toContain('proposal');
-        expect(turn.events.at(-1)).toEqual({ type: 'message-end', messageId: 'm1' });
+        expect(turn.events.at(-1)).toMatchObject({ type: 'message-end' });
       }
+    });
+
+    it('gives every turn its own message and tool-call ids, so answers never merge into one bubble (AB#9576)', () => {
+      const transport = setup(new FakeAgentConversationApi());
+      const ids = (turn: { events: AssistantStreamEvent[] }): string[] => turn.events.flatMap(event =>
+        event.type === 'message-delta' || event.type === 'message-end' ? [event.messageId] : event.type === 'tool-call' ? [event.call.callId] : []);
+
+      const first = ids(collect(transport.send({ text: 'Track my machines', context: [] })));
+      const second = ids(collect(transport.send({ text: 'And their energy', context: [] })));
+
+      expect(first.length).toBeGreaterThan(0);
+      expect(second.filter(id => first.includes(id))).toEqual([]);
+    });
+
+    it('names the conversation agent: from the agent list on newSession, from the backend on the first send (AB#9576)', () => {
+      const transport = setup(new FakeAgentConversationApi());
+      expect(transport.agentName()).toBeNull();
+
+      transport.findAgent().subscribe();
+      transport.newSession({ agentId: FAKE_BUILDER_AGENT.agentRtId });
+      expect(transport.agentName()).toBe('System Builder');
+
+      transport.newSession();
+      expect(transport.agentName()).toBeNull();
+      collect(transport.send({ text: 'Track my machines', context: [] }));
+      expect(transport.agentName()).toBe('System Builder');
     });
 
     it('a failing turn arrives as an error event followed by the end of the turn', () => {
@@ -286,6 +312,50 @@ describe('AgentAssistantTransport', () => {
       expect(turn.events).toEqual([expect.objectContaining({ type: 'error', code: 'AgentDisabled' })]);
       expect(turn.done()).toBe(true);
       expect(transport.status()).toBe('error');
+    });
+  });
+
+  describe('fake scenarios for manual testing (AB#9576)', () => {
+    it('parses only known scenario names', () => {
+      expect(parseFakeAgentScenario(' Spend-Cap ')).toBe('spend-cap');
+      expect(parseFakeAgentScenario('nonsense')).toBeNull();
+      expect(parseFakeAgentScenario(null)).toBeNull();
+      expect(FAKE_AGENT_SCENARIOS).toContain('default');
+    });
+
+    it.each([
+      ['ai-not-enabled', 'AiNotEnabled'],
+      ['spend-cap', 'AiSpendCapReached'],
+      ['not-authorized', 'NotAuthorized']
+    ] as const)('%s fails every call with %s', async (scenario, code) => {
+      const api = new FakeAgentConversationApi(fakeAgentScenarioOptions(scenario));
+      const error = await new Promise<unknown>(resolve => api.listChatAgents().subscribe({ error: resolve }));
+      expect(error).toMatchObject({ code });
+    });
+
+    it('agent-missing and agent-disabled change the builder agent the onboarding finds', async () => {
+      const find = (scenario: FakeAgentScenario): Promise<unknown> =>
+        new Promise(resolve => setup(new FakeAgentConversationApi(fakeAgentScenarioOptions(scenario))).findAgent().subscribe(resolve));
+      expect(await find('agent-missing')).toBeNull();
+      TestBed.resetTestingModule();
+      expect(await find('agent-disabled')).toMatchObject({ enabled: false });
+    });
+
+    it('high-risk streams a High risk proposal; stale refuses Run with Ask again', async () => {
+      const transport = setup(new FakeAgentConversationApi({ ...fakeAgentScenarioOptions('high-risk'), ...fakeAgentScenarioOptions('stale') }));
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      const proposal = turn.events.find(event => event.type === 'proposal') as Extract<AssistantStreamEvent, { type: 'proposal' }>;
+      expect(proposal).toMatchObject({ proposal: { risk: 'High' } });
+
+      const outcome = await new Promise(resolve => transport.decideProposal({ kind: 'run', proposal: proposal.proposal }).subscribe(resolve));
+      expect(outcome).toMatchObject({ code: 'ProposalStale', askAgain: true });
+    });
+
+    it('runner-unavailable fails the turn retryably; default changes nothing', () => {
+      expect(fakeAgentScenarioOptions('default')).toEqual({});
+      const transport = setup(new FakeAgentConversationApi(fakeAgentScenarioOptions('runner-unavailable')));
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      expect(turn.events).toEqual([expect.objectContaining({ type: 'error', code: 'RunnerUnavailable' })]);
     });
   });
 });

@@ -79,6 +79,12 @@
   &.refused {
     color: var(--theme-status-error);
   }
+
+  // Focused by the card after Run/Discard (tabindex -1): visible ring, never the browser outline.
+  &:focus {
+    outline: none;
+    box-shadow: var(--theme-focus-ring);
+  }
 }
 
 .proposal-audit {

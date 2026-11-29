@@ -61,6 +61,65 @@ export function defaultFakeAgentScript(prompt: string): AgentStreamEventDto[] {
   ];
 }
 
+/**
+ * Message and tool-call ids of a scripted turn, made unique per turn (`<runId>:<id>`): a script may
+ * reuse `m1` / `c1` in every turn, but the panel merges deltas by message id, so a second answer
+ * with the same id would be appended to the first bubble.
+ */
+function perTurnIds(event: AgentStreamEventDto, runId: string): AgentStreamEventDto {
+  switch (event.type) {
+    case 'message-delta':
+    case 'message-end':
+      return { ...event, messageId: `${runId}:${event.messageId}` };
+    case 'tool-call':
+      return { ...event, call: { ...event.call, callId: `${runId}:${event.call.callId}` } };
+    default:
+      return event;
+  }
+}
+
+/**
+ * Named states of the fake for manual testing (a host maps a dev-only switch onto them, never in
+ * production): every refusal and error the onboarding and the panel must show.
+ */
+export const FAKE_AGENT_SCENARIOS = [
+  'default', 'ai-not-enabled', 'spend-cap', 'not-authorized', 'agent-missing', 'agent-disabled',
+  'turn-error', 'runner-unavailable', 'high-risk', 'stale', 'expired', 'missing-rights'
+] as const;
+
+export type FakeAgentScenario = typeof FAKE_AGENT_SCENARIOS[number];
+
+/** The scenario name of a switch value, or `null` for an unknown or empty value. */
+export function parseFakeAgentScenario(value: string | null | undefined): FakeAgentScenario | null {
+  const text = (value ?? '').trim().toLowerCase();
+  return (FAKE_AGENT_SCENARIOS as readonly string[]).includes(text) ? text as FakeAgentScenario : null;
+}
+
+/** Default turn, but its proposal is `High` risk (the host's typed confirmation asks first). */
+export function highRiskFakeAgentScript(prompt: string): AgentStreamEventDto[] {
+  return defaultFakeAgentScript(prompt).map(event => event.type === 'proposal'
+    ? { ...event, proposal: { ...event.proposal, title: 'Delete the existing data model', risk: 'High' } }
+    : event);
+}
+
+/** Options of {@link FakeAgentConversationApi} for a scenario (`default` = none). */
+export function fakeAgentScenarioOptions(scenario: FakeAgentScenario): FakeAgentConversationOptions {
+  switch (scenario) {
+    case 'ai-not-enabled': return { failWith: 'AiNotEnabled' };
+    case 'spend-cap': return { failWith: 'AiSpendCapReached' };
+    case 'not-authorized': return { failWith: 'NotAuthorized' };
+    case 'agent-missing': return { agents: [] };
+    case 'agent-disabled': return { agents: [{ ...FAKE_BUILDER_AGENT, enabled: false }] };
+    case 'turn-error': return { failTurnWith: 'AgentUnavailable' };
+    case 'runner-unavailable': return { failTurnWith: 'RunnerUnavailable' };
+    case 'high-risk': return { script: highRiskFakeAgentScript };
+    case 'stale': return { refuseConfirmWith: 'ProposalStale' };
+    case 'expired': return { refuseConfirmWith: 'ProposalExpired' };
+    case 'missing-rights': return { refuseConfirmWith: 'MissingRights' };
+    default: return {};
+  }
+}
+
 interface FakeSession {
   agentRtId: string;
   history: AgentStreamEnvelopeDto[];
@@ -190,7 +249,7 @@ export class FakeAgentConversationApi implements AgentConversationApi {
       { type: 'run-start', runId, agentRtId: session.agentRtId },
       ...(failure
         ? [{ type: 'error', code: failure, message: failure } as AgentStreamEventDto, { type: 'run-end', runId, status: 'Failed' } as AgentStreamEventDto]
-        : [...(this.options.script ?? defaultFakeAgentScript)(prompt.trim(), context),
+        : [...(this.options.script ?? defaultFakeAgentScript)(prompt.trim(), context).map(event => perTurnIds(event, runId)),
           { type: 'run-end', runId, status: 'Completed', usage: { inputTokens: 100, outputTokens: 50, model: 'fake' } } as AgentStreamEventDto])
     ];
     const delay = this.options.eventDelayMs ?? 0;

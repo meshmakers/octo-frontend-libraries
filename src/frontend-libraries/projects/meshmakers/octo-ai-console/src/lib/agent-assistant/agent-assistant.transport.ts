@@ -8,7 +8,7 @@ import {
   AssistantTransport,
   AssistantTransportStatus
 } from '@meshmakers/shared-ui/assistant-core';
-import { Observable, Subscription, map, of, switchMap, throwError } from 'rxjs';
+import { Observable, Subscription, map, of, switchMap, tap, throwError } from 'rxjs';
 import {
   AgentContextChipDto,
   AgentProposalDecisionResponseDto,
@@ -104,6 +104,15 @@ export class AgentAssistantTransport implements AssistantTransport {
   private agentId: string | null = null;
   private lastSequence = 0;
   private readonly _activeSessionId = signal<string | null>(null);
+  private readonly _agentName = signal<string | null>(null);
+  /** Display names of the agents seen in `listChatAgents`, by agent id. */
+  private readonly agentNames = new Map<string, string>();
+
+  /**
+   * Display name of the conversation's agent: known once a new conversation names a listed agent
+   * (`newSession({ agentId })`) or the backend answered the first send; `null` before that.
+   */
+  readonly agentName = this._agentName.asReadonly();
 
   /** `unavailable` while {@link AgentAssistantConfig.available} says so (signal-backed configs update it live). */
   readonly status = computed<AssistantTransportStatus>(() => this.isAvailable() ? this._status() : 'unavailable');
@@ -113,12 +122,12 @@ export class AgentAssistantTransport implements AssistantTransport {
 
   /** Agents of the tenant the person may chat with. Fails with an {@link AgentApiError}. */
   listChatAgents(): Observable<ChatAgentDto[]> {
-    return this.api.listChatAgents();
+    return this.api.listChatAgents().pipe(tap(agents => agents.forEach(agent => this.agentNames.set(agent.agentRtId, agent.name))));
   }
 
   /** The agent with this well-known name, or `null` when the tenant has none. */
   findAgent(wellKnownName: string = BUILDER_AGENT_WELL_KNOWN_NAME): Observable<ChatAgentDto | null> {
-    return this.api.listChatAgents().pipe(map(agents => agents.find(agent => agent.wellKnownName === wellKnownName) ?? null));
+    return this.listChatAgents().pipe(map(agents => agents.find(agent => agent.wellKnownName === wellKnownName) ?? null));
   }
 
   newSession(options?: AssistantNewSessionOptions): void {
@@ -126,6 +135,7 @@ export class AgentAssistantTransport implements AssistantTransport {
     this._activeSessionId.set(null);
     this.lastSequence = 0;
     this.agentId = options?.agentId ?? null;
+    this._agentName.set(this.agentId ? this.agentNames.get(this.agentId) ?? null : null);
     this._statusMessage.set(null);
     this._status.set('ready');
   }
@@ -172,6 +182,7 @@ export class AgentAssistantTransport implements AssistantTransport {
           map(response => {
             this.sessionId = response.sessionId;
             this._activeSessionId.set(response.sessionId);
+            this._agentName.set(response.agent?.name || this._agentName());
             this.lastSequence = response.lastSequence ?? 0;
             return { sessionId: response.sessionId, runId: response.runId };
           }));

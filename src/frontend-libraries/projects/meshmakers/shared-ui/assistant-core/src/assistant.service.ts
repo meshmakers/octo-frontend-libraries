@@ -31,6 +31,7 @@ import {
 } from './assistant.models';
 
 const NO_SESSIONS = signal<readonly AssistantSessionSummary[]>([]).asReadonly();
+const NO_AGENT_NAME = signal<string | null>(null).asReadonly();
 const NO_ACTIVE_SESSION = signal<string | null>(null).asReadonly();
 
 /** Awaits a promise or the last value of an observable; an observable that completes empty (e.g. `EMPTY` for a void result) yields `undefined` instead of rejecting. */
@@ -118,6 +119,8 @@ export class AssistantService {
   readonly sending = this._sending.asReadonly();
   readonly transportStatus = this.transport.status;
   readonly transportMessage = this.transport.statusMessage;
+  /** Display name of the conversation's agent (transport `agentName`); `null` = the generic panel title. */
+  readonly agentName: Signal<string | null> = this.transport.agentName ?? NO_AGENT_NAME;
   /** The composer may send: the transport is ready and no turn is running. */
   readonly canSend = computed(() => this.transport.status() === 'ready' && !this._sending());
 
