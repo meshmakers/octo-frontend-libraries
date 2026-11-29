@@ -6,6 +6,7 @@ import {
   ASSISTANT_ENABLED,
   ASSISTANT_PROPOSAL_CONFIRMATION,
   ASSISTANT_TRANSPORT,
+  AssistantNewSessionOptions,
   AssistantProposal,
   AssistantProposalConfirmation,
   AssistantProposalDecision,
@@ -18,6 +19,15 @@ const PROPOSAL: AssistantProposal = {
   id: 'p1', title: 'Create the type Machine', toolName: 'create_ck_type', writes: true,
   parameters: [{ name: 'name', value: 'Machine' }], risk: 'Low'
 };
+
+/** Fake transport that records the options of every new session. */
+class SessionOptionsTransport extends FakeAssistantTransport {
+  readonly newSessions: (AssistantNewSessionOptions | undefined)[] = [];
+
+  newSession(options?: AssistantNewSessionOptions): void {
+    this.newSessions.push(options);
+  }
+}
 
 /** Fake transport that also executes proposals; the spec settles each decision. */
 class DecidingTransport extends FakeAssistantTransport {
@@ -53,7 +63,7 @@ describe('AssistantService (agent sessions and proposal outcomes)', () => {
 
   describe('newSession options', () => {
     it('startSession opens the panel, starts a fresh chat with the agent and sends the first message', () => {
-      const transport = new FakeAssistantTransport();
+      const transport = new SessionOptionsTransport();
       const assistant = setup(transport);
 
       expect(assistant.startSession({ agentId: 'agent-1', initialPrompt: '  Track my machines  ' })).toBe(true);
@@ -65,7 +75,7 @@ describe('AssistantService (agent sessions and proposal outcomes)', () => {
     });
 
     it('keeps the prompt in the composer when the transport is not ready', () => {
-      const transport = new FakeAssistantTransport();
+      const transport = new SessionOptionsTransport();
       transport.status.set('unavailable');
       const assistant = setup(transport);
 
@@ -76,7 +86,7 @@ describe('AssistantService (agent sessions and proposal outcomes)', () => {
     });
 
     it('existing callers without options still call newSession without arguments', () => {
-      const transport = new FakeAssistantTransport();
+      const transport = new SessionOptionsTransport();
       const assistant = setup(transport);
 
       assistant.newThread();
