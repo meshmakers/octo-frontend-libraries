@@ -185,7 +185,7 @@ try {
     # the temporary file after a failure get up to 5 attempts about 100 ms apart, as another process can
     # hold a file for a moment. Returns $null, or the message of the error when the file could not be
     # written; a temporary file that could not be deleted gets a note of its own.
-    # With -NoReplace an existing file is never replaced: the write fails with "a file with this name exists".
+    # With -NoReplace an existing file is not replaced: the write fails with "a file with this name exists".
     function Write-RecordFile([string]$path, [string[]]$lines, [switch]$NoReplace) {
         $temp = Join-Path $pidDir "write-$PID-$([guid]::NewGuid().ToString('N')).tmp"
         $message = $null
@@ -195,6 +195,10 @@ try {
             catch { $message = $_.Exception.GetBaseException().Message }
             if (-not $message) {
                 for ($attempt = 1; ; $attempt++) {
+                    # Without overwrite, a target that exists when the move starts is never replaced: Windows refuses it
+                    # in one step, and on Linux and macOS .NET checks the target and then renames, so only a file another
+                    # process creates in that instant is still replaced (File.Move has no mode there that refuses in one
+                    # step, and creating the target first would show other starts an empty or partly written record).
                     try { [System.IO.File]::Move($temp, $path, -not $NoReplace); $moved = $true; break }
                     catch {
                         if ($NoReplace -and [System.IO.File]::Exists($path)) { Clear-CaughtError $_; $message = 'a file with this name exists; it is left for a later start'; break }
@@ -459,7 +463,7 @@ try {
                     # record whose first line changed since it was judged is not the one judged: both go back
                     # under their name; when a new file has that name by now, the claimed file leaves this step
                     # under an ended name (finally below). This run's own record never goes back under its live
-                    # name, where this run's owner line would replace entries nobody handled: it is released under
+                    # name, where this run's owner-line write would then fail: it is released under
                     # an ended name (marked "ended|" first), with one line, and a later start handles it.
                     if ($lines.Count -eq 0 -or ($null -ne $ownerPid -and $lines[0] -cne $judgedFirstLine)) {
                         if ($hold) { $hold.Dispose(); $hold = $null }
@@ -526,14 +530,16 @@ try {
                 finally { if ($hold) { $hold.Dispose() } }
                 # Keep the entries that could not be stopped or whose start time cannot be read, so a later
                 # run tries again instead of finding a busy port nobody knows about: without an owner line, in
-                # a new record named as ended, never in a file named like a live run's. The claimed file is
-                # removed only after that file was written; when it cannot be written, the claimed file itself
-                # leaves this step under an ended name.
+                # a new record named as ended, never in a file named like a live run's and not in place of an
+                # existing file. The claimed file is removed only after that file was written.
                 if ($kept.Count -gt 0) {
                     $keptPid = if ($record.BaseName -match '^octo-start-(\d+)') { $Matches[1] } else { $PID }
                     $keptFile = Join-Path $pidDir "octo-start-$keptPid-ended-$([DateTime]::UtcNow.Ticks).pids"
-                    $writeError = Write-RecordFile $keptFile $kept
+                    $writeError = Write-RecordFile $keptFile $kept -NoReplace
                     if ($writeError) {
+                        # Not written, also when a file with that name exists (it stays as it is): the claimed file
+                        # itself leaves this step under an ended name (it keeps its claimed name, with a line of its
+                        # own, when that rename fails too), and the line below names the file that holds the entries.
                         $released = Invoke-ClaimedRelease $claimed $sourcePid
                         $claimedDone = $true
                         Write-Output "Could not write ${keptFile} ($writeError): the entries are kept in $($released.Path)"
@@ -864,8 +870,9 @@ namespace OctoFrontendLibraries {
     try {
         # The owner line first, so another run sees that this one is alive. Each server is recorded
         # right after its start (in Start-NgServe), so a failed second start still leaves the first one
-        # recorded and reaches the finally block below. It never replaces a file under this name: one put
-        # there after the leftover step (a record another start moved back) would lose its entries.
+        # recorded and reaches the finally block below. It does not replace a file under this name (on Linux
+        # and macOS within the limit noted at the move in Write-RecordFile): one put there after the leftover
+        # step (a record another start moved back) would lose its entries.
         $ownerLine = "owner|$((Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks)"
         $writeError = Write-RecordFile $pidFile @($ownerLine) -NoReplace
         $ownerWritten = -not $writeError
@@ -1071,7 +1078,7 @@ namespace OctoFrontendLibraries {
             $firstWriteFailed = $false
             $liveRemoveTried = $false
             if ($recordedTicks.Count -gt 0) {
-                $writeError = Write-RecordFile $endedFile @(foreach ($id in $recordedTicks.Keys) { "$id|$($recordedTicks[$id])" })
+                $writeError = Write-RecordFile $endedFile @(foreach ($id in $recordedTicks.Keys) { "$id|$($recordedTicks[$id])" }) -NoReplace
                 if ($writeError) {
                     $firstWriteFailed = $true
                     $messages.Add("Could not write the record file ${endedFile} ($writeError)")
@@ -1130,7 +1137,9 @@ namespace OctoFrontendLibraries {
             # record is removed. A process of the job this script did not record is kept only when its
             # start time, read once, lies before the cleanup began (a PID reused after that belongs to a
             # later process); one still running that is not kept gets a line of its own. When the first
-            # write failed, this write goes to a new ended record, and the live record is removed after it.
+            # write failed, this write goes to a new ended record (a file with that name is not replaced),
+            # and the live record is removed once that record is written; when it cannot be written either,
+            # the live record is marked as ended (below).
             # When the processes of the job cannot be read, every recorded process is kept, and the line
             # names those that still run.
             $cleanupWaitMs = 2000
@@ -1189,7 +1198,7 @@ namespace OctoFrontendLibraries {
             $keptWritten = $false
             if ($keptIds.Count -gt 0) {
                 $keptFile = if ($endedWritten) { $endedFile } else { Join-Path $pidDir ("octo-start-{0}-ended-{1}.pids" -f $PID, [DateTime]::UtcNow.Ticks) }
-                $writeError = Write-RecordFile $keptFile @(foreach ($id in $keptIds) { "$id|$($remaining[$id])" })
+                $writeError = Write-RecordFile $keptFile @(foreach ($id in $keptIds) { "$id|$($remaining[$id])" }) -NoReplace:(-not $endedWritten)
                 if ($writeError) {
                     $suffix = if ($endedWritten) { ': it keeps every recorded process' } else { '' }
                     $messages.Add("Could not write the record file ${keptFile} ($writeError)$suffix")
