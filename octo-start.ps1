@@ -157,22 +157,30 @@ try {
     function Write-RecordFile([string]$path, [string[]]$lines) {
         $temp = Join-Path $pidDir "write-$PID-$([guid]::NewGuid().ToString('N')).tmp"
         $message = $null
-        try { [System.IO.File]::WriteAllLines($temp, $lines) }
-        catch { $message = $_.Exception.GetBaseException().Message }
-        if (-not $message) {
-            for ($attempt = 1; ; $attempt++) {
-                try { [System.IO.File]::Move($temp, $path, $true); return $null }
-                catch {
-                    if ($attempt -ge 5) { $message = $_.Exception.GetBaseException().Message; break }
-                    Start-Sleep -Milliseconds 100
+        $moved = $false
+        try {
+            try { [System.IO.File]::WriteAllLines($temp, $lines) }
+            catch { $message = $_.Exception.GetBaseException().Message }
+            if (-not $message) {
+                for ($attempt = 1; ; $attempt++) {
+                    try { [System.IO.File]::Move($temp, $path, $true); $moved = $true; break }
+                    catch {
+                        if ($attempt -ge 5) { $message = $_.Exception.GetBaseException().Message; break }
+                        Clear-CaughtError $_
+                        Start-Sleep -Milliseconds 100
+                    }
                 }
             }
         }
-        for ($attempt = 1; ; $attempt++) {
-            try { [System.IO.File]::Delete($temp); break }
-            catch {
-                if ($attempt -ge 5) { $script:recordNotes.Add("Could not delete the temporary file $temp ($($_.Exception.GetBaseException().Message))"); break }
-                Start-Sleep -Milliseconds 100
+        finally {
+            # Unless it replaced the target, the temporary file is deleted, also after a stop in between.
+            for ($attempt = 1; -not $moved -and [System.IO.File]::Exists($temp); $attempt++) {
+                try { [System.IO.File]::Delete($temp) }
+                catch {
+                    if ($attempt -ge 5) { $script:recordNotes.Add("Could not delete the temporary file $temp ($($_.Exception.GetBaseException().Message))"); break }
+                    Clear-CaughtError $_
+                    Start-Sleep -Milliseconds 100
+                }
             }
         }
         return $message
@@ -190,6 +198,7 @@ try {
             }
             catch {
                 if ($attempt -ge 5) { return $_.Exception.GetBaseException().Message }
+                Clear-CaughtError $_
                 Start-Sleep -Milliseconds 100
             }
         }
@@ -212,15 +221,27 @@ try {
         catch { return $_.Exception.GetBaseException().Message }
     }
 
-    # Reads the lines of a record file; $null when it does not exist (another start took it), else the
-    # error is thrown.
+    # Reads the lines of a record file through a stream that lets others read, write and delete it;
+    # $null when it does not exist (another start took it), else the error is thrown.
     function Read-RecordLine([string]$path) {
-        try { return , @([System.IO.File]::ReadAllLines($path)) }
+        try {
+            $stream = [System.IO.FileStream]::new($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete)
+            try {
+                $reader = [System.IO.StreamReader]::new($stream)
+                $read = [System.Collections.Generic.List[string]]::new()
+                while ($null -ne ($line = $reader.ReadLine())) { $read.Add($line) }
+                return , @($read)
+            }
+            finally { $stream.Dispose() }
+        }
         catch {
             if ($_.Exception.GetBaseException() -is [System.IO.FileNotFoundException]) { Clear-CaughtError $_; return $null }
             throw
         }
     }
+
+    # This run's start time as UTC ticks: part of the names of the records it takes over.
+    $ownStartTicks = (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
 
     function Invoke-LeftoverCleanup {
         foreach ($record in @(Get-ChildItem -LiteralPath $pidDir -Filter "octo-start-*.pids" -ErrorAction Ignore)) {
@@ -235,17 +256,29 @@ try {
             # record only after this step): left over too.
             # A second run at the same time in another runspace of the same pwsh process is not supported.
             $ownerPid = $null
+            $judgedFirstLine = $null
+            # A claimed file whose claimer is still the same running process, and not this one, is that
+            # start's work: skipped without a line.
+            if ($record.BaseName -match '^octo-start-(\d+)-claimed-(\d+)-\d+$' -and -not ([int]$Matches[1] -eq $PID -and [long]$Matches[2] -eq $ownStartTicks)) {
+                if ((Test-SameProcess ([int]$Matches[1]) $Matches[2]) -is [System.Diagnostics.Process]) { continue }
+            }
             if ($record.BaseName -match '^octo-start-(\d+)$') {
                 $ownerPid = [int]$Matches[1]
                 # A record that no longer exists was taken by another start: skipped without a line. One
-                # that cannot be read (another process holds it) is left for a later start, with one line.
+                # that cannot be read (another process holds it) is left for a later start, with one line;
+                # under this run's own PID it ends the start with an ERROR line.
                 try { $lines = Read-RecordLine $record.FullName }
                 catch {
+                    if ($ownerPid -eq $PID) {
+                        Write-Output "ERROR: Could not read the record file $($record.FullName) ($($_.Exception.GetBaseException().Message)), not starting the dev servers"
+                        exit 1
+                    }
                     Write-Output "Could not read the record file $($record.FullName) ($($_.Exception.GetBaseException().Message)): it is left for a later start"
                     continue
                 }
                 # A record that reads empty is never deleted: no writer leaves one empty.
                 if ($null -eq $lines -or $lines.Count -eq 0) { continue }
+                $judgedFirstLine = $lines[0]
                 $ownerLine = $lines | Where-Object { $_ -match '^owner\|\d+$' } | Select-Object -First 1
                 if ($ownerPid -eq $PID -or $lines[0] -match '^ended\|\d+$') { $ownerAlive = $false }
                 elseif ($ownerLine) { $ownerAlive = [bool](Test-SameProcess $ownerPid ($ownerLine -split '\|')[1]) }
@@ -256,64 +289,99 @@ try {
                 }
             }
             # A left-over record is taken over before it is read: renamed to a name of this start's own
-            # ("octo-start-<this PID>-claimed-<UTC ticks>.pids", still matching octo-start-*.pids but not
-            # the live pattern). Only one start can rename it. After a failed rename the record is never
-            # deleted: when it is gone, another start took it over (skipped without a line); when it is still
-            # there, another process holds it (a scanner): one line, so no known leftover is skipped without
-            # a sign. On Windows the claimed file is held open without sharing while this start works on
-            # it. A claimed file left behind by a start that died is a leftover for the next one.
-            $claimed = Join-Path $pidDir "octo-start-$PID-claimed-$([DateTime]::UtcNow.Ticks).pids"
-            try { [System.IO.File]::Move($record.FullName, $claimed) }
-            catch {
-                if ([System.IO.File]::Exists($record.FullName)) {
-                    Write-Output "Could not take over the record file $($record.FullName) ($($_.Exception.GetBaseException().Message)): it is left for a later start"
+            # ("octo-start-<this PID>-claimed-<this run's start ticks>-<UTC ticks>.pids", still matching
+            # octo-start-*.pids but not the live pattern). Only one start can rename it. The rename and the
+            # open get 5 attempts about 100 ms apart while the file exists. After a failed rename the record
+            # is never deleted: when it is gone, another start took it over (skipped without a line); when it
+            # is still there, another process holds it (a scanner): one line, so no known leftover is skipped
+            # without a sign. A record under this run's own PID that cannot be taken over or read ends the
+            # start with an ERROR line: this run cannot write its own record next to it. On Windows the
+            # claimed file is held open while this start works on it, others may only read it. A claimed file
+            # left behind by a start that died (its claimer no longer runs) is a leftover for the next one.
+            $ownRecord = $ownerPid -eq $PID
+            $claimed = Join-Path $pidDir "octo-start-$PID-claimed-$ownStartTicks-$([DateTime]::UtcNow.Ticks).pids"
+            $claimError = $null
+            for ($attempt = 1; ; $attempt++) {
+                try { [System.IO.File]::Move($record.FullName, $claimed); $claimError = $null; break }
+                catch {
+                    $claimError = $_.Exception.GetBaseException().Message
+                    Clear-CaughtError $_
+                    if ($attempt -ge 5 -or -not [System.IO.File]::Exists($record.FullName)) { break }
+                    Start-Sleep -Milliseconds 100
                 }
-                else { Clear-CaughtError $_ }
+            }
+            if ($claimError) {
+                if (-not [System.IO.File]::Exists($record.FullName)) { continue }
+                if ($ownRecord) {
+                    Write-Output "ERROR: Could not take over the record file $($record.FullName) ($claimError), not starting the dev servers"
+                    exit 1
+                }
+                Write-Output "Could not take over the record file $($record.FullName) ($claimError): it is left for a later start"
                 continue
             }
             $hold = $null
             try {
-                if ($onWindows) {
-                    $hold = [System.IO.File]::Open($claimed, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::None)
-                    $reader = [System.IO.StreamReader]::new($hold, [System.Text.UTF8Encoding]::new($false), $true, 4096, $true)
-                    $lines = @(while ($null -ne ($line = $reader.ReadLine())) { $line })
-                    $reader.Dispose()
+                $lines = $null
+                $readError = $null
+                for ($attempt = 1; ; $attempt++) {
+                    try {
+                        if ($onWindows) {
+                            $hold = [System.IO.File]::Open($claimed, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+                            $reader = [System.IO.StreamReader]::new($hold, [System.Text.UTF8Encoding]::new($false), $true, 4096, $true)
+                            $lines = @(while ($null -ne ($line = $reader.ReadLine())) { $line })
+                            $reader.Dispose()
+                        }
+                        else { $lines = Read-RecordLine $claimed }
+                        $readError = $null
+                        break
+                    }
+                    catch {
+                        $readError = $_.Exception.GetBaseException().Message
+                        Clear-CaughtError $_
+                        if ($attempt -ge 5 -or -not [System.IO.File]::Exists($claimed)) { break }
+                        Start-Sleep -Milliseconds 100
+                    }
                 }
-                else { $lines = @([System.IO.File]::ReadAllLines($claimed)) }
-            }
-            catch {
-                Write-Output "Could not read the record file $claimed ($($_.Exception.GetBaseException().Message)): it is left for a later start"
-                if ($hold) { $hold.Dispose() }
-                continue
-            }
-            # A record that reads empty is never deleted (no writer leaves one empty): it goes back under its
-            # name, unless a new file has that name by now.
-            if ($lines.Count -eq 0) {
-                if ($hold) { $hold.Dispose() }
-                try { [System.IO.File]::Move($claimed, $record.FullName) } catch { Clear-CaughtError $_ }
-                continue
-            }
-            $kept = @()
-            foreach ($entry in @($lines | Where-Object { $_ -match '^\d+\|\d+$' })) {
-                $recordedPid, $recordedTicks = $entry -split '\|'
-                $recorded = Test-SameProcess ([int]$recordedPid) $recordedTicks
-                if ($null -eq $recorded) { continue }
-                if ($recorded -is [string]) {
-                    Write-Output "PID $recordedPid from an earlier run: its start time cannot be read, leaving it alone"
+                # Gone at the open or the read: another start has it now, skipped without a line.
+                if ($null -eq $lines -and -not [System.IO.File]::Exists($claimed)) { continue }
+                if ($readError) {
+                    if ($ownRecord) {
+                        Write-Output "ERROR: Could not read the record file $claimed ($readError), not starting the dev servers"
+                        exit 1
+                    }
+                    Write-Output "Could not read the record file $claimed ($readError): it is left for a later start"
                     continue
                 }
-                if ($recorded -isnot [System.Diagnostics.Process]) {
-                    Write-Output "PID $recordedPid from an earlier run belongs to another process now, leaving it alone"
+                # A record that reads empty is never deleted (no writer leaves one empty), and a live-named
+                # record whose first line changed since it was judged is not the one judged: both go back
+                # under their name, unless a new file has that name by now.
+                if ($lines.Count -eq 0 -or ($null -ne $ownerPid -and $lines[0] -cne $judgedFirstLine)) {
+                    if ($hold) { $hold.Dispose(); $hold = $null }
+                    try { [System.IO.File]::Move($claimed, $record.FullName) } catch { Clear-CaughtError $_ }
                     continue
                 }
-                Write-Output "Stopping leftover process from an earlier run (PID $recordedPid)"
-                try { $recorded.Kill($true) }
-                catch {
-                    Write-Output "Could not stop PID ${recordedPid}: $($_.Exception.Message)"
-                    $kept += $entry
+                $kept = @()
+                foreach ($entry in @($lines | Where-Object { $_ -match '^\d+\|\d+$' })) {
+                    $recordedPid, $recordedTicks = $entry -split '\|'
+                    $recorded = Test-SameProcess ([int]$recordedPid) $recordedTicks
+                    if ($null -eq $recorded) { continue }
+                    if ($recorded -is [string]) {
+                        Write-Output "PID $recordedPid from an earlier run: its start time cannot be read, leaving it alone"
+                        continue
+                    }
+                    if ($recorded -isnot [System.Diagnostics.Process]) {
+                        Write-Output "PID $recordedPid from an earlier run belongs to another process now, leaving it alone"
+                        continue
+                    }
+                    Write-Output "Stopping leftover process from an earlier run (PID $recordedPid)"
+                    try { $recorded.Kill($true) }
+                    catch {
+                        Write-Output "Could not stop PID ${recordedPid}: $($_.Exception.Message)"
+                        $kept += $entry
+                    }
                 }
             }
-            if ($hold) { $hold.Dispose() }
+            finally { if ($hold) { $hold.Dispose() } }
             # Keep the entries that could not be stopped, so a later run tries again instead of
             # finding a busy port nobody knows about: without an owner line, in a new record named as
             # ended, never in a file named like a live run's. The claimed file is removed only after
@@ -620,12 +688,13 @@ namespace OctoFrontendLibraries {
                 if ($ticks -gt $listRead.Ticks) { continue }
                 $descendants[$id] = $ticks
                 $parents[$id] = $true
+                $script:appendFailed[$id] = $true
                 try {
                     if ((Get-OwnRecordFirstLine) -cne $ownerLine) { throw "its first line is not the owner line of this run" }
                     [System.IO.File]::AppendAllText($pidFile, "$id|$ticks" + [System.Environment]::NewLine)
+                    $script:appendFailed.Remove($id)
                 }
                 catch {
-                    $script:appendFailed[$id] = $true
                     if (-not $script:appendWarned) {
                         $script:appendWarned = $true
                         Write-Output "Could not add descendant PID $id to the record file $pidFile ($($_.Exception.GetBaseException().Message)): it is ended by this run's cleanup only"
@@ -646,14 +715,13 @@ namespace OctoFrontendLibraries {
         $recordNotes.Clear()
         if ($writeError) {
             Write-Output "ERROR: Could not write the record file $pidFile ($writeError), not starting the dev servers"
-            exit 1
+            $tryCompleted = $true; exit 1
         }
         for ($i = 0; $i -lt $projectNames.Count; $i++) {
             Write-Host "Starting $($projectNames[$i]) on https://localhost:$($ports[$i])" -ForegroundColor Cyan
             $null = Start-NgServe $projectNames[$i] $ports[$i]
             if ($assignError) { Write-JobWarning $assignError }
             if ($registerError) { Write-Output "Could not add $registerError to the record file $pidFile" }
-
         }
 
         # One pending ReadLineAsync per stream. Each pass forwards every line that arrives within
@@ -815,11 +883,11 @@ namespace OctoFrontendLibraries {
         $jobTerminateTried = $false
         $jobCloseTried = $false
         $cleanupCompleted = $false
-        # The servers and recorded descendants this cleanup has not tried to stop yet.
-        $pendingServers = [System.Collections.Generic.HashSet[int]]::new()
-        foreach ($proc in $processes) { [void]$pendingServers.Add($proc.Id) }
-        $pendingDescendants = [System.Collections.Generic.HashSet[int]]::new()
-        foreach ($id in $descendants.Keys) { [void]$pendingDescendants.Add($id) }
+        # What finally happened to the live record, when that needs a line; added by the inner finally.
+        $liveState = $null
+        # The servers and recorded descendants whose stop this cleanup has tried.
+        $triedServers = [System.Collections.Generic.HashSet[int]]::new()
+        $triedDescendants = [System.Collections.Generic.HashSet[int]]::new()
         # The work runs in an inner try, from its first line on: a stop that arrives during the cleanup
         # (after a normal end) cuts it, and the inner finally, which a stop does not cut, still ends every
         # pending server and recorded descendant that is still the same process, terminates and closes
@@ -840,7 +908,11 @@ namespace OctoFrontendLibraries {
             $liveRemoveTried = $false
             if ($recordedTicks.Count -gt 0) {
                 $writeError = Write-RecordFile $endedFile @(foreach ($id in $recordedTicks.Keys) { "$id|$($recordedTicks[$id])" })
-                if ($writeError) { $firstWriteFailed = $true; $messages.Add("Could not write the record file ${endedFile} ($writeError)") }
+                if ($writeError) {
+                    $firstWriteFailed = $true
+                    $messages.Add("Could not write the record file ${endedFile} ($writeError)")
+                    $liveState = "The record file $pidFile is left as it is"
+                }
                 else { $endedWritten = $true }
             }
             if ($endedWritten -or $recordedTicks.Count -eq 0) {
@@ -849,11 +921,11 @@ namespace OctoFrontendLibraries {
                 if ($removeError) { $messages.Add("Could not remove the record file $pidFile ($removeError)") }
             }
             foreach ($proc in $processes) {
+                [void]$triedServers.Add($proc.Id)
                 if (-not $proc.HasExited) {
                     try { $proc.Kill($true) }
                     catch { if (-not $loopStopFailed.Contains($proc.Id)) { $messages.Add("Could not stop PID $($proc.Id): $($_.Exception.Message)") } }
                 }
-                [void]$pendingServers.Remove($proc.Id)
             }
             # Then the descendants of both servers, also those of a server that exited before. Windows: the
             # job object is terminated. Linux and macOS: each recorded descendant that is still the same
@@ -866,12 +938,12 @@ namespace OctoFrontendLibraries {
                 catch { $messages.Add("Could not terminate the job object of the dev servers: $($_.Exception.GetBaseException().Message)") }
             }
             foreach ($id in @($descendants.Keys)) {
+                [void]$triedDescendants.Add($id)
                 $descendant = Test-SameProcess $id $descendants[$id]
                 if ($descendant -is [System.Diagnostics.Process]) {
                     try { $descendant.Kill($true) } catch { $messages.Add("Could not stop PID ${id}: $($_.Exception.Message)") }
                     $ending += $descendant
                 }
-                [void]$pendingDescendants.Remove($id)
             }
             # Wait at most $cleanupWaitMs until none of these processes runs (Linux: a process in state Z or
             # X, or without /proc/<pid>/stat, has ended) and, on Windows, no process is left in the job.
@@ -926,7 +998,6 @@ namespace OctoFrontendLibraries {
                 $otherIds = @($remaining.Keys | Where-Object { $null -eq $remaining[$_] } | Sort-Object)
             }
             $keptWritten = $false
-            $liveState = $null
             if ($keptIds.Count -gt 0) {
                 $keptFile = if ($endedWritten) { $endedFile } else { Join-Path $pidDir ("octo-start-{0}-ended-{1}.pids" -f $PID, [DateTime]::UtcNow.Ticks) }
                 $writeError = Write-RecordFile $keptFile @(foreach ($id in $keptIds) { "$id|$($remaining[$id])" })
@@ -952,16 +1023,16 @@ namespace OctoFrontendLibraries {
             if (-not $liveRemoveTried -and ($keptWritten -or $keptIds.Count -eq 0)) {
                 $removeError = Invoke-RecordRemoval $pidFile
                 if ($removeError) { $messages.Add("Could not remove the record file $pidFile ($removeError)") }
+                $liveState = $null
                 $liveRemoveTried = $true
             }
-            if ($liveState) { $messages.Add($liveState) }
             # Without the write of the kept processes, the processes kept are those in a record file: in the
             # ended record every recorded process; in the live record (both writes failed) every recorded
             # process whose line could be added to it. Any other still running process is not kept.
             $unwrittenIds = @()
             if (-not $keptWritten) {
                 $inFile = if ($endedWritten) { { $recordedTicks.Contains($args[0]) } }
-                elseif (-not $liveRemoveTried) { { $recordedTicks.Contains($args[0]) -and -not $appendFailed.Contains($args[0]) } }
+                elseif (-not $liveRemoveTried -and [System.IO.File]::Exists($pidFile)) { { $recordedTicks.Contains($args[0]) -and -not $appendFailed.Contains($args[0]) } }
                 else { { $false } }
                 $unwrittenIds = @($runningIds | Where-Object { -not (& $inFile $_) })
                 $runningIds = @($runningIds | Where-Object { & $inFile $_ })
@@ -977,9 +1048,11 @@ namespace OctoFrontendLibraries {
             $cleanupCompleted = $true
         }
         finally {
-            # Only the steps the cut inner part did not reach: pending servers and descendants first.
+            # Only the steps the cut inner part did not reach, in this order: the servers not tried, the
+            # job's termination, the recorded descendants not tried that are still the same process, the
+            # job's close; then the record state and the messages.
             foreach ($pendingServer in $processes) {
-                if (-not $pendingServers.Contains($pendingServer.Id)) { continue }
+                if ($triedServers.Contains($pendingServer.Id)) { continue }
                 if (-not $(try { $pendingServer.HasExited -eq $true } catch { $false })) {
                     try { $pendingServer.Kill($true) }
                     catch { if (-not $loopStopFailed.Contains($pendingServer.Id)) { $messages.Add("Could not stop PID $($pendingServer.Id): $($_.Exception.Message)") } }
@@ -988,7 +1061,7 @@ namespace OctoFrontendLibraries {
             if ($job -ne [IntPtr]::Zero -and -not $jobTerminateTried) {
                 try { $jobType::Terminate($job) } catch { $messages.Add("Could not terminate the job object of the dev servers: $($_.Exception.GetBaseException().Message)") }
             }
-            foreach ($id in @($pendingDescendants)) {
+            foreach ($id in @($descendants.Keys | Where-Object { -not $triedDescendants.Contains($_) })) {
                 $recordedDescendant = Test-SameProcess $id $descendants[$id]
                 if ($recordedDescendant -isnot [System.Diagnostics.Process]) { continue }
                 try { $recordedDescendant.Kill($true) } catch { $messages.Add("Could not stop PID ${id}: $($_.Exception.Message)") }
@@ -997,6 +1070,7 @@ namespace OctoFrontendLibraries {
                 try { $jobType::Close($job) }
                 catch { $messages.Add("Could not close the job object of the dev servers: $($_.Exception.GetBaseException().Message)") }
             }
+            if ($liveState) { $messages.Add($liveState) }
             foreach ($note in $recordNotes) { $messages.Add($note) }
             # After a console Ctrl+C the stopped pipeline drops output written with Write-Output (the first
             # such line even ends this block), so after a stop the messages also go to the host, which still
