@@ -122,11 +122,12 @@ try {
         if ($Error.Count -gt 0 -and [object]::ReferenceEquals($Error[0].Exception, $caught.Exception)) { $Error.RemoveAt(0) }
     }
 
-    # After a failed read of the start time: whether the process has ended by now, is ending or is a zombie
-    # not yet reaped. Such a process is gone, not one whose start time cannot be read. Windows: through its
-    # handle; Linux: its state in /proc; macOS: ps, state Z or the flag E ("trying to exit"); a zombie still
-    # answers kill(pid, 0), so HasExited does not see it. Only a sure answer counts: a check that fails in
-    # another way leaves the process running.
+    # After a failed read of the start time: whether the process has ended by now or is a zombie not yet
+    # reaped. Such a process is gone, not one whose start time cannot be read. Windows: through its handle;
+    # Linux: its state in /proc (Z or X, or no entry); macOS: ps (state Z, or no such process); a zombie still
+    # answers kill(pid, 0), so HasExited does not see it. A process that is still exiting is not gone: it may
+    # hang there and still hold a port. Only a sure answer counts: a check that fails in another way leaves
+    # the process running.
     function Test-ProcessGone($process) {
         if ($IsLinux) {
             try { $stat = [System.IO.File]::ReadAllText("/proc/$($process.Id)/stat") }
@@ -142,7 +143,7 @@ try {
             }
             catch { Clear-CaughtError $_; return $false }
             finally { $global:LASTEXITCODE = $exitBefore }
-            if ($state) { return ($state.StartsWith('Z') -or $state.Contains('E')) }
+            if ($state) { return $state.StartsWith('Z') }
             return $psExit -eq 1
         }
         try { return $process.HasExited } catch { Clear-CaughtError $_; return $false }
@@ -155,9 +156,9 @@ try {
     # or below when they cannot be stopped) go, without an owner line, into a record named
     # "octo-start-<pid>-ended-<UTC ticks>.pids": the run that wrote it has ended, even when its
     # PowerShell process still runs (a rerun in the same pwsh has the same PID and owner start time).
-    # Result: the process, $null when no process runs under the PID (also one that has ended, is ending or is
-    # a zombie: Test-ProcessGone above), $false when the process that runs under it started at another time,
-    # or 'unknown' when its start time cannot be read.
+    # Result: the process, $null when no process runs under the PID (also one that has ended or is a zombie:
+    # Test-ProcessGone above), $false when the process that runs under it started at another time, or
+    # 'unknown' when its start time cannot be read.
     function Test-SameProcess($id, $ticks) {
         $process = Get-Process -Id $id -ErrorAction Ignore
         if (-not $process) { return $null }
@@ -1098,9 +1099,7 @@ namespace OctoFrontendLibraries {
             # job object is terminated. Linux and macOS: each recorded descendant that is still the same
             # process (start time) is ended with its process tree; a process that now runs under a recorded
             # PID but started at another time is left alone. One whose start time cannot be read is not ended
-            # and not waited for; checked again after the wait, it is kept in the record with its recorded
-            # start time, with one line, while it is still such a process, and dropped without a line once
-            # it is gone.
+            # then; the wait below checks it again in every pass, at most $cleanupWaitMs long.
             $ending = @($processes)
             $unknownIds = [System.Collections.Generic.List[int]]::new()
             if ($job -ne [IntPtr]::Zero) {
@@ -1118,7 +1117,13 @@ namespace OctoFrontendLibraries {
                 [void]$triedDescendants.Add($id)
             }
             # Wait at most $cleanupWaitMs until none of these processes runs (Linux: a process in state Z or
-            # X, or without /proc/<pid>/stat, has ended) and, on Windows, no process is left in the job.
+            # X, or without /proc/<pid>/stat, has ended; macOS: a zombie or a PID without a process, which
+            # HasExited does not see, has ended) and, on Windows, no process is left in the job. In every pass
+            # each recorded descendant whose start time could not be read is checked again: gone or another
+            # process by now, it is dropped without a line; readable and the same process, it is ours and still
+            # running, so it is ended with its tree and waited for like the others; still unreadable, it stays
+            # open. One still unreadable after the wait is kept in the record with its recorded start time,
+            # with one line.
             # The processes that still run then are kept for the next start, which ends them before it
             # checks the ports: the ended record is written again with them, each with the start time this
             # script recorded, and one line names exactly these PIDs; when no process is kept, the ended
@@ -1135,8 +1140,17 @@ namespace OctoFrontendLibraries {
             while ($true) {
                 # PID -> start ticks to keep, or $null for a process that still runs but is not kept.
                 $remaining = @{}
+                foreach ($id in @($unknownIds)) {
+                    $again = Test-SameProcess $id $descendants[$id]
+                    if ($again -is [string]) { continue }
+                    [void]$unknownIds.Remove($id)
+                    if ($again -is [System.Diagnostics.Process]) {
+                        try { $again.Kill($true) } catch { $messages.Add("Could not stop PID ${id}: $($_.Exception.Message)") }
+                        $ending += $again
+                    }
+                }
                 foreach ($proc in $ending) {
-                    $ended = $(try { $proc.HasExited -eq $true } catch { $false }) -or ($IsLinux -and (Test-LinuxProcessEnded $proc.Id))
+                    $ended = $(try { $proc.HasExited -eq $true } catch { $false }) -or ($IsLinux -and (Test-LinuxProcessEnded $proc.Id)) -or ($IsMacOS -and (Test-ProcessGone $proc))
                     if (-not $ended) { $remaining[$proc.Id] = $recordedTicks[$proc.Id] }
                 }
                 if ($job -ne [IntPtr]::Zero) {
@@ -1153,7 +1167,7 @@ namespace OctoFrontendLibraries {
                         $remaining[$id] = if ($started -and $started -lt $cleanupBegan) { $started.Ticks } else { $null }
                     }
                 }
-                if ($remaining.Count -eq 0 -or $cleanupWait.ElapsedMilliseconds -ge $cleanupWaitMs) { break }
+                if (($remaining.Count -eq 0 -and $unknownIds.Count -eq 0) -or $cleanupWait.ElapsedMilliseconds -ge $cleanupWaitMs) { break }
                 Start-Sleep -Milliseconds 50
             }
             if ($jobUnreadable) {
@@ -1169,9 +1183,6 @@ namespace OctoFrontendLibraries {
                 $runningIds = $keptIds
                 $otherIds = @($remaining.Keys | Where-Object { $null -eq $remaining[$_] } | Sort-Object)
             }
-            $stillUnknown = [System.Collections.Generic.List[int]]::new()
-            foreach ($id in $unknownIds) { if ((Test-SameProcess $id $descendants[$id]) -is [string]) { $stillUnknown.Add($id) } }
-            $unknownIds = $stillUnknown
             foreach ($id in $unknownIds) { $remaining[$id] = $recordedTicks[$id] }
             $keptIds = @(@($keptIds) + @($unknownIds) | Sort-Object -Unique)
             $runningIds = @(@($runningIds) + @($unknownIds) | Sort-Object -Unique)
