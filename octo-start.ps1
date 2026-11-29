@@ -131,6 +131,24 @@ try {
     # PowerShell process still runs (a rerun in the same pwsh has the same PID and owner start time).
     # Result: the process, $null when no process runs under the PID, $false when the process that runs
     # under it started at another time, or 'unknown' when its start time cannot be read.
+    # After a failed read of the start time: whether the process has ended by now or is a zombie not yet
+    # reaped. Such a process is gone, not one whose start time cannot be read. Windows: through its handle;
+    # Linux: its state in /proc; macOS: ps (a zombie still answers kill(pid, 0), so HasExited does not see it).
+    # Only a sure answer counts: a check that fails in another way leaves the process running.
+    function Test-ProcessGone($process) {
+        if ($IsLinux) {
+            try { $stat = [System.IO.File]::ReadAllText("/proc/$($process.Id)/stat") }
+            catch { Clear-CaughtError $_; return -not [System.IO.Directory]::Exists("/proc/$($process.Id)") }
+            return $stat.Substring($stat.LastIndexOf(')') + 2, 1) -cin 'Z', 'X'
+        }
+        if ($IsMacOS) {
+            # Exit code 1 without output: no such process.
+            $state = "$(& /bin/ps -o stat= -p $process.Id 2>$null)".Trim()
+            if ($state) { return $state.StartsWith('Z') }
+            return $LASTEXITCODE -eq 1
+        }
+        try { return $process.HasExited } catch { Clear-CaughtError $_; return $false }
+    }
     function Test-SameProcess($id, $ticks) {
         $process = Get-Process -Id $id -ErrorAction Ignore
         if (-not $process) { return $null }
@@ -141,6 +159,7 @@ try {
         try { $startedTicks = $process.StartTime.ToUniversalTime().Ticks }
         catch {
             Clear-CaughtError $_
+            if (Test-ProcessGone $process) { return $null }
             return 'unknown'
         }
         if ([math]::Abs($startedTicks - [long]$ticks) -gt 20000000) { return $false }
