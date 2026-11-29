@@ -1049,6 +1049,9 @@ namespace OctoFrontendLibraries {
         $liveState = $null
         # The servers and recorded descendants whose stop attempt this cleanup has made (added right after
         # the attempt returned or threw, so the inner finally tries again every one a stop cut before that).
+        # A recorded descendant whose start time could not be read is added at its first check too, without a
+        # stop attempt: a stop during the wait below leaves it in the record this cleanup wrote first, or in the
+        # live record when that write failed, for the next start.
         $triedServers = [System.Collections.Generic.HashSet[int]]::new()
         $triedDescendants = [System.Collections.Generic.HashSet[int]]::new()
         # The work runs in an inner try, from its first line on: a stop that arrives during the cleanup
@@ -1117,13 +1120,13 @@ namespace OctoFrontendLibraries {
                 [void]$triedDescendants.Add($id)
             }
             # Wait at most $cleanupWaitMs until none of these processes runs (Linux: a process in state Z or
-            # X, or without /proc/<pid>/stat, has ended; macOS: a zombie or a PID without a process, which
-            # HasExited does not see, has ended) and, on Windows, no process is left in the job. In every pass
+            # X, or without /proc/<pid>/stat, has ended; macOS: a zombie, which HasExited does not see because it
+            # still answers kill(pid, 0), has ended) and, on Windows, no process is left in the job. In every pass
             # each recorded descendant whose start time could not be read is checked again: gone or another
             # process by now, it is dropped without a line; readable and the same process, it is ours and still
             # running, so it is ended with its tree and waited for like the others; still unreadable, it stays
-            # open. One still unreadable after the wait is kept in the record with its recorded start time,
-            # with one line.
+            # open, so the wait then lasts the whole $cleanupWaitMs. One still unreadable after the wait is kept
+            # in the record with its recorded start time, with one line.
             # The processes that still run then are kept for the next start, which ends them before it
             # checks the ports: the ended record is written again with them, each with the start time this
             # script recorded, and one line names exactly these PIDs; when no process is kept, the ended
