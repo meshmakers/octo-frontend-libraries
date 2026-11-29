@@ -98,7 +98,7 @@
     </section>
   }
 
-  <mm-assistant-thread class="thread" [items]="assistant.thread()" [messages]="messages()" (proposalDecision)="onDecision($event)"></mm-assistant-thread>
+  <mm-assistant-thread class="thread" [items]="assistant.thread()" [messages]="messages()" (proposalDecision)="onDecision($event)" (retry)="assistant.retry($event)" (askAgain)="assistant.askAgain($event)"></mm-assistant-thread>
 
   @if (!connected() || assistant.transportStatus() === 'error') {
     <div class="unavailable" role="status">

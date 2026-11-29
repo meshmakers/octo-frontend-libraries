@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { AssistantProposal, AssistantProposalDecisionKind, AssistantMessages, assistantMessages, formatAssistantMessage, proposalDecisionLabel } from '@meshmakers/shared-ui/assistant-core';
+import { AssistantProposal, AssistantProposalDecisionKind, AssistantProposalOutcome, AssistantMessages, assistantMessages, formatAssistantMessage, proposalDecisionLabel } from '@meshmakers/shared-ui/assistant-core';
 
 /**
  * A write the assistant proposes (ui-concept §5.3/§5.6, wireframe screen 6):
@@ -16,6 +16,10 @@ export class AssistantProposalCardComponent {
   readonly proposal = input.required<AssistantProposal>();
   /** Set once the person ran or discarded the proposal; disables the buttons. */
   readonly decision = input<AssistantProposalDecisionKind | null>(null);
+  /** What the backend made of the decision (executing, executed with audit link, refused). */
+  readonly outcome = input<AssistantProposalOutcome | null>(null);
+  /** "Ask again" of a refused stale or expired proposal. */
+  readonly askAgain = output<AssistantProposal>();
 
   readonly run = output<AssistantProposal>();
   readonly edit = output<AssistantProposal>();

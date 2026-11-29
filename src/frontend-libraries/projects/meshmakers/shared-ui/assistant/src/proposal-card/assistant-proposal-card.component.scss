@@ -75,6 +75,20 @@
 .proposal-decision {
   color: var(--theme-text-secondary);
   font-size: 0.75rem;
+
+  &.refused {
+    color: var(--theme-status-error);
+  }
+}
+
+.proposal-audit {
+  color: var(--theme-text-accent);
+  font-size: 0.75rem;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--theme-focus-ring);
+  }
 }
 
 .btn {

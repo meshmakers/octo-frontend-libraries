@@ -87,6 +87,24 @@
   color: var(--theme-status-error);
 }
 
+.retry {
+  margin-left: 8px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--theme-border-default);
+  border-radius: var(--theme-radius-sm);
+  background: var(--theme-bg-elevated);
+  color: var(--theme-text-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--theme-focus-ring);
+  }
+}
+
 // Tool-call rows reuse mm-ai-tool-call; map its tokens onto the Deep Sea theme.
 mm-ai-tool-call {
   --mm-ai-tool-bg: var(--theme-bg-app);

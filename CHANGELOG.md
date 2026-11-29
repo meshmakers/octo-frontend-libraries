@@ -10,6 +10,23 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+### octo-ai-console + shared-ui assistant: agent conversations in the assistant panel (AB#9720, AB#9725, AB#9726)
+
+- `@meshmakers/octo-ai-console`: `AgentAssistantTransport` maps the agent conversation contract v1 of
+  the AI service onto the assistant panel (`provideAgentAssistant({ api: 'http' | 'fake' })`), with
+  `HttpAgentConversationApi` (REST + AiHub) and `FakeAgentConversationApi` (same contract in memory).
+  Error codes become user words with a stable `code`; a lost hub ends the turn with a retryable error.
+  New peer dependency `@meshmakers/shared-ui`. `AiHubConnectionLike` gains the optional `onclose`
+  and `off` (AB#9720).
+- `@meshmakers/shared-ui/assistant-core`: `newSession(options?)` takes `{ agentId, initialPrompt }`
+  and `AssistantService.startSession(options)` opens the panel on a new conversation and sends the
+  first message; existing callers without options are unchanged (AB#9726). The `error` stream event
+  gains optional `code` and `retryable`; a retryable error row offers Retry (AB#9720).
+- Proposals: an optional `AssistantTransport.decideProposal` executes Run / Discard; the card shows
+  running, done (with an audit link) or not done (reason; "Ask again" for stale or expired
+  proposals). A double click sends one decision; a `High` risk proposal asks the host's
+  `ASSISTANT_PROPOSAL_CONFIRMATION` first; Edit prefills the composer and sends nothing (AB#9725).
+
 ### octo-meshboard: keyboard focus on the tiles of a board (AB#9938, AB#9939)
 
 - The tile that has keyboard focus shows a visible focus ring (2 px outline in `--kendo-color-primary`, light and

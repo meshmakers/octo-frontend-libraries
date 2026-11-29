@@ -1,0 +1,291 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { AssistantContextChip, AssistantStreamEvent } from '@meshmakers/shared-ui/assistant-core';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import { AGENT_ERROR_CODES, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
+import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contract.fixture';
+import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport } from './agent-assistant.transport';
+import { BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
+import { AGENT_CONVERSATION_API, AgentApiError, AgentConversationApi } from './agent-conversation-api';
+import { FAKE_BUILDER_AGENT, FakeAgentConversationApi, FakeAgentConversationOptions } from './fake-agent-conversation-api';
+
+const CHIPS: AssistantContextChip[] = [
+  { id: 'tenant:t1', kind: 'tenant', label: 'Tenant: t1', value: 't1' },
+  { id: 'entity:e1', kind: 'entity', label: 'Machine 1', value: 'e1', ckTypeId: 'System/Entity' }
+];
+
+/** A hand-driven API: the spec pushes envelopes into `stream`. */
+class StubApi implements AgentConversationApi {
+  stream = new Subject<AgentStreamEnvelopeDto>();
+  created: CreateAgentSessionRequestDto[] = [];
+  posted: PostAgentMessageRequestDto[] = [];
+  subscriptions: { sessionId: string; lastSeenSequence: number }[] = [];
+  cancelled: string[] = [];
+  listChatAgents = vi.fn(() => of([FAKE_BUILDER_AGENT]));
+  createSession = vi.fn((request: CreateAgentSessionRequestDto) => {
+    this.created.push(request);
+    return of({ sessionId: 's-1', runId: 'r-1', agent: FAKE_BUILDER_AGENT, status: 'Running' as const, createdAt: '', lastSequence: 0 });
+  });
+  postMessage = vi.fn((_sessionId: string, request: PostAgentMessageRequestDto) => {
+    this.posted.push(request);
+    return of({ runId: 'r-2' });
+  });
+  cancel = vi.fn((sessionId: string) => {
+    this.cancelled.push(sessionId);
+    return of({ runId: 'r-1' });
+  });
+  confirmProposal = vi.fn(() => of({ status: 'Executed' as const, actionRecordRtId: 'ar-1' }));
+  rejectProposal = vi.fn(() => of({ status: 'Refused' as const }));
+  subscribe = vi.fn((sessionId: string, lastSeenSequence: number): Observable<AgentStreamEnvelopeDto> => {
+    this.subscriptions.push({ sessionId, lastSeenSequence });
+    return this.stream.asObservable();
+  });
+}
+
+function setup(api: AgentConversationApi, config?: AgentAssistantConfig): AgentAssistantTransport {
+  TestBed.configureTestingModule({
+    providers: [
+      AgentAssistantTransport,
+      { provide: AGENT_CONVERSATION_API, useValue: api },
+      ...(config ? [{ provide: AGENT_ASSISTANT_CONFIG, useValue: config }] : [])
+    ]
+  });
+  return TestBed.inject(AgentAssistantTransport);
+}
+
+function collect(observable: Observable<AssistantStreamEvent>): { events: AssistantStreamEvent[]; done: () => boolean } {
+  const events: AssistantStreamEvent[] = [];
+  let completed = false;
+  observable.subscribe({ next: event => events.push(event), complete: () => (completed = true) });
+  return { events, done: () => completed };
+}
+
+describe('AgentAssistantTransport', () => {
+  it('maps the contract fixture 1:1 onto the panel events, in order, and completes on run-end', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    const turn = collect(transport.send({ text: 'Hello', context: CHIPS }));
+    expect(transport.status()).toBe('busy');
+
+    AGENT_STREAM_FIXTURE.forEach(envelope => api.stream.next(envelope));
+
+    expect(turn.events.map(event => event.type)).toEqual(['message-delta', 'tool-call', 'tool-call', 'tool-call', 'message-delta', 'proposal', 'message-end']);
+    expect(turn.events[0]).toEqual({ type: 'message-delta', messageId: 'm-1', text: 'Looking at ' });
+    expect(turn.events[3]).toMatchObject({ type: 'tool-call', call: { callId: 'c-2', status: 'Refused', result: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.ToolNotGranted } });
+    expect(turn.events[5]).toEqual({
+      type: 'proposal',
+      proposal: { id: 'ar-1', title: 'Create type Machine', description: 'Adds a type', toolName: 'create_ck_type', parameters: [{ name: 'name', value: 'Machine' }], writes: true, risk: 'Medium' }
+    });
+    expect(turn.done()).toBe(true);
+    expect(transport.status()).toBe('ready');
+  });
+
+  it('starts the conversation with the builder agent, the text and the remaining chips without id/label', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+
+    collect(transport.send({ text: 'Track my machines', context: CHIPS }));
+
+    expect(api.created).toEqual([expect.objectContaining({
+      agentRtId: FAKE_BUILDER_AGENT.agentRtId, prompt: 'Track my machines',
+      context: [{ kind: 'tenant', value: 't1' }, { kind: 'entity', value: 'e1', ckTypeId: 'System/Entity' }]
+    })]);
+    expect(api.created[0].clientRequestId).toBeTruthy();
+    expect(api.subscriptions).toEqual([{ sessionId: 's-1', lastSeenSequence: 0 }]);
+    expect(transport.activeSessionId()).toBe('s-1');
+  });
+
+  it('newSession({ agentId }) talks to that agent; the next send posts a turn to the same session', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    transport.newSession({ agentId: 'agent-7' });
+
+    collect(transport.send({ text: 'first', context: [] }));
+    AGENT_STREAM_FIXTURE.forEach(envelope => api.stream.next(envelope));
+    collect(transport.send({ text: 'second', context: [] }));
+
+    expect(api.listChatAgents).not.toHaveBeenCalled();
+    expect(api.created[0].agentRtId).toBe('agent-7');
+    expect(api.posted.map(request => request.prompt)).toEqual(['second']);
+    expect(api.subscriptions[1]).toEqual({ sessionId: 's-1', lastSeenSequence: 9 });
+  });
+
+  it('drops envelopes of other runs and duplicates at the replay seam', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    const turn = collect(transport.send({ text: 'x', context: [] }));
+
+    api.stream.next(AGENT_STREAM_FIXTURE[1]);
+    api.stream.next(AGENT_STREAM_FIXTURE[1]);
+    api.stream.next({ ...AGENT_STREAM_FIXTURE[5], runId: 'other', sequence: 6 });
+
+    expect(turn.events).toHaveLength(1);
+  });
+
+  describe('error codes', () => {
+    for (const envelope of AGENT_ERROR_EVENT_FIXTURE) {
+      const code = (envelope.event as { code: string }).code;
+      it(`maps ${code} to user words, never the raw exception text`, () => {
+        const api = new StubApi();
+        const transport = setup(api);
+        const turn = collect(transport.send({ text: 'x', context: [] }));
+
+        api.stream.next(envelope);
+        api.stream.next({ ...AGENT_STREAM_FIXTURE[8], sequence: 200 });
+
+        const error = turn.events.find(event => event.type === 'error') as Extract<AssistantStreamEvent, { type: 'error' }>;
+        expect(error.code).toBe(code);
+        expect(error.message).toBe(DEFAULT_AGENT_ASSISTANT_MESSAGES.errors[code as keyof typeof DEFAULT_AGENT_ASSISTANT_MESSAGES.errors]);
+        expect(error.message).not.toContain('raw');
+        const blocking = (BLOCKING_AGENT_ERROR_CODES as readonly string[]).includes(code);
+        expect(transport.status()).toBe(blocking ? 'error' : 'ready');
+        if (blocking) {
+          expect(transport.statusMessage()).toBe(error.message);
+        }
+      });
+    }
+
+    it('covers every contract error code', () => {
+      expect(AGENT_ERROR_EVENT_FIXTURE).toHaveLength(AGENT_ERROR_CODES.length);
+    });
+
+    it('a REST refusal at the start ends the turn with the mapped error', () => {
+      const api = new StubApi();
+      api.createSession.mockReturnValue(throwError(() => new AgentApiError('AiSpendCapReached', 'HTTP 429 raw', 429)));
+      const transport = setup(api);
+
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+
+      expect(turn.events).toEqual([expect.objectContaining({ type: 'error', code: 'AiSpendCapReached', retryable: false })]);
+      expect(turn.done()).toBe(true);
+      expect(transport.status()).toBe('error');
+    });
+
+    it('a missing builder agent ends the turn with AgentUnavailable', () => {
+      const api = new StubApi();
+      api.listChatAgents.mockReturnValue(of([]));
+      const transport = setup(api);
+
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+
+      expect(turn.events[0]).toMatchObject({ type: 'error', code: 'AgentUnavailable' });
+      expect(api.created).toHaveLength(0);
+    });
+
+    it('newSession clears a blocking error', () => {
+      const api = new StubApi();
+      api.createSession.mockReturnValueOnce(throwError(() => new AgentApiError('NotAuthorized', 'raw', 403)));
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      expect(transport.status()).toBe('error');
+
+      transport.newSession();
+
+      expect(transport.status()).toBe('ready');
+      expect(transport.statusMessage()).toBeNull();
+    });
+  });
+
+  it('a hub disconnect mid-turn ends the turn with a retryable error, no endless spinner', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    const turn = collect(transport.send({ text: 'x', context: [] }));
+    api.stream.next(AGENT_STREAM_FIXTURE[1]);
+
+    api.stream.error(new AgentApiError('Disconnected', 'socket closed'));
+
+    expect(turn.events.at(-1)).toEqual({ type: 'error', code: 'Disconnected', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.Disconnected, retryable: true });
+    expect(turn.done()).toBe(true);
+    expect(transport.status()).toBe('ready');
+  });
+
+  it('stopping a running turn cancels it on the server', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    const subscription = transport.send({ text: 'x', context: [] }).subscribe();
+
+    subscription.unsubscribe();
+
+    expect(api.cancelled).toEqual(['s-1']);
+    expect(transport.status()).toBe('ready');
+  });
+
+  it('is unavailable while the host says so (live)', () => {
+    const inTenant = signal(false);
+    const transport = setup(new StubApi(), { available: () => inTenant() });
+    expect(transport.status()).toBe('unavailable');
+    expect(transport.statusMessage()).toBe(DEFAULT_AGENT_ASSISTANT_MESSAGES.unavailable);
+
+    inTenant.set(true);
+
+    expect(transport.status()).toBe('ready');
+  });
+
+  describe('proposal decisions', () => {
+    async function decide(options: FakeAgentConversationOptions, kind: 'run' | 'discard', config?: AgentAssistantConfig) {
+      const api = new FakeAgentConversationApi(options);
+      const transport = setup(api, config);
+      const turn = collect(transport.send({ text: 'Track my machines', context: [] }));
+      const proposal = turn.events.find(event => event.type === 'proposal') as Extract<AssistantStreamEvent, { type: 'proposal' }>;
+      return new Promise(resolve => transport.decideProposal({ kind, proposal: proposal.proposal }).subscribe(resolve));
+    }
+
+    it('Run confirms and returns executed with the audit link', async () => {
+      const outcome = await decide({}, 'run', { auditLink: rtId => `/t1/repository/${rtId}` });
+      expect(outcome).toEqual({ status: 'executed', auditLink: expect.stringMatching(/^\/t1\/repository\/fake-action-record-/) });
+    });
+
+    it('Discard rejects and says nothing changed', async () => {
+      expect(await decide({}, 'discard')).toEqual({ status: 'refused', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.discarded });
+    });
+
+    it('MissingRights is refused in user words without Ask again', async () => {
+      expect(await decide({ refuseConfirmWith: 'MissingRights' }, 'run'))
+        .toEqual({ status: 'refused', code: 'MissingRights', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals.MissingRights, askAgain: false });
+    });
+
+    it('ProposalStale offers Ask again', async () => {
+      expect(await decide({ refuseConfirmWith: 'ProposalStale' }, 'run'))
+        .toEqual({ status: 'refused', code: 'ProposalStale', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals.ProposalStale, askAgain: true });
+    });
+
+    it('ProposalExpired offers Ask again', async () => {
+      expect(await decide({ refuseConfirmWith: 'ProposalExpired' }, 'run'))
+        .toEqual({ status: 'refused', code: 'ProposalExpired', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals.ProposalExpired, askAgain: true });
+    });
+
+    it('a failed call is a refusal in user words', async () => {
+      const api = new StubApi();
+      api.confirmProposal.mockReturnValue(throwError(() => new AgentApiError('SessionNotFound', 'raw 404', 404)));
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      const outcome = await new Promise(resolve => transport.decideProposal({ kind: 'run', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true } }).subscribe(resolve));
+      expect(outcome).toEqual({ status: 'refused', code: 'SessionNotFound', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.SessionNotFound });
+    });
+  });
+
+  describe('with the fake API (contract behaviour end to end)', () => {
+    it('streams a full turn and a second turn in the same conversation', () => {
+      const transport = setup(new FakeAgentConversationApi());
+
+      const first = collect(transport.send({ text: 'Track my machines', context: [] }));
+      const second = collect(transport.send({ text: 'And their energy', context: [] }));
+
+      for (const turn of [first, second]) {
+        expect(turn.done()).toBe(true);
+        expect(turn.events.map(event => event.type)).toContain('proposal');
+        expect(turn.events.at(-1)).toEqual({ type: 'message-end', messageId: 'm1' });
+      }
+    });
+
+    it('a failing turn arrives as an error event followed by the end of the turn', () => {
+      const transport = setup(new FakeAgentConversationApi({ failTurnWith: 'AgentDisabled' }));
+
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+
+      expect(turn.events).toEqual([expect.objectContaining({ type: 'error', code: 'AgentDisabled' })]);
+      expect(turn.done()).toBe(true);
+      expect(transport.status()).toBe('error');
+    });
+  });
+});

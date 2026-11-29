@@ -1,6 +1,12 @@
 import { signal } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import { AssistantSendRequest, AssistantStreamEvent, AssistantTransport, AssistantTransportStatus } from '../assistant.models';
+import {
+  AssistantNewSessionOptions,
+  AssistantSendRequest,
+  AssistantStreamEvent,
+  AssistantTransport,
+  AssistantTransportStatus
+} from '../assistant.models';
 
 /**
  * Test double for {@link AssistantTransport} (specs only — never provided by the app).
@@ -10,12 +16,18 @@ export class FakeAssistantTransport implements AssistantTransport {
   readonly status = signal<AssistantTransportStatus>('ready');
   readonly statusMessage = signal<string | null>(null);
   readonly requests: AssistantSendRequest[] = [];
+  /** Options of every `newSession` call (`undefined` = called without options). */
+  readonly newSessions: (AssistantNewSessionOptions | undefined)[] = [];
   private turn: Subject<AssistantStreamEvent> | null = null;
 
   send(request: AssistantSendRequest): Observable<AssistantStreamEvent> {
     this.requests.push(request);
     this.turn = new Subject<AssistantStreamEvent>();
     return this.turn.asObservable();
+  }
+
+  newSession(options?: AssistantNewSessionOptions): void {
+    this.newSessions.push(options);
   }
 
   emit(event: AssistantStreamEvent): void {

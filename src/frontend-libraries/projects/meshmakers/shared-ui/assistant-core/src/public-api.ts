@@ -22,6 +22,7 @@ export {
   ASSISTANT_SLASH_COMMANDS,
   DEFAULT_ASSISTANT_SLASH_COMMANDS,
   ASSISTANT_PANEL_OPTIONS,
+  ASSISTANT_PROPOSAL_CONFIRMATION,
   DEFAULT_ASSISTANT_PANEL_MIN_WIDTH,
   DEFAULT_ASSISTANT_PANEL_MAX_WIDTH,
   DEFAULT_ASSISTANT_PANEL_STORAGE_KEY,
@@ -49,6 +50,10 @@ export type {
   AssistantAsyncResult,
   AssistantPanelOptions,
   AssistantPanelMode,
+  AssistantProposalRisk,
+  AssistantProposalOutcome,
+  AssistantProposalConfirmation,
+  AssistantNewSessionOptions,
 } from './assistant.models';
 
 // --- Messages / i18n ---

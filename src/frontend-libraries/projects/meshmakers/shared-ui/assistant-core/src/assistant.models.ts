@@ -70,6 +70,45 @@ export interface AssistantProposal {
   parameters: { name: string; value: string }[];
   /** True when the proposal writes to the tenant (the card says so). */
   writes: boolean;
+  /**
+   * Risk the backend assigns to the change. A `High` proposal asks the host's
+   * {@link ASSISTANT_PROPOSAL_CONFIRMATION} (typed confirmation) before Run is sent.
+   */
+  risk?: AssistantProposalRisk;
+}
+
+export type AssistantProposalRisk = 'Low' | 'Medium' | 'High';
+
+/**
+ * What became of a proposal after Run or Discard, as the transport reports it
+ * ({@link AssistantTransport.decideProposal}). `executing` is set by the service while the request runs.
+ */
+export interface AssistantProposalOutcome {
+  status: 'executing' | 'executed' | 'refused';
+  /** User words shown on the card (refusal reason, or a short result). */
+  message?: string;
+  /** Machine code of a refusal, e.g. `ProposalStale`; never shown as such. */
+  code?: string;
+  /** Link to the audit record of an executed change (router link or absolute URL). */
+  auditLink?: string | null;
+  /** Offer "Ask again" (a stale or expired proposal): it prefills the composer. */
+  askAgain?: boolean;
+}
+
+/**
+ * Host hook that confirms a high-risk proposal before Run is sent (e.g. a typed confirmation).
+ * Resolve `true` to send, `false` to cancel; without a provider high-risk proposals run like the others.
+ */
+export type AssistantProposalConfirmation = (proposal: AssistantProposal) => boolean | Promise<boolean>;
+
+export const ASSISTANT_PROPOSAL_CONFIRMATION = new InjectionToken<AssistantProposalConfirmation>('ASSISTANT_PROPOSAL_CONFIRMATION');
+
+/** Options of a fresh chat ({@link AssistantTransport.newSession}). */
+export interface AssistantNewSessionOptions {
+  /** Agent the new conversation talks to; omitted = the transport's default agent. */
+  agentId?: string;
+  /** First message of the conversation; `AssistantService.startSession` sends it. */
+  initialPrompt?: string;
 }
 
 /**
@@ -138,8 +177,16 @@ export type AssistantThreadItem =
   }
   | { kind: 'assistant'; id: string; markdown: string; streaming: boolean }
   | { kind: 'tool-call'; id: string; call: AssistantToolCall }
-  | { kind: 'proposal'; id: string; proposal: AssistantProposal; decision: AssistantProposalDecisionKind | null }
-  | { kind: 'error'; id: string; text: string };
+  | {
+    kind: 'proposal'; id: string; proposal: AssistantProposal; decision: AssistantProposalDecisionKind | null;
+    /** Set once the transport handles the decision (only with {@link AssistantTransport.decideProposal}). */
+    outcome?: AssistantProposalOutcome;
+  }
+  | {
+    kind: 'error'; id: string; text: string;
+    /** Prompt to send again when the person presses Retry; omitted = no Retry button. */
+    retry?: string;
+  };
 
 export type AssistantProposalDecisionKind = 'run' | 'edit' | 'discard';
 
@@ -220,7 +267,15 @@ export type AssistantStreamEvent =
   | { type: 'message-end'; messageId: string }
   | { type: 'tool-call'; call: AssistantToolCall }
   | { type: 'proposal'; proposal: AssistantProposal }
-  | { type: 'error'; message: string };
+  | {
+    type: 'error';
+    /** User words; the panel shows them as they are. */
+    message: string;
+    /** Stable machine code of the cause (e.g. `AiSpendCapReached`), for hosts that react to it. */
+    code?: string;
+    /** The turn may succeed when sent again (connection lost, service busy): the thread offers Retry. */
+    retryable?: boolean;
+  };
 
 /**
  * Where assistant turns come from. The library ships **no** implementation that
@@ -263,8 +318,18 @@ export interface AssistantTransport {
   loadSession?(id: string): AssistantAsyncResult<AssistantThreadItem[]>;
   /** Deletes a saved session. Without it the chat list has no delete buttons. */
   deleteSession?(id: string): AssistantAsyncResult<void>;
-  /** Starts a fresh chat: the next send creates a new session. */
-  newSession?(): void;
+  /**
+   * Starts a fresh chat: the next send creates a new session. `options.agentId` selects the agent of
+   * the new conversation; a transport without agents ignores the options.
+   */
+  newSession?(options?: AssistantNewSessionOptions): void;
+
+  /**
+   * Executes (`run`) or rejects (`discard`) a proposal on the backend and reports the outcome; the
+   * card then shows executed / refused. Without it the decision is only published on
+   * `AssistantService.proposalDecisions$` and the card keeps its "Run requested" label.
+   */
+  decideProposal?(decision: { kind: 'run' | 'discard'; proposal: AssistantProposal }): AssistantAsyncResult<AssistantProposalOutcome>;
 }
 
 /** The assistant's transport; defaults to the honest "not connected" one. */
