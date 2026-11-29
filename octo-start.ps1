@@ -122,19 +122,11 @@ try {
         if ($Error.Count -gt 0 -and [object]::ReferenceEquals($Error[0].Exception, $caught.Exception)) { $Error.RemoveAt(0) }
     }
 
-    # Record format: a first line "owner|<start time of this run as UTC ticks>" (the run's PID is in
-    # the file name), then one line per recorded process: "<pid>|<start time as UTC ticks>". The start
-    # times are the PID reuse guard: a process that now runs under a recorded PID but started at
-    # another time is not the one recorded. Processes kept for a later start (by the cleanup of a run,
-    # or below when they cannot be stopped) go, without an owner line, into a record named
-    # "octo-start-<pid>-ended-<UTC ticks>.pids": the run that wrote it has ended, even when its
-    # PowerShell process still runs (a rerun in the same pwsh has the same PID and owner start time).
-    # Result: the process, $null when no process runs under the PID, $false when the process that runs
-    # under it started at another time, or 'unknown' when its start time cannot be read.
-    # After a failed read of the start time: whether the process has ended by now or is a zombie not yet
-    # reaped. Such a process is gone, not one whose start time cannot be read. Windows: through its handle;
-    # Linux: its state in /proc; macOS: ps (a zombie still answers kill(pid, 0), so HasExited does not see it).
-    # Only a sure answer counts: a check that fails in another way leaves the process running.
+    # After a failed read of the start time: whether the process has ended by now, is ending or is a zombie
+    # not yet reaped. Such a process is gone, not one whose start time cannot be read. Windows: through its
+    # handle; Linux: its state in /proc; macOS: ps, state Z or the flag E ("trying to exit"); a zombie still
+    # answers kill(pid, 0), so HasExited does not see it. Only a sure answer counts: a check that fails in
+    # another way leaves the process running.
     function Test-ProcessGone($process) {
         if ($IsLinux) {
             try { $stat = [System.IO.File]::ReadAllText("/proc/$($process.Id)/stat") }
@@ -142,13 +134,30 @@ try {
             return $stat.Substring($stat.LastIndexOf(')') + 2, 1) -cin 'Z', 'X'
         }
         if ($IsMacOS) {
-            # Exit code 1 without output: no such process.
-            $state = "$(& /bin/ps -o stat= -p $process.Id 2>$null)".Trim()
-            if ($state) { return $state.StartsWith('Z') }
-            return $LASTEXITCODE -eq 1
+            # Exit code 1 without output: no such process. The caller's $LASTEXITCODE is kept.
+            $exitBefore = $global:LASTEXITCODE
+            try {
+                $state = "$(& /bin/ps -o stat= -p $process.Id 2>$null)".Trim()
+                $psExit = $global:LASTEXITCODE
+            }
+            catch { Clear-CaughtError $_; return $false }
+            finally { $global:LASTEXITCODE = $exitBefore }
+            if ($state) { return ($state.StartsWith('Z') -or $state.Contains('E')) }
+            return $psExit -eq 1
         }
         try { return $process.HasExited } catch { Clear-CaughtError $_; return $false }
     }
+
+    # Record format: a first line "owner|<start time of this run as UTC ticks>" (the run's PID is in
+    # the file name), then one line per recorded process: "<pid>|<start time as UTC ticks>". The start
+    # times are the PID reuse guard: a process that now runs under a recorded PID but started at
+    # another time is not the one recorded. Processes kept for a later start (by the cleanup of a run,
+    # or below when they cannot be stopped) go, without an owner line, into a record named
+    # "octo-start-<pid>-ended-<UTC ticks>.pids": the run that wrote it has ended, even when its
+    # PowerShell process still runs (a rerun in the same pwsh has the same PID and owner start time).
+    # Result: the process, $null when no process runs under the PID (also one that has ended, is ending or is
+    # a zombie: Test-ProcessGone above), $false when the process that runs under it started at another time,
+    # or 'unknown' when its start time cannot be read.
     function Test-SameProcess($id, $ticks) {
         $process = Get-Process -Id $id -ErrorAction Ignore
         if (-not $process) { return $null }
@@ -1089,7 +1098,9 @@ namespace OctoFrontendLibraries {
             # job object is terminated. Linux and macOS: each recorded descendant that is still the same
             # process (start time) is ended with its process tree; a process that now runs under a recorded
             # PID but started at another time is left alone. One whose start time cannot be read is not ended
-            # and not waited for, but kept in the record with its recorded start time, with one line.
+            # and not waited for; checked again after the wait, it is kept in the record with its recorded
+            # start time, with one line, while it is still such a process, and dropped without a line once
+            # it is gone.
             $ending = @($processes)
             $unknownIds = [System.Collections.Generic.List[int]]::new()
             if ($job -ne [IntPtr]::Zero) {
@@ -1158,6 +1169,9 @@ namespace OctoFrontendLibraries {
                 $runningIds = $keptIds
                 $otherIds = @($remaining.Keys | Where-Object { $null -eq $remaining[$_] } | Sort-Object)
             }
+            $stillUnknown = [System.Collections.Generic.List[int]]::new()
+            foreach ($id in $unknownIds) { if ((Test-SameProcess $id $descendants[$id]) -is [string]) { $stillUnknown.Add($id) } }
+            $unknownIds = $stillUnknown
             foreach ($id in $unknownIds) { $remaining[$id] = $recordedTicks[$id] }
             $keptIds = @(@($keptIds) + @($unknownIds) | Sort-Object -Unique)
             $runningIds = @(@($runningIds) + @($unknownIds) | Sort-Object -Unique)
