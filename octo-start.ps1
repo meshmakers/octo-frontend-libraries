@@ -204,8 +204,8 @@ try {
         }
     }
 
-    # Marks a live record as ended in place: its first 6 bytes "owner|" become "ended|". It is
-    # overwritten in place because this runs after both writes of an ended record failed: the same
+    # Marks a record as ended in place: its first 6 bytes "owner|" become "ended|". It is
+    # overwritten in place because this also runs after both writes of an ended record failed: the same
     # length, opened for writing without truncation and without a new file, it still works on a full
     # disk and without the right to create files. Returns $null, or why the record was left as it is.
     function Invoke-RecordEndMark([string]$path) {
@@ -247,20 +247,40 @@ try {
     # process (not this one; an earlier run in this pwsh has ended) belongs to a live run, whatever the
     # file is called now. $sourcePid is the PID the record was written under (from the record's name).
     function Test-LiveOwner($lines, $sourcePid) {
-        if ($null -eq $sourcePid -or [int]$sourcePid -eq $PID -or $lines.Count -eq 0 -or $lines[0] -notmatch '^owner\|(\d+)$') { return $false }
-        # As in the owner check, a start time that cannot be read counts as running.
-        $owner = Test-SameProcess ([int]$sourcePid) $Matches[1]
-        return ($owner -is [System.Diagnostics.Process] -or $owner -is [string])
+        if ($null -eq $sourcePid -or [int]$sourcePid -le 0 -or [int]$sourcePid -eq $PID -or $lines.Count -eq 0 -or $lines[0] -notmatch '^owner\|(\d+)$') { return $false }
+        # Only a real process counts: an owner is always a pwsh of this user, whose start time can be read;
+        # a start time that cannot be read means the PID now belongs to another (elevated or system) process.
+        return ((Test-SameProcess ([int]$sourcePid) $Matches[1]) -is [System.Diagnostics.Process])
     }
-    # Leaves a claimed file under an ended name, so a later start handles it at once. Returns $null, or the
-    # line that says it could not be renamed. The ended name keeps the PID the record was written under (else
-    # this run's), so the safety net still finds the owner of a live record.
+    # Leaves a claimed file under an ended name, so a later start handles it at once (5 attempts about 100 ms
+    # apart). The ended name keeps the PID the record was written under (else this run's), so the safety net
+    # still finds the owner of a live record. A record written under this process's own PID belongs to a run
+    # in this pwsh that has ended: its owner line is first marked "ended|" in place, so a start from another
+    # pwsh does not take it for the record of a live run while this pwsh is open. Returns the final path of
+    # the file and the lines to print (a failed mark, a failed rename).
     function Invoke-ClaimedRelease([string]$claimedPath, $sourcePid) {
-        if (-not [System.IO.File]::Exists($claimedPath)) { return $null }
-        $namePid = if ($null -ne $sourcePid -and [int]$sourcePid -ne 0) { $sourcePid } else { $PID }
+        $result = @{ Path = $claimedPath; Lines = @() }
+        if (-not [System.IO.File]::Exists($claimedPath)) { return $result }
+        $hasPid = $null -ne $sourcePid -and [int]$sourcePid -gt 0
+        if ($hasPid -and [int]$sourcePid -eq $PID) {
+            $markError = Invoke-RecordEndMark $claimedPath
+            if ($markError -and $markError -ne 'it does not start with the owner line') { $result.Lines += "Could not mark the record file $claimedPath as ended ($markError)" }
+        }
+        $namePid = if ($hasPid) { $sourcePid } else { $PID }
         $endedName = Join-Path $pidDir "octo-start-$namePid-ended-$([DateTime]::UtcNow.Ticks).pids"
-        try { [System.IO.File]::Move($claimedPath, $endedName); return $null }
-        catch { return "Could not rename the record file $claimedPath to ${endedName} ($($_.Exception.GetBaseException().Message))" }
+        for ($attempt = 1; ; $attempt++) {
+            try { [System.IO.File]::Move($claimedPath, $endedName); $result.Path = $endedName; break }
+            catch {
+                $moveError = $_.Exception.GetBaseException().Message
+                Clear-CaughtError $_
+                if ($attempt -ge 5 -or -not [System.IO.File]::Exists($claimedPath)) {
+                    $result.Lines += "Could not rename the record file $claimedPath to ${endedName} ($moveError)"
+                    break
+                }
+                Start-Sleep -Milliseconds 100
+            }
+        }
+        return $result
     }
 
     function Invoke-LeftoverCleanup {
@@ -282,11 +302,13 @@ try {
             if ($record.BaseName -match '^octo-start-\d+-claimed-\d+-\d+-(\d+)$') { $sourcePid = [int]$Matches[1] }
             elseif ($record.BaseName -match '^octo-start-(\d+)(-ended-\d+)?$') { $sourcePid = [int]$Matches[1] }
             # A claimed file whose claimer is still the same running process, and not this one, is that
-            # start's work: left alone with one line. A claimer whose start time cannot be read counts as running.
+            # start's work: left alone with one line. Only a real process counts as a running claimer: a claimer
+            # is always a pwsh of this user, whose start time can be read; one that cannot be read means the PID
+            # now belongs to another (elevated or system) process. PID 0 or less is no PID.
             if ($record.BaseName -match '^octo-start-(\d+)-claimed-(\d+)-\d+(-\d+)?$' -and -not ([int]$Matches[1] -eq $PID -and [long]$Matches[2] -eq $ownStartTicks)) {
                 $claimerPid = [int]$Matches[1]
-                $claimer = Test-SameProcess $claimerPid $Matches[2]
-                if ($claimer -is [System.Diagnostics.Process] -or $claimer -is [string]) {
+                $claimer = if ($claimerPid -gt 0) { Test-SameProcess $claimerPid $Matches[2] } else { $null }
+                if ($claimer -is [System.Diagnostics.Process]) {
                     Write-Output "The record file $($record.FullName) is being taken over by a running octo-start.ps1 (PID $claimerPid), leaving it alone"
                     continue
                 }
@@ -309,7 +331,7 @@ try {
                 if ($null -eq $lines -or $lines.Count -eq 0) { continue }
                 $judgedFirstLine = $lines[0]
                 $ownerLine = $lines | Where-Object { $_ -match '^owner\|\d+$' } | Select-Object -First 1
-                if ($ownerPid -eq $PID -or $lines[0] -match '^ended\|\d+$') { $ownerAlive = $false }
+                if ($ownerPid -le 0 -or $ownerPid -eq $PID -or $lines[0] -match '^ended\|\d+$') { $ownerAlive = $false }
                 elseif ($ownerLine) { $ownerAlive = [bool](Test-SameProcess $ownerPid ($ownerLine -split '\|')[1]) }
                 else { $ownerAlive = [bool](Get-Process -Id $ownerPid -ErrorAction Ignore) }
                 if ($ownerAlive) {
@@ -318,7 +340,7 @@ try {
                 }
             }
             # A left-over record is taken over before it is read: renamed to a name of this start's own
-            # ("octo-start-<this PID>-claimed-<this run's start ticks>-<UTC ticks>.pids", still matching
+            # ("octo-start-<this PID>-claimed-<this run's start ticks>-<UTC ticks>[-<PID it was written under>].pids", still matching
             # octo-start-*.pids but not the live pattern). Only one start can rename it. The rename and the
             # open get 5 attempts about 100 ms apart while the file exists. After a failed rename the record
             # is never deleted: when it is gone, another start took it over (skipped without a line); when it
@@ -328,7 +350,7 @@ try {
             # claimed file is held open while this start works on it, others may only read it. A claimed file
             # left behind by a start that died (its claimer no longer runs) is a leftover for the next one.
             $ownRecord = $ownerPid -eq $PID
-            $claimed = Join-Path $pidDir "octo-start-$PID-claimed-$ownStartTicks-$([DateTime]::UtcNow.Ticks)-$(if ($null -ne $sourcePid) { $sourcePid } else { 0 }).pids"
+            $claimed = Join-Path $pidDir "octo-start-$PID-claimed-$ownStartTicks-$([DateTime]::UtcNow.Ticks)$(if ($null -ne $sourcePid -and $sourcePid -gt 0) { "-$sourcePid" }).pids"
             $claimError = $null
             for ($attempt = 1; ; $attempt++) {
                 try { [System.IO.File]::Move($record.FullName, $claimed); $claimError = $null; break }
@@ -381,26 +403,31 @@ try {
                     if ($null -eq $lines -and -not [System.IO.File]::Exists($claimed)) { $claimedDone = $true; continue }
                     if ($readError) {
                         if ($ownRecord) {
-                            Write-Output "ERROR: Could not read the record file $claimed ($readError), not starting the dev servers"
-                            $releaseError = Invoke-ClaimedRelease $claimed $sourcePid
-                            if ($releaseError) { Write-Output $releaseError }
+                            $released = Invoke-ClaimedRelease $claimed $sourcePid
                             $claimedDone = $true
+                            Write-Output "ERROR: Could not read the record file $($released.Path) ($readError), not starting the dev servers"
+                            foreach ($line in $released.Lines) { Write-Output $line }
                             exit 1
                         }
-                        Write-Output "Could not read the record file $claimed ($readError): it is left for a later start"
+                        $released = Invoke-ClaimedRelease $claimed $sourcePid
+                        $claimedDone = $true
+                        Write-Output "Could not read the record file $($released.Path) ($readError): it is left for a later start"
+                        foreach ($line in $released.Lines) { Write-Output $line }
                         continue
                     }
                     # A record that reads empty is never deleted (no writer leaves one empty), and a live-named
                     # record whose first line changed since it was judged is not the one judged: both go back
-                    # under their name, unless a new file has that name by now.
+                    # under their name; when a new file has that name by now, the claimed file leaves this step
+                    # under an ended name (finally below).
                     if ($lines.Count -eq 0 -or ($null -ne $ownerPid -and $lines[0] -cne $judgedFirstLine)) {
                         if ($hold) { $hold.Dispose(); $hold = $null }
                         try { [System.IO.File]::Move($claimed, $record.FullName); $claimedDone = $true } catch { Clear-CaughtError $_ }
                         continue
                     }
                     # Safety net: the record of a live run is never handled as a leftover. It goes back under its live
-                    # name when that is free (5 attempts about 100 ms apart), else it is left as it is; nothing it
-                    # lists is stopped.
+                    # name when that is free (5 attempts about 100 ms apart), else it leaves this step under an ended
+                    # name with the PID it was written under, so the same check protects it again; nothing it lists
+                    # is stopped.
                     if (Test-LiveOwner $lines $sourcePid) {
                         if ($hold) { $hold.Dispose(); $hold = $null }
                         $liveName = Join-Path $pidDir "octo-start-$sourcePid.pids"
@@ -413,7 +440,12 @@ try {
                                 Start-Sleep -Milliseconds 100
                             }
                         }
-                        if ($backError) { Write-Output "Could not move the record file $claimed of a running octo-start.ps1 (PID $sourcePid) back to $liveName ($backError): nothing it lists is stopped" }
+                        if ($backError) {
+                            $released = Invoke-ClaimedRelease $claimed $sourcePid
+                            $claimedDone = $true
+                            Write-Output "Could not move the record file $($released.Path) of a running octo-start.ps1 (PID $sourcePid) back to $liveName ($backError): nothing it lists is stopped"
+                            foreach ($line in $released.Lines) { Write-Output $line }
+                        }
                         continue
                     }
                     $kept = @()
@@ -441,16 +473,17 @@ try {
                 # Keep the entries that could not be stopped, so a later run tries again instead of
                 # finding a busy port nobody knows about: without an owner line, in a new record named as
                 # ended, never in a file named like a live run's. The claimed file is removed only after
-                # that file was written; when it cannot be written, the claimed file stays as it is.
+                # that file was written; when it cannot be written, the claimed file itself leaves this step
+                # under an ended name.
                 if ($kept.Count -gt 0) {
                     $keptPid = if ($record.BaseName -match '^octo-start-(\d+)') { $Matches[1] } else { $PID }
                     $keptFile = Join-Path $pidDir "octo-start-$keptPid-ended-$([DateTime]::UtcNow.Ticks).pids"
                     $writeError = Write-RecordFile $keptFile $kept
                     if ($writeError) {
-                        $releaseError = Invoke-ClaimedRelease $claimed $sourcePid
+                        $released = Invoke-ClaimedRelease $claimed $sourcePid
                         $claimedDone = $true
-                        Write-Output "Could not write ${keptFile} ($writeError): $claimed is kept under an ended name"
-                        if ($releaseError) { Write-Output $releaseError }
+                        Write-Output "Could not write ${keptFile} ($writeError): the entries are kept in $($released.Path)"
+                        foreach ($line in $released.Lines) { Write-Output $line }
                         continue
                     }
                 }
@@ -460,8 +493,8 @@ try {
             }
             finally {
                 if (-not $claimedDone) {
-                    $releaseError = Invoke-ClaimedRelease $claimed $sourcePid
-                    if ($releaseError) { Write-Output $releaseError }
+                    $released = Invoke-ClaimedRelease $claimed $sourcePid
+                    foreach ($line in $released.Lines) { Write-Output $line }
                 }
             }
         }
@@ -634,11 +667,11 @@ namespace OctoFrontendLibraries {
         }
         # Recorded at once, with plain statements and .NET calls only, so a stop of the script during
         # the start (a pipeline stop interrupts it at the next command) cannot leave the server unrecorded.
+        # Until its line is in this run's own record (its first line is this run's owner line), the server
+        # counts as missing from it.
+        $script:appendFailed[$proc.Id] = $true
         $script:processes += $proc
         $script:serverTicks[$proc.Id] = $proc.StartTime.ToUniversalTime().Ticks
-        # Appended only to this run's own record (its first line is this run's owner line); until then the
-        # server counts as missing from it.
-        $script:appendFailed[$proc.Id] = $true
         try {
             $firstLine = $null
             $check = [System.IO.StreamReader]::new($pidFile)
@@ -954,8 +987,8 @@ namespace OctoFrontendLibraries {
         $cleanupCompleted = $false
         # What finally happened to the live record, when that needs a line; added by the inner finally.
         $liveState = $null
-        # The servers and recorded descendants whose stop attempt this cleanup has made (added once the
-        # attempt returned or threw, so the inner finally tries again every one it did not reach).
+        # The servers and recorded descendants whose stop attempt this cleanup has made (added right after
+        # the attempt returned or threw, so the inner finally tries again every one a stop cut before that).
         $triedServers = [System.Collections.Generic.HashSet[int]]::new()
         $triedDescendants = [System.Collections.Generic.HashSet[int]]::new()
         # The work runs in an inner try, from its first line on: a stop that arrives during the cleanup
@@ -992,13 +1025,10 @@ namespace OctoFrontendLibraries {
             }
             foreach ($proc in $processes) {
                 if (-not $proc.HasExited) {
-                    try {
-                        try { $proc.Kill($true) }
-                        catch { if (-not $loopStopFailed.Contains($proc.Id)) { $messages.Add("Could not stop PID $($proc.Id): $($_.Exception.Message)") } }
-                    }
-                    finally { [void]$triedServers.Add($proc.Id) }
+                    try { $proc.Kill($true) }
+                    catch { if (-not $loopStopFailed.Contains($proc.Id)) { $messages.Add("Could not stop PID $($proc.Id): $($_.Exception.Message)") } }
                 }
-                else { [void]$triedServers.Add($proc.Id) }
+                [void]$triedServers.Add($proc.Id)
             }
             # Then the descendants of both servers, also those of a server that exited before. Windows: the
             # job object is terminated. Linux and macOS: each recorded descendant that is still the same
@@ -1013,13 +1043,10 @@ namespace OctoFrontendLibraries {
             foreach ($id in @($descendants.Keys)) {
                 $descendant = Test-SameProcess $id $descendants[$id]
                 if ($descendant -is [System.Diagnostics.Process]) {
-                    try {
-                        try { $descendant.Kill($true) } catch { $messages.Add("Could not stop PID ${id}: $($_.Exception.Message)") }
-                    }
-                    finally { [void]$triedDescendants.Add($id) }
+                    try { $descendant.Kill($true) } catch { $messages.Add("Could not stop PID ${id}: $($_.Exception.Message)") }
                     $ending += $descendant
                 }
-                else { [void]$triedDescendants.Add($id) }
+                [void]$triedDescendants.Add($id)
             }
             # Wait at most $cleanupWaitMs until none of these processes runs (Linux: a process in state Z or
             # X, or without /proc/<pid>/stat, has ended) and, on Windows, no process is left in the job.
