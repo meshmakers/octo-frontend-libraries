@@ -135,7 +135,9 @@ try {
         $process = Get-Process -Id $id -ErrorAction Ignore
         if (-not $process) { return $null }
         # An unreadable start time cannot be matched. The owner check below counts 'unknown' as alive; a
-        # recorded process with it is neither stopped nor used as a parent, so nothing is killed on a guess.
+        # recorded process with it is neither stopped nor used as a parent, so nothing is killed on a guess,
+        # and it stays recorded (with its recorded start time) for a later start, or one line says that the
+        # record holding it could not be written.
         try { $startedTicks = $process.StartTime.ToUniversalTime().Ticks }
         catch {
             Clear-CaughtError $_
@@ -476,7 +478,8 @@ try {
                         $recorded = Test-SameProcess ([int]$recordedPid) $recordedTicks
                         if ($null -eq $recorded) { continue }
                         if ($recorded -is [string]) {
-                            Write-Output "PID $recordedPid from an earlier run: its start time cannot be read, leaving it alone"
+                            Write-Output "PID $recordedPid from an earlier run: its start time cannot be read, leaving it alone; it stays in the record for a later start"
+                            $kept += $entry
                             continue
                         }
                         if ($recorded -isnot [System.Diagnostics.Process]) {
@@ -492,11 +495,11 @@ try {
                     }
                 }
                 finally { if ($hold) { $hold.Dispose() } }
-                # Keep the entries that could not be stopped, so a later run tries again instead of
-                # finding a busy port nobody knows about: without an owner line, in a new record named as
-                # ended, never in a file named like a live run's. The claimed file is removed only after
-                # that file was written; when it cannot be written, the claimed file itself leaves this step
-                # under an ended name.
+                # Keep the entries that could not be stopped or whose start time cannot be read, so a later
+                # run tries again instead of finding a busy port nobody knows about: without an owner line, in
+                # a new record named as ended, never in a file named like a live run's. The claimed file is
+                # removed only after that file was written; when it cannot be written, the claimed file itself
+                # leaves this step under an ended name.
                 if ($kept.Count -gt 0) {
                     $keptPid = if ($record.BaseName -match '^octo-start-(\d+)') { $Matches[1] } else { $PID }
                     $keptFile = Join-Path $pidDir "octo-start-$keptPid-ended-$([DateTime]::UtcNow.Ticks).pids"
@@ -1066,8 +1069,10 @@ namespace OctoFrontendLibraries {
             # Then the descendants of both servers, also those of a server that exited before. Windows: the
             # job object is terminated. Linux and macOS: each recorded descendant that is still the same
             # process (start time) is ended with its process tree; a process that now runs under a recorded
-            # PID but started at another time, or whose start time cannot be read, is left alone.
+            # PID but started at another time is left alone. One whose start time cannot be read is not ended
+            # and not waited for, but kept in the record with its recorded start time, with one line.
             $ending = @($processes)
+            $unknownIds = [System.Collections.Generic.List[int]]::new()
             if ($job -ne [IntPtr]::Zero) {
                 $jobTerminateTried = $true
                 try { $jobType::Terminate($job) }
@@ -1079,6 +1084,7 @@ namespace OctoFrontendLibraries {
                     try { $descendant.Kill($true) } catch { $messages.Add("Could not stop PID ${id}: $($_.Exception.Message)") }
                     $ending += $descendant
                 }
+                elseif ($descendant -is [string]) { $unknownIds.Add($id) }
                 [void]$triedDescendants.Add($id)
             }
             # Wait at most $cleanupWaitMs until none of these processes runs (Linux: a process in state Z or
@@ -1133,6 +1139,9 @@ namespace OctoFrontendLibraries {
                 $runningIds = $keptIds
                 $otherIds = @($remaining.Keys | Where-Object { $null -eq $remaining[$_] } | Sort-Object)
             }
+            foreach ($id in $unknownIds) { $remaining[$id] = $recordedTicks[$id] }
+            $keptIds = @(@($keptIds) + @($unknownIds) | Sort-Object -Unique)
+            $runningIds = @(@($runningIds) + @($unknownIds) | Sort-Object -Unique)
             $keptWritten = $false
             if ($keptIds.Count -gt 0) {
                 $keptFile = if ($endedWritten) { $endedFile } else { Join-Path $pidDir ("octo-start-{0}-ended-{1}.pids" -f $PID, [DateTime]::UtcNow.Ticks) }
@@ -1173,7 +1182,10 @@ namespace OctoFrontendLibraries {
                 $unwrittenIds = @($runningIds | Where-Object { -not (& $inFile $_) })
                 $runningIds = @($runningIds | Where-Object { & $inFile $_ })
             }
+            $keptUnknown = @($runningIds | Where-Object { $unknownIds.Contains($_) })
+            $runningIds = @($runningIds | Where-Object { -not $unknownIds.Contains($_) })
             if ($runningIds.Count -gt 0) { $messages.Add("Still running after the cleanup, kept in the record file for the next start: PID $(@($runningIds | Sort-Object) -join ', ')") }
+            if ($keptUnknown.Count -gt 0) { $messages.Add("Kept in the record file for the next start, its start time cannot be read: PID $(@($keptUnknown | Sort-Object) -join ', ')") }
             if ($unwrittenIds.Count -gt 0) { $messages.Add("Still running after the cleanup, not kept (the record file could not be written): PID $(@($unwrittenIds | Sort-Object) -join ', ')") }
             if ($otherIds.Count -gt 0) { $messages.Add("Still running after the cleanup, not kept (its start time cannot be read or is later than the cleanup): PID $($otherIds -join ', ')") }
             if ($job -ne [IntPtr]::Zero) {
