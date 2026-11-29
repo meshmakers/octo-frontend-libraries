@@ -248,9 +248,12 @@ try {
     # file is called now. $sourcePid is the PID the record was written under (from the record's name).
     function Test-LiveOwner($lines, $sourcePid) {
         if ($null -eq $sourcePid -or [int]$sourcePid -le 0 -or [int]$sourcePid -eq $PID -or $lines.Count -eq 0 -or $lines[0] -notmatch '^owner\|(\d+)$') { return $false }
-        # Only a real process counts: an owner is always a pwsh of this user, whose start time can be read;
-        # a start time that cannot be read means the PID now belongs to another (elevated or system) process.
-        return ((Test-SameProcess ([int]$sourcePid) $Matches[1]) -is [System.Diagnostics.Process])
+        # As in the owner and claimer checks, a start time that cannot be read counts as
+        # running, so nothing is ended on a guess (whether a pwsh can read the start time of an elevated pwsh of
+        # the same user is not known). The cost: a leftover whose PID now belongs to a process whose start time
+        # cannot be read stays until that process ends.
+        $owner = Test-SameProcess ([int]$sourcePid) $Matches[1]
+        return ($owner -is [System.Diagnostics.Process] -or $owner -is [string])
     }
     # Leaves a claimed file under an ended name, so a later start handles it at once (5 attempts about 100 ms
     # apart). The ended name keeps the PID the record was written under (else this run's), so the safety net
@@ -302,13 +305,12 @@ try {
             if ($record.BaseName -match '^octo-start-\d+-claimed-\d+-\d+-(\d+)$') { $sourcePid = [int]$Matches[1] }
             elseif ($record.BaseName -match '^octo-start-(\d+)(-ended-\d+)?$') { $sourcePid = [int]$Matches[1] }
             # A claimed file whose claimer is still the same running process, and not this one, is that
-            # start's work: left alone with one line. Only a real process counts as a running claimer: a claimer
-            # is always a pwsh of this user, whose start time can be read; one that cannot be read means the PID
-            # now belongs to another (elevated or system) process. PID 0 or less is no PID.
+            # start's work: left alone with one line. As in the owner checks, a claimer whose start time cannot
+            # be read counts as running (nothing is ended on a guess); PID 0 or less is no PID.
             if ($record.BaseName -match '^octo-start-(\d+)-claimed-(\d+)-\d+(-\d+)?$' -and -not ([int]$Matches[1] -eq $PID -and [long]$Matches[2] -eq $ownStartTicks)) {
                 $claimerPid = [int]$Matches[1]
                 $claimer = if ($claimerPid -gt 0) { Test-SameProcess $claimerPid $Matches[2] } else { $null }
-                if ($claimer -is [System.Diagnostics.Process]) {
+                if ($claimer -is [System.Diagnostics.Process] -or $claimer -is [string]) {
                     Write-Output "The record file $($record.FullName) is being taken over by a running octo-start.ps1 (PID $claimerPid), leaving it alone"
                     continue
                 }
@@ -331,6 +333,8 @@ try {
                 if ($null -eq $lines -or $lines.Count -eq 0) { continue }
                 $judgedFirstLine = $lines[0]
                 $ownerLine = $lines | Where-Object { $_ -match '^owner\|\d+$' } | Select-Object -First 1
+                # An owner whose start time cannot be read ('unknown') counts as running, as in the safety net
+                # and the claimer check; PID 0 or less is no PID.
                 if ($ownerPid -le 0 -or $ownerPid -eq $PID -or $lines[0] -match '^ended\|\d+$') { $ownerAlive = $false }
                 elseif ($ownerLine) { $ownerAlive = [bool](Test-SameProcess $ownerPid ($ownerLine -split '\|')[1]) }
                 else { $ownerAlive = [bool](Get-Process -Id $ownerPid -ErrorAction Ignore) }
@@ -418,9 +422,18 @@ try {
                     # A record that reads empty is never deleted (no writer leaves one empty), and a live-named
                     # record whose first line changed since it was judged is not the one judged: both go back
                     # under their name; when a new file has that name by now, the claimed file leaves this step
-                    # under an ended name (finally below).
+                    # under an ended name (finally below). This run's own record never goes back under its live
+                    # name, where this run's owner line would replace entries nobody handled: it is released under
+                    # an ended name (marked "ended|" first), with one line, and a later start handles it.
                     if ($lines.Count -eq 0 -or ($null -ne $ownerPid -and $lines[0] -cne $judgedFirstLine)) {
                         if ($hold) { $hold.Dispose(); $hold = $null }
+                        if ($ownRecord) {
+                            $released = Invoke-ClaimedRelease $claimed $sourcePid
+                            $claimedDone = $true
+                            Write-Output "The record file $($record.FullName) changed while it was taken over: it is kept as $($released.Path) for a later start"
+                            foreach ($line in $released.Lines) { Write-Output $line }
+                            continue
+                        }
                         try { [System.IO.File]::Move($claimed, $record.FullName); $claimedDone = $true } catch { Clear-CaughtError $_ }
                         continue
                     }
