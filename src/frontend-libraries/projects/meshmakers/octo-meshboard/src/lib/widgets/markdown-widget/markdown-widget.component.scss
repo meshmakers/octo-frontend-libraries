@@ -11,31 +11,35 @@
 }
 
 // Prose styles for markdown rendering
-// Theme-agnostic with CSS custom properties - host apps override these
+// The prose variables follow the active theme through the semantic `--theme-*` tokens
+// (octo-ui runtime-browser `_theme.scss`: dark default, light override), so the text stays
+// readable in both themes. No hard-coded colours here: light defaults on `:host` made the
+// text unreadable in the dark theme, and an override with the type selector
+// `mm-markdown-widget` loses against the emulated `:host` attribute selector (AB#10153).
 // Use ::ng-deep to pierce view encapsulation for dynamically generated markdown content
 :host {
-  --mm-prose-text: #333333;
-  --mm-prose-heading: #1976d2;
-  --mm-prose-link: #1565c0;
-  --mm-prose-link-hover: #0d47a1;
-  --mm-prose-code-bg: #f5f5f5;
-  --mm-prose-code-text: #d32f2f;
-  --mm-prose-pre-bg: #f5f5f5;
-  --mm-prose-pre-border: #e0e0e0;
-  --mm-prose-blockquote-border: #cccccc;
-  --mm-prose-blockquote-bg: rgba(0, 0, 0, 0.03);
-  --mm-prose-table-header-bg: #f5f5f5;
-  --mm-prose-table-header-text: #333333;
-  --mm-prose-table-border: #e0e0e0;
-  --mm-prose-table-row-even: rgba(0, 0, 0, 0.02);
-  --mm-prose-strong: #111111;
-  --mm-prose-em: #1565c0;
-  --mm-prose-marker-ul: #1976d2;
-  --mm-prose-marker-ol: #1565c0;
-  --mm-prose-hr-start: #1976d2;
-  --mm-prose-hr-end: #1565c0;
-  --mm-prose-img-border: #e0e0e0;
-  --mm-prose-font: 'Roboto', sans-serif;
+  --mm-prose-text: var(--theme-text-primary);
+  --mm-prose-heading: var(--theme-text-accent);
+  --mm-prose-link: var(--theme-accent-2);
+  --mm-prose-link-hover: var(--theme-accent-hover);
+  --mm-prose-code-bg: var(--theme-accent-subtle);
+  --mm-prose-code-text: var(--theme-text-accent);
+  --mm-prose-pre-bg: var(--theme-bg-sunken);
+  --mm-prose-pre-border: var(--theme-border-default);
+  --mm-prose-blockquote-border: var(--theme-border-strong);
+  --mm-prose-blockquote-bg: var(--theme-bg-hover);
+  --mm-prose-table-header-bg: var(--theme-bg-elevated);
+  --mm-prose-table-header-text: var(--theme-text-primary);
+  --mm-prose-table-border: var(--theme-border-default);
+  --mm-prose-table-row-even: var(--theme-bg-hover);
+  --mm-prose-strong: var(--theme-text-primary);
+  --mm-prose-em: var(--theme-text-secondary);
+  --mm-prose-marker-ul: var(--theme-accent);
+  --mm-prose-marker-ol: var(--theme-accent-2);
+  --mm-prose-hr-start: var(--theme-border-strong);
+  --mm-prose-hr-end: var(--theme-border-strong);
+  --mm-prose-img-border: var(--theme-border-default);
+  --mm-prose-font: var(--theme-font-ui);
 }
 
 :host ::ng-deep .mm-prose {

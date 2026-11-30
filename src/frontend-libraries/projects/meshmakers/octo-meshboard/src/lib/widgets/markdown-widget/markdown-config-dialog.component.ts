@@ -130,18 +130,30 @@ Variables: $variableName or \${variableName}">
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
+    /* Follows the active theme via the --theme-* tokens (dark and light), no hard-coded
+       colours. Same prose tokens as mm-markdown-widget. */
     :host {
       display: block;
       height: 100%;
-      --mm-prose-editor-bg: #f5f5f5;
-      --mm-prose-editor-text: #333333;
-      --mm-prose-editor-placeholder: #999999;
-      --mm-prose-editor-border: #e0e0e0;
-      --mm-prose-preview-border: #e0e0e0;
-      --mm-prose-form-bg: #f5f5f5;
-      --mm-prose-form-border: #e0e0e0;
-      --mm-prose-label-text: #333333;
-      --mm-prose-hint-text: #666666;
+      --mm-prose-editor-bg: var(--theme-bg-input);
+      --mm-prose-editor-text: var(--theme-text-primary);
+      --mm-prose-editor-placeholder: var(--theme-text-muted);
+      --mm-prose-editor-border: var(--theme-border-default);
+      --mm-prose-preview-border: var(--theme-border-default);
+      --mm-prose-form-bg: var(--theme-bg-elevated);
+      --mm-prose-form-border: var(--theme-border-default);
+      --mm-prose-label-text: var(--theme-text-primary);
+      --mm-prose-hint-text: var(--theme-text-secondary);
+      --mm-prose-text: var(--theme-text-primary);
+      --mm-prose-heading: var(--theme-text-accent);
+      --mm-prose-link: var(--theme-accent-2);
+      --mm-prose-code-bg: var(--theme-accent-subtle);
+      --mm-prose-code-text: var(--theme-text-accent);
+      --mm-prose-pre-bg: var(--theme-bg-sunken);
+      --mm-prose-blockquote-border: var(--theme-border-strong);
+      --mm-prose-blockquote-bg: var(--theme-bg-hover);
+      --mm-prose-strong: var(--theme-text-primary);
+      --mm-prose-em: var(--theme-text-secondary);
     }
 
     .config-container {
@@ -232,11 +244,11 @@ Variables: $variableName or \${variableName}">
 
     /* Prose styles for preview - uses same CSS variables as the widget */
     .mm-prose {
-      color: var(--mm-prose-text, #333333);
+      color: var(--mm-prose-text);
       line-height: 1.6;
 
       h1, h2, h3, h4, h5, h6 {
-        color: var(--mm-prose-heading, #1976d2);
+        color: var(--mm-prose-heading);
         font-weight: 600;
         margin-top: 1em;
         margin-bottom: 0.5em;
@@ -248,18 +260,18 @@ Variables: $variableName or \${variableName}">
 
       p { margin-bottom: 0.75em; }
 
-      a { color: var(--mm-prose-link, #1565c0); }
+      a { color: var(--mm-prose-link); }
 
       code {
-        background: var(--mm-prose-code-bg, #f5f5f5);
-        color: var(--mm-prose-code-text, #d32f2f);
+        background: var(--mm-prose-code-bg);
+        color: var(--mm-prose-code-text);
         padding: 0.2em 0.4em;
         border-radius: 4px;
       }
 
       pre {
-        background: var(--mm-prose-pre-bg, #f5f5f5);
-        color: var(--mm-prose-text, #333333);
+        background: var(--mm-prose-pre-bg);
+        color: var(--mm-prose-text);
         padding: 1em;
         border-radius: 8px;
         overflow-x: auto;
@@ -267,24 +279,24 @@ Variables: $variableName or \${variableName}">
 
       pre code {
         background: transparent;
-        color: var(--mm-prose-text, #333333);
+        color: var(--mm-prose-text);
       }
 
       blockquote {
-        border-left: 4px solid var(--mm-prose-blockquote-border, #6c4da8);
-        background: var(--mm-prose-blockquote-bg, rgba(108, 77, 168, 0.05));
+        border-left: 4px solid var(--mm-prose-blockquote-border);
+        background: var(--mm-prose-blockquote-bg);
         padding: 0.75em 1em;
         margin: 1em 0;
         border-radius: 0 8px 8px 0;
       }
 
       strong, b {
-        color: var(--mm-prose-strong, #111111);
+        color: var(--mm-prose-strong);
         font-weight: 600;
       }
 
       em, i {
-        color: var(--mm-prose-em, #1565c0);
+        color: var(--mm-prose-em);
       }
     }
   `]

@@ -10,6 +10,17 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+### octo-meshboard: markdown widgets readable in the dark theme (AB#10153)
+
+- The Markdown Widget and its config dialog take their prose colours (`--mm-prose-*`) from the semantic `--theme-*`
+  tokens of octo-ui, so text, headings, links, code, tables and quotes follow the dark and the light theme. Before,
+  the widget declared light colours (`#333`, `#111`) on `:host`, which showed black and grey text on the dark widget
+  background.
+- octo-ui: the dark `--mm-prose-*` override on the type selectors `mm-markdown-widget` and
+  `mm-markdown-config-dialog` is removed. It never reached the widget (a type selector loses against the emulated
+  `:host` attribute selector) and set dark-only colours on the dialog, also in the light theme. A host that set its
+  own `--mm-prose-*` values the same way should set the `--theme-*` tokens instead.
+
 ### octo-meshboard: keyboard focus on the tiles of a board (AB#9938, AB#9939)
 
 - The tile that has keyboard focus shows a visible focus ring (2 px outline in `--kendo-color-primary`, light and
