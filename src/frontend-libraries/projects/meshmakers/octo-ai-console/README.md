@@ -25,7 +25,11 @@ configuration.
 `AgentAssistantTransport` connects the assistant panel of `@meshmakers/shared-ui/assistant` to the
 agent conversations of the AI service (contract v1: REST `/{tenantId}/v1/agents/chat` and
 `/{tenantId}/v1/agent-sessions`, stream over `/{tenantId}/aiHub`). The JSON schema
-`docs/contracts/assistant-stream.schema.json` of the AI service is the machine-readable contract.
+`docs/contracts/assistant-stream.schema.json` of the AI service is the machine-readable contract. A
+copy lives next to the transport (`src/lib/agent-assistant/assistant-stream.schema.json`);
+`agent-contract.schema.spec.ts` fails when the error, confirm-refusal or tool-refusal codes of the
+TypeScript contract or its user words drift from it. Refresh the copy from the AI service's `main`
+when the contract changes.
 
 ```ts
 providers: [
@@ -41,8 +45,8 @@ a backend and for specs. Nothing else changes. Message and tool-call ids are mad
 (`<runId>:<id>`), so a script may reuse `m1`. For manual testing of the error, refusal and high-risk
 states, `fakeAgentScenarioOptions(scenario)` returns the options of a named scenario
 (`FAKE_AGENT_SCENARIOS`: `default`, `ai-not-enabled`, `spend-cap`, `not-authorized`,
-`agent-missing`, `agent-disabled`, `turn-error`, `runner-unavailable`, `high-risk`, `stale`,
-`expired`, `missing-rights`; `parseFakeAgentScenario` validates a switch value). The host decides
+`agent-missing`, `agent-disabled`, `turn-error`, `runner-unavailable`, `spend-cap-turn`,
+`high-risk`, `stale`, `expired`, `missing-rights`, `execution-failed`, `confirm-timeout`; `parseFakeAgentScenario` validates a switch value). The host decides
 how a tester selects one, and only in development builds.
 
 The transport's `agentName` signal holds the display name of the conversation's agent (from the
@@ -61,7 +65,8 @@ the first send); the assistant panel shows it as its title.
 | `run-end` of the turn's run | the send observable completes |
 | hub closed for good | `error` with code `Disconnected`, `retryable: true`; the turn ends |
 | Stop in the panel | `POST /agent-sessions/{id}/cancel` |
-| Run / Discard on a card | `decideProposal`: `confirm` / `reject`; executed (audit link) or refused (`MissingRights`, `ProposalStale`, `ProposalExpired`; the last two offer "Ask again") |
+| Run / Discard on a card | `decideProposal`: `confirm` / `reject`; executed (audit link, when the host gives `auditLink`) or refused (`MissingRights`, `ProposalStale`, `ProposalExpired`, `ExecutionFailed`; all but `MissingRights` offer "Ask again") |
+| confirm answers `503 RunnerUnavailable` (no answer within the confirm timeout) | refused with `confirmUnavailable`: the change may still have run, check before running again |
 
 Status: `unavailable` while `AgentAssistantConfig.available()` is false (e.g. outside a tenant),
 `busy` during a turn, `error` after `NotAuthorized`, `AiNotEnabled`, `AiSpendCapReached`,

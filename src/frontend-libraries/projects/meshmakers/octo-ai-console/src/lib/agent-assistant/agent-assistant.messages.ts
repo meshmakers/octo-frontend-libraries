@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { AgentErrorCode, AgentProposalRefusalCode } from './agent-contract';
+import { AgentErrorCode, AgentProposalRefusalCode, AgentToolRefusalCode } from './agent-contract';
 
 /** Codes the transport maps to words: the contract codes plus a lost connection and anything else. */
 export type AgentAssistantErrorCode = AgentErrorCode | 'Disconnected' | 'Unknown';
@@ -12,8 +12,15 @@ export type AgentAssistantErrorCode = AgentErrorCode | 'Disconnected' | 'Unknown
 export interface AgentAssistantMessages {
   errors: Record<AgentAssistantErrorCode, string>;
   refusals: Record<AgentProposalRefusalCode, string>;
+  /** Result text of a tool call the policy refused (`refusalCode`); the turn goes on. */
+  toolRefusals: Record<AgentToolRefusalCode, string>;
   /** Card text after Discard. */
   discarded: string;
+  /**
+   * Card text when Run got no answer in time (`503 RunnerUnavailable` of a confirm): the AI service
+   * may still have applied the change, so the person checks before running it again.
+   */
+  confirmUnavailable: string;
   /** Status while no tenant or AI service is configured. */
   unavailable: string;
 }
@@ -29,17 +36,24 @@ export const DEFAULT_AGENT_ASSISTANT_MESSAGES: AgentAssistantMessages = {
     TurnInProgress: 'The previous answer is still running. Wait for it, then send again.',
     AiSpendCapReached: 'The AI budget of this tenant is used up. Ask your tenant administrator to raise it.',
     SessionLimitReached: 'Too many conversations are running at the moment. Try again shortly.',
-    RunnerUnavailable: 'The assistant cannot start right now. Try again later.',
+    RunnerUnavailable: 'The assistant service is not available right now. Try again in a few minutes; if it stays, tell your administrator.',
     ToolNotGranted: 'The agent is not allowed to use a tool it needed for this.',
     Disconnected: 'The connection to the assistant was lost.',
     Unknown: 'Something went wrong with the assistant. Try again.'
   },
   refusals: {
-    MissingRights: 'You do not have the rights for this change.',
+    MissingRights: 'You or the agent do not have the rights for this change; nothing was changed. A tenant administrator can grant them.',
     ProposalStale: 'The data changed since this proposal was made.',
-    ProposalExpired: 'This proposal has expired.'
+    ProposalExpired: 'This proposal has expired.',
+    ExecutionFailed: 'The change could not be applied. Ask the agent again.'
+  },
+  toolRefusals: {
+    ToolNotGranted: 'Not allowed: the agent may not use this tool.',
+    RiskAboveCeiling: 'Not allowed: this step is riskier than the agent may take.',
+    AgentDisabled: 'Not allowed: the agent is switched off.'
   },
   discarded: 'Discarded, nothing was changed.',
+  confirmUnavailable: 'No answer in time. The change may still have been applied; check the data before you run it again.',
   unavailable: 'The assistant is available inside a tenant only.'
 };
 
@@ -51,7 +65,8 @@ export function resolveAgentAssistantMessages(overrides?: Partial<AgentAssistant
     ...DEFAULT_AGENT_ASSISTANT_MESSAGES,
     ...(overrides ?? {}),
     errors: { ...DEFAULT_AGENT_ASSISTANT_MESSAGES.errors, ...(overrides?.errors ?? {}) },
-    refusals: { ...DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals, ...(overrides?.refusals ?? {}) }
+    refusals: { ...DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals, ...(overrides?.refusals ?? {}) },
+    toolRefusals: { ...DEFAULT_AGENT_ASSISTANT_MESSAGES.toolRefusals, ...(overrides?.toolRefusals ?? {}) }
   };
 }
 

@@ -36,6 +36,15 @@ starts a new empty "Unreleased" section.
   longer merges into the first bubble); named scenarios for manual testing
   (`FAKE_AGENT_SCENARIOS`, `parseFakeAgentScenario`, `fakeAgentScenarioOptions`, e.g. `spend-cap`,
   `agent-disabled`, `high-risk`, `stale`) (AB#9576).
+- Contract v1 as merged in the AI service (AB#9576): confirm refusal `ExecutionFailed` (additive;
+  "could not be applied", offers Ask again); a confirm answered `503 RunnerUnavailable` says the
+  change may still have run (`confirmUnavailable`); refused tool calls show words per
+  `refusalCode` (`toolRefusals`, incl. `RiskAboveCeiling`) instead of the raw code;
+  `ChatAgentDto.version` is `string | number`, `AgentToolCallDto.result` a string, `usage.model`
+  optional. New `AGENT_PROPOSAL_REFUSAL_CODES`, `AGENT_TOOL_REFUSAL_CODES`, `AgentToolRefusalCode`.
+  A copy of the AI service's JSON schema and `agent-contract.schema.spec.ts` catch drift of codes
+  and user words. Fake scenarios `spend-cap-turn`, `execution-failed`, `confirm-timeout`
+  (`failConfirmWith`).
 
 ### octo-services: Admin Provisioning from a non-system parent tenant (AB#10087)
 

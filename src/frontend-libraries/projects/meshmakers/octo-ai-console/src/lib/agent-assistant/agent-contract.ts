@@ -17,7 +17,8 @@ export interface ChatAgentDto {
   wellKnownName: string | null;
   name: string;
   description?: string | null;
-  version?: string | null;
+  /** The schema allows a string or an integer. */
+  version?: string | number | null;
   enabled: boolean;
   writeMode: AgentWriteMode;
 }
@@ -67,14 +68,25 @@ export interface CancelAgentTurnResponseDto {
   runId: string | null;
 }
 
-/** `200` / `409` of `POST .../proposals/{proposalId}/confirm` and `200` of `.../reject`. */
+/** `200` / `409` of `POST .../proposals/{proposalId}/confirm` and `200` / `409` of `.../reject`. */
 export interface AgentProposalDecisionResponseDto {
   status: 'Executed' | 'Refused' | 'Expired';
   actionRecordRtId?: string;
   code?: AgentProposalRefusalCode;
+  /** Server text of a refusal; the transport shows its own words per code instead. */
+  message?: string;
 }
 
-export type AgentProposalRefusalCode = 'MissingRights' | 'ProposalStale' | 'ProposalExpired';
+/**
+ * Codes of a refused or expired confirm. `ExecutionFailed` (additive in v1): the rights were fine,
+ * the pinned call itself failed; the way on is to ask the agent again.
+ */
+export type AgentProposalRefusalCode = 'MissingRights' | 'ProposalStale' | 'ProposalExpired' | 'ExecutionFailed';
+
+/** Every code of {@link AgentProposalRefusalCode}, for exhaustive tests and validation. */
+export const AGENT_PROPOSAL_REFUSAL_CODES: readonly AgentProposalRefusalCode[] = [
+  'MissingRights', 'ProposalStale', 'ProposalExpired', 'ExecutionFailed'
+];
 
 /** Error codes of REST bodies (`{ code, message, details? }`) and of `error` stream events. */
 export type AgentErrorCode =
@@ -103,16 +115,22 @@ export interface AgentErrorBodyDto {
   details?: unknown;
 }
 
-export type AgentToolCallStatus = 'Pending' | 'Succeeded' | 'Failed' | 'Refused';
+/** Why the policy refused a tool call; the turn goes on. */
+export type AgentToolRefusalCode = 'ToolNotGranted' | 'RiskAboveCeiling' | 'AgentDisabled';
+
+/** Every code of {@link AgentToolRefusalCode}. */
+export const AGENT_TOOL_REFUSAL_CODES: readonly AgentToolRefusalCode[] = ['ToolNotGranted', 'RiskAboveCeiling', 'AgentDisabled'];
+
+export type AgentToolCallStatus ='Pending' | 'Succeeded' | 'Failed' | 'Refused';
 
 export interface AgentToolCallDto {
   callId: string;
   toolName: string;
   status: AgentToolCallStatus;
-  refusalCode?: 'ToolNotGranted' | 'RiskAboveCeiling' | 'AgentDisabled';
+  refusalCode?: AgentToolRefusalCode;
   arguments?: unknown;
   /** Summary of at most 4 KB; SECRET values never appear. */
-  result?: unknown;
+  result?: string | null;
   startedAt: string;
   completedAt?: string | null;
   durationMs?: number | null;
@@ -142,7 +160,7 @@ export type AgentStreamEventDto =
   | { type: 'error'; code: AgentErrorCode; message: string }
   | {
     type: 'run-end'; runId: string; status: 'Completed' | 'Failed' | 'Cancelled';
-    usage?: { inputTokens: number; outputTokens: number; model: string };
+    usage?: { inputTokens: number; outputTokens: number; model?: string | null };
   };
 
 /** Payload of the hub callback `OnAgentStreamEventAsync`. */

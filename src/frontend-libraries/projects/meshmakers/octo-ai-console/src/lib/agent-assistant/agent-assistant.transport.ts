@@ -50,7 +50,7 @@ export function mapAgentStreamEvent(event: AgentStreamEventDto, messages: AgentA
         type: 'tool-call',
         call: {
           callId: event.call.callId, toolName: event.call.toolName, status: event.call.status,
-          arguments: event.call.arguments, result: event.call.result ?? (event.call.refusalCode ? messages.errors[event.call.refusalCode as AgentAssistantErrorCode] ?? event.call.refusalCode : undefined),
+          arguments: event.call.arguments, result: event.call.result ?? (event.call.refusalCode ? messages.toolRefusals[event.call.refusalCode] ?? messages.errors.Unknown : undefined),
           startedAt: event.call.startedAt, completedAt: event.call.completedAt ?? null, durationMs: event.call.durationMs ?? null
         }
       };
@@ -247,7 +247,11 @@ export class AgentAssistantTransport implements AssistantTransport {
       next: response => subscriber.next(this.outcomeOf(decision.kind, response)),
       error: (error: unknown) => {
         const code = this.codeOf(error, 'Unknown');
-        subscriber.next({ status: 'refused', code, message: this.messages.errors[code] ?? this.messages.errors.Unknown });
+        // A confirm without an answer in time may still have run on the server: say so instead of "try again".
+        const message = decision.kind === 'run' && code === 'RunnerUnavailable'
+          ? this.messages.confirmUnavailable
+          : this.messages.errors[code] ?? this.messages.errors.Unknown;
+        subscriber.next({ status: 'refused', code, message });
         subscriber.complete();
       },
       complete: () => subscriber.complete()
@@ -264,8 +268,9 @@ export class AgentAssistantTransport implements AssistantTransport {
     }
     const code = response.code ?? (response.status === 'Expired' ? 'ProposalExpired' : 'MissingRights');
     return {
-      status: 'refused', code, message: this.messages.refusals[code],
-      askAgain: code === 'ProposalStale' || code === 'ProposalExpired'
+      status: 'refused', code, message: this.messages.refusals[code] ?? this.messages.errors.Unknown,
+      // Stale, expired and failed proposals have one way on: the agent proposes again with the current data.
+      askAgain: code === 'ProposalStale' || code === 'ProposalExpired' || code === 'ExecutionFailed'
     };
   }
 

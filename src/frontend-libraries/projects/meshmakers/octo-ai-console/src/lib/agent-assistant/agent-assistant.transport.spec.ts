@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AssistantContextChip, AssistantStreamEvent } from '@meshmakers/shared-ui/assistant-core';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { AGENT_ERROR_CODES, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
+import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentProposalDecisionResponseDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
 import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contract.fixture';
 import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport } from './agent-assistant.transport';
 import { BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
@@ -71,7 +71,7 @@ describe('AgentAssistantTransport', () => {
 
     expect(turn.events.map(event => event.type)).toEqual(['message-delta', 'tool-call', 'tool-call', 'tool-call', 'message-delta', 'proposal', 'message-end']);
     expect(turn.events[0]).toEqual({ type: 'message-delta', messageId: 'm-1', text: 'Looking at ' });
-    expect(turn.events[3]).toMatchObject({ type: 'tool-call', call: { callId: 'c-2', status: 'Refused', result: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.ToolNotGranted } });
+    expect(turn.events[3]).toMatchObject({ type: 'tool-call', call: { callId: 'c-2', status: 'Refused', result: DEFAULT_AGENT_ASSISTANT_MESSAGES.toolRefusals.ToolNotGranted } });
     expect(turn.events[5]).toEqual({
       type: 'proposal',
       proposal: { id: 'ar-1', title: 'Create type Machine', description: 'Adds a type', toolName: 'create_ck_type', parameters: [{ name: 'name', value: 'Machine' }], writes: true, risk: 'Medium' }
@@ -254,6 +254,31 @@ describe('AgentAssistantTransport', () => {
         .toEqual({ status: 'refused', code: 'ProposalExpired', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals.ProposalExpired, askAgain: true });
     });
 
+    it('ExecutionFailed (additive v1) says it could not be applied and offers Ask again', async () => {
+      expect(await decide({ refuseConfirmWith: 'ExecutionFailed' }, 'run'))
+        .toEqual({ status: 'refused', code: 'ExecutionFailed', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals.ExecutionFailed, askAgain: true });
+    });
+
+    it('every refusal code of the contract has its own user words', () => {
+      for (const code of AGENT_PROPOSAL_REFUSAL_CODES) {
+        expect(DEFAULT_AGENT_ASSISTANT_MESSAGES.refusals[code]).toEqual(expect.any(String));
+      }
+    });
+
+    it('an unknown refusal code from a newer server falls back to the generic words', async () => {
+      const api = new StubApi();
+      api.confirmProposal.mockReturnValue(of({ status: 'Refused', code: 'SomethingNew' } as unknown as AgentProposalDecisionResponseDto) as never);
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      const outcome = await new Promise(resolve => transport.decideProposal({ kind: 'run', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true } }).subscribe(resolve));
+      expect(outcome).toMatchObject({ status: 'refused', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.Unknown });
+    });
+
+    it('Run without an answer in time (503 RunnerUnavailable) warns that the change may have run', async () => {
+      expect(await decide({ failConfirmWith: 'RunnerUnavailable' }, 'run'))
+        .toEqual({ status: 'refused', code: 'RunnerUnavailable', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.confirmUnavailable });
+    });
+
     it('a failed call is a refusal in user words', async () => {
       const api = new StubApi();
       api.confirmProposal.mockReturnValue(throwError(() => new AgentApiError('SessionNotFound', 'raw 404', 404)));
@@ -356,6 +381,25 @@ describe('AgentAssistantTransport', () => {
       const transport = setup(new FakeAgentConversationApi(fakeAgentScenarioOptions('runner-unavailable')));
       const turn = collect(transport.send({ text: 'x', context: [] }));
       expect(turn.events).toEqual([expect.objectContaining({ type: 'error', code: 'RunnerUnavailable' })]);
+    });
+
+    it('spend-cap-turn ends a running turn with AiSpendCapReached and blocks the panel', () => {
+      const transport = setup(new FakeAgentConversationApi(fakeAgentScenarioOptions('spend-cap-turn')));
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      expect(turn.events).toEqual([expect.objectContaining({ type: 'error', code: 'AiSpendCapReached', retryable: false })]);
+      expect(transport.status()).toBe('error');
+      expect(transport.statusMessage()).toBe(DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.AiSpendCapReached);
+    });
+
+    it.each([
+      ['execution-failed', { code: 'ExecutionFailed', askAgain: true }],
+      ['confirm-timeout', { code: 'RunnerUnavailable', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.confirmUnavailable }]
+    ] as const)('%s refuses Run as the contract says', async (scenario, expected) => {
+      const transport = setup(new FakeAgentConversationApi(fakeAgentScenarioOptions(scenario)));
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      const proposal = turn.events.find(event => event.type === 'proposal') as Extract<AssistantStreamEvent, { type: 'proposal' }>;
+      const outcome = await new Promise(resolve => transport.decideProposal({ kind: 'run', proposal: proposal.proposal }).subscribe(resolve));
+      expect(outcome).toMatchObject({ status: 'refused', ...expected });
     });
   });
 });

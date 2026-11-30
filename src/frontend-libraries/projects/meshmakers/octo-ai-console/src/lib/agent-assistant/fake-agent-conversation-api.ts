@@ -27,6 +27,8 @@ export interface FakeAgentConversationOptions {
   failTurnWith?: AgentErrorCode;
   /** Confirming a proposal is refused with this code instead of executed. */
   refuseConfirmWith?: AgentProposalRefusalCode;
+  /** Confirming a proposal fails with this REST error (e.g. `RunnerUnavailable`, the 503 after the confirm timeout). */
+  failConfirmWith?: AgentErrorCode;
   /** Milliseconds between two stream events of a turn; 0 (default) = all at once. */
   eventDelayMs?: number;
   /** The turn's events; default: a short answer, one tool call and one proposal. */
@@ -84,7 +86,8 @@ function perTurnIds(event: AgentStreamEventDto, runId: string): AgentStreamEvent
  */
 export const FAKE_AGENT_SCENARIOS = [
   'default', 'ai-not-enabled', 'spend-cap', 'not-authorized', 'agent-missing', 'agent-disabled',
-  'turn-error', 'runner-unavailable', 'high-risk', 'stale', 'expired', 'missing-rights'
+  'turn-error', 'runner-unavailable', 'spend-cap-turn', 'high-risk', 'stale', 'expired', 'missing-rights',
+  'execution-failed', 'confirm-timeout'
 ] as const;
 
 export type FakeAgentScenario = typeof FAKE_AGENT_SCENARIOS[number];
@@ -112,6 +115,9 @@ export function fakeAgentScenarioOptions(scenario: FakeAgentScenario): FakeAgent
     case 'agent-disabled': return { agents: [{ ...FAKE_BUILDER_AGENT, enabled: false }] };
     case 'turn-error': return { failTurnWith: 'AgentUnavailable' };
     case 'runner-unavailable': return { failTurnWith: 'RunnerUnavailable' };
+    case 'spend-cap-turn': return { failTurnWith: 'AiSpendCapReached' };
+    case 'execution-failed': return { refuseConfirmWith: 'ExecutionFailed' };
+    case 'confirm-timeout': return { failConfirmWith: 'RunnerUnavailable' };
     case 'high-risk': return { script: highRiskFakeAgentScript };
     case 'stale': return { refuseConfirmWith: 'ProposalStale' };
     case 'expired': return { refuseConfirmWith: 'ProposalExpired' };
@@ -207,6 +213,9 @@ export class FakeAgentConversationApi implements AgentConversationApi {
   confirmProposal(sessionId: string, proposalId: string): Observable<AgentProposalDecisionResponseDto> {
     return this.call(() => {
       this.proposal(sessionId, proposalId);
+      if (this.options.failConfirmWith) {
+        return throwError(() => new AgentApiError(this.options.failConfirmWith!, this.options.failConfirmWith!, 503));
+      }
       const code = this.options.refuseConfirmWith;
       if (code) {
         return of({ status: code === 'ProposalExpired' ? 'Expired' : 'Refused', code } as AgentProposalDecisionResponseDto);
