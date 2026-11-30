@@ -11,7 +11,8 @@
 # repos.
 #
 # Stage shape:
-#   Build           single job — npm ci, Kendo activate, parallel lint
+#   Build           single job — agent docs check (AB#7610, after
+#                   checkout), npm ci, Kendo activate, parallel lint
 #                   (12), tiered parallel build (10 libs + demo-app),
 #                   tiered test (10 libs), demo-app + legacy-demo-app
 #                   tests, assemble + publish dist + docker-context
