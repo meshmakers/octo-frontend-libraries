@@ -30,6 +30,15 @@ describe('CronParserService with Quartz-style expressions', () => {
     expect(humanizer.toHumanReadable('0 0 12 ? * MON-FRI')).toBe('At 12:00, Monday through Friday');
   });
 
+  it('keeps the stored expression in the custom fields when it opens on a simple tab', () => {
+    expect(parser.parse('0 0 12 ? * MON-FRI')?.customFields).toEqual({
+      second: '0', minute: '0', hour: '12', dayOfMonth: '?', month: '*', dayOfWeek: 'MON-FRI'
+    });
+    expect(parser.parse('0 0/5 * * * ?')?.customFields).toEqual({
+      second: '0', minute: '0/5', hour: '*', dayOfMonth: '*', month: '*', dayOfWeek: '?'
+    });
+  });
+
   it('shows an expression no simple tab can produce as custom with the stored fields unchanged', () => {
     const stored = '0 0 9-17 ? * MON-FRI';
     const schedule = parser.parse(stored);
