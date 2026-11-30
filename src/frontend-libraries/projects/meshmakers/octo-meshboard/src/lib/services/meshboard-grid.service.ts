@@ -138,6 +138,25 @@ export class MeshBoardGridService {
   }
 
   /**
+   * Returns a copy of the widgets in the same order in which the widget `fixedId` keeps its position
+   * and every widget it overlaps moves to the first free position. Widgets it does not overlap stay.
+   */
+  resolveOverlapsAround(widgets: AnyWidgetConfig[], fixedId: string, maxColumns: number): AnyWidgetConfig[] {
+    const copies = widgets.map(widget => ({ ...widget }));
+    const fixed = copies.find(widget => widget.id === fixedId);
+    if (!fixed || fixed.zone === 'banner') return copies;
+
+    const overlapsFixed = (widget: AnyWidgetConfig): boolean =>
+      widget !== fixed && this.wouldCauseOverlap([fixed], widget.id, widget.col, widget.row, widget.colSpan, widget.rowSpan);
+    const others = copies.filter(widget => widget !== fixed);
+    this.resolveOverlaps(
+      [fixed, ...others.filter(widget => !overlapsFixed(widget)), ...others.filter(overlapsFixed)],
+      maxColumns
+    );
+    return copies;
+  }
+
+  /**
    * Gets all widgets that would be outside the grid if columns were reduced.
    */
   getWidgetsOutOfBounds(widgets: AnyWidgetConfig[], newColumns: number): AnyWidgetConfig[] {

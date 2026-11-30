@@ -347,6 +347,75 @@ describe('MeshBoardGridService', () => {
     });
   });
 
+  describe('resolveOverlapsAround', () => {
+    const cellsOf = (widgets: AnyWidgetConfig[]): string[] => widgets.map(w => `${w.id}@${w.row}/${w.col}`);
+
+    function noTwoShareACell(widgets: AnyWidgetConfig[]): boolean {
+      return widgets.every(w => !service.wouldCauseOverlap(widgets, w.id, w.col, w.row, w.colSpan, w.rowSpan));
+    }
+
+    it('keeps the dropped widget on the occupied cell and moves the occupant to a free cell', () => {
+      const widgets = [
+        createMockWidget('a', 1, 1, 1, 1),
+        createMockWidget('b', 2, 1, 1, 1),
+        createMockWidget('dropped', 2, 1, 1, 1)
+      ];
+
+      const result = service.resolveOverlapsAround(widgets, 'dropped', 4);
+
+      expect(result.find(w => w.id === 'dropped')).toMatchObject({ col: 2, row: 1 });
+      expect(result.find(w => w.id === 'b')).not.toMatchObject({ col: 2, row: 1 });
+      expect(noTwoShareACell(result)).toBe(true);
+    });
+
+    it('leaves widgets the dropped widget does not overlap where they are, also when the occupant needs a free cell', () => {
+      const widgets = [
+        createMockWidget('occupant', 1, 1, 1, 1),
+        createMockWidget('c', 2, 1, 1, 1),
+        createMockWidget('d', 2, 2, 1, 1),
+        createMockWidget('dropped', 1, 1, 1, 1)
+      ];
+
+      const result = service.resolveOverlapsAround(widgets, 'dropped', 3);
+
+      expect(cellsOf(result.filter(w => w.id === 'c' || w.id === 'd'))).toEqual(['c@1/2', 'd@2/2']);
+      expect(noTwoShareACell(result)).toBe(true);
+    });
+
+    it('moves every widget a wide dropped widget covers', () => {
+      const widgets = [
+        createMockWidget('x', 1, 1, 1, 1),
+        createMockWidget('y', 2, 1, 1, 1),
+        createMockWidget('dropped', 1, 1, 2, 1)
+      ];
+
+      const result = service.resolveOverlapsAround(widgets, 'dropped', 4);
+
+      expect(result.find(w => w.id === 'dropped')).toMatchObject({ col: 1, row: 1 });
+      expect(noTwoShareACell(result)).toBe(true);
+    });
+
+    it('returns copies in the original order and does not change the input', () => {
+      const widgets = [
+        createMockWidget('b', 2, 1, 1, 1),
+        createMockWidget('dropped', 2, 1, 1, 1)
+      ];
+
+      const result = service.resolveOverlapsAround(widgets, 'dropped', 4);
+
+      expect(result.map(w => w.id)).toEqual(['b', 'dropped']);
+      expect(cellsOf(widgets)).toEqual(['b@1/2', 'dropped@1/2']);
+      expect(result[0]).not.toBe(widgets[0]);
+    });
+
+    it('changes nothing when nothing overlaps or the widget is unknown', () => {
+      const widgets = [createMockWidget('a', 1, 1, 1, 1), createMockWidget('b', 2, 1, 1, 1)];
+
+      expect(cellsOf(service.resolveOverlapsAround(widgets, 'a', 4))).toEqual(['a@1/1', 'b@1/2']);
+      expect(cellsOf(service.resolveOverlapsAround(widgets, 'missing', 4))).toEqual(['a@1/1', 'b@1/2']);
+    });
+  });
+
   describe('getWidgetsOutOfBounds', () => {
     it('should return empty array when all widgets fit', () => {
       const widgets = [

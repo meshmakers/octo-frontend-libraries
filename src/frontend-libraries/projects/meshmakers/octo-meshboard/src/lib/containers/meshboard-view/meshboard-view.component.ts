@@ -1739,7 +1739,8 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     this.syncWidgetPositionsFromEvent({
       movedItemIndex: event.oldIndex,
       newCol: event.newCol,
-      newRow: event.newRow
+      newRow: event.newRow,
+      keepsCell: true
     });
 
     // Enter edit mode if not already in it
@@ -1791,6 +1792,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     newRow?: number;
     newColSpan?: number;
     newRowSpan?: number;
+    keepsCell?: boolean;
   }): void {
     const currentGridWidgets = this.gridWidgets();
 
@@ -1800,19 +1802,28 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     }
 
     const movedWidget = currentGridWidgets[change.movedItemIndex];
+    const fixedWidgetId = change.keepsCell ? movedWidget.id : undefined;
 
-    // Update the moved/resized widget with the explicit event values
-    this.stateService.updateWidget(movedWidget.id, w => ({
-      ...w,
-      col: change.newCol ?? w.col,
-      row: change.newRow ?? w.row,
-      colSpan: change.newColSpan ?? w.colSpan,
-      rowSpan: change.newRowSpan ?? w.rowSpan
-    }));
+    this.stateService.updateConfig(config => this.withOverlapsResolved({
+      ...config,
+      widgets: config.widgets.map(w => w.id !== movedWidget.id ? w : {
+        ...w,
+        col: change.newCol ?? w.col,
+        row: change.newRow ?? w.row,
+        colSpan: change.newColSpan ?? w.colSpan,
+        rowSpan: change.newRowSpan ?? w.rowSpan
+      })
+    }, fixedWidgetId));
 
     // After Angular processes the change and Kendo re-renders,
     // read back all item positions to catch any reflow of other widgets.
-    setTimeout(() => this.syncAllWidgetPositionsFromTileLayout(), 0);
+    setTimeout(() => this.syncAllWidgetPositionsFromTileLayout(fixedWidgetId), 0);
+  }
+
+  private withOverlapsResolved(config: MeshBoardConfig, fixedWidgetId: string | undefined): MeshBoardConfig {
+    return fixedWidgetId
+      ? { ...config, widgets: this.gridService.resolveOverlapsAround(config.widgets, fixedWidgetId, config.columns) }
+      : config;
   }
 
   /**
@@ -1820,16 +1831,20 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
    * and updates the widget state accordingly.
    * Called after Angular change detection so @Input() values are current.
    */
-  private syncAllWidgetPositionsFromTileLayout(): void {
-    if (!this.tileLayout || !this.isEditMode()) return;
-
-    const tileItems = this.tileLayout.items?.toArray();
+  private syncAllWidgetPositionsFromTileLayout(fixedWidgetId?: string): void {
+    const tileItems = this.tileLayout?.items?.toArray();
     if (!tileItems) return;
+
+    tileItems.forEach((item, index) => {
+      item.order = index;
+    });
+
+    if (!this.isEditMode()) return;
 
     const currentGridWidgets = this.gridWidgets();
     if (tileItems.length !== currentGridWidgets.length) return;
 
-    this.stateService.updateConfig(config => ({
+    this.stateService.updateConfig(config => this.withOverlapsResolved({
       ...config,
       widgets: config.widgets.map(widget => {
         if (widget.zone === 'banner') return widget;
@@ -1846,7 +1861,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
           rowSpan: tileItem.rowSpan
         };
       })
-    }));
+    }, fixedWidgetId));
   }
 
   /**
