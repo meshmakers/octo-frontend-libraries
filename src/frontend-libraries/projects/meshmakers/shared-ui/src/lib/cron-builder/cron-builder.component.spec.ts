@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { CronBuilderComponent } from './cron-builder.component';
 import { CronBuilderConfig } from './cron-builder.models';
 
@@ -69,7 +70,8 @@ describe('CronBuilderComponent', () => {
 
 describe('CronBuilderComponent with a stored Quartz-style expression', () => {
   function renderWith(stored: string) {
-    const fixture = TestBed.configureTestingModule({ imports: [HostComponent] }).createComponent(HostComponent);
+    const fixture = TestBed.configureTestingModule({ imports: [HostComponent], providers: [provideNoopAnimations()] })
+      .createComponent(HostComponent);
     fixture.componentInstance.cron.setValue(stored);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -108,5 +110,28 @@ describe('CronBuilderComponent with a stored Quartz-style expression', () => {
     expect(view.humanReadable()).toContain('Monday through Friday');
     expect(view.shownExpression()).toBe(stored);
     expect(view.fixture.componentInstance.cron.value).toBe(stored);
+  });
+
+  it('never replaces a stored expression written after the user worked with the builder for another value', () => {
+    const view = renderWith('0 * * * * ?');
+    const hourlyTab = [...(view.fixture.nativeElement as HTMLElement).querySelectorAll('.k-tabstrip-item')]
+      .find(tab => tab.textContent?.trim() === 'Hourly') as HTMLElement;
+    hourlyTab.click();
+    view.fixture.detectChanges();
+    expect(view.selectedTab()).toEqual(['Hourly']);
+
+    const control = view.fixture.componentInstance.cron;
+    const stored = '0 0 12 ? * MON-FRI';
+    const emitted: (string | null)[] = [];
+    control.valueChanges.subscribe(value => emitted.push(value));
+    control.reset(stored);
+    view.fixture.detectChanges();
+
+    expect(view.selectedTab()).toEqual(['Daily']);
+    expect(view.humanReadable()).toBe('At 12:00, Monday through Friday');
+    expect(view.shownExpression()).toBe(stored);
+    expect(control.value).toBe(stored);
+    expect(emitted).toEqual([stored]);
+    expect(control.dirty).toBe(false);
   });
 });

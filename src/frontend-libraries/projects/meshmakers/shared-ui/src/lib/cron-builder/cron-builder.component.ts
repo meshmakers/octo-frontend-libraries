@@ -242,6 +242,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
 
   writeValue(value: string): void {
     if (value) {
+      this.suppressOnChange = true;
       this.expression.set(value);
       this.parseExpressionToState(value);
     }
