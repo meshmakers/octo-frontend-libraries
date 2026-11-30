@@ -13,7 +13,7 @@ run every npm command from that folder.
   `octo-services`, `octo-ui`, `octo-ui-legacy`, `octo-process-diagrams`, `octo-meshboard`, `octo-ai-console`.
 - `projects/demo-app` (the demo application, also built as a Docker image) and `projects/legacy-demo-app`
   (`projects/template-app` only holds a version file, it is no project).
-- Root `azure-pipelines.yml` runs the agent docs check on this file and `docs/*.md` (logOnly, AB#7610), lint, build
+- Root `azure-pipelines.yml` runs the agent docs check on this file and `docs/*.md` (logOnly), lint, build
   and tests, then publishes the packages (public feed for tags `r*`, private feed for `main` and `test/*`).
   `scripts/` at the root holds the System CK guard.
 

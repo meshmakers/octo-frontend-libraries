@@ -11,7 +11,7 @@
 # repos.
 #
 # Stage shape:
-#   Build           single job — agent docs check (AB#7610, after
+#   Build           single job — agent docs check (after
 #                   checkout), npm ci, Kendo activate, parallel lint
 #                   (12), tiered parallel build (10 libs + demo-app),
 #                   tiered test (10 libs), demo-app + legacy-demo-app
@@ -88,7 +88,7 @@ stages:
           - template: templates/steps/update-build-number.yml@pipelineTemplates
           - checkout: self
             clean: true
-          # Agent docs check (AB#7610): this pipeline uses neither set-version.yml nor npm-build-and-test.yml,
+          # Agent docs check: this pipeline uses neither set-version.yml nor npm-build-and-test.yml,
           # which carry the step, so it is included directly. Mode: variable OctoAgentDocsMode (default logOnly).
           - template: templates/steps/octo-agent-docs.yml@pipelineTemplates
           - task: VersionJSONFile@3
