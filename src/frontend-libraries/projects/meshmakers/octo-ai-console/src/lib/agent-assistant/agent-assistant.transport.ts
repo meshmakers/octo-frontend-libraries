@@ -59,7 +59,9 @@ export function mapAgentStreamEvent(event: AgentStreamEventDto, messages: AgentA
         type: 'proposal',
         proposal: {
           id: event.proposal.id, title: event.proposal.title, description: event.proposal.description,
-          toolName: event.proposal.toolName, parameters: event.proposal.parameters, writes: event.proposal.writes,
+          toolName: event.proposal.toolName,
+          parameters: event.proposal.parameters.map(parameter => ({ name: parameter.name, value: proposalParameterText(parameter.value) })),
+          writes: event.proposal.writes,
           risk: event.proposal.risk
         }
       };
@@ -68,6 +70,30 @@ export function mapAgentStreamEvent(event: AgentStreamEventDto, messages: AgentA
     default:
       return null;
   }
+}
+
+/** Longest parameter text a proposal card shows; the rest is cut with an ellipsis. */
+export const PROPOSAL_PARAMETER_MAX_LENGTH = 300;
+
+/**
+ * Text of a proposal parameter for the card. The contract allows any JSON value (an object or an
+ * array, e.g. the files of `import_ck_model`); it is shown as compact JSON, never as
+ * `[object Object]`, and cut at {@link PROPOSAL_PARAMETER_MAX_LENGTH} characters.
+ */
+export function proposalParameterText(value: unknown): string {
+  let text: string;
+  if (typeof value === 'string') {
+    text = value;
+  } else if (value === undefined) {
+    text = '';
+  } else {
+    try {
+      text = JSON.stringify(value) ?? String(value);
+    } catch {
+      text = String(value);
+    }
+  }
+  return text.length > PROPOSAL_PARAMETER_MAX_LENGTH ? `${text.slice(0, PROPOSAL_PARAMETER_MAX_LENGTH - 1)}…` : text;
 }
 
 /** The panel's `error` event for a code: user words, the code, and whether Retry makes sense. */

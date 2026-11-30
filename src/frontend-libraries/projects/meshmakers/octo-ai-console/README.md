@@ -39,6 +39,10 @@ providers: [
 ]
 ```
 
+`AgentConversationOptions.httpContext()` (optional) sets the HTTP context of every REST call, e.g.
+`new HttpContext().set(MM_CALLER_HANDLED_STATUSES, [400, 403, 404, 409, 429, 503])` so the host's error
+interceptor does not show a second, raw toast next to the panel's own words (Refinery Studio does this).
+
 `api: 'fake'` swaps in `FakeAgentConversationApi`: the same contract answered in memory (envelopes
 with sequences, `run-start`/`run-end`, error codes, confirm/reject), for local development without
 a backend and for specs. Nothing else changes. Message and tool-call ids are made unique per turn
@@ -60,7 +64,7 @@ the first send); the assistant panel shows it as its title.
 | `run-start` | (not shown) |
 | `message-delta`, `message-end` | the same event |
 | `tool-call` | `tool-call` (a refused call carries the refusal in user words as its result) |
-| `proposal` | `proposal` (with `risk`) |
+| `proposal` | `proposal` (with `risk`; parameter values that are objects or arrays as compact JSON, at most 300 characters) |
 | `error` (`code`) | `error` with `code`, a user-word message per code (never the raw text) and `retryable` |
 | `run-end` of the turn's run | the send observable completes |
 | hub closed for good | `error` with code `Disconnected`, `retryable: true`; the turn ends |

@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, catchError, of, throwError } from 'rxjs';
 import { AI_SESSION_STREAM_CONNECTION_FACTORY, AiHubConnectionLike } from '../services/ai-adapter-options';
@@ -16,6 +16,12 @@ export interface AgentConversationOptions {
   tenantId(): string;
   /** Hub path after the tenant segment; default `/aiHub`. */
   hubPath?: string;
+  /**
+   * HTTP context of every REST call, e.g. to tell the host's error interceptor that the transport
+   * shows contract errors itself (Studio: `MM_CALLER_HANDLED_STATUSES`), so no second, raw toast
+   * appears next to the panel's own words.
+   */
+  httpContext?(): HttpContext;
 }
 
 export const AGENT_CONVERSATION_OPTIONS = new InjectionToken<AgentConversationOptions>('mm-octo-ai-console.agent-conversation-options');
@@ -48,31 +54,31 @@ export class HttpAgentConversationApi implements AgentConversationApi {
   private readonly connectionFactory = inject(AI_SESSION_STREAM_CONNECTION_FACTORY, { optional: true });
 
   listChatAgents(): Observable<ChatAgentDto[]> {
-    return this.http.get<ChatAgentDto[]>(`${this.base()}/agents/chat`).pipe(catchError(e => throwError(() => toAgentApiError(e))));
+    return this.http.get<ChatAgentDto[]>(`${this.base()}/agents/chat`, this.requestOptions()).pipe(catchError(e => throwError(() => toAgentApiError(e))));
   }
 
   createSession(request: CreateAgentSessionRequestDto): Observable<CreateAgentSessionResponseDto> {
-    return this.http.post<CreateAgentSessionResponseDto>(`${this.base()}/agent-sessions`, request)
+    return this.http.post<CreateAgentSessionResponseDto>(`${this.base()}/agent-sessions`, request, this.requestOptions())
       .pipe(catchError(e => throwError(() => toAgentApiError(e))));
   }
 
   postMessage(sessionId: string, request: PostAgentMessageRequestDto): Observable<PostAgentMessageResponseDto> {
-    return this.http.post<PostAgentMessageResponseDto>(`${this.session(sessionId)}/messages`, request)
+    return this.http.post<PostAgentMessageResponseDto>(`${this.session(sessionId)}/messages`, request, this.requestOptions())
       .pipe(catchError(e => throwError(() => toAgentApiError(e))));
   }
 
   cancel(sessionId: string): Observable<CancelAgentTurnResponseDto> {
-    return this.http.post<CancelAgentTurnResponseDto>(`${this.session(sessionId)}/cancel`, {})
+    return this.http.post<CancelAgentTurnResponseDto>(`${this.session(sessionId)}/cancel`, {}, this.requestOptions())
       .pipe(catchError(e => throwError(() => toAgentApiError(e))));
   }
 
   confirmProposal(sessionId: string, proposalId: string): Observable<AgentProposalDecisionResponseDto> {
-    return this.http.post<AgentProposalDecisionResponseDto>(`${this.session(sessionId)}/proposals/${encodeURIComponent(proposalId)}/confirm`, {})
+    return this.http.post<AgentProposalDecisionResponseDto>(`${this.session(sessionId)}/proposals/${encodeURIComponent(proposalId)}/confirm`, {}, this.requestOptions())
       .pipe(catchError(e => this.refusalOrError(e)));
   }
 
   rejectProposal(sessionId: string, proposalId: string): Observable<AgentProposalDecisionResponseDto> {
-    return this.http.post<AgentProposalDecisionResponseDto>(`${this.session(sessionId)}/proposals/${encodeURIComponent(proposalId)}/reject`, {})
+    return this.http.post<AgentProposalDecisionResponseDto>(`${this.session(sessionId)}/proposals/${encodeURIComponent(proposalId)}/reject`, {}, this.requestOptions())
       .pipe(catchError(e => this.refusalOrError(e)));
   }
 
@@ -128,6 +134,11 @@ export class HttpAgentConversationApi implements AgentConversationApi {
     const text = error instanceof Error ? error.message : String(error);
     const code = AGENT_ERROR_CODES.find(candidate => text.includes(candidate));
     return new AgentApiError(code ?? 'Disconnected', text);
+  }
+
+  private requestOptions(): { context?: HttpContext } {
+    const context = this.options.httpContext?.();
+    return context ? { context } : {};
   }
 
   private base(): string {

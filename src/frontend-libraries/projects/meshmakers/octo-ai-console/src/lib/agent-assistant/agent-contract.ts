@@ -142,7 +142,8 @@ export interface AgentProposalDto {
   title: string;
   description?: string;
   toolName: string;
-  parameters: { name: string; value: string }[];
+  /** The schema allows any JSON value (e.g. the files array of import_ck_model). */
+  parameters: { name: string; value: unknown }[];
   writes: boolean;
   affected?: { rtId: string; ckTypeId: string; displayName: string }[];
   changes?: { attribute: string; before: unknown; after: unknown }[];

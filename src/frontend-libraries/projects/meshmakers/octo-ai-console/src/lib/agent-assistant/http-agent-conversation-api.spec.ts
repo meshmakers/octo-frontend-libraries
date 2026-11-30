@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpContext, HttpContextToken, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AI_SESSION_STREAM_CONNECTION_FACTORY, AiHubConnectionLike } from '../services/ai-adapter-options';
 import { AgentStreamEnvelopeDto } from './agent-contract';
@@ -60,6 +60,36 @@ describe('HttpAgentConversationApi', () => {
     http.expectOne('https://ai.example/t1/v1/agent-sessions/s1/proposals/p1/reject');
   });
 
+  it('sends the host\'s HTTP context with every REST call (e.g. caller-handled statuses)', () => {
+    const marker = new HttpContextToken<string>(() => 'unset');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), HttpAgentConversationApi,
+        {
+          provide: AGENT_CONVERSATION_OPTIONS,
+          useValue: { baseUrl: () => 'https://ai.example', tenantId: () => 't1', httpContext: () => new HttpContext().set(marker, 'agent') }
+        }
+      ]
+    });
+    const withContext = TestBed.inject(HttpAgentConversationApi);
+    const controller = TestBed.inject(HttpTestingController);
+    withContext.listChatAgents().subscribe();
+    withContext.createSession({ agentRtId: 'a', prompt: 'p' }).subscribe();
+    withContext.postMessage('s1', { prompt: 'p' }).subscribe();
+    withContext.cancel('s1').subscribe();
+    withContext.confirmProposal('s1', 'p1').subscribe();
+    withContext.rejectProposal('s1', 'p1').subscribe();
+
+    const requests = controller.match(() => true);
+    expect(requests).toHaveLength(6);
+    for (const request of requests) {
+      expect(request.request.context.get(marker)).toBe('agent');
+    }
+    requests.forEach(request => request.flush({}));
+    controller.verify();
+  });
+
   it('turns an error body into an AgentApiError with its contract code', () => {
     let error: AgentApiError | undefined;
     api.createSession({ agentRtId: 'a', prompt: 'p' }).subscribe({ error: e => (error = e) });
@@ -69,6 +99,22 @@ describe('HttpAgentConversationApi', () => {
     expect(error).toBeInstanceOf(AgentApiError);
     expect(error?.code).toBe('AiSpendCapReached');
     expect(error?.status).toBe(429);
+  });
+
+  it('ExecutionFailed (409) and a 503 RunnerUnavailable of confirm reach the transport (live contract)', () => {
+    let refusal: unknown;
+    let error: AgentApiError | undefined;
+    api.confirmProposal('s1', 'p1').subscribe(value => (refusal = value));
+    api.confirmProposal('s1', 'p2').subscribe({ error: e => (error = e) });
+
+    http.expectOne('https://ai.example/t1/v1/agent-sessions/s1/proposals/p1/confirm')
+      .flush({ status: 'Refused', code: 'ExecutionFailed', message: 'The change could not be applied; ask the agent again.' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne('https://ai.example/t1/v1/agent-sessions/s1/proposals/p2/confirm')
+      .flush({ code: 'RunnerUnavailable', message: 'no answer' }, { status: 503, statusText: 'Service Unavailable' });
+
+    expect(refusal).toMatchObject({ status: 'Refused', code: 'ExecutionFailed' });
+    expect(error?.code).toBe('RunnerUnavailable');
+    expect(error?.status).toBe(503);
   });
 
   it('a 409 refusal of confirm is a value, not an error', () => {

@@ -45,6 +45,11 @@ starts a new empty "Unreleased" section.
   A copy of the AI service's JSON schema and `agent-contract.schema.spec.ts` catch drift of codes
   and user words. Fake scenarios `spend-cap-turn`, `execution-failed`, `confirm-timeout`
   (`failConfirmWith`).
+- Found against the live AI service (AB#9576): a proposal parameter whose value is an object or
+  array (e.g. the `files` of `import_ck_model`) showed `[object Object]`; the card now shows compact
+  JSON, cut at 300 characters (`proposalParameterText`; `AgentProposalDto.parameters[].value` is
+  `unknown`). New optional `AgentConversationOptions.httpContext()`: the HTTP context of every REST
+  call, so a host can tell its error interceptor that the panel explains contract errors itself.
 
 ### octo-services: Admin Provisioning from a non-system parent tenant (AB#10087)
 

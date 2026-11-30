@@ -4,7 +4,7 @@ import { AssistantContextChip, AssistantStreamEvent } from '@meshmakers/shared-u
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentProposalDecisionResponseDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
 import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contract.fixture';
-import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport } from './agent-assistant.transport';
+import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport, PROPOSAL_PARAMETER_MAX_LENGTH, mapAgentStreamEvent, proposalParameterText } from './agent-assistant.transport';
 import { BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
 import { AGENT_CONVERSATION_API, AgentApiError, AgentConversationApi } from './agent-conversation-api';
 import { FAKE_AGENT_SCENARIOS, FAKE_BUILDER_AGENT, FakeAgentConversationApi, FakeAgentConversationOptions, FakeAgentScenario, fakeAgentScenarioOptions, parseFakeAgentScenario } from './fake-agent-conversation-api';
@@ -120,6 +120,36 @@ describe('AgentAssistantTransport', () => {
     api.stream.next({ ...AGENT_STREAM_FIXTURE[5], runId: 'other', sequence: 6 });
 
     expect(turn.events).toHaveLength(1);
+  });
+
+  describe('proposal parameters (any JSON value in contract v1)', () => {
+    it('shows an object or array value as compact JSON, never [object Object] (seen live with import_ck_model)', () => {
+      const event = mapAgentStreamEvent({
+        type: 'proposal',
+        proposal: {
+          id: 'ar-1', title: 'Run import_ck_model', description: '', toolName: 'import_ck_model', writes: true, risk: 'Medium', status: 'Proposed',
+          parameters: [
+            { name: 'files', value: [{ name: 'ck-press-1.yaml', content: 'modelId: Press-1.0.0' }] },
+            { name: 'name', value: 'Machine' },
+            { name: 'count', value: 3 },
+            { name: 'empty', value: null }
+          ]
+        }
+      }, DEFAULT_AGENT_ASSISTANT_MESSAGES) as Extract<AssistantStreamEvent, { type: 'proposal' }>;
+      expect(event.proposal.parameters).toEqual([
+        { name: 'files', value: '[{"name":"ck-press-1.yaml","content":"modelId: Press-1.0.0"}]' },
+        { name: 'name', value: 'Machine' },
+        { name: 'count', value: '3' },
+        { name: 'empty', value: 'null' }
+      ]);
+    });
+
+    it('cuts a long value with an ellipsis', () => {
+      const text = proposalParameterText('x'.repeat(PROPOSAL_PARAMETER_MAX_LENGTH + 50));
+      expect(text).toHaveLength(PROPOSAL_PARAMETER_MAX_LENGTH);
+      expect(text.endsWith('…')).toBe(true);
+      expect(proposalParameterText(undefined)).toBe('');
+    });
   });
 
   describe('error codes', () => {
