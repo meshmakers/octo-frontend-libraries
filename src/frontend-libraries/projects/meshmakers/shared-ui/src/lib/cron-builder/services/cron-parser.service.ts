@@ -184,7 +184,10 @@ export class CronParserService {
   }
 
   private canonicalFields(fields: CronFields, collapseEveryOne: boolean): CronFields {
-    const time = (field: string) => collapseEveryOne && field === '*/1' ? '*' : field.replace(/^0\//, '*/');
+    const time = (field: string) => {
+      const step = field.replace(/^0\//, '*/');
+      return collapseEveryOne && step === '*/1' ? '*' : step;
+    };
     const any = (field: string) => field === '?' ? '*' : field;
     return {
       second: time(fields.second),

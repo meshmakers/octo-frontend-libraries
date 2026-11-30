@@ -73,4 +73,10 @@ describe('CronParserService with Quartz-style expressions', () => {
     expect(everyHour?.type).toBe('hourly');
     expect(everyHour?.hourInterval).toBe(1);
   });
+
+  it('maps the Quartz every-1 interval "0/1" to the same tab as "*/1"', () => {
+    expect(parser.parse('0/1 * * * * ?')?.type).toBe('seconds');
+    expect(parser.parse('0 0/1 * * * ?')?.type).toBe('minutes');
+    expect(parser.parse('0 0 0/1 * * ?')?.type).toBe('hourly');
+  });
 });
