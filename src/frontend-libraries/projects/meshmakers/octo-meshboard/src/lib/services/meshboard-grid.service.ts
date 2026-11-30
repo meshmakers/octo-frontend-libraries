@@ -12,6 +12,15 @@ export interface GridPosition {
 }
 
 /**
+ * Whole grid line (1-based) for a column or row reported by the Kendo TileLayout. Kendo caps the row of a drop below
+ * the last rendered row at the layout height divided by the row height, which is a fraction; the next whole row is
+ * where the tile goes.
+ */
+export function toGridLine(value: number): number {
+  return Math.max(1, Math.ceil(value));
+}
+
+/**
  * Service for MeshBoard grid layout calculations and collision detection.
  * Handles widget positioning, overlap detection, and finding available positions.
  */
@@ -135,6 +144,27 @@ export class MeshBoardGridService {
     }
 
     return movedWidgets;
+  }
+
+  /**
+   * Returns a copy of the widgets in the same order in which the widget `fixedId` keeps its position
+   * and every widget it overlaps moves to the first free position. Of widgets that already lay on top of each other,
+   * the later one moves too. Every other widget stays, and its cells are kept free of the widgets that move.
+   */
+  resolveOverlapsAround(widgets: AnyWidgetConfig[], fixedId: string, maxColumns: number): AnyWidgetConfig[] {
+    const copies = widgets.map(widget => ({ ...widget }));
+    const fixed = copies.find(widget => widget.id === fixedId);
+    if (!fixed || fixed.zone === 'banner') return copies;
+
+    const stays: AnyWidgetConfig[] = [fixed];
+    const moves: AnyWidgetConfig[] = [];
+    for (const widget of copies) {
+      if (widget === fixed) continue;
+      const collides = this.wouldCauseOverlap(stays, widget.id, widget.col, widget.row, widget.colSpan, widget.rowSpan);
+      (collides ? moves : stays).push(widget);
+    }
+    this.resolveOverlaps([...stays, ...moves], maxColumns);
+    return copies;
   }
 
   /**

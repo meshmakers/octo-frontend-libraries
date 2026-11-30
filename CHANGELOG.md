@@ -33,6 +33,18 @@ starts a new empty "Unreleased" section.
   `:host` attribute selector) and set dark-only colours on the dialog, also in the light theme. A host that set its
   own `--mm-prose-*` values the same way should set the `--theme-*` tokens instead.
 
+### octo-meshboard: dragging tiles in edit mode moves the tile that was grabbed (AB#9950)
+
+- From the second drag of an edit session on, a drag moved the tile that had stood at the grabbed tile's old place in
+  the list instead of the grabbed one. Every drag now moves exactly the tile that was grabbed.
+- A tile dropped on a cell that another tile occupies (also in row 1) keeps that cell, and the other tile moves to the
+  first free cell; before, both tiles lay on top of each other and were saved that way. Tiles the dropped one does not
+  cover stay where they are. Of two tiles that already lay on top of each other (a board saved with this bug) the
+  first drop moves one to a free cell; no other tile moves. Resizing a tile is unchanged.
+- A tile dropped below the last row lands in the next whole row. Before, it was stored with a fractional row (Kendo
+  reports one there): the board showed the tile at its old row, did not move the tiles it covered and placed it
+  elsewhere after a reload.
+
 ### octo-meshboard: keyboard focus on the tiles of a board (AB#9938, AB#9939)
 
 - The tile that has keyboard focus shows a visible focus ring (2 px outline in `--kendo-color-primary`, light and
