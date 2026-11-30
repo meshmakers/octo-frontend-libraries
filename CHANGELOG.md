@@ -10,6 +10,18 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+### shared-ui: the cron builder opens a stored schedule as it is (AB#6963)
+
+- Fix: a stored Quartz-style expression opened on the wrong tab with a default schedule. `0 * * * * ?` showed
+  "At 00:00, only on Monday" on the Weekly tab, and the first click saved that schedule. Now the builder reads `?` as
+  `*`, `0/N` as `*/N` and day names as numbers: `0 * * * * ?` opens on Minutes ("Every minute"), `0 0/5 * * * ?` on
+  Minutes ("Every 5 minutes"), `0 0 12 ? * MON-FRI` on Daily (weekdays at 12:00).
+- A tab is chosen only when its generated expression is the same schedule as the stored one; anything else opens on
+  Custom with the stored fields (also `0 0 12 * 6 *`, whose month the Daily tab used to drop).
+- The stored text is shown and kept until the user changes the schedule; no value is written on load. New public
+  method `CronParserService.isEquivalent(a, b)`. Affects the data flow trigger properties of Refinery Studio after its
+  library bump; no host change needed.
+
 ### octo-meshboard: markdown widgets readable in the dark theme (AB#10153)
 
 - The Markdown Widget and its config dialog take their prose colours (`--mm-prose-*`) from the semantic `--theme-*`

@@ -66,3 +66,47 @@ describe('CronBuilderComponent', () => {
     expect(fixture.componentInstance.cron.value).toBe('0 */5 * * * *');
   });
 });
+
+describe('CronBuilderComponent with a stored Quartz-style expression', () => {
+  function renderWith(stored: string) {
+    const fixture = TestBed.configureTestingModule({ imports: [HostComponent] }).createComponent(HostComponent);
+    fixture.componentInstance.cron.setValue(stored);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    return {
+      fixture,
+      selectedTab: () => [...element.querySelectorAll('.k-tabstrip-item[aria-selected="true"]')].map(tab => tab.textContent?.trim()),
+      shownExpression: () => element.querySelector('.expression-value')?.textContent?.trim(),
+      humanReadable: () => element.querySelector('.human-readable span')?.textContent?.trim()
+    };
+  }
+
+  const cases = [
+    { stored: '0 * * * * ?', tab: 'Minutes', text: 'Every minute' },
+    { stored: '0 0/5 * * * ?', tab: 'Minutes', text: 'Every 5 minutes' },
+    { stored: '0 0 12 ? * MON-FRI', tab: 'Daily', text: 'At 12:00, Monday through Friday' }
+  ];
+
+  for (const { stored, tab, text } of cases) {
+    it(`opens "${stored}" on the ${tab} tab, describes it as "${text}" and keeps the stored text`, () => {
+      const view = renderWith(stored);
+
+      expect(view.selectedTab()).toEqual([tab]);
+      expect(view.humanReadable()).toBe(text);
+      expect(view.shownExpression()).toBe(stored);
+      expect(view.fixture.componentInstance.cron.value).toBe(stored);
+      expect(view.fixture.componentInstance.cron.dirty).toBe(false);
+    });
+  }
+
+  it('opens an expression no simple tab can produce on the Custom tab and keeps the stored text', () => {
+    const stored = '0 0 9-17 ? * MON-FRI';
+    const view = renderWith(stored);
+
+    expect(view.selectedTab()).toEqual(['Custom']);
+    expect(view.humanReadable()).toContain('between 09:00 and 17:00');
+    expect(view.humanReadable()).toContain('Monday through Friday');
+    expect(view.shownExpression()).toBe(stored);
+    expect(view.fixture.componentInstance.cron.value).toBe(stored);
+  });
+});

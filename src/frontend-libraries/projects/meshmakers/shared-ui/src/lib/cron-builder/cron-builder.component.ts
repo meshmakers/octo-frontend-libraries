@@ -217,6 +217,10 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
       const newExpression = this.cronParser.generate(schedule);
       const currentExpression = this.expression();
 
+      if (this.suppressOnChange && this.cronParser.isEquivalent(newExpression, currentExpression)) {
+        return;
+      }
+
       // Only update if the expression actually changed
       if (newExpression !== currentExpression) {
         this.expression.set(newExpression);

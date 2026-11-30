@@ -200,6 +200,14 @@ Form wrapper with save/cancel buttons, title, validation, and unsaved changes de
 
 Visual cron expression editor with 6-field format support, preset quick-selects, human-readable descriptions, next execution preview, and `ControlValueAccessor` integration.
 
+A stored expression opens on the tab whose generated expression describes the same schedule, field by field; the
+comparison (`CronParserService.isEquivalent`) reads Quartz notations as their standard form: `?` as `*`, `0/N` and
+`*/1` in the second, minute and hour fields as `*/N` and `*`, day names (`MON-FRI`) as numbers (`1-5`). So
+`0 * * * * ?` opens on Minutes ("Every minute"), `0 0/5 * * * ?` on Minutes ("Every 5 minutes") and
+`0 0 12 ? * MON-FRI` on Daily (weekdays at 12:00). An expression no tab can produce opens on Custom with its fields
+as stored, never on a tab's default. The builder shows and keeps the stored text until the user changes the schedule;
+only then does it write the expression the selected tab generates.
+
 ### TimeRangePickerComponent (`mm-time-range-picker`)
 
 Flexible time range selector with Year, Quarter, Month, Relative, and Custom modes. Outputs both `Date` objects and ISO 8601 strings.
