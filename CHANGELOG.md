@@ -37,6 +37,57 @@ starts a new empty "Unreleased" section.
   (`FAKE_AGENT_SCENARIOS`, `parseFakeAgentScenario`, `fakeAgentScenarioOptions`, e.g. `spend-cap`,
   `agent-disabled`, `high-risk`, `stale`) (AB#9576).
 
+### octo-services: Admin Provisioning from a non-system parent tenant (AB#10087)
+
+- The eight Admin Provisioning methods of `IdentityService` (`getAdminProvisionedUsers`, `provisionCurrentUser`,
+  `createAdminProvisioning`, `createAdminProvisioningWithGroups`, `deleteAdminProvisioning`,
+  `getProvisioningSourceUsers`, `getProvisioningRoles`, `getProvisioningGroups`) call
+  `{issuer}{currentTenant}/v1/adminProvisioning/...` with the tenant of `TENANT_ID_PROVIDER` instead of a hard-coded
+  `octosystem`. Before, an admin signed in to any other parent tenant got `403` ("Access to tenant 'octosystem' is
+  denied") on the child-tenant Provisioning page, because the tenant gate refuses a user token on a route tenant it was
+  not issued for. Admins signed in to `octosystem`, and hosts without a tenant provider, still call `octosystem`.
+- Which child tenants a caller may provision is unchanged: the identity service allows the caller's own tenant and its
+  descendants (every tenant for a system-tenant caller), decided from the token, not from the route.
+
+### shared-ui: the cron builder opens a stored schedule as it is (AB#6963)
+
+- Fix: a stored Quartz-style expression opened on the wrong tab with a default schedule. `0 * * * * ?` showed
+  "At 00:00, only on Monday" on the Weekly tab, and the first click saved that schedule. Now the builder reads `?` as
+  `*`, `0/N` as `*/N` and day names as numbers: `0 * * * * ?` opens on Minutes ("Every minute"), `0 0/5 * * * ?` on
+  Minutes ("Every 5 minutes"), `0 0 12 ? * MON-FRI` on Daily (weekdays at 12:00).
+- A tab is chosen only when its generated expression is the same schedule as the stored one; anything else opens on
+  Custom with the stored fields (also `0 0 12 * 6 *`, whose month the Daily tab used to drop). That includes a value
+  the builder cannot read at all, such as the five-field `*/5 * * * *`, which used to show the Daily default
+  `0 0 9 * * *`; it now opens on Custom with the stored text.
+- The stored text is shown and kept until the user changes the schedule; no value is written on load, also not when
+  a new value is written into a builder the user already changed (a data flow editor that reuses one builder for every
+  trigger rewrote `0 0 12 ? * MON-FRI` to `0 0 12 * * 1-5` when a second trigger was opened). New public
+  method `CronParserService.isEquivalent(a, b)`. Affects the data flow trigger properties of Refinery Studio after its
+  library bump; no host change needed.
+
+### octo-meshboard: markdown widgets readable in the dark theme (AB#10153)
+
+- The Markdown Widget and its config dialog take their prose colours (`--mm-prose-*`) from the semantic `--theme-*`
+  tokens of octo-ui, so text, headings, links, code, tables and quotes follow the dark and the light theme. Before,
+  the widget declared light colours (`#333`, `#111`) on `:host`, which showed black and grey text on the dark widget
+  background.
+- octo-ui: the dark `--mm-prose-*` override on the type selectors `mm-markdown-widget` and
+  `mm-markdown-config-dialog` is removed. It never reached the widget (a type selector loses against the emulated
+  `:host` attribute selector) and set dark-only colours on the dialog, also in the light theme. A host that set its
+  own `--mm-prose-*` values the same way should set the `--theme-*` tokens instead.
+
+### octo-meshboard: dragging tiles in edit mode moves the tile that was grabbed (AB#9950)
+
+- From the second drag of an edit session on, a drag moved the tile that had stood at the grabbed tile's old place in
+  the list instead of the grabbed one. Every drag now moves exactly the tile that was grabbed.
+- A tile dropped on a cell that another tile occupies (also in row 1) keeps that cell, and the other tile moves to the
+  first free cell; before, both tiles lay on top of each other and were saved that way. Tiles the dropped one does not
+  cover stay where they are. Of two tiles that already lay on top of each other (a board saved with this bug) the
+  first drop moves one to a free cell; no other tile moves. Resizing a tile is unchanged.
+- A tile dropped below the last row lands in the next whole row. Before, it was stored with a fractional row (Kendo
+  reports one there): the board showed the tile at its old row, did not move the tiles it covered and placed it
+  elsewhere after a reload.
+
 ### octo-meshboard: keyboard focus on the tiles of a board (AB#9938, AB#9939)
 
 - The tile that has keyboard focus shows a visible focus ring (2 px outline in `--kendo-color-primary`, light and

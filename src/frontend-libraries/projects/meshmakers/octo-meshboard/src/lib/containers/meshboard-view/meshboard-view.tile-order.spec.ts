@@ -99,7 +99,7 @@ describe('MeshBoardViewComponent — Tab order follows the layout', () => {
         { provide: WidgetFactoryService, useValue: {} },
         { provide: WidgetRegistryService, useValue: { getWidgetComponent: () => null, getRegistration: () => undefined } },
         { provide: MeshBoardDataService, useValue: {} },
-        { provide: MeshBoardGridService, useValue: {} },
+        MeshBoardGridService,
         { provide: DialogService, useValue: {} },
         { provide: WindowService, useValue: {} },
         { provide: WindowStateService, useValue: {} }

@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { CronBuilderComponent } from './cron-builder.component';
 import { CronBuilderConfig } from './cron-builder.models';
 
@@ -64,5 +65,88 @@ describe('CronBuilderComponent', () => {
 
     expect(selected).toEqual(['Weekly']);
     expect(fixture.componentInstance.cron.value).toBe('0 */5 * * * *');
+  });
+});
+
+describe('CronBuilderComponent with a stored Quartz-style expression', () => {
+  function renderWith(stored: string) {
+    const fixture = TestBed.configureTestingModule({ imports: [HostComponent], providers: [provideNoopAnimations()] })
+      .createComponent(HostComponent);
+    fixture.componentInstance.cron.setValue(stored);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    return {
+      fixture,
+      selectedTab: () => [...element.querySelectorAll('.k-tabstrip-item[aria-selected="true"]')].map(tab => tab.textContent?.trim()),
+      shownExpression: () => element.querySelector('.expression-value')?.textContent?.trim(),
+      humanReadable: () => element.querySelector('.human-readable span')?.textContent?.trim()
+    };
+  }
+
+  const cases = [
+    { stored: '0 * * * * ?', tab: 'Minutes', text: 'Every minute' },
+    { stored: '0 0/5 * * * ?', tab: 'Minutes', text: 'Every 5 minutes' },
+    { stored: '0 0 12 ? * MON-FRI', tab: 'Daily', text: 'At 12:00, Monday through Friday' }
+  ];
+
+  for (const { stored, tab, text } of cases) {
+    it(`opens "${stored}" on the ${tab} tab, describes it as "${text}" and keeps the stored text`, () => {
+      const view = renderWith(stored);
+
+      expect(view.selectedTab()).toEqual([tab]);
+      expect(view.humanReadable()).toBe(text);
+      expect(view.shownExpression()).toBe(stored);
+      expect(view.fixture.componentInstance.cron.value).toBe(stored);
+      expect(view.fixture.componentInstance.cron.dirty).toBe(false);
+    });
+  }
+
+  it('opens an expression no simple tab can produce on the Custom tab and keeps the stored text', () => {
+    const stored = '0 0 9-17 ? * MON-FRI';
+    const view = renderWith(stored);
+
+    expect(view.selectedTab()).toEqual(['Custom']);
+    expect(view.humanReadable()).toContain('between 09:00 and 17:00');
+    expect(view.humanReadable()).toContain('Monday through Friday');
+    expect(view.shownExpression()).toBe(stored);
+    expect(view.fixture.componentInstance.cron.value).toBe(stored);
+  });
+
+  it('opens a stored expression it cannot read on the Custom tab, shows the stored text and writes nothing', async () => {
+    const stored = '*/5 * * * *';
+    const view = renderWith(stored);
+
+    expect(view.selectedTab()).toEqual(['Custom']);
+    expect(view.shownExpression()).toBe(stored);
+    await view.fixture.whenStable();
+    view.fixture.detectChanges();
+    const customFields = [...(view.fixture.nativeElement as HTMLElement).querySelectorAll('.custom-field input')]
+      .map(input => (input as HTMLInputElement).value);
+    expect(customFields).toEqual(['0', '*/5', '*', '*', '*', '*']);
+    expect(view.fixture.componentInstance.cron.value).toBe(stored);
+    expect(view.fixture.componentInstance.cron.dirty).toBe(false);
+  });
+
+  it('never replaces a stored expression written after the user worked with the builder for another value', () => {
+    const view = renderWith('0 * * * * ?');
+    const hourlyTab = [...(view.fixture.nativeElement as HTMLElement).querySelectorAll('.k-tabstrip-item')]
+      .find(tab => tab.textContent?.trim() === 'Hourly') as HTMLElement;
+    hourlyTab.click();
+    view.fixture.detectChanges();
+    expect(view.selectedTab()).toEqual(['Hourly']);
+
+    const control = view.fixture.componentInstance.cron;
+    const stored = '0 0 12 ? * MON-FRI';
+    const emitted: (string | null)[] = [];
+    control.valueChanges.subscribe(value => emitted.push(value));
+    control.reset(stored);
+    view.fixture.detectChanges();
+
+    expect(view.selectedTab()).toEqual(['Daily']);
+    expect(view.humanReadable()).toBe('At 12:00, Monday through Friday');
+    expect(view.shownExpression()).toBe(stored);
+    expect(control.value).toBe(stored);
+    expect(emitted).toEqual([stored]);
+    expect(control.dirty).toBe(false);
   });
 });

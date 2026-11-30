@@ -3112,45 +3112,6 @@
     }
   }
 
-  // Markdown Widget & Config Dialog - theme via CSS variable overrides
-  mm-markdown-widget,
-  mm-markdown-config-dialog {
-    --mm-prose-text: #c8d0d8;
-    --mm-prose-heading: #{$octo-mint};
-    --mm-prose-link: #{$neo-cyan};
-    --mm-prose-link-hover: #{$octo-mint};
-    --mm-prose-code-bg: rgba(#{$octo-mint}, 0.1);
-    --mm-prose-code-text: #{$octo-mint};
-    --mm-prose-pre-bg: var(--iron-navy);
-    --mm-prose-pre-border: rgba(#{$octo-mint}, 0.2);
-    --mm-prose-blockquote-border: #{$royal-violet};
-    --mm-prose-blockquote-bg: rgba(#{$royal-violet}, 0.1);
-    --mm-prose-table-header-bg: var(--iron-navy);
-    --mm-prose-table-header-text: #{$octo-mint};
-    --mm-prose-table-border: rgba(#{$octo-mint}, 0.2);
-    --mm-prose-table-row-even: color-mix(in srgb, var(--surface-elevated) 30%, transparent);
-    --mm-prose-strong: var(--octo-text-color);
-    --mm-prose-em: #{$neo-cyan};
-    --mm-prose-marker-ul: #{$octo-mint};
-    --mm-prose-marker-ol: #{$neo-cyan};
-    --mm-prose-hr-start: #{$octo-mint};
-    --mm-prose-hr-end: #{$neo-cyan};
-    --mm-prose-img-border: rgba(#{$octo-mint}, 0.2);
-    --mm-prose-font: var(--theme-font-ui);
-  }
-
-  mm-markdown-config-dialog {
-    --mm-prose-editor-bg: var(--surface-elevated);
-    --mm-prose-editor-text: #c8d0d8;
-    --mm-prose-editor-placeholder: #6b7a8c;
-    --mm-prose-editor-border: rgba(#{$octo-mint}, 0.3);
-    --mm-prose-preview-border: rgba(#{$octo-mint}, 0.3);
-    --mm-prose-form-bg: var(--iron-navy);
-    --mm-prose-form-border: rgba(#{$octo-mint}, 0.2);
-    --mm-prose-label-text: #c8d0d8;
-    --mm-prose-hint-text: var(--ash-blue);
-  }
-
   // MeshBoard view
 
   // MeshBoard View Container

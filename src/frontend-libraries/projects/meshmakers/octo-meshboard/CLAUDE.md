@@ -90,15 +90,29 @@ dragging against remapped positions would corrupt the stored anchors.
 `displayGridWidgets` renders the `none` tier in reading order too (`inReadingOrder`: row, then col; the
 compact tiers already sort); the stored widget order and anchors stay untouched. Edit mode keeps the
 stored order, because `onReorder` maps Kendo's `event.oldIndex` and `syncAllWidgetPositionsFromTileLayout`
-maps the tile items by index onto `gridWidgets()` (it runs only while edit mode is on: a read-back whose
-0 ms timer fires after edit mode ended would see the tiles in reading order). Each tile binds `[order]="$index"`: Kendo sets an
+maps the tile items by index onto `gridWidgets()` (it writes positions to the state only while edit mode is on: a
+read-back whose 0 ms timer fires after edit mode ended would see the tiles in reading order; the `order` reset and the
+whole-line rounding of the Kendo items below run in both modes). Each tile binds `[order]="$index"`: Kendo sets an
 item's `order` only once (`setItemsOrder` skips items that have one), so without the binding a drag after
 the board was first shown in view mode would report the reading-order index and move the wrong widget.
+Kendo also renumbers the `order` of the tiles after every drop, and the binding does not undo that (`$index` did not
+change), so the deferred read-back (`syncAllWidgetPositionsFromTileLayout`) gives every tile its index as `order` again;
+without it the second drag of an edit session moves the widget at the dragged tile's old index. A drop keeps the dropped
+tile on its cell and moves every tile it overlaps to the first free cell (`MeshBoardGridService.resolveOverlapsAround`,
+applied to the drop and again to the read-back); of tiles that already overlapped each other before the drop (a board
+saved with overlaps) the later one moves too; every other tile stays, and the moving tiles only take cells no staying
+tile holds. A resize does not resolve overlaps.
+Kendo reports a fractional row for a drop below the last rendered row (it caps the row at the layout height divided by
+the row height); the drop and the read-back round every column and row up to a whole grid line (`toGridLine`,
+`services/meshboard-grid.service.ts`) and the read-back writes it back to the Kendo item, so the stored, the shown and
+the reloaded positions are the same.
 Keyboard focus: `kendo-tilelayout-item.k-tilelayout-item:focus-visible` draws a 2px
 `--kendo-color-primary` outline (offset -2px, drawn inside the tile, so the grid's `overflow: auto` does not
 clip it at the edges in plain chrome or with banners; Kendo's own focus shadow loses to the card shadow and is
-barely visible on dark themes); a mouse click does not match `:focus-visible`. Spec:
-`containers/meshboard-view/meshboard-view.tile-order.spec.ts`.
+barely visible on dark themes); a mouse click does not match `:focus-visible`. Specs:
+`containers/meshboard-view/meshboard-view.tile-order.spec.ts`, `containers/meshboard-view/meshboard-view.tile-drag.spec.ts`
+(drags through Kendo's own press / drag / release: consecutive drags, drop on an occupied cell and back, stored = shown
+positions and a reload of the saved board).
 
 ---
 
@@ -210,6 +224,7 @@ export class MyComponent {
 | `wouldCauseOverlap(widgets, id, col, row, colSpan, rowSpan)` | `boolean` | Check if position causes overlap |
 | `findAvailablePosition(widgets, columns, colSpan, rowSpan)` | `{col, row}` | Find next free position |
 | `resolveOverlaps(widgets, columns)` | `AnyWidgetConfig[]` | Returns list of moved widgets |
+| `resolveOverlapsAround(widgets, fixedId, columns)` | `AnyWidgetConfig[]` | Copy of the widgets in the same order: `fixedId` keeps its position, every widget it overlaps (and the later of two widgets already on top of each other) moves to the first free position, the others stay |
 | `getOccupiedCells(widget)` | `GridCell[]` | Get cells occupied by widget |
 
 ### MeshBoardVariableService

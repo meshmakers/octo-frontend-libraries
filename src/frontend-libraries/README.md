@@ -176,7 +176,8 @@ All CSS custom properties follow the pattern `--mm-{component}-{property}`:
 ### Important Notes
 
 - Theme-specific styling (e.g., the Deep Sea theme) is the responsibility of the consuming host application
-- Host apps set overrides in their `styles.scss` by targeting the component selector
+- Host apps set overrides in their `styles.scss` by targeting the component selector. A variable the component declares on `:host` is only overridden by a selector more specific than the emulated `:host` attribute selector; a plain type selector (`mm-markdown-widget { ... }`) loses
+- Prefer the semantic `--theme-*` tokens of `@meshmakers/octo-ui` as defaults over hard-coded colours, so a component follows the dark and light theme by itself (the Markdown Widget does, AB#10153)
 - Components rendered outside the component scope (e.g., Kendo popups) may need direct global styles in the host app in addition to CSS variable overrides
 
 ## Telerik/Kendo UI License Setup
