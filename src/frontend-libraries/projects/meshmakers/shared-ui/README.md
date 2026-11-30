@@ -206,7 +206,8 @@ comparison (`CronParserService.isEquivalent`) reads Quartz notations as their st
 `0 * * * * ?` opens on Minutes ("Every minute"), `0 0/5 * * * ?` on Minutes ("Every 5 minutes") and
 `0 0 12 ? * MON-FRI` on Daily (weekdays at 12:00). An expression no tab writes in the same notation opens on Custom
 with its fields as stored, never on a tab's default; that includes the same days in another order or spelling
-(`SAT,SUN`, where the Daily tab writes `0,6`). The builder shows and keeps the stored text until the user changes the schedule,
+(`SAT,SUN`, where the Daily tab writes `0,6`), and a value the builder cannot read at all (another field count, such
+as the five-field `*/5 * * * *`, whose Custom fields then start with second `0`). The builder shows and keeps the stored text until the user changes the schedule,
 also when the host writes a new value into a builder the user already worked with (one builder reused for several records);
 only then does it write the expression the selected tab generates.
 

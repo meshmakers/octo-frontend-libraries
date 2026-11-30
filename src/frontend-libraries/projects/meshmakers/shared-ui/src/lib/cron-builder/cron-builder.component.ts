@@ -94,6 +94,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   protected readonly expression = signal<string>('0 * * * * *');
   protected readonly copiedRecently = signal(false);
   private suppressOnChange = true; // Suppress onChange until user interacts
+  private valueWritten = false;
 
   // Schedule type state
   protected readonly scheduleType = signal<ScheduleType>('daily');
@@ -217,7 +218,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
       const newExpression = this.cronParser.generate(schedule);
       const currentExpression = this.expression();
 
-      if (this.suppressOnChange && this.cronParser.isEquivalent(newExpression, currentExpression)) {
+      if (this.suppressOnChange && (this.valueWritten || this.cronParser.isEquivalent(newExpression, currentExpression))) {
         return;
       }
 
@@ -243,7 +244,12 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   writeValue(value: string): void {
     if (value) {
       this.suppressOnChange = true;
+      this.valueWritten = true;
       this.expression.set(value);
+      if (!this.cronParser.parse(value)) {
+        this.showUnreadableAsCustom(value);
+        return;
+      }
       this.parseExpressionToState(value);
     }
   }
@@ -482,6 +488,19 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
     }
 
     return schedule;
+  }
+
+  private showUnreadableAsCustom(expression: string): void {
+    this.scheduleType.set('custom');
+    const parts = expression.trim().split(/\s+/);
+    const fields = parts.length === 5 ? ['0', ...parts] : parts;
+    if (fields.length !== 6) return;
+    this.customSecond.set(fields[0]);
+    this.customMinute.set(fields[1]);
+    this.customHour.set(fields[2]);
+    this.customDayOfMonth.set(fields[3]);
+    this.customMonth.set(fields[4]);
+    this.customDayOfWeek.set(fields[5]);
   }
 
   private parseExpressionToState(expression: string): void {

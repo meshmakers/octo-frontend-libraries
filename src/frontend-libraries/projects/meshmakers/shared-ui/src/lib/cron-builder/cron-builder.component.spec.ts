@@ -112,6 +112,21 @@ describe('CronBuilderComponent with a stored Quartz-style expression', () => {
     expect(view.fixture.componentInstance.cron.value).toBe(stored);
   });
 
+  it('opens a stored expression it cannot read on the Custom tab, shows the stored text and writes nothing', async () => {
+    const stored = '*/5 * * * *';
+    const view = renderWith(stored);
+
+    expect(view.selectedTab()).toEqual(['Custom']);
+    expect(view.shownExpression()).toBe(stored);
+    await view.fixture.whenStable();
+    view.fixture.detectChanges();
+    const customFields = [...(view.fixture.nativeElement as HTMLElement).querySelectorAll('.custom-field input')]
+      .map(input => (input as HTMLInputElement).value);
+    expect(customFields).toEqual(['0', '*/5', '*', '*', '*', '*']);
+    expect(view.fixture.componentInstance.cron.value).toBe(stored);
+    expect(view.fixture.componentInstance.cron.dirty).toBe(false);
+  });
+
   it('never replaces a stored expression written after the user worked with the builder for another value', () => {
     const view = renderWith('0 * * * * ?');
     const hourlyTab = [...(view.fixture.nativeElement as HTMLElement).querySelectorAll('.k-tabstrip-item')]

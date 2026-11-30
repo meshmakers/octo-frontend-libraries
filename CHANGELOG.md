@@ -29,7 +29,9 @@ starts a new empty "Unreleased" section.
   `*`, `0/N` as `*/N` and day names as numbers: `0 * * * * ?` opens on Minutes ("Every minute"), `0 0/5 * * * ?` on
   Minutes ("Every 5 minutes"), `0 0 12 ? * MON-FRI` on Daily (weekdays at 12:00).
 - A tab is chosen only when its generated expression is the same schedule as the stored one; anything else opens on
-  Custom with the stored fields (also `0 0 12 * 6 *`, whose month the Daily tab used to drop).
+  Custom with the stored fields (also `0 0 12 * 6 *`, whose month the Daily tab used to drop). That includes a value
+  the builder cannot read at all, such as the five-field `*/5 * * * *`, which used to show the Daily default
+  `0 0 9 * * *`; it now opens on Custom with the stored text.
 - The stored text is shown and kept until the user changes the schedule; no value is written on load, also not when
   a new value is written into a builder the user already changed (a data flow editor that reuses one builder for every
   trigger rewrote `0 0 12 ? * MON-FRI` to `0 0 12 * * 1-5` when a second trigger was opened). New public

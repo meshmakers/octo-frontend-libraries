@@ -32,7 +32,7 @@ npm run test:shared-ui
 | `BaseFormComponent` | `mm-base-form` | Form wrapper, auto unsaved changes detection |
 | `BaseTreeDetailComponent` | — | Base class for tree + detail layouts |
 | `TreeComponent` | `mm-tree` | Kendo TreeView with drag-drop |
-| `CronBuilderComponent` | `mm-cron-builder` | ControlValueAccessor, reactive forms; every button is `type="button"`, so it never submits the form it sits in; `config.scheduleTypes` limits the tabs offered (all when omitted); a stored value opens on a tab only when that tab generates the same schedule (`CronParserService.isEquivalent`, Quartz `?`, `0/N`, day names), otherwise on Custom, and its text is kept until the user edits (README) |
+| `CronBuilderComponent` | `mm-cron-builder` | ControlValueAccessor, reactive forms; every button is `type="button"`, so it never submits the form it sits in; `config.scheduleTypes` limits the tabs offered (all when omitted); a stored value opens on a tab only when that tab generates the same schedule (`CronParserService.isEquivalent`, Quartz `?`, `0/N`, day names), otherwise on Custom (also a value it cannot read, e.g. five fields), and its text is kept until the user edits, also when the host writes a new value after an edit (README) |
 | `TimeRangePickerComponent` | `mm-time-range-picker` | Multiple modes, Date + ISO outputs |
 | `CopyableTextComponent` | `mm-copyable-text` | Clipboard API |
 | `EntitySelectInputComponent` | `mm-entity-select-input` | Autocomplete with dialog fallback |
