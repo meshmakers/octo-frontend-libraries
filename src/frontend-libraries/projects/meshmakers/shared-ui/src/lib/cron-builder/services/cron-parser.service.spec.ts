@@ -63,4 +63,14 @@ describe('CronParserService with Quartz-style expressions', () => {
     expect(parser.parse('0 0 18 * * 5')?.type).toBe('weekly');
     expect(parser.parse('0 0 0 15 * *')?.type).toBe('monthly');
   });
+
+  it('maps the every-1 interval the builder writes back to its own tab', () => {
+    const everySecond = parser.parse('*/1 * * * * *');
+    expect(everySecond?.type).toBe('seconds');
+    expect(everySecond?.secondInterval).toBe(1);
+
+    const everyHour = parser.parse('0 0 */1 * * *');
+    expect(everyHour?.type).toBe('hourly');
+    expect(everyHour?.hourInterval).toBe(1);
+  });
 });

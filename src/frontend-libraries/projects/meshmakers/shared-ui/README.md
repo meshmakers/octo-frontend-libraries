@@ -204,8 +204,9 @@ A stored expression opens on the tab whose generated expression describes the sa
 comparison (`CronParserService.isEquivalent`) reads Quartz notations as their standard form: `?` as `*`, `0/N` and
 `*/1` in the second, minute and hour fields as `*/N` and `*`, day names (`MON-FRI`) as numbers (`1-5`). So
 `0 * * * * ?` opens on Minutes ("Every minute"), `0 0/5 * * * ?` on Minutes ("Every 5 minutes") and
-`0 0 12 ? * MON-FRI` on Daily (weekdays at 12:00). An expression no tab can produce opens on Custom with its fields
-as stored, never on a tab's default. The builder shows and keeps the stored text until the user changes the schedule;
+`0 0 12 ? * MON-FRI` on Daily (weekdays at 12:00). An expression no tab writes in the same notation opens on Custom
+with its fields as stored, never on a tab's default; that includes the same days in another order or spelling
+(`SAT,SUN`, where the Daily tab writes `0,6`). The builder shows and keeps the stored text until the user changes the schedule;
 only then does it write the expression the selected tab generates.
 
 ### TimeRangePickerComponent (`mm-time-range-picker`)

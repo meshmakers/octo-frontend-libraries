@@ -57,7 +57,7 @@ export class CronParserService {
     }
 
     const customFields = this.toFields(expression);
-    const fields = this.canonicalFields(customFields);
+    const fields = this.canonicalFields(customFields, false);
 
     const type = this.detectScheduleType(fields);
 
@@ -116,8 +116,8 @@ export class CronParserService {
    * (see the shared-ui README, CronBuilderComponent)
    */
   isEquivalent(first: string, second: string): boolean {
-    const a = this.canonicalFields(this.toFields(first));
-    const b = this.canonicalFields(this.toFields(second));
+    const a = this.canonicalFields(this.toFields(first), true);
+    const b = this.canonicalFields(this.toFields(second), true);
     return (Object.keys(a) as (keyof CronFields)[]).every(key => a[key] === b[key]);
   }
 
@@ -183,8 +183,8 @@ export class CronParserService {
     };
   }
 
-  private canonicalFields(fields: CronFields): CronFields {
-    const time = (field: string) => field === '*/1' ? '*' : field.replace(/^0\//, '*/');
+  private canonicalFields(fields: CronFields, collapseEveryOne: boolean): CronFields {
+    const time = (field: string) => collapseEveryOne && field === '*/1' ? '*' : field.replace(/^0\//, '*/');
     const any = (field: string) => field === '?' ? '*' : field;
     return {
       second: time(fields.second),
