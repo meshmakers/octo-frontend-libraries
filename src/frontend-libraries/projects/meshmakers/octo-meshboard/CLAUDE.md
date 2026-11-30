@@ -99,8 +99,9 @@ Kendo also renumbers the `order` of the tiles after every drop, and the binding 
 change), so the deferred read-back (`syncAllWidgetPositionsFromTileLayout`) gives every tile its index as `order` again;
 without it the second drag of an edit session moves the widget at the dragged tile's old index. A drop keeps the dropped
 tile on its cell and moves every tile it overlaps to the first free cell (`MeshBoardGridService.resolveOverlapsAround`,
-applied to the drop and again to the read-back); tiles it does not overlap stay, unless they already overlapped each
-other before the drop (a board saved with overlaps): those are pulled apart too. A resize does not resolve overlaps.
+applied to the drop and again to the read-back); of tiles that already overlapped each other before the drop (a board
+saved with overlaps) the later one moves too; every other tile stays, and the moving tiles only take cells no staying
+tile holds. A resize does not resolve overlaps.
 Kendo reports a fractional row for a drop below the last rendered row (it caps the row at the layout height divided by
 the row height); the drop and the read-back round every column and row up to a whole grid line (`toGridLine`,
 `services/meshboard-grid.service.ts`) and the read-back writes it back to the Kendo item, so the stored, the shown and
@@ -223,7 +224,7 @@ export class MyComponent {
 | `wouldCauseOverlap(widgets, id, col, row, colSpan, rowSpan)` | `boolean` | Check if position causes overlap |
 | `findAvailablePosition(widgets, columns, colSpan, rowSpan)` | `{col, row}` | Find next free position |
 | `resolveOverlaps(widgets, columns)` | `AnyWidgetConfig[]` | Returns list of moved widgets |
-| `resolveOverlapsAround(widgets, fixedId, columns)` | `AnyWidgetConfig[]` | Copy of the widgets in the same order: `fixedId` keeps its position, every widget it overlaps moves to the first free position, the others stay |
+| `resolveOverlapsAround(widgets, fixedId, columns)` | `AnyWidgetConfig[]` | Copy of the widgets in the same order: `fixedId` keeps its position, every widget it overlaps (and the later of two widgets already on top of each other) moves to the first free position, the others stay |
 | `getOccupiedCells(widget)` | `GridCell[]` | Get cells occupied by widget |
 
 ### MeshBoardVariableService

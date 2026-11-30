@@ -148,20 +148,22 @@ export class MeshBoardGridService {
 
   /**
    * Returns a copy of the widgets in the same order in which the widget `fixedId` keeps its position
-   * and every widget it overlaps moves to the first free position. Widgets it does not overlap stay.
+   * and every widget it overlaps moves to the first free position. Of widgets that already lay on top of each other,
+   * the later one moves too. Every other widget stays, and its cells are kept free of the widgets that move.
    */
   resolveOverlapsAround(widgets: AnyWidgetConfig[], fixedId: string, maxColumns: number): AnyWidgetConfig[] {
     const copies = widgets.map(widget => ({ ...widget }));
     const fixed = copies.find(widget => widget.id === fixedId);
     if (!fixed || fixed.zone === 'banner') return copies;
 
-    const overlapsFixed = (widget: AnyWidgetConfig): boolean =>
-      widget !== fixed && this.wouldCauseOverlap([fixed], widget.id, widget.col, widget.row, widget.colSpan, widget.rowSpan);
-    const others = copies.filter(widget => widget !== fixed);
-    this.resolveOverlaps(
-      [fixed, ...others.filter(widget => !overlapsFixed(widget)), ...others.filter(overlapsFixed)],
-      maxColumns
-    );
+    const stays: AnyWidgetConfig[] = [fixed];
+    const moves: AnyWidgetConfig[] = [];
+    for (const widget of copies) {
+      if (widget === fixed) continue;
+      const collides = this.wouldCauseOverlap(stays, widget.id, widget.col, widget.row, widget.colSpan, widget.rowSpan);
+      (collides ? moves : stays).push(widget);
+    }
+    this.resolveOverlaps([...stays, ...moves], maxColumns);
     return copies;
   }
 

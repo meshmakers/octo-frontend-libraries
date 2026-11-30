@@ -27,8 +27,8 @@ starts a new empty "Unreleased" section.
   the list instead of the grabbed one. Every drag now moves exactly the tile that was grabbed.
 - A tile dropped on a cell that another tile occupies (also in row 1) keeps that cell, and the other tile moves to the
   first free cell; before, both tiles lay on top of each other and were saved that way. Tiles the dropped one does not
-  cover stay where they are, except tiles that already lay on top of each other (a board saved with this bug): the
-  first drop pulls them apart too. Resizing a tile is unchanged.
+  cover stay where they are. Of two tiles that already lay on top of each other (a board saved with this bug) the
+  first drop moves one to a free cell; no other tile moves. Resizing a tile is unchanged.
 - A tile dropped below the last row lands in the next whole row. Before, it was stored with a fractional row (Kendo
   reports one there): the board showed the tile at its old row, did not move the tiles it covered and placed it
   elsewhere after a reload.

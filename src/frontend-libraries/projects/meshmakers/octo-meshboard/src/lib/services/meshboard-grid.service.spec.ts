@@ -382,6 +382,20 @@ describe('MeshBoardGridService', () => {
       expect(noTwoShareACell(result)).toBe(true);
     });
 
+    it('AC2: a widget that overlaps nothing stays, also when two other widgets already lay on top of each other', () => {
+      const widgets = [
+        createMockWidget('a', 1, 1, 1, 1),
+        createMockWidget('b', 1, 1, 1, 1),
+        createMockWidget('c', 2, 1, 1, 1),
+        createMockWidget('dropped', 4, 1, 1, 1)
+      ];
+
+      const result = service.resolveOverlapsAround(widgets, 'dropped', 4);
+
+      expect(cellsOf(result.filter(w => w.id !== 'b'))).toEqual(['a@1/1', 'c@1/2', 'dropped@1/4']);
+      expect(noTwoShareACell(result)).toBe(true);
+    });
+
     it('moves every widget a wide dropped widget covers', () => {
       const widgets = [
         createMockWidget('x', 1, 1, 1, 1),
