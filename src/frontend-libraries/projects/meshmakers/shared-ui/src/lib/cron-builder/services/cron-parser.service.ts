@@ -8,6 +8,8 @@ import {
   Weekday
 } from '../cron-builder.models';
 
+const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
 /**
  * Service for parsing, validating, and generating cron expressions.
  * Supports 6-field format: second minute hour dayOfMonth month dayOfWeek
@@ -54,22 +56,14 @@ export class CronParserService {
       return null;
     }
 
-    const parts = expression.trim().split(/\s+/);
-    const fields: CronFields = {
-      second: parts[0],
-      minute: parts[1],
-      hour: parts[2],
-      dayOfMonth: parts[3],
-      month: parts[4],
-      dayOfWeek: parts[5]
-    };
+    const customFields = this.toFields(expression);
+    const fields = this.canonicalFields(customFields, false);
 
-    // Try to detect the schedule type
     const type = this.detectScheduleType(fields);
 
     const schedule: CronSchedule = {
       type,
-      customFields: fields
+      customFields
     };
 
     // Parse specific fields based on detected type
@@ -110,7 +104,21 @@ export class CronParserService {
         break;
     }
 
+    if (type !== 'custom' && !this.isEquivalent(this.generate(schedule), expression)) {
+      return { type: 'custom', customFields };
+    }
+
     return schedule;
+  }
+
+  /**
+   * Whether two 6-field expressions are the same field by field, with Quartz notations read as their standard form
+   * (see the shared-ui README, CronBuilderComponent)
+   */
+  isEquivalent(first: string, second: string): boolean {
+    const a = this.canonicalFields(this.toFields(first), true);
+    const b = this.canonicalFields(this.toFields(second), true);
+    return (Object.keys(a) as (keyof CronFields)[]).every(key => a[key] === b[key]);
   }
 
   /**
@@ -163,6 +171,34 @@ export class CronParserService {
 
   // --- Private helper methods ---
 
+  private toFields(expression: string): CronFields {
+    const parts = expression.trim().split(/\s+/);
+    return {
+      second: parts[0] ?? '',
+      minute: parts[1] ?? '',
+      hour: parts[2] ?? '',
+      dayOfMonth: parts[3] ?? '',
+      month: parts[4] ?? '',
+      dayOfWeek: parts[5] ?? ''
+    };
+  }
+
+  private canonicalFields(fields: CronFields, collapseEveryOne: boolean): CronFields {
+    const time = (field: string) => {
+      const step = field.replace(/^0\//, '*/');
+      return collapseEveryOne && step === '*/1' ? '*' : step;
+    };
+    const any = (field: string) => field === '?' ? '*' : field;
+    return {
+      second: time(fields.second),
+      minute: time(fields.minute),
+      hour: time(fields.hour),
+      dayOfMonth: any(fields.dayOfMonth),
+      month: fields.month,
+      dayOfWeek: any(fields.dayOfWeek).toUpperCase().replace(/SUN|MON|TUE|WED|THU|FRI|SAT/g, name => String(DAY_NAMES.indexOf(name)))
+    };
+  }
+
   private detectScheduleType(fields: CronFields): ScheduleType {
     const { second, minute, hour, dayOfMonth, dayOfWeek } = fields;
 
@@ -171,8 +207,8 @@ export class CronParserService {
       return 'seconds';
     }
 
-    // Check for minutes interval (0 in seconds, */N in minutes, * in others)
-    if ((second === '0' || second === '*') && minute.includes('/') && hour === '*' && dayOfMonth === '*' && dayOfWeek === '*') {
+    // Check for minutes interval (0 in seconds, * or */N in minutes, * in others)
+    if ((second === '0' || second === '*') && (minute === '*' || minute.includes('/')) && hour === '*' && dayOfMonth === '*' && dayOfWeek === '*') {
       return 'minutes';
     }
 
