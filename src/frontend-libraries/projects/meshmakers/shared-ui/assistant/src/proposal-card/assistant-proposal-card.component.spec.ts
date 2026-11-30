@@ -43,4 +43,58 @@ describe('AssistantProposalCardComponent', () => {
     expect(buttons()).toEqual([]);
     expect(element.querySelector('[role="status"]')?.textContent).toBe('Discarded');
   });
+
+  describe('focus after a decision (AB#9576)', () => {
+    beforeEach(() => document.body.appendChild(element));
+    afterEach(() => element.remove());
+
+    const button = (label: string): HTMLButtonElement => buttons().find(b => b.textContent?.trim() === label)!;
+
+    async function settle(decision: 'run' | 'discard', outcome: object | null): Promise<void> {
+      fixture.componentRef.setInput('decision', decision);
+      fixture.componentRef.setInput('outcome', outcome);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+
+    it('Run moves the focus from the removed button to the decision text', async () => {
+      button('Run').focus();
+      button('Run').click();
+      await settle('run', { status: 'executing' });
+
+      expect(document.activeElement).toBe(element.querySelector('[data-testid="proposal-outcome"]'));
+    });
+
+    it('a refusal with Ask again focuses Ask again', async () => {
+      button('Run').focus();
+      button('Run').click();
+      await settle('run', { status: 'refused', message: 'stale', askAgain: true });
+
+      expect(document.activeElement).toBe(element.querySelector('[data-testid="proposal-ask-again"]'));
+    });
+
+    it('Discard without a backend outcome focuses the decision label', async () => {
+      button('Discard').focus();
+      button('Discard').click();
+      await settle('discard', null);
+
+      expect(document.activeElement?.textContent).toBe('Discarded');
+    });
+
+    it('leaves a focus elsewhere alone (e.g. the typed confirmation dialog)', async () => {
+      const dialogInput = document.body.appendChild(document.createElement('input'));
+      button('Run').click();
+      dialogInput.focus();
+      await settle('run', { status: 'executing' });
+
+      expect(document.activeElement).toBe(dialogInput);
+      dialogInput.remove();
+    });
+
+    it('never moves the focus for a decision this card did not make (restored conversation)', async () => {
+      await settle('run', { status: 'executed' });
+
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 });

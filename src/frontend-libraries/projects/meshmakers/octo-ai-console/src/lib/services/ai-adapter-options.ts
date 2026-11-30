@@ -58,6 +58,10 @@ export interface AiHubConnectionLike {
   stop(): Promise<void>;
   invoke<T = unknown>(methodName: string, ...args: unknown[]): Promise<T>;
   onreconnected(handler: (connectionId?: string) => void): void;
+  /** Called when the connection is closed for good (after automatic reconnects gave up). Optional. */
+  onclose?(handler: (error?: Error) => void): void;
+  /** Removes the handlers of a callback. Optional. */
+  off?(methodName: string): void;
 }
 
 /**

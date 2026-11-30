@@ -60,6 +60,22 @@ export interface AssistantMessages {
   runRequested: string;
   editRequested: string;
   discarded: string;
+  /** Card status while the transport executes or rejects the proposal. */
+  proposalExecuting: string;
+  /** Card status after the change was made. */
+  proposalExecuted: string;
+  /** Card status after a refusal (the reason follows). */
+  proposalRefused: string;
+  /** Link to the audit record of an executed change. */
+  auditRecord: string;
+  /** Button of a stale or expired proposal; prefills the composer. */
+  askAgain: string;
+  /** Composer prefill of "Ask again"; `{title}` = proposal title. */
+  askAgainPrompt: string;
+  /** Composer prefill of "Edit"; `{title}` = proposal title, `{parameters}` = `name: value` lines. */
+  editProposalPrompt: string;
+  /** Retry button of an error row whose turn can be sent again. */
+  retry: string;
   // --- Context chips ---
   /** `{tenant}` = tenant id. */
   contextTenant: string;
@@ -140,6 +156,14 @@ export const DEFAULT_ASSISTANT_MESSAGES: AssistantMessages = {
   runRequested: 'Run requested',
   editRequested: 'Edit requested',
   discarded: 'Discarded',
+  proposalExecuting: 'Running…',
+  proposalExecuted: 'Done',
+  proposalRefused: 'Not done',
+  auditRecord: 'Audit record',
+  askAgain: 'Ask again',
+  askAgainPrompt: 'Please propose this again with the current data: {title}',
+  editProposalPrompt: 'Change this proposal before running it: {title}\n{parameters}',
+  retry: 'Retry',
   contextTenant: 'Tenant: {tenant}',
   contextPage: 'Page: {page}',
   sessions: 'Chats',

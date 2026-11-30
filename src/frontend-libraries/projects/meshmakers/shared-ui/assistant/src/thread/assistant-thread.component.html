@@ -28,6 +28,8 @@
             [messages]="messages()"
             [proposal]="item.proposal"
             [decision]="item.decision"
+            [outcome]="item.outcome ?? null"
+            (askAgain)="askAgain.emit($event)"
             (run)="proposalDecision.emit({ kind: 'run', proposal: $event })"
             (edit)="proposalDecision.emit({ kind: 'edit', proposal: $event })"
             (discard)="proposalDecision.emit({ kind: 'discard', proposal: $event })">
@@ -35,7 +37,9 @@
         </li>
       }
       @case ('error') {
-        <li class="msg error"><span class="sr-only">{{ m().errorPrefix }}</span>{{ item.text }}</li>
+        <li class="msg error"><span class="sr-only">{{ m().errorPrefix }}</span>{{ item.text }}@if (item.retry) {
+          <button type="button" class="btn retry" data-testid="assistant-retry" (click)="retry.emit(item.id)">{{ m().retry }}</button>
+        }</li>
       }
     }
   }

@@ -10,6 +10,62 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+### octo-ai-console + shared-ui assistant: agent conversations in the assistant panel (AB#9720, AB#9725, AB#9726)
+
+- `@meshmakers/octo-ai-console`: `AgentAssistantTransport` maps the agent conversation contract v1 of
+  the AI service onto the assistant panel (`provideAgentAssistant({ api: 'http' | 'fake' })`), with
+  `HttpAgentConversationApi` (REST + AiHub) and `FakeAgentConversationApi` (same contract in memory).
+  Error codes become user words with a stable `code`; a lost hub ends the turn with a retryable error.
+  New peer dependency `@meshmakers/shared-ui`. `AiHubConnectionLike` gains the optional `onclose`
+  and `off` (AB#9720).
+- `@meshmakers/shared-ui/assistant-core`: `newSession(options?)` takes `{ agentId, initialPrompt }`
+  and `AssistantService.startSession(options)` opens the panel on a new conversation and sends the
+  first message; existing callers without options are unchanged (AB#9726). The `error` stream event
+  gains optional `code` and `retryable`; a retryable error row offers Retry (AB#9720).
+- Proposals: an optional `AssistantTransport.decideProposal` executes Run / Discard; the card shows
+  running, done (with an audit link) or not done (reason; "Ask again" for stale or expired
+  proposals). A double click sends one decision; a `High` risk proposal asks the host's
+  `ASSISTANT_PROPOSAL_CONFIRMATION` first; Edit prefills the composer and sends nothing (AB#9725).
+- Optional `AssistantTransport.agentName` (`AssistantService.agentName`): the panel title shows the
+  conversation agent's display name ("System Builder") instead of "Assistant";
+  `AgentAssistantTransport` fills it from the agent list and the session response (AB#9576).
+- Focus: after Run or Discard the proposal card moves a focus that dropped with the buttons to
+  "Ask again", the audit link or the decision text; a focus elsewhere (a confirmation dialog) is left
+  alone (AB#9576).
+- `FakeAgentConversationApi`: message and tool-call ids are unique per turn (a second answer no
+  longer merges into the first bubble); named scenarios for manual testing
+  (`FAKE_AGENT_SCENARIOS`, `parseFakeAgentScenario`, `fakeAgentScenarioOptions`, e.g. `spend-cap`,
+  `agent-disabled`, `high-risk`, `stale`) (AB#9576).
+- Contract v1 as merged in the AI service (AB#9576): confirm refusal `ExecutionFailed` (additive;
+  "could not be applied", offers Ask again); a confirm answered `503 RunnerUnavailable` says the
+  change may still have run (`confirmUnavailable`); refused tool calls show words per
+  `refusalCode` (`toolRefusals`, incl. `RiskAboveCeiling`) instead of the raw code;
+  `ChatAgentDto.version` is `string | number`, `AgentToolCallDto.result` a string, `usage.model`
+  optional. New `AGENT_PROPOSAL_REFUSAL_CODES`, `AGENT_TOOL_REFUSAL_CODES`, `AgentToolRefusalCode`.
+  A copy of the AI service's JSON schema and `agent-contract.schema.spec.ts` catch drift of codes
+  and user words. Fake scenarios `spend-cap-turn`, `execution-failed`, `confirm-timeout`
+  (`failConfirmWith`).
+- Found against the live AI service (AB#9576): a proposal parameter whose value is an object or
+  array (e.g. the `files` of `import_ck_model`) showed `[object Object]`; the card now shows compact
+  JSON, cut at 300 characters (`proposalParameterText`; `AgentProposalDto.parameters[].value` is
+  `unknown`). New optional `AgentConversationOptions.httpContext()`: the HTTP context of every REST
+  call, so a host can tell its error interceptor that the panel explains contract errors itself.
+- Stream replay (AB#9576): a live event that overtook the hub's replay (after a reconnect or on a
+  new turn) no longer drops the replayed events below it. `HttpAgentConversationApi.subscribe`
+  holds events while a join runs and emits them in sequence order; both it and the transport take
+  every sequence exactly once (`SequenceTracker`) and re-subscribe from the last complete sequence.
+- `AgentAssistantTransport.lastError` (signal): the code of the last failed turn, so a host that
+  started a conversation can tell whether the backend accepted it (`activeSessionId`) or refused it
+  (e.g. `AiSpendCapReached`). `AGENT_ASSISTANT_MESSAGES` is read at every use, so its members may be
+  getters that follow the current language (AB#9576).
+- Proposal cards (AB#9576): a transient failure of Run or Discard (network, `SessionLimitReached`,
+  `TurnInProgress`) offers Ask again instead of ending the card; Discard of a proposal already
+  rejected elsewhere says "Discarded"; Edit puts the full value of a parameter the card shows cut into
+  the composer (new optional `AssistantProposal.parameters[].fullValue`). The client request id is a
+  version 4 UUID also where `crypto.randomUUID` is missing.
+- `FakeAgentConversationApi`: new option `failStartWith` (only `POST /agent-sessions` fails); the
+  `spend-cap` scenario now uses it, as the AI service checks the budget only on the start (AB#9576).
+
 ### octo-services: Admin Provisioning from a non-system parent tenant (AB#10087)
 
 - The eight Admin Provisioning methods of `IdentityService` (`getAdminProvisionedUsers`, `provisionCurrentUser`,

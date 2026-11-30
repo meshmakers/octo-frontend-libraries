@@ -24,10 +24,14 @@ import {
   AssistantSendRequest,
   AssistantSessionSummary,
   AssistantStreamEvent,
-  AssistantThreadItem
+  AssistantThreadItem,
+  ASSISTANT_PROPOSAL_CONFIRMATION,
+  AssistantNewSessionOptions,
+  AssistantProposalOutcome
 } from './assistant.models';
 
 const NO_SESSIONS = signal<readonly AssistantSessionSummary[]>([]).asReadonly();
+const NO_AGENT_NAME = signal<string | null>(null).asReadonly();
 const NO_ACTIVE_SESSION = signal<string | null>(null).asReadonly();
 
 /** Awaits a promise or the last value of an observable; an observable that completes empty (e.g. `EMPTY` for a void result) yields `undefined` instead of rejecting. */
@@ -76,6 +80,11 @@ export class AssistantService {
   private readonly pageContext: AssistantPageContext | null = null;
   private readonly messages = inject(ASSISTANT_MESSAGES, { optional: true });
   private readonly slashCommands: readonly AssistantSlashCommand[] = inject(ASSISTANT_SLASH_COMMANDS);
+  private readonly proposalConfirmation = inject(ASSISTANT_PROPOSAL_CONFIRMATION, { optional: true });
+  /** Proposal ids whose Run/Discard is on its way (a second click sends nothing). */
+  private readonly decidingProposals = new Set<string>();
+  /** Text of the turn that runs now; offered as Retry when the turn fails retryably. */
+  private currentTurnText: string | null = null;
 
   private readonly _isOpen = signal(false);
   private readonly _draft = signal('');
@@ -110,6 +119,8 @@ export class AssistantService {
   readonly sending = this._sending.asReadonly();
   readonly transportStatus = this.transport.status;
   readonly transportMessage = this.transport.statusMessage;
+  /** Display name of the conversation's agent (transport `agentName`); `null` = the generic panel title. */
+  readonly agentName: Signal<string | null> = this.transport.agentName ?? NO_AGENT_NAME;
   /** The composer may send: the transport is ready and no turn is running. */
   readonly canSend = computed(() => this.transport.status() === 'ready' && !this._sending());
 
@@ -336,7 +347,7 @@ export class AssistantService {
    * Starts a fresh chat: stops a running turn, empties the thread and the attached files and tells
    * the transport (`newSession`, when it has one). Works without session support too.
    */
-  newThread(): void {
+  newThread(options?: AssistantNewSessionOptions): void {
     if (!this.enabled) {
       return;
     }
@@ -344,8 +355,55 @@ export class AssistantService {
     this.threadGeneration += 1;
     this._thread.set([]);
     this._draftFiles.set([]);
-    this.transport.newSession?.();
+    if (options) {
+      this.transport.newSession?.(options);
+    } else {
+      this.transport.newSession?.();
+    }
     this.loadStarterQuestions();
+  }
+
+  /**
+   * Opens the panel on a fresh conversation with `options.agentId` and sends `options.initialPrompt`
+   * as its first message (e.g. an onboarding that starts a builder conversation). Returns whether
+   * the first message was sent; false while disabled, without a prompt, or when the transport is not
+   * ready (the prompt then stays in the composer).
+   */
+  startSession(options: AssistantNewSessionOptions): boolean {
+    if (!this.enabled) {
+      return false;
+    }
+    this.open();
+    this.newThread(options);
+    const prompt = options.initialPrompt?.trim() ?? '';
+    if (!prompt) {
+      return false;
+    }
+    if (!this.canSend()) {
+      this._draft.set(prompt);
+      return false;
+    }
+    return this.send(prompt);
+  }
+
+  /** Sends the prompt of a retryable error row again (its Retry button). */
+  retry(errorItemId: string): boolean {
+    const item = this._thread().find(entry => entry.id === errorItemId);
+    if (item?.kind !== 'error' || !item.retry) {
+      return false;
+    }
+    const prompt = item.retry;
+    if (!this.send(prompt)) {
+      return false;
+    }
+    // The Retry button belongs to the failed turn; once resent it is gone.
+    this._thread.update(items => items.map(entry => entry.id === errorItemId && entry.kind === 'error' ? { ...entry, retry: undefined } : entry));
+    return true;
+  }
+
+  /** "Ask again" of a stale or expired proposal: prefills the composer and focuses it; sends nothing. */
+  askAgain(proposal: AssistantProposal): void {
+    this.open({ prompt: formatAssistantMessage(resolveAssistantMessages(this.messages).askAgainPrompt, { title: proposal.title }) });
   }
 
   /** Replaces the thread, e.g. with a conversation the host restored itself. Stops a running turn. */
@@ -462,12 +520,62 @@ export class AssistantService {
    * {@link proposalDecisions$}. Run and Discard settle the card; Edit leaves it open.
    * Nothing is executed here.
    */
-  decideProposal(kind: AssistantProposalDecisionKind, proposal: AssistantProposal): void {
-    if (kind !== 'edit') {
-      this._thread.update(items => items.map(item =>
-        item.kind === 'proposal' && item.proposal.id === proposal.id ? { ...item, decision: kind } : item));
+  async decideProposal(kind: AssistantProposalDecisionKind, proposal: AssistantProposal): Promise<void> {
+    if (kind === 'edit') {
+      // Edit writes nothing: the proposal goes into the composer for the person to change.
+      const parameters = proposal.parameters.map(param => `${param.name}: ${param.fullValue ?? param.value}`).join('\n');
+      this.open({
+        prompt: formatAssistantMessage(resolveAssistantMessages(this.messages).editProposalPrompt, { title: proposal.title, parameters }).trimEnd()
+      });
+      this.decisions.next({ kind, proposal });
+      return;
     }
-    this.decisions.next({ kind, proposal });
+    const current = this._thread().find(item => item.kind === 'proposal' && item.proposal.id === proposal.id);
+    if (this.decidingProposals.has(proposal.id) || (current?.kind === 'proposal' && current.decision !== null)) {
+      return;
+    }
+    this.decidingProposals.add(proposal.id);
+    try {
+      if (kind === 'run' && proposal.risk === 'High' && this.proposalConfirmation) {
+        let confirmed = false;
+        try {
+          confirmed = await this.proposalConfirmation(proposal);
+        } catch {
+          confirmed = false;
+        }
+        if (!confirmed) {
+          return;
+        }
+      }
+      const decide = this.transport.decideProposal;
+      this.updateProposal(proposal.id, kind, typeof decide === 'function' ? { status: 'executing' } : undefined);
+      this.decisions.next({ kind, proposal });
+      if (typeof decide !== 'function') {
+        return;
+      }
+      let outcome: AssistantProposalOutcome | undefined;
+      try {
+        outcome = await settle(decide.call(this.transport, { kind, proposal }));
+      } catch (error: unknown) {
+        outcome = { status: 'refused', message: error instanceof Error ? error.message : String(error) };
+      }
+      this.updateProposal(proposal.id, kind, outcome ?? { status: 'refused' });
+    } finally {
+      this.decidingProposals.delete(proposal.id);
+    }
+  }
+
+  private updateProposal(id: string, decision: AssistantProposalDecisionKind, outcome: AssistantProposalOutcome | undefined): void {
+    this._thread.update(items => items.map(item => {
+      if (item.kind !== 'proposal' || item.proposal.id !== id) {
+        return item;
+      }
+      const updated: AssistantThreadItem = { ...item, decision };
+      if (outcome) {
+        updated.outcome = outcome;
+      }
+      return updated;
+    }));
   }
 
   /** Appends the user turn and streams the transport's answer. */
@@ -480,6 +588,7 @@ export class AssistantService {
       user.slashCommand = slashCommand;
     }
     this.append(user);
+    this.currentTurnText = text;
     this._sending.set(true);
     const request: AssistantSendRequest = { text, context: this.contextChips() };
     if (attached.length) {
@@ -526,14 +635,20 @@ export class AssistantService {
       case 'proposal':
         this.append({ kind: 'proposal', id: `proposal:${event.proposal.id}`, proposal: event.proposal, decision: null });
         break;
-      case 'error':
-        this.append({ kind: 'error', id: this.nextId('error'), text: event.message });
+      case 'error': {
+        const item: AssistantThreadItem = { kind: 'error', id: this.nextId('error'), text: event.message };
+        if (event.retryable && this.currentTurnText) {
+          item.retry = this.currentTurnText;
+        }
+        this.append(item);
         break;
+      }
     }
   }
 
   private finishTurn(): void {
     this.pending = null;
+    this.currentTurnText = null;
     this._sending.set(false);
     this._thread.update(items => items.map(item =>
       item.kind === 'assistant' && item.streaming ? { ...item, streaming: false } : item));

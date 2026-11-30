@@ -49,6 +49,19 @@ describe('AssistantPanelComponent', () => {
     expect(textarea().value).toBe('/explain edge-plc-07');
   });
 
+  it('shows the display name of the conversation agent as title, else the generic title (AB#9576)', async () => {
+    const transport = new (class extends FakeAssistantTransport {
+      readonly agentName = signal<string | null>('System Builder');
+    })();
+    await setup(transport);
+    const title = (): string | null | undefined => element.querySelector('#assistant-panel-title')?.textContent?.trim();
+    expect(title()).toBe('System Builder');
+
+    transport.agentName.set(null);
+    fixture.detectChanges();
+    expect(title()).toBe('Assistant');
+  });
+
   it('re-focuses the composer when an entry point opens it again', async () => {
     await setup();
     (element.querySelector('.close') as HTMLElement).focus();

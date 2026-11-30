@@ -178,16 +178,18 @@ stages:
                 # Tier 0: no @meshmakers/* deps
                 echo "=== Tier 0: shared-services ==="
                 build_prod shared-services
-                # Tier 1: depend on shared-services (octo-ai-console rides because no @meshmakers peers)
-                echo "=== Tier 1: shared-auth, shared-ui, shared-ui-legacy, octo-ai-console (parallel) ==="
+                # Tier 1: depend on shared-services
+                echo "=== Tier 1: shared-auth, shared-ui, shared-ui-legacy (parallel) ==="
                 build_prod shared-auth & pid1=$!
                 build_prod shared-ui & pid2=$!
                 build_prod shared-ui-legacy & pid3=$!
+                wait_all $pid1 $pid2 $pid3
+                # Tier 2: octo-services depends on shared-auth + shared-services; octo-ai-console on
+                # shared-ui (peer @meshmakers/shared-ui/assistant-core since AB#9576), so it waits for Tier 1
+                echo "=== Tier 2: octo-services, octo-ai-console (parallel) ==="
+                build_prod octo-services & pid_os=$!
                 build_prod octo-ai-console & pid_ai=$!
-                wait_all $pid1 $pid2 $pid3 $pid_ai
-                # Tier 2: depends on shared-auth + shared-services
-                echo "=== Tier 2: octo-services ==="
-                build_prod octo-services
+                wait_all $pid_os $pid_ai
                 # Tier 3: depends on octo-services + shared-ui (parallel)
                 echo "=== Tier 3: octo-ui, octo-ui-legacy, octo-process-diagrams (parallel) ==="
                 build_prod octo-ui & pid4=$!

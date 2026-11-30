@@ -3,7 +3,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { AssistantMarkdownPipe } from '../assistant-markdown';
 import { AssistantProposalCardComponent } from '../proposal-card/assistant-proposal-card.component';
 import { OctoBotComponent } from '@meshmakers/shared-ui';
-import { ASSISTANT_TOOL_CALL_COMPONENT, AssistantProposalDecision, AssistantThreadItem, AssistantMessages, assistantMessages } from '@meshmakers/shared-ui/assistant-core';
+import { ASSISTANT_TOOL_CALL_COMPONENT, AssistantProposal, AssistantProposalDecision, AssistantThreadItem, AssistantMessages, assistantMessages } from '@meshmakers/shared-ui/assistant-core';
 
 /**
  * The conversation (wireframe screen 6): user turns, assistant turns (markdown
@@ -34,6 +34,10 @@ export class AssistantThreadComponent {
 
   readonly items = input<AssistantThreadItem[]>([]);
   readonly proposalDecision = output<AssistantProposalDecision>();
+  /** Retry of a retryable error row; emits the row's id. */
+  readonly retry = output<string>();
+  /** "Ask again" of a stale or expired proposal. */
+  readonly askAgain = output<AssistantProposal>();
   /** Translations; members left out fall back to {@link ASSISTANT_MESSAGES}, then English. */
   readonly messages = input<Partial<AssistantMessages> | null>(null);
   protected readonly m = assistantMessages(this.messages);

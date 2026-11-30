@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.meshmakers.cloud/octo-ai-services/assistant-stream.v1.schema.json",
+  "title": "OctoMesh assistant stream and conversation API, contract v1",
+  "description": "Machine-readable copy of API contract v1 for interactive agent conversations (REST /{tenantId}/v1/agents/chat and /agent-sessions, hub /{tenantId}/aiHub). It wins over the prose on detail. Change only by a new version; additive codes are listed in the changelog below. Changelog: v1 initial; v1 additive: confirm outcome code ExecutionFailed (rights ok, the pinned call itself failed; retry = ask again).",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/envelope" }
+  ],
+  "$defs": {
+    "isoUtc": { "type": "string", "format": "date-time" },
+    "nonEmpty": { "type": "string", "minLength": 1 },
+
+    "envelope": {
+      "description": "Server -> client OnAgentStreamEventAsync(envelope). sequence is per conversation, from 1, strictly increasing.",
+      "type": "object",
+      "required": ["sessionId", "runId", "sequence", "at", "event"],
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": { "$ref": "#/$defs/nonEmpty" },
+        "runId": { "$ref": "#/$defs/nonEmpty" },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "at": { "$ref": "#/$defs/isoUtc" },
+        "event": { "$ref": "#/$defs/event" }
+      }
+    },
+
+    "event": {
+      "oneOf": [
+        { "$ref": "#/$defs/runStart" },
+        { "$ref": "#/$defs/messageDelta" },
+        { "$ref": "#/$defs/messageEnd" },
+        { "$ref": "#/$defs/toolCallEvent" },
+        { "$ref": "#/$defs/proposalEvent" },
+        { "$ref": "#/$defs/errorEvent" },
+        { "$ref": "#/$defs/runEnd" }
+      ]
+    },
+
+    "runStart": {
+      "type": "object",
+      "required": ["type", "runId", "agentRtId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "run-start" },
+        "runId": { "$ref": "#/$defs/nonEmpty" },
+        "agentRtId": { "$ref": "#/$defs/nonEmpty" }
+      }
+    },
+    "messageDelta": {
+      "type": "object",
+      "required": ["type", "messageId", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "message-delta" },
+        "messageId": { "$ref": "#/$defs/nonEmpty" },
+        "text": { "type": "string" }
+      }
+    },
+    "messageEnd": {
+      "type": "object",
+      "required": ["type", "messageId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "message-end" },
+        "messageId": { "$ref": "#/$defs/nonEmpty" }
+      }
+    },
+    "toolCallEvent": {
+      "type": "object",
+      "required": ["type", "call"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "tool-call" },
+        "call": { "$ref": "#/$defs/toolCall" }
+      }
+    },
+    "toolCall": {
+      "description": "AssistantToolCall. SECRET values never appear; result is a summary of at most 4 KB. A refused call does not end the turn.",
+      "type": "object",
+      "required": ["callId", "toolName", "status", "startedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "callId": { "$ref": "#/$defs/nonEmpty" },
+        "toolName": { "$ref": "#/$defs/nonEmpty" },
+        "status": { "enum": ["Pending", "Succeeded", "Failed", "Refused"] },
+        "refusalCode": { "$ref": "#/$defs/toolRefusalCode" },
+        "arguments": {},
+        "result": { "type": ["string", "null"], "maxLength": 4096 },
+        "startedAt": { "$ref": "#/$defs/isoUtc" },
+        "completedAt": { "$ref": "#/$defs/isoUtc" },
+        "durationMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "toolRefusalCode": { "enum": ["ToolNotGranted", "RiskAboveCeiling", "AgentDisabled"] },
+    "proposalEvent": {
+      "type": "object",
+      "required": ["type", "proposal"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "proposal" },
+        "proposal": { "$ref": "#/$defs/proposal" }
+      }
+    },
+    "proposal": {
+      "description": "The first six fields are AssistantProposal; id = the System.Ai/ActionRecord rtId.",
+      "type": "object",
+      "required": ["id", "title", "description", "toolName", "parameters", "writes", "affected", "changes", "risk", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/nonEmpty" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "description": { "type": "string" },
+        "toolName": { "$ref": "#/$defs/nonEmpty" },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "value"],
+            "additionalProperties": false,
+            "properties": { "name": { "$ref": "#/$defs/nonEmpty" }, "value": {} }
+          }
+        },
+        "writes": { "const": true },
+        "affected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rtId", "ckTypeId", "displayName"],
+            "additionalProperties": false,
+            "properties": {
+              "rtId": { "type": "string" },
+              "ckTypeId": { "$ref": "#/$defs/nonEmpty" },
+              "displayName": { "type": "string" }
+            }
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["attribute", "before", "after"],
+            "additionalProperties": false,
+            "properties": { "attribute": { "$ref": "#/$defs/nonEmpty" }, "before": {}, "after": {} }
+          }
+        },
+        "risk": { "enum": ["Low", "Medium", "High"] },
+        "status": { "const": "Proposed" }
+      }
+    },
+    "errorEvent": {
+      "type": "object",
+      "required": ["type", "code", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "error" },
+        "code": { "$ref": "#/$defs/errorCode" },
+        "message": { "type": "string" }
+      }
+    },
+    "runEnd": {
+      "type": "object",
+      "required": ["type", "runId", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "run-end" },
+        "runId": { "$ref": "#/$defs/nonEmpty" },
+        "status": { "enum": ["Completed", "Failed", "Cancelled"] },
+        "usage": {
+          "type": "object",
+          "required": ["inputTokens", "outputTokens"],
+          "additionalProperties": false,
+          "properties": {
+            "inputTokens": { "type": "integer", "minimum": 0 },
+            "outputTokens": { "type": "integer", "minimum": 0 },
+            "model": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+
+    "errorCode": {
+      "description": "Section 4 of contract v1. HTTP: InvalidRequest 400; NotAuthorized 403; AiNotEnabled, AgentUnavailable, SessionNotFound 404; AgentDisabled, TurnInProgress 409; AiSpendCapReached, SessionLimitReached 429; RunnerUnavailable 503; ToolNotGranted only as refusalCode or error event.",
+      "enum": ["InvalidRequest", "NotAuthorized", "AiNotEnabled", "AgentUnavailable", "AgentDisabled", "SessionNotFound",
+        "TurnInProgress", "AiSpendCapReached", "SessionLimitReached", "RunnerUnavailable", "ToolNotGranted"]
+    },
+    "errorBody": {
+      "description": "REST error body.",
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "$ref": "#/$defs/errorCode" },
+        "message": { "type": "string" },
+        "details": {}
+      }
+    },
+
+    "chip": {
+      "type": "object",
+      "required": ["kind", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["tenant", "page", "entity"] },
+        "value": { "$ref": "#/$defs/nonEmpty" },
+        "ckTypeId": { "type": "string" }
+      }
+    },
+    "agentRef": {
+      "type": "object",
+      "required": ["agentRtId", "wellKnownName", "name", "version", "writeMode"],
+      "properties": {
+        "agentRtId": { "$ref": "#/$defs/nonEmpty" },
+        "wellKnownName": { "type": ["string", "null"] },
+        "name": { "type": "string" },
+        "version": { "type": ["string", "integer"] },
+        "writeMode": { "enum": ["Propose", "Direct"] }
+      }
+    },
+    "chatAgent": {
+      "description": "GET /agents/chat item. Studio finds the System Builder by wellKnownName == builder-agent.",
+      "allOf": [{ "$ref": "#/$defs/agentRef" }],
+      "required": ["description", "enabled"],
+      "properties": {
+        "description": { "type": ["string", "null"] },
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "createSessionRequest": {
+      "type": "object",
+      "required": ["agentRtId", "prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "agentRtId": { "$ref": "#/$defs/nonEmpty" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "context": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/chip" } },
+        "clientRequestId": { "type": "string", "format": "uuid" }
+      }
+    },
+    "createSessionResponse": {
+      "type": "object",
+      "required": ["sessionId", "runId", "agent", "status", "createdAt", "lastSequence"],
+      "properties": {
+        "sessionId": { "$ref": "#/$defs/nonEmpty" },
+        "runId": { "$ref": "#/$defs/nonEmpty" },
+        "agent": { "$ref": "#/$defs/agentRef" },
+        "status": { "const": "Running" },
+        "createdAt": { "$ref": "#/$defs/isoUtc" },
+        "lastSequence": { "const": 0 }
+      }
+    },
+    "postTurnRequest": {
+      "type": "object",
+      "required": ["prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "context": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/chip" } },
+        "clientRequestId": { "type": "string", "format": "uuid" }
+      }
+    },
+    "postTurnResponse": {
+      "type": "object",
+      "required": ["runId"],
+      "properties": { "runId": { "$ref": "#/$defs/nonEmpty" } }
+    },
+    "cancelResponse": {
+      "type": "object",
+      "required": ["runId"],
+      "properties": { "runId": { "type": ["string", "null"] } }
+    },
+    "sessionResponse": {
+      "type": "object",
+      "required": ["sessionId", "agent", "status", "createdAt", "lastSequence", "turns", "proposals"],
+      "properties": {
+        "sessionId": { "$ref": "#/$defs/nonEmpty" },
+        "agent": { "$ref": "#/$defs/agentRef" },
+        "status": { "enum": ["Idle", "Running"] },
+        "createdAt": { "$ref": "#/$defs/isoUtc" },
+        "lastSequence": { "type": "integer", "minimum": 0 },
+        "turns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["runId", "prompt", "status", "startedAt"],
+            "properties": {
+              "runId": { "$ref": "#/$defs/nonEmpty" },
+              "prompt": { "type": "string" },
+              "status": { "enum": ["Queued", "Running", "Completed", "Failed", "Cancelled"] },
+              "startedAt": { "$ref": "#/$defs/isoUtc" },
+              "endedAt": { "anyOf": [{ "$ref": "#/$defs/isoUtc" }, { "type": "null" }] }
+            }
+          }
+        },
+        "proposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["proposalId", "status"],
+            "properties": {
+              "proposalId": { "$ref": "#/$defs/nonEmpty" },
+              "status": { "enum": ["Proposed", "Executed", "Refused", "Expired"] }
+            }
+          }
+        }
+      }
+    },
+    "confirmExecuted": {
+      "description": "200 of POST .../proposals/{proposalId}/confirm.",
+      "type": "object",
+      "required": ["status", "actionRecordRtId"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "const": "Executed" },
+        "actionRecordRtId": { "$ref": "#/$defs/nonEmpty" }
+      }
+    },
+    "confirmRefused": {
+      "description": "409 of POST .../proposals/{proposalId}/confirm. ExecutionFailed (additive): rights ok, the pinned call itself failed; show a generic 'could not be applied' text, retry = ask the agent again.",
+      "type": "object",
+      "required": ["status", "code"],
+      "properties": {
+        "status": { "enum": ["Refused", "Expired"] },
+        "code": { "enum": ["MissingRights", "ProposalStale", "ProposalExpired", "ExecutionFailed"] },
+        "message": { "type": "string" }
+      }
+    },
+    "rejectResponse": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": { "status": { "const": "Refused" } }
+    }
+  }
+}
