@@ -249,6 +249,26 @@ describe('MeshBoardViewComponent — dragging tiles in edit mode', () => {
     expect(new MeshBoardGridService().resolveOverlaps(saved.map(w => ({ ...w })), 4)).toEqual([]);
   });
 
+  it('AC2/AC3: a tile dropped between two row lines within its own row stays on a whole row, shown where it is stored, also after a reload', async () => {
+    await render(board());
+
+    await drag('D', 1.4, 4, 'C');
+
+    const widgets = config().widgets;
+    for (const w of widgets) {
+      expect(Number.isInteger(w.row) && Number.isInteger(w.col)).toBe(true);
+    }
+    expect(stored('D')).toBe('2/4');
+    const cells = widgets.map(w => `${w.row}/${w.col}`);
+    expect(new Set(cells).size).toBe(cells.length);
+    expect(widgets.map(w => shown(w.id))).toEqual(cells);
+
+    const saved = widgets.map(w => ({ ...w }));
+    TestBed.resetTestingModule();
+    await render(saved, false);
+    expect(saved.map(w => shown(w.id))).toEqual(cells);
+  });
+
   it('after several drags the stored positions are the ones shown, and a reload of the saved board shows every tile where it was', async () => {
     await render(board());
     await drag('A', 3, 1, 'C');
