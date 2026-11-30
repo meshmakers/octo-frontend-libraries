@@ -10,6 +10,18 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+### octo-services: Admin Provisioning from a non-system parent tenant (AB#10087)
+
+- The eight Admin Provisioning methods of `IdentityService` (`getAdminProvisionedUsers`, `provisionCurrentUser`,
+  `createAdminProvisioning`, `createAdminProvisioningWithGroups`, `deleteAdminProvisioning`,
+  `getProvisioningSourceUsers`, `getProvisioningRoles`, `getProvisioningGroups`) call
+  `{issuer}{currentTenant}/v1/adminProvisioning/...` with the tenant of `TENANT_ID_PROVIDER` instead of a hard-coded
+  `octosystem`. Before, an admin signed in to any other parent tenant got `403` ("Access to tenant 'octosystem' is
+  denied") on the child-tenant Provisioning page, because the tenant gate refuses a user token on a route tenant it was
+  not issued for. Admins signed in to `octosystem`, and hosts without a tenant provider, still call `octosystem`.
+- Which child tenants a caller may provision is unchanged: the identity service allows the caller's own tenant and its
+  descendants (every tenant for a system-tenant caller), decided from the token, not from the route.
+
 ### shared-ui: the cron builder opens a stored schedule as it is (AB#6963)
 
 - Fix: a stored Quartz-style expression opened on the wrong tab with a default schedule. `0 * * * * ?` showed

@@ -1328,16 +1328,16 @@ export class IdentityService {
   }
 
   // ========================================
-  // Admin Provisioning (via system tenant)
+  // Admin Provisioning (via the caller's tenant)
+  // Route: {issuer}{currentTenant}/v1/adminProvisioning/{targetTenantId}
+  // The tenant gate denies a user token on any route tenant other than the one it was issued for, so the calls go
+  // through the current tenant (the system tenant only as the usual fallback without a tenant from the host). Which
+  // targets the caller may address (own tenant or a descendant; every tenant for a system-tenant caller) is decided by
+  // the backend from the token (AdminProvisioningTargetScopeFilter), not by this route.
   // ========================================
 
-  private getSystemTenantBaseUrl(): string | null {
-    if (!this.configurationService.config?.issuer) return null;
-    return `${this.configurationService.config.issuer}octosystem/v1/`;
-  }
-
   async getAdminProvisionedUsers(targetTenantId: string): Promise<ExternalTenantUserMappingDto[] | null> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.get<ExternalTenantUserMappingDto[]>(
@@ -1351,7 +1351,7 @@ export class IdentityService {
   }
 
   async provisionCurrentUser(targetTenantId: string): Promise<ExternalTenantUserMappingDto | null> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.post<ExternalTenantUserMappingDto>(
@@ -1365,7 +1365,7 @@ export class IdentityService {
   }
 
   async createAdminProvisioning(targetTenantId: string, dto: CreateExternalTenantUserMappingDto): Promise<ExternalTenantUserMappingDto | null> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.post<ExternalTenantUserMappingDto>(
@@ -1379,7 +1379,7 @@ export class IdentityService {
   }
 
   async deleteAdminProvisioning(targetTenantId: string, mappingRtId: string): Promise<void> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       await firstValueFrom(
         this.httpClient.delete<void>(
@@ -1397,7 +1397,7 @@ export class IdentityService {
    */
   async getProvisioningSourceUsers(
     targetTenantId: string, search?: string, take = 20): Promise<ProvisioningSourceUserDto[] | null> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       let params = new HttpParams().set('take', take.toString());
       if (search) {
@@ -1420,7 +1420,7 @@ export class IdentityService {
    * cross-tenant user mapping.
    */
   async getProvisioningRoles(targetTenantId: string): Promise<RoleDto[] | null> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.get<RoleDto[]>(
@@ -1439,7 +1439,7 @@ export class IdentityService {
    * inheritance) — the idiomatic grant, consistent with provisionCurrentUser.
    */
   async getProvisioningGroups(targetTenantId: string): Promise<ProvisioningGroupDto[] | null> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.get<ProvisioningGroupDto[]>(
@@ -1458,7 +1458,7 @@ export class IdentityService {
    */
   async createAdminProvisioningWithGroups(
     targetTenantId: string, dto: CreateExternalTenantUserGroupMappingDto): Promise<ExternalTenantUserMappingDto | null> {
-    const baseUrl = this.getSystemTenantBaseUrl();
+    const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.post<ExternalTenantUserMappingDto>(
