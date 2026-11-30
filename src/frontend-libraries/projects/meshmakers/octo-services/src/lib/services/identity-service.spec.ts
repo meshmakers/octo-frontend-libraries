@@ -846,7 +846,7 @@ describe('IdentityService', () => {
   });
 
   describe('admin provisioning source users & roles', () => {
-    it('should search provisioning source users via the system tenant', async () => {
+    it('should search provisioning source users via the current tenant (octosystem without a tenant provider)', async () => {
       const resultPromise = service.getProvisioningSourceUsers('meshmakers', 'ger');
       await tick();
 
@@ -874,7 +874,7 @@ describe('IdentityService', () => {
       httpMock.verify();
     });
 
-    it('should fetch provisioning roles via the system tenant', async () => {
+    it('should fetch provisioning roles via the current tenant', async () => {
       const resultPromise = service.getProvisioningRoles('meshmakers');
       await tick();
 
@@ -887,7 +887,7 @@ describe('IdentityService', () => {
       httpMock.verify();
     });
 
-    it('should fetch provisioning groups via the system tenant', async () => {
+    it('should fetch provisioning groups via the current tenant', async () => {
       const resultPromise = service.getProvisioningGroups('meshmakers');
       await tick();
 

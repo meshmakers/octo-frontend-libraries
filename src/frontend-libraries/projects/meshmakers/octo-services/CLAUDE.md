@@ -318,7 +318,7 @@ roles and the merge):
 | `mergeUsers(targetUserName, sourceUserName, targetUserRtId?)` | Merge source user into target user — CK method `User.Merge`, REST fallback (see above) |
 | `userDiagnostics()` | Get user diagnostics info |
 
-**Cross-Tenant Admin Provisioning** (routed via the system tenant, `{issuer}octosystem/v1/adminProvisioning/{targetTenantId}/...`):
+**Cross-Tenant Admin Provisioning** (routed via the caller's current tenant, `{issuer}{currentTenant}/v1/adminProvisioning/{targetTenantId}/...`, tenant from `TENANT_ID_PROVIDER` with the usual `octosystem` fallback; never hard-code the system tenant here: the tenant gate refuses a user token on a route tenant it was not issued for. The backend allows the caller's own tenant and its descendants as targets, every tenant for a system-tenant caller):
 
 | Method | Description |
 |--------|-------------|
