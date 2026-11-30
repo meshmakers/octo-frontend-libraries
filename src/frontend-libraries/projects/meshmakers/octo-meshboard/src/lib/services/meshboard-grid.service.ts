@@ -12,6 +12,15 @@ export interface GridPosition {
 }
 
 /**
+ * Whole grid line (1-based) for a column or row reported by the Kendo TileLayout. Kendo caps the row of a drop below
+ * the last rendered row at the layout height divided by the row height, which is a fraction; the next whole row is
+ * where the tile goes.
+ */
+export function toGridLine(value: number): number {
+  return Math.max(1, Math.ceil(value));
+}
+
+/**
  * Service for MeshBoard grid layout calculations and collision detection.
  * Handles widget positioning, overlap detection, and finding available positions.
  */

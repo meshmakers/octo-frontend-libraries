@@ -230,6 +230,25 @@ describe('MeshBoardViewComponent — dragging tiles in edit mode', () => {
     expect(new Set(cells).size).toBe(cells.length);
   });
 
+  it('a 2x2 tile dropped below the last row onto part of another 2x2 tile never overlaps it, and the stored positions are the ones shown', async () => {
+    const wide = (id: string, row: number, col: number): AnyWidgetConfig => ({ ...kpi(id, row, col), colSpan: 2, rowSpan: 2 });
+    await render([kpi('A', 1, 1), kpi('B', 1, 2), wide('M1', 1, 3), wide('M2', 3, 1)]);
+
+    await drag('M2', 1.2854167796, 2, 'M1');
+
+    const widgets = config().widgets;
+    for (const w of widgets) {
+      expect(Number.isInteger(w.row) && Number.isInteger(w.col)).toBe(true);
+    }
+    const cells = widgets.flatMap(w =>
+      Array.from({ length: w.rowSpan * w.colSpan }, (_, i) => `${w.row + Math.floor(i / w.colSpan)}/${w.col + (i % w.colSpan)}`));
+    expect(new Set(cells).size).toBe(cells.length);
+    expect(widgets.map(w => shown(w.id))).toEqual(widgets.map(w => `${w.row}/${w.col}`));
+
+    const saved = widgets.map(w => ({ ...w }));
+    expect(new MeshBoardGridService().resolveOverlaps(saved.map(w => ({ ...w })), 4)).toEqual([]);
+  });
+
   it('after several drags the stored positions are the ones shown, and a reload of the saved board shows every tile where it was', async () => {
     await render(board());
     await drag('A', 3, 1, 'C');

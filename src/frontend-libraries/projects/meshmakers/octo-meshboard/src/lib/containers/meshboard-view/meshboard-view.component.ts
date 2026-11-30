@@ -30,7 +30,7 @@ import { EditModeStateService } from '../../services/edit-mode-state.service';
 import { WidgetFactoryService } from '../../services/widget-factory.service';
 import { WidgetRegistryService } from '../../services/widget-registry.service';
 import { MeshBoardDataService } from '../../services/meshboard-data.service';
-import { MeshBoardGridService } from '../../services/meshboard-grid.service';
+import { MeshBoardGridService, toGridLine } from '../../services/meshboard-grid.service';
 import { AutoRefreshTimerService } from '../../services/auto-refresh-timer.service';
 import { AnyWidgetConfig, WidgetType, MeshBoardConfig, MeshBoardTimeFilterConfig, TimeRangeSelection, EntitySelectorConfig, RuntimeEntityData } from '../../models/meshboard.models';
 import { compactTierForWidth, columnsForTier, placeWidgetsForTier, collapseEmptyRows, inReadingOrder } from '../../utils/compact-layout';
@@ -1808,8 +1808,8 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
       ...config,
       widgets: config.widgets.map(w => w.id !== movedWidget.id ? w : {
         ...w,
-        col: change.newCol ?? w.col,
-        row: change.newRow ?? w.row,
+        col: toGridLine(change.newCol ?? w.col),
+        row: toGridLine(change.newRow ?? w.row),
         colSpan: change.newColSpan ?? w.colSpan,
         rowSpan: change.newRowSpan ?? w.rowSpan
       })
@@ -1837,6 +1837,8 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
     tileItems.forEach((item, index) => {
       item.order = index;
+      if (item.col) item.col = toGridLine(item.col);
+      if (item.row) item.row = toGridLine(item.row);
     });
 
     if (!this.isEditMode()) return;

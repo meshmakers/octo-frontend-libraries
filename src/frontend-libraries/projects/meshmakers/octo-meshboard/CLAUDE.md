@@ -99,6 +99,10 @@ change), so the deferred read-back (`syncAllWidgetPositionsFromTileLayout`) give
 without it the second drag of an edit session moves the widget at the dragged tile's old index. A drop keeps the dropped
 tile on its cell and moves every tile it overlaps to the first free cell (`MeshBoardGridService.resolveOverlapsAround`,
 applied to the drop and again to the read-back); tiles it does not overlap stay. A resize does not resolve overlaps.
+Kendo reports a fractional row for a drop below the last rendered row (it caps the row at the layout height divided by
+the row height); the drop and the read-back round every column and row up to a whole grid line (`toGridLine`,
+`services/meshboard-grid.service.ts`) and the read-back writes it back to the Kendo item, so the stored, the shown and
+the reloaded positions are the same.
 Keyboard focus: `kendo-tilelayout-item.k-tilelayout-item:focus-visible` draws a 2px
 `--kendo-color-primary` outline (offset -2px, drawn inside the tile, so the grid's `overflow: auto` does not
 clip it at the edges in plain chrome or with banners; Kendo's own focus shadow loses to the card shadow and is
