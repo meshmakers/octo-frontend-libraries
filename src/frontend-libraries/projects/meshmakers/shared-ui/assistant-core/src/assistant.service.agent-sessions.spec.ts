@@ -193,6 +193,18 @@ describe('AssistantService (agent sessions and proposal outcomes)', () => {
       expect(decisions.map(decision => decision.kind)).toEqual(['edit']);
     });
 
+    it('Edit puts the full value of a parameter the card shows shortened into the composer', () => {
+      const transport = new DecidingTransport();
+      const assistant = setup(transport);
+      const long = 'v'.repeat(400);
+      const proposal: AssistantProposal = { ...PROPOSAL, parameters: [{ name: 'files', value: `${long.slice(0, 299)}…`, fullValue: long }] };
+
+      void assistant.decideProposal('edit', proposal);
+
+      expect(assistant.draft()).toContain(`files: ${long}`);
+      expect(assistant.draft()).not.toContain('…');
+    });
+
     it('Ask again prefills the composer with the proposal title', () => {
       const transport = new DecidingTransport();
       const assistant = setup(transport);

@@ -4,6 +4,7 @@ import { Observable, catchError, of, throwError } from 'rxjs';
 import { AI_SESSION_STREAM_CONNECTION_FACTORY, AiHubConnectionLike } from '../services/ai-adapter-options';
 import { AGENT_ERROR_CODES, AGENT_HUB_EVENT_CALLBACK, AGENT_HUB_SUBSCRIBE_METHOD, AgentErrorCode, AgentProposalDecisionResponseDto, AgentStreamEnvelopeDto, CancelAgentTurnResponseDto, ChatAgentDto, CreateAgentSessionRequestDto, CreateAgentSessionResponseDto, PostAgentMessageRequestDto, PostAgentMessageResponseDto } from './agent-contract';
 import { AgentApiError, AgentConversationApi } from './agent-conversation-api';
+import { SequenceTracker } from './sequence-tracker';
 
 /**
  * Where the agent conversation API lives. Functions, so a host with tenant routing reads the
@@ -89,17 +90,44 @@ export class HttpAgentConversationApi implements AgentConversationApi {
         subscriber.error(new AgentApiError('Disconnected', 'No hub connection configured'));
         return undefined;
       }
-      let highest = lastSeenSequence;
+      // The hub joins the live group first and replays afterwards, so a live event can overtake the
+      // replay. While a join runs, events are held and emitted in sequence order once it completes;
+      // the tracker takes every sequence exactly once.
+      const sequences = new SequenceTracker(lastSeenSequence);
+      let held: AgentStreamEnvelopeDto[] | null = null;
       let closedByUs = false;
+      const emit = (envelope: AgentStreamEnvelopeDto): void => {
+        if (sequences.accept(envelope.sequence)) {
+          subscriber.next(envelope);
+        }
+      };
+      const release = (): void => {
+        const events = held ?? [];
+        held = null;
+        events.sort((a, b) => a.sequence - b.sequence).forEach(emit);
+      };
       connection.on(AGENT_HUB_EVENT_CALLBACK, payload => {
         const envelope = payload as AgentStreamEnvelopeDto;
-        if (envelope?.sessionId !== sessionId || typeof envelope.sequence !== 'number' || envelope.sequence <= highest) {
-          return; // another conversation, or a duplicate at the replay seam
+        if (envelope?.sessionId !== sessionId || typeof envelope.sequence !== 'number') {
+          return; // another conversation
         }
-        highest = envelope.sequence;
-        subscriber.next(envelope);
+        if (held) {
+          held.push(envelope);
+        } else {
+          emit(envelope);
+        }
       });
-      const join = (): Promise<unknown> => connection.invoke(AGENT_HUB_SUBSCRIBE_METHOD, sessionId, highest);
+      const join = (): Promise<unknown> => {
+        held ??= [];
+        return connection.invoke(AGENT_HUB_SUBSCRIBE_METHOD, sessionId, sequences.watermark)
+          .then(result => {
+            release();
+            return result;
+          }, (error: unknown) => {
+            release();
+            throw error;
+          });
+      };
       connection.onreconnected(() => {
         join().catch((error: unknown) => subscriber.error(this.hubError(error)));
       });

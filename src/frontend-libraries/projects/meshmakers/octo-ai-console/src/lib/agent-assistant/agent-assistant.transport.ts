@@ -17,6 +17,7 @@ import {
   ChatAgentDto
 } from './agent-contract';
 import { AGENT_CONVERSATION_API, AgentApiError } from './agent-conversation-api';
+import { SequenceTracker } from './sequence-tracker';
 import {
   AGENT_ASSISTANT_MESSAGES,
   AgentAssistantErrorCode,
@@ -60,7 +61,11 @@ export function mapAgentStreamEvent(event: AgentStreamEventDto, messages: AgentA
         proposal: {
           id: event.proposal.id, title: event.proposal.title, description: event.proposal.description,
           toolName: event.proposal.toolName,
-          parameters: event.proposal.parameters.map(parameter => ({ name: parameter.name, value: proposalParameterText(parameter.value) })),
+          parameters: event.proposal.parameters.map(parameter => {
+            const fullValue = proposalParameterFullText(parameter.value);
+            const value = proposalParameterText(parameter.value);
+            return value === fullValue ? { name: parameter.name, value } : { name: parameter.name, value, fullValue };
+          }),
           writes: event.proposal.writes,
           risk: event.proposal.risk
         }
@@ -81,19 +86,23 @@ export const PROPOSAL_PARAMETER_MAX_LENGTH = 300;
  * `[object Object]`, and cut at {@link PROPOSAL_PARAMETER_MAX_LENGTH} characters.
  */
 export function proposalParameterText(value: unknown): string {
-  let text: string;
-  if (typeof value === 'string') {
-    text = value;
-  } else if (value === undefined) {
-    text = '';
-  } else {
-    try {
-      text = JSON.stringify(value) ?? String(value);
-    } catch {
-      text = String(value);
-    }
-  }
+  const text = proposalParameterFullText(value);
   return text.length > PROPOSAL_PARAMETER_MAX_LENGTH ? `${text.slice(0, PROPOSAL_PARAMETER_MAX_LENGTH - 1)}…` : text;
+}
+
+/** Full text of a proposal parameter (compact JSON for objects and arrays), never shortened. */
+export function proposalParameterFullText(value: unknown): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (value === undefined) {
+    return '';
+  }
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
 }
 
 /** The panel's `error` event for a code: user words, the code, and whether Retry makes sense. */
@@ -106,8 +115,25 @@ export function agentErrorEvent(code: AgentAssistantErrorCode, messages: AgentAs
   };
 }
 
+/**
+ * A version 4 UUID (the backend binds `clientRequestId` as a Guid). `crypto.randomUUID` exists only
+ * in secure contexts; elsewhere the id is built from `crypto.getRandomValues`.
+ */
 function newRequestId(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const crypto = globalThis.crypto;
+  if (typeof crypto?.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto?.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    bytes.forEach((_, index) => (bytes[index] = Math.floor(Math.random() * 256)));
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 /**
@@ -122,13 +148,26 @@ function newRequestId(): string {
 export class AgentAssistantTransport implements AssistantTransport {
   private readonly api = inject(AGENT_CONVERSATION_API);
   private readonly config: AgentAssistantConfig = inject(AGENT_ASSISTANT_CONFIG, { optional: true }) ?? {};
-  private readonly messages = resolveAgentAssistantMessages(inject(AGENT_ASSISTANT_MESSAGES, { optional: true }));
+  private readonly messageOverrides = inject(AGENT_ASSISTANT_MESSAGES, { optional: true });
+  /** Resolved on every use, so a host can provide translations that follow the current language. */
+  private get messages(): AgentAssistantMessages {
+    return resolveAgentAssistantMessages(this.messageOverrides);
+  }
+  private readonly _lastError = signal<AgentAssistantErrorCode | null>(null);
+
+  /**
+   * Code of the last failed turn of the current conversation (`null` after a new chat, a new send
+   * or a turn that ended well). A host that started the conversation (e.g. an onboarding) can tell
+   * from it, or from {@link activeSessionId}, whether the backend accepted the first turn.
+   */
+  readonly lastError = this._lastError.asReadonly();
 
   private readonly _status = signal<AssistantTransportStatus>('ready');
   private readonly _statusMessage = signal<string | null>(null);
   private sessionId: string | null = null;
   private agentId: string | null = null;
-  private lastSequence = 0;
+  /** Stream events of the conversation already applied (each is taken exactly once). */
+  private sequences = new SequenceTracker();
   private readonly _activeSessionId = signal<string | null>(null);
   private readonly _agentName = signal<string | null>(null);
   /** Display names of the agents seen in `listChatAgents`, by agent id. */
@@ -159,11 +198,12 @@ export class AgentAssistantTransport implements AssistantTransport {
   newSession(options?: AssistantNewSessionOptions): void {
     this.sessionId = null;
     this._activeSessionId.set(null);
-    this.lastSequence = 0;
+    this.sequences = new SequenceTracker();
     this.agentId = options?.agentId ?? null;
     this._agentName.set(this.agentId ? this.agentNames.get(this.agentId) ?? null : null);
     this._statusMessage.set(null);
     this._status.set('ready');
+    this._lastError.set(null);
   }
 
   send(request: AssistantSendRequest): Observable<AssistantStreamEvent> {
@@ -174,6 +214,7 @@ export class AgentAssistantTransport implements AssistantTransport {
         return undefined;
       }
       this._status.set('busy');
+      this._lastError.set(null);
       const context: AgentContextChipDto[] = request.context.slice(0, 10).map(chip => {
         const dto: AgentContextChipDto = { kind: chip.kind, value: chip.value };
         if (chip.ckTypeId) {
@@ -209,19 +250,18 @@ export class AgentAssistantTransport implements AssistantTransport {
             this.sessionId = response.sessionId;
             this._activeSessionId.set(response.sessionId);
             this._agentName.set(response.agent?.name || this._agentName());
-            this.lastSequence = response.lastSequence ?? 0;
+            this.sequences = new SequenceTracker(response.lastSequence ?? 0);
             return { sessionId: response.sessionId, runId: response.runId };
           }));
 
       const starting = start$.subscribe({
         next: started => {
           runId = started.runId;
-          stream.add(this.api.subscribe(started.sessionId, this.lastSequence).subscribe({
+          stream.add(this.api.subscribe(started.sessionId, this.sequences.watermark).subscribe({
             next: envelope => {
-              if (finished || envelope.sequence <= this.lastSequence) {
-                return;
+              if (finished || !this.sequences.accept(envelope.sequence)) {
+                return; // a duplicate at the replay seam; a replayed event below a live one still counts
               }
-              this.lastSequence = envelope.sequence;
               if (envelope.runId !== runId) {
                 return;
               }
@@ -274,10 +314,13 @@ export class AgentAssistantTransport implements AssistantTransport {
       error: (error: unknown) => {
         const code = this.codeOf(error, 'Unknown');
         // A confirm without an answer in time may still have run on the server: say so instead of "try again".
-        const message = decision.kind === 'run' && code === 'RunnerUnavailable'
+        const mayHaveRun = decision.kind === 'run' && code === 'RunnerUnavailable';
+        const message = mayHaveRun
           ? this.messages.confirmUnavailable
           : this.messages.errors[code] ?? this.messages.errors.Unknown;
-        subscriber.next({ status: 'refused', code, message });
+        // A transient failure decided nothing: offer "Ask again" so the card does not end for good.
+        const askAgain = !mayHaveRun && RETRYABLE_AGENT_ERROR_CODES.includes(code);
+        subscriber.next(askAgain ? { status: 'refused', code, message, askAgain } : { status: 'refused', code, message });
         subscriber.complete();
       },
       complete: () => subscriber.complete()
@@ -289,7 +332,8 @@ export class AgentAssistantTransport implements AssistantTransport {
       const rtId = response.actionRecordRtId ?? null;
       return { status: 'executed', auditLink: rtId ? this.config.auditLink?.(rtId) ?? null : null };
     }
-    if (kind === 'discard' && !response.code) {
+    // A proposal rejected before (e.g. in another tab) comes back as ProposalExpired: it is discarded either way.
+    if (kind === 'discard' && (!response.code || response.code === 'ProposalExpired')) {
       return { status: 'refused', message: this.messages.discarded };
     }
     const code = response.code ?? (response.status === 'Expired' ? 'ProposalExpired' : 'MissingRights');
@@ -311,6 +355,9 @@ export class AgentAssistantTransport implements AssistantTransport {
   }
 
   private settleStatus(code?: AgentAssistantErrorCode): void {
+    if (code) {
+      this._lastError.set(code);
+    }
     if (code && BLOCKING_AGENT_ERROR_CODES.includes(code)) {
       this._status.set('error');
       this._statusMessage.set(this.messages.errors[code]);

@@ -66,8 +66,11 @@ export interface AssistantProposal {
   description?: string;
   /** MCP tool that would run on confirmation, e.g. `deploy_adapter`. */
   toolName: string;
-  /** Parameter table shown on the card. */
-  parameters: { name: string; value: string }[];
+  /**
+   * Parameter table shown on the card. `fullValue` is set when `value` was shortened for display;
+   * Edit puts the full value into the composer.
+   */
+  parameters: { name: string; value: string; fullValue?: string }[];
   /** True when the proposal writes to the tenant (the card says so). */
   writes: boolean;
   /**

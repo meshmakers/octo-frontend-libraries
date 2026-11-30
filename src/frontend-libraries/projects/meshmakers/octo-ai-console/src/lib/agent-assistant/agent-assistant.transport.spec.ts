@@ -5,7 +5,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentProposalDecisionResponseDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
 import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contract.fixture';
 import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport, PROPOSAL_PARAMETER_MAX_LENGTH, mapAgentStreamEvent, proposalParameterText } from './agent-assistant.transport';
-import { BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
+import { AGENT_ASSISTANT_MESSAGES, BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
 import { AGENT_CONVERSATION_API, AgentApiError, AgentConversationApi } from './agent-conversation-api';
 import { FAKE_AGENT_SCENARIOS, FAKE_BUILDER_AGENT, FakeAgentConversationApi, FakeAgentConversationOptions, FakeAgentScenario, fakeAgentScenarioOptions, parseFakeAgentScenario } from './fake-agent-conversation-api';
 
@@ -122,6 +122,38 @@ describe('AgentAssistantTransport', () => {
     expect(turn.events).toHaveLength(1);
   });
 
+  it('takes replayed events that a live event overtook, each exactly once (reconnect replay)', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    const turn = collect(transport.send({ text: 'x', context: [] }));
+
+    api.stream.next(AGENT_STREAM_FIXTURE[1]); // 2: "Looking at "
+    api.stream.next(AGENT_STREAM_FIXTURE[6]); // live 7 (proposal) overtakes the replay
+    [2, 3, 4, 5].forEach(index => api.stream.next(AGENT_STREAM_FIXTURE[index])); // replayed 3..6
+    [1, 2, 3, 4, 5, 6].forEach(index => api.stream.next(AGENT_STREAM_FIXTURE[index])); // a second replay: all duplicates
+
+    const proposals = turn.events.filter(event => event.type === 'proposal');
+    const text = turn.events
+      .filter((event): event is Extract<AssistantStreamEvent, { type: 'message-delta' }> => event.type === 'message-delta')
+      .map(event => event.text).join('');
+    expect(proposals).toHaveLength(1);
+    expect(text).toBe('Looking at your tenant.');
+    expect(turn.events).toHaveLength(6);
+  });
+
+  it('re-subscribes the next turn from the highest sequence below which every event was applied', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    collect(transport.send({ text: 'x', context: [] }));
+    api.stream.next(AGENT_STREAM_FIXTURE[0]); // 1
+    api.stream.next(AGENT_STREAM_FIXTURE[1]); // 2
+    api.stream.next(AGENT_STREAM_FIXTURE[6]); // 7, while 3..6 are still missing
+
+    collect(transport.send({ text: 'next', context: [] }));
+
+    expect(api.subscriptions[1]).toEqual({ sessionId: 's-1', lastSeenSequence: 2 });
+  });
+
   describe('proposal parameters (any JSON value in contract v1)', () => {
     it('shows an object or array value as compact JSON, never [object Object] (seen live with import_ck_model)', () => {
       const event = mapAgentStreamEvent({
@@ -149,6 +181,20 @@ describe('AgentAssistantTransport', () => {
       expect(text).toHaveLength(PROPOSAL_PARAMETER_MAX_LENGTH);
       expect(text.endsWith('…')).toBe(true);
       expect(proposalParameterText(undefined)).toBe('');
+    });
+
+    it('keeps the full value of a cut parameter for Edit', () => {
+      const long = 'y'.repeat(PROPOSAL_PARAMETER_MAX_LENGTH + 10);
+      const event = mapAgentStreamEvent({
+        type: 'proposal',
+        proposal: {
+          id: 'ar-1', title: 't', description: '', toolName: 'x', writes: true, risk: 'Low', status: 'Proposed',
+          parameters: [{ name: 'long', value: long }, { name: 'short', value: 'z' }]
+        }
+      }, DEFAULT_AGENT_ASSISTANT_MESSAGES) as Extract<AssistantStreamEvent, { type: 'proposal' }>;
+      expect(event.proposal.parameters[0].fullValue).toBe(long);
+      expect(event.proposal.parameters[0].value).toHaveLength(PROPOSAL_PARAMETER_MAX_LENGTH);
+      expect(event.proposal.parameters[1]).toEqual({ name: 'short', value: 'z' });
     });
   });
 
@@ -317,6 +363,82 @@ describe('AgentAssistantTransport', () => {
       const outcome = await new Promise(resolve => transport.decideProposal({ kind: 'run', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true } }).subscribe(resolve));
       expect(outcome).toEqual({ status: 'refused', code: 'SessionNotFound', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.SessionNotFound });
     });
+
+    it('a transient failure of Run (network, session limit, turn in progress) offers Ask again instead of ending the card', async () => {
+      for (const code of ['Unknown', 'SessionLimitReached', 'TurnInProgress'] as const) {
+        const api = new StubApi();
+        api.confirmProposal.mockReturnValue(throwError(() => new AgentApiError(code, 'raw', 0)));
+        const transport = setup(api);
+        collect(transport.send({ text: 'x', context: [] }));
+        const outcome = await new Promise(resolve => transport.decideProposal({ kind: 'run', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true } }).subscribe(resolve));
+        expect(outcome).toEqual({ status: 'refused', code, message: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors[code], askAgain: true });
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('Discard of a proposal already rejected elsewhere (ProposalExpired) says it was discarded', async () => {
+      const api = new StubApi();
+      api.rejectProposal.mockReturnValue(of({ status: 'Refused', code: 'ProposalExpired' } as AgentProposalDecisionResponseDto) as never);
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      const outcome = await new Promise(resolve => transport.decideProposal({ kind: 'discard', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true } }).subscribe(resolve));
+      expect(outcome).toEqual({ status: 'refused', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.discarded });
+    });
+  });
+
+  describe('first turn outcome (lastError)', () => {
+    it('names the code when the backend refuses the first turn, and stays without a conversation', () => {
+      const api = new StubApi();
+      api.createSession.mockReturnValue(throwError(() => new AgentApiError('AiSpendCapReached', 'raw 429', 429)) as never);
+      const transport = setup(api);
+
+      collect(transport.send({ text: 'x', context: [] }));
+
+      expect(transport.lastError()).toBe('AiSpendCapReached');
+      expect(transport.activeSessionId()).toBeNull();
+      transport.newSession();
+      expect(transport.lastError()).toBeNull();
+    });
+
+    it('stays null when the backend accepted the first turn', () => {
+      const api = new StubApi();
+      const transport = setup(api);
+
+      collect(transport.send({ text: 'x', context: [] }));
+
+      expect(transport.activeSessionId()).toBe('s-1');
+      expect(transport.lastError()).toBeNull();
+    });
+  });
+
+  it('reads the host messages at every use, so translations follow the current language', () => {
+    let language = 'en';
+    const overrides = { get errors() { return { AiSpendCapReached: language === 'de' ? 'Budget aufgebraucht' : 'Budget used up' }; } };
+    TestBed.configureTestingModule({
+      providers: [AgentAssistantTransport, { provide: AGENT_CONVERSATION_API, useValue: new StubApi() }, { provide: AGENT_ASSISTANT_MESSAGES, useValue: overrides }]
+    });
+    const transport = TestBed.inject(AgentAssistantTransport);
+    const api = TestBed.inject(AGENT_CONVERSATION_API) as StubApi;
+
+    const first = collect(transport.send({ text: 'x', context: [] }));
+    language = 'de';
+    api.stream.next({ ...AGENT_ERROR_EVENT_FIXTURE.find(e => (e.event as { code: string }).code === 'AiSpendCapReached')!, runId: 'r-1' });
+
+    expect(first.events.at(-1)).toMatchObject({ type: 'error', message: 'Budget aufgebraucht' });
+  });
+
+  describe('client request id', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('is a version 4 UUID also where crypto.randomUUID is missing (http origin other than localhost)', () => {
+      vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => bytes.fill(0xab) });
+      const api = new StubApi();
+      const transport = setup(api);
+
+      collect(transport.send({ text: 'x', context: [] }));
+
+      expect(api.created[0].clientRequestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    });
   });
 
   describe('with the fake API (contract behaviour end to end)', () => {
@@ -380,12 +502,19 @@ describe('AgentAssistantTransport', () => {
 
     it.each([
       ['ai-not-enabled', 'AiNotEnabled'],
-      ['spend-cap', 'AiSpendCapReached'],
       ['not-authorized', 'NotAuthorized']
     ] as const)('%s fails every call with %s', async (scenario, code) => {
       const api = new FakeAgentConversationApi(fakeAgentScenarioOptions(scenario));
       const error = await new Promise<unknown>(resolve => api.listChatAgents().subscribe({ error: resolve }));
       expect(error).toMatchObject({ code });
+    });
+
+    it('spend-cap lists the agents but refuses the start with AiSpendCapReached, as the AI service does', async () => {
+      const api = new FakeAgentConversationApi(fakeAgentScenarioOptions('spend-cap'));
+      const agents = await new Promise<unknown>(resolve => api.listChatAgents().subscribe(resolve));
+      const error = await new Promise<unknown>(resolve => api.createSession({ agentRtId: FAKE_BUILDER_AGENT.agentRtId, prompt: 'x' }).subscribe({ error: resolve }));
+      expect(agents).toEqual([FAKE_BUILDER_AGENT]);
+      expect(error).toMatchObject({ code: 'AiSpendCapReached' });
     });
 
     it('agent-missing and agent-disabled change the builder agent the onboarding finds', async () => {

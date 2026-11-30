@@ -523,7 +523,7 @@ export class AssistantService {
   async decideProposal(kind: AssistantProposalDecisionKind, proposal: AssistantProposal): Promise<void> {
     if (kind === 'edit') {
       // Edit writes nothing: the proposal goes into the composer for the person to change.
-      const parameters = proposal.parameters.map(param => `${param.name}: ${param.value}`).join('\n');
+      const parameters = proposal.parameters.map(param => `${param.name}: ${param.fullValue ?? param.value}`).join('\n');
       this.open({
         prompt: formatAssistantMessage(resolveAssistantMessages(this.messages).editProposalPrompt, { title: proposal.title, parameters }).trimEnd()
       });

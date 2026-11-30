@@ -16,11 +16,21 @@ class FakeHub implements AiHubConnectionLike {
   on(method: string, handler: (payload: unknown) => void): void { this.handlers.set(method, handler); }
   start(): Promise<void> { return Promise.resolve(); }
   stop(): Promise<void> { this.stopped = true; return Promise.resolve(); }
-  invoke<T>(...args: unknown[]): Promise<T> { this.invocations.push(args); return Promise.resolve(undefined as T); }
+  /** When true, a join stays open until `finishJoin`, so a spec can push events while the hub replays. */
+  holdJoins = false;
+  private openJoins: (() => void)[] = [];
+  invoke<T>(...args: unknown[]): Promise<T> {
+    this.invocations.push(args);
+    return this.holdJoins ? new Promise<T>(resolve => this.openJoins.push(() => resolve(undefined as T))) : Promise.resolve(undefined as T);
+  }
+  finishJoin(): void { this.openJoins.shift()?.(); }
   onreconnected(handler: () => void): void { this.reconnected = handler; }
   onclose(handler: (error?: Error) => void): void { this.closed = handler; }
   push(envelope: AgentStreamEnvelopeDto): void { this.handlers.get('OnAgentStreamEventAsync')?.(envelope); }
 }
+
+/** Lets the hub's promise chain (start, join, release) run. */
+const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('HttpAgentConversationApi', () => {
   let api: HttpAgentConversationApi;
@@ -130,8 +140,7 @@ describe('HttpAgentConversationApi', () => {
   it('subscribes on the tenant hub with the last seen sequence, drops duplicates and re-joins after a reconnect', async () => {
     const received: number[] = [];
     const subscription = api.subscribe('s-1', 0).subscribe(envelope => received.push(envelope.sequence));
-    await Promise.resolve();
-    await Promise.resolve();
+    await settle();
 
     expect(hubUrl).toBe('https://ai.example/t1/aiHub');
     expect(hub.invocations).toEqual([['SubscribeToAgentSessionAsync', 's-1', 0]]);
@@ -146,6 +155,64 @@ describe('HttpAgentConversationApi', () => {
 
     subscription.unsubscribe();
     expect(hub.stopped).toBe(true);
+  });
+
+  it('emits replayed events that a live event overtook, in sequence order and each once', async () => {
+    hub.holdJoins = true;
+    const received: number[] = [];
+    api.subscribe('s-1', 2).subscribe(envelope => received.push(envelope.sequence));
+    await settle();
+
+    expect(hub.invocations).toEqual([['SubscribeToAgentSessionAsync', 's-1', 2]]);
+    hub.push(AGENT_STREAM_FIXTURE[6]); // live 7 arrives while the hub replays
+    [2, 3, 4, 5, 6].forEach(index => hub.push(AGENT_STREAM_FIXTURE[index])); // replayed 3..7
+    hub.push(AGENT_STREAM_FIXTURE[1]); // 2 was seen before the subscription
+    expect(received).toEqual([]);
+
+    hub.finishJoin();
+    await settle();
+    expect(received).toEqual([3, 4, 5, 6, 7]);
+
+    hub.push(AGENT_STREAM_FIXTURE[7]); // live 8
+    hub.push(AGENT_STREAM_FIXTURE[4]); // a late duplicate
+    expect(received).toEqual([3, 4, 5, 6, 7, 8]);
+  });
+
+  it('after a reconnect takes the replay below a live event that arrived first, and re-joins from the last complete sequence', async () => {
+    const received: number[] = [];
+    api.subscribe('s-1', 0).subscribe(envelope => received.push(envelope.sequence));
+    await settle();
+    hub.push(AGENT_STREAM_FIXTURE[0]);
+    hub.push(AGENT_STREAM_FIXTURE[1]);
+
+    hub.holdJoins = true;
+    hub.reconnected?.();
+    expect(hub.invocations[1]).toEqual(['SubscribeToAgentSessionAsync', 's-1', 2]);
+    hub.push(AGENT_STREAM_FIXTURE[6]); // live 7
+    [2, 3, 4, 5, 6].forEach(index => hub.push(AGENT_STREAM_FIXTURE[index])); // replayed 3..7
+    hub.finishJoin();
+    await settle();
+
+    expect(received).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('emits what was held when a join fails, then errors', async () => {
+    hub.holdJoins = true;
+    const received: number[] = [];
+    let error: AgentApiError | undefined;
+    hub.invoke = (...args: unknown[]) => {
+      hub.invocations.push(args);
+      return new Promise((_, reject) => setTimeout(() => {
+        hub.push(AGENT_STREAM_FIXTURE[0]);
+        reject(new Error('SessionNotFound'));
+      }, 0));
+    };
+    api.subscribe('s-1', 0).subscribe({ next: envelope => received.push(envelope.sequence), error: e => (error = e) });
+    await settle();
+    await settle();
+
+    expect(received).toEqual([1]);
+    expect(error?.code).toBe('SessionNotFound');
   });
 
   it('errors with Disconnected when the connection closes for good', () => {

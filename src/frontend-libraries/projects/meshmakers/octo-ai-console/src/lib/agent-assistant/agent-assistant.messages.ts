@@ -7,7 +7,8 @@ export type AgentAssistantErrorCode = AgentErrorCode | 'Disconnected' | 'Unknown
 /**
  * User words of the agent assistant transport: one message per error code (never the raw
  * exception text) and per proposal refusal. Provide translations with {@link AGENT_ASSISTANT_MESSAGES};
- * missing members keep the English default.
+ * missing members keep the English default. The transport reads them at every use, so members may be
+ * getters that follow the current language.
  */
 export interface AgentAssistantMessages {
   errors: Record<AgentAssistantErrorCode, string>;

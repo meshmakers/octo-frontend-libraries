@@ -50,7 +50,9 @@ a backend and for specs. Nothing else changes. Message and tool-call ids are mad
 states, `fakeAgentScenarioOptions(scenario)` returns the options of a named scenario
 (`FAKE_AGENT_SCENARIOS`: `default`, `ai-not-enabled`, `spend-cap`, `not-authorized`,
 `agent-missing`, `agent-disabled`, `turn-error`, `runner-unavailable`, `spend-cap-turn`,
-`high-risk`, `stale`, `expired`, `missing-rights`, `execution-failed`, `confirm-timeout`; `parseFakeAgentScenario` validates a switch value). The host decides
+`high-risk`, `stale`, `expired`, `missing-rights`, `execution-failed`, `confirm-timeout`; `parseFakeAgentScenario` validates a switch value).
+`spend-cap` answers like the AI service: the agent list works and starting a conversation fails with
+`AiSpendCapReached` (option `failStartWith`). The host decides
 how a tester selects one, and only in development builds.
 
 The transport's `agentName` signal holds the display name of the conversation's agent (from the
@@ -60,7 +62,8 @@ the first send); the assistant panel shows it as its title.
 | Contract (stream event / call) | Panel (`AssistantStreamEvent` / transport) |
 |--------------------------------|--------------------------------------------|
 | first send | `POST /agent-sessions` with the agent of `newSession({ agentId })`, else the agent with `wellKnownName` `builder-agent`; then `SubscribeToAgentSessionAsync(sessionId, 0)` |
-| later sends | `POST /agent-sessions/{id}/messages`, then subscribe from the last seen sequence |
+| later sends | `POST /agent-sessions/{id}/messages`, then subscribe from the last complete sequence |
+| replay and live events (join, reconnect) | each sequence once and in order: a live event that overtakes the replay is held until the join completes |
 | `run-start` | (not shown) |
 | `message-delta`, `message-end` | the same event |
 | `tool-call` | `tool-call` (a refused call carries the refusal in user words as its result) |
@@ -74,8 +77,12 @@ the first send); the assistant panel shows it as its title.
 
 Status: `unavailable` while `AgentAssistantConfig.available()` is false (e.g. outside a tenant),
 `busy` during a turn, `error` after `NotAuthorized`, `AiNotEnabled`, `AiSpendCapReached`,
-`AgentUnavailable` or `AgentDisabled` (until the next `newSession`), `ready` otherwise. Translate the
-messages with `AGENT_ASSISTANT_MESSAGES`.
+`AgentUnavailable` or `AgentDisabled` (until the next `newSession`), `ready` otherwise. `lastError`
+holds the code of the last failed turn (`null` after a new chat or send): together with
+`activeSessionId` a host that started a conversation sees whether the backend accepted the first turn.
+Translate the messages with `AGENT_ASSISTANT_MESSAGES`; the transport reads it at every use, so its
+members may be getters that follow the current language. A transient failure of Run or Discard
+offers "Ask again"; Edit uses a parameter's `fullValue` when the card shows it cut.
 
 ## Styling
 

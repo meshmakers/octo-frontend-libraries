@@ -23,6 +23,11 @@ export interface FakeAgentConversationOptions {
   agents?: ChatAgentDto[];
   /** Every call fails with this contract code (e.g. `AiNotEnabled`, `NotAuthorized`). */
   failWith?: AgentErrorCode;
+  /**
+   * Starting a conversation (`POST /agent-sessions`) fails with this code; the agent list works.
+   * This is how the AI service answers a tenant over its spend cap: only the start checks the budget.
+   */
+  failStartWith?: AgentErrorCode;
   /** Only the turns fail with this code, as an `error` event followed by `run-end` Failed. */
   failTurnWith?: AgentErrorCode;
   /** Confirming a proposal is refused with this code instead of executed. */
@@ -109,7 +114,8 @@ export function highRiskFakeAgentScript(prompt: string): AgentStreamEventDto[] {
 export function fakeAgentScenarioOptions(scenario: FakeAgentScenario): FakeAgentConversationOptions {
   switch (scenario) {
     case 'ai-not-enabled': return { failWith: 'AiNotEnabled' };
-    case 'spend-cap': return { failWith: 'AiSpendCapReached' };
+    // As the AI service does it: the agent list works, starting a conversation answers 429.
+    case 'spend-cap': return { failStartWith: 'AiSpendCapReached' };
     case 'not-authorized': return { failWith: 'NotAuthorized' };
     case 'agent-missing': return { agents: [] };
     case 'agent-disabled': return { agents: [{ ...FAKE_BUILDER_AGENT, enabled: false }] };
@@ -155,6 +161,9 @@ export class FakeAgentConversationApi implements AgentConversationApi {
 
   createSession(request: CreateAgentSessionRequestDto): Observable<CreateAgentSessionResponseDto> {
     return this.call(() => {
+      if (this.options.failStartWith) {
+        throw new AgentApiError(this.options.failStartWith, this.options.failStartWith);
+      }
       if (request.clientRequestId && this.requests.has(request.clientRequestId)) {
         return of(this.requests.get(request.clientRequestId)!);
       }

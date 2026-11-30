@@ -50,6 +50,21 @@ starts a new empty "Unreleased" section.
   JSON, cut at 300 characters (`proposalParameterText`; `AgentProposalDto.parameters[].value` is
   `unknown`). New optional `AgentConversationOptions.httpContext()`: the HTTP context of every REST
   call, so a host can tell its error interceptor that the panel explains contract errors itself.
+- Stream replay (AB#9576): a live event that overtook the hub's replay (after a reconnect or on a
+  new turn) no longer drops the replayed events below it. `HttpAgentConversationApi.subscribe`
+  holds events while a join runs and emits them in sequence order; both it and the transport take
+  every sequence exactly once (`SequenceTracker`) and re-subscribe from the last complete sequence.
+- `AgentAssistantTransport.lastError` (signal): the code of the last failed turn, so a host that
+  started a conversation can tell whether the backend accepted it (`activeSessionId`) or refused it
+  (e.g. `AiSpendCapReached`). `AGENT_ASSISTANT_MESSAGES` is read at every use, so its members may be
+  getters that follow the current language (AB#9576).
+- Proposal cards (AB#9576): a transient failure of Run or Discard (network, `SessionLimitReached`,
+  `TurnInProgress`) offers Ask again instead of ending the card; Discard of a proposal already
+  rejected elsewhere says "Discarded"; Edit puts the full value of a parameter the card shows cut into
+  the composer (new optional `AssistantProposal.parameters[].fullValue`). The client request id is a
+  version 4 UUID also where `crypto.randomUUID` is missing.
+- `FakeAgentConversationApi`: new option `failStartWith` (only `POST /agent-sessions` fails); the
+  `spend-cap` scenario now uses it, as the AI service checks the budget only on the start (AB#9576).
 
 ### octo-services: Admin Provisioning from a non-system parent tenant (AB#10087)
 
