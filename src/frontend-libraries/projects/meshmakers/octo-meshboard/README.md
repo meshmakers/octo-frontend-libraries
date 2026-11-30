@@ -1438,6 +1438,12 @@ All widget components use **CSS custom properties with neutral defaults**. Host 
 | Stats Grid Widget | `--mm-stat-{variant}-*` | `--mm-stat-mint-bg`, `--mm-stat-cyan-text` |
 | Process Designer | `--designer-*` | `--designer-canvas-color`, `--designer-grid-color` |
 
+The Markdown Widget and its config dialog take their `--mm-prose-*` values from the semantic
+`--theme-*` tokens of `@meshmakers/octo-ui` (`_theme.scss`), so they follow the dark and light theme
+without a host override and contain no hard-coded colours. A host that wants other prose colours sets
+the `--theme-*` tokens, or a `--mm-prose-*` variable with a selector more specific than the emulated
+`:host` attribute selector (a plain type selector such as `mm-markdown-widget { ... }` loses, AB#10153).
+
 See the main [README Styling Guidelines](../../README.md#styling-guidelines) for details on the CSS variable pattern.
 
 ## Build
