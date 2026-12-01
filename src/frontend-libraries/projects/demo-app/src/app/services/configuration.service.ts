@@ -26,8 +26,9 @@ export class AppConfigurationService implements IConfigurationService {
 
   /**
    * AB#10273: the tenant the app runs for (config key defaultTenant, DEFAULT_TENANT of the container). When set, the app
-   * runs as that tenant's data app: the start route opens the tenant's Runtime Browser and the demo-only menu entries
-   * are hidden. Null when empty or not configured (the demo app as before).
+   * runs as that tenant's data app: it reads the tenant's discovery document (`<tenant>/_configuration`), signs in to
+   * that tenant (acr_values tenant:<tenant>, its OIDC client lives there), the start route opens the tenant's Runtime
+   * Browser and the demo-only menu entries are hidden. Null when empty or not configured (the demo app as before).
    */
   public get defaultTenant(): string | null {
     return this._defaultTenant;
@@ -46,7 +47,13 @@ export class AppConfigurationService implements IConfigurationService {
     }
     console.debug('platformUri', platformUri);
 
-    const adminPanelConfig = await firstValueFrom(this.httpClient.get<AdminPanelConfigurationDto>(`${platformUri}octosystem/_configuration`));
+    // AB#10273: a tenant's data app reads the discovery document of its own tenant. Its OIDC client lives in that
+    // tenant, and the platform answers CORS for a tenant's path with the origins of that tenant's clients.
+    this._defaultTenant = AppConfigurationService.normalizeTenant(
+      (config as ConfigurationDto & { defaultTenant?: string }).defaultTenant);
+    const discoveryTenant = this._defaultTenant ?? 'octosystem';
+    const adminPanelConfig = await firstValueFrom(
+      this.httpClient.get<AdminPanelConfigurationDto>(`${platformUri}${discoveryTenant}/_configuration`));
 
     this._config.issuer = adminPanelConfig.issuer;
     this._config.assetServices = adminPanelConfig.assetServices;
@@ -60,8 +67,6 @@ export class AppConfigurationService implements IConfigurationService {
     this._config.clientId = config.clientId;
     this._config.redirectUri = config.redirectUri;
     this._config.postLogoutRedirectUri = config.postLogoutRedirectUri;
-    this._defaultTenant = AppConfigurationService.normalizeTenant(
-      (config as ConfigurationDto & { defaultTenant?: string }).defaultTenant);
 
     console.debug('end loading config function', this._config);
   }

@@ -14,7 +14,9 @@ starts a new empty "Unreleased" section.
   octo-helm-core chart value `defaultTenant`, else the operator's `tenantId`) runs the demo app as a tenant's generic
   data app: the start route opens `/<tenant>/demos/runtime-browser`, the tenant root opens the Runtime Browser instead
   of the cockpit MeshBoard, and the menu shows only the Runtime Browser (the demo entries are hidden). An empty,
-  blank or unsubstituted value keeps the demo app unchanged. No library change.
+  blank or unsubstituted value keeps the demo app unchanged. In data-app mode the app reads the tenant's own discovery
+  document (`<tenant>/_configuration`) and signs in to that tenant (`acr_values tenant:<tenant>`), where its OIDC client
+  is seeded. No library change.
 
 ### octo-ai-console + shared-ui assistant: agent conversations in the assistant panel (AB#9720, AB#9725, AB#9726)
 

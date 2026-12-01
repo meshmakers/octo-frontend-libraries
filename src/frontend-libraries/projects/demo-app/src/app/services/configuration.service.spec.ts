@@ -16,7 +16,8 @@ describe('AppConfigurationService', () => {
 
   // AB#10273: DEFAULT_TENANT switches the app into data-app mode
   describe('defaultTenant', () => {
-    async function load(defaultTenant: string | undefined): Promise<AppConfigurationService> {
+    async function load(defaultTenant: string | undefined,
+                        discoveryUrl = 'https://platform.example.test/octosystem/_configuration'): Promise<AppConfigurationService> {
       const service = TestBed.inject(AppConfigurationService);
       const http = TestBed.inject(HttpTestingController);
       const loading = service.loadConfigAsync();
@@ -28,7 +29,7 @@ describe('AppConfigurationService', () => {
         defaultTenant
       });
       await new Promise(resolve => setTimeout(resolve));
-      http.expectOne('https://platform.example.test/octosystem/_configuration').flush({
+      http.expectOne(discoveryUrl).flush({
         issuer: 'https://identity.example.test/',
         assetServices: 'https://assets.example.test/',
         systemTenantId: 'octosystem'
@@ -37,8 +38,14 @@ describe('AppConfigurationService', () => {
       return service;
     }
 
-    it('is read from config.json', async () => {
-      expect((await load('Starter-1')).defaultTenant).toBe('starter-1');
+    it('is read from config.json, and the discovery document is the tenant\'s own', async () => {
+      const service = await load('Starter-1', 'https://platform.example.test/starter-1/_configuration');
+      expect(service.defaultTenant).toBe('starter-1');
+      expect(service.config.issuer).toBe('https://identity.example.test/');
+    });
+
+    it('reads the system tenant\'s discovery document without a default tenant', async () => {
+      expect((await load(undefined)).defaultTenant).toBeNull();
     });
 
     it('is null when empty, missing or not substituted', async () => {
