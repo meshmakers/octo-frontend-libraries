@@ -243,6 +243,34 @@ export class MyCommandSettingsService extends CommandSettingsService {
         ],
       },
     ];
+    this.applyDataAppMode(this._commandItems);
+  }
+
+  /**
+   * AB#10273: in data-app mode (a default tenant configured) only the Runtime Browser is shown; every demo entry is
+   * hidden. Without a default tenant the menu is the demo menu as before.
+   */
+  private applyDataAppMode(items: CommandItem[]): CommandItem[] {
+    for (const item of items) {
+      const own = item.isVisible;
+      item.isVisible = async (data?: unknown) =>
+        !this.isDataApp() &&
+        (own === undefined ? true : typeof own === 'boolean' ? own : await own(data));
+    }
+
+    items.unshift({
+      id: 'data-app-runtime-browser',
+      type: 'link',
+      text: 'Runtime Browser',
+      svgIcon: storage,
+      isVisible: () => this.isDataApp(),
+      link: async () => `/${await this.getCurrentTenantId()}/demos/runtime-browser`,
+    });
+    return items;
+  }
+
+  private isDataApp(): boolean {
+    return !!(this.configurationService as unknown as { defaultTenant?: string | null }).defaultTenant;
   }
 
   public override get commandItems(): CommandItem[] {

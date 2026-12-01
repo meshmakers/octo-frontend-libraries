@@ -7,7 +7,7 @@ import {
   withInterceptorsFromDi,
   withXhr
 } from '@angular/common/http';
-import {authorizeInterceptor, AuthorizeService} from '@meshmakers/shared-auth';
+import {authorizeInterceptor, AuthorizeOptions, AuthorizeService} from '@meshmakers/shared-auth';
 import {defaultAuthorizeOptions} from './config/defaultAuthorizeOptions';
 import {defaultOctoServiceOptions} from './config/defaultOctoServiceOptions';
 import {AppConfigurationService} from './services/configuration.service';
@@ -103,6 +103,19 @@ export const appConfig: ApplicationConfig = {
   ]
 };
 
+/**
+ * AB#10273: in data-app mode (config defaultTenant / DEFAULT_TENANT) every login without an explicit tenant goes to
+ * that tenant (acr_values tenant:<tenant>); without it the options stay as they are.
+ */
+export function applyDataAppTenant(
+  options: AuthorizeOptions,
+  configurationService: { defaultTenant?: string | null }
+): void {
+  if (configurationService.defaultTenant) {
+    options.defaultTenantId = configurationService.defaultTenant;
+  }
+}
+
 export async function initServices(): Promise<void> {
   const configurationService = inject(CONFIGURATION_SERVICE);
   const authorizeService = inject(AuthorizeService);
@@ -121,6 +134,8 @@ export async function initServices(): Promise<void> {
   defaultAuthorizeOptions.issuer = configurationService.config.issuer;
   defaultAuthorizeOptions.clientId = configurationService.config.clientId;
   defaultAuthorizeOptions.showDebugInformation = true;
+  // AB#10273: a tenant's data app signs in to its tenant, where its OIDC client is seeded.
+  applyDataAppTenant(defaultAuthorizeOptions, configurationService as unknown as { defaultTenant?: string | null });
 
   await authorizeService.initialize(defaultAuthorizeOptions);
   await commandService.initialize();
