@@ -14,10 +14,25 @@ updates:
     open-pull-requests-limit: 2
     versioning-strategy: increase
     groups:
+      # dockview-angular depends on one dockview(-core) major; the three move together (listed
+      # before npm-minor-patch: Dependabot puts a dependency into the first matching group)
+      dockview:
+        patterns: ["dockview", "dockview-core", "dockview-angular"]
       npm-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     ignore:
+      # dockview 8 is a migration (CSS moved to package dockview, dockview-angular 8), AB#10303
+      - dependency-name: "dockview"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dockview-core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dockview-angular"
+        update-types: ["version-update:semver-major"]
+      # marked-katex-extension 5.1.13 (latest) accepts only katex <0.19 and katex 0.18.11 is
+      # deprecated upstream; katex stays on 0.18.10 until the extension accepts 0.19, AB#10301
+      - dependency-name: "katex"
+        versions: [">=0.18.11"]
       # Kendo majors follow a licensed upgrade
       - dependency-name: "@progress/*"
         update-types: ["version-update:semver-major"]
