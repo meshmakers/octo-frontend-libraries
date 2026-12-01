@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **demo-app: data-app mode (AB#10273).** A new runtime config key `defaultTenant` (container env `DEFAULT_TENANT`,
+  octo-helm-core chart value `defaultTenant`, else the operator's `tenantId`) runs the demo app as a tenant's generic
+  data app: the start route opens `/<tenant>/demos/runtime-browser`, the tenant root opens the Runtime Browser instead
+  of the cockpit MeshBoard, and the menu shows only the Runtime Browser (the demo entries are hidden). An empty,
+  blank or unsubstituted value keeps the demo app unchanged. No library change.
+
 ### octo-ai-console + shared-ui assistant: agent conversations in the assistant panel (AB#9720, AB#9725, AB#9726)
 
 - `@meshmakers/octo-ai-console`: `AgentAssistantTransport` maps the agent conversation contract v1 of

@@ -14,6 +14,7 @@ export class AppConfigurationService implements IConfigurationService {
   private readonly httpClient = inject(HttpClient);
 
   private readonly _config: AddInConfiguration;
+  private _defaultTenant: string | null = null;
 
   constructor() {
     this._config = {} as AddInConfiguration;
@@ -21,6 +22,15 @@ export class AppConfigurationService implements IConfigurationService {
 
   public get config(): AddInConfiguration {
     return this._config;
+  }
+
+  /**
+   * AB#10273: the tenant the app runs for (config key defaultTenant, DEFAULT_TENANT of the container). When set, the app
+   * runs as that tenant's data app: the start route opens the tenant's Runtime Browser and the demo-only menu entries
+   * are hidden. Null when empty or not configured (the demo app as before).
+   */
+  public get defaultTenant(): string | null {
+    return this._defaultTenant;
   }
 
   public async loadConfigAsync(): Promise<void> {
@@ -50,7 +60,15 @@ export class AppConfigurationService implements IConfigurationService {
     this._config.clientId = config.clientId;
     this._config.redirectUri = config.redirectUri;
     this._config.postLogoutRedirectUri = config.postLogoutRedirectUri;
+    this._defaultTenant = AppConfigurationService.normalizeTenant(
+      (config as ConfigurationDto & { defaultTenant?: string }).defaultTenant);
 
     console.debug('end loading config function', this._config);
+  }
+
+  /** A tenant id as the routes use it, or null for an empty, blank or unsubstituted (`${...}`) value. */
+  public static normalizeTenant(value: string | null | undefined): string | null {
+    const tenant = value?.trim().toLowerCase() ?? '';
+    return tenant.length === 0 || tenant.includes('${') || !/^[a-z0-9][a-z0-9_-]*$/.test(tenant) ? null : tenant;
   }
 }

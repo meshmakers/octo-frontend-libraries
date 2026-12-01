@@ -1,4 +1,7 @@
+import {inject} from '@angular/core';
 import {Routes} from '@angular/router';
+import {CONFIGURATION_SERVICE} from '@meshmakers/octo-services';
+import {AppConfigurationService} from '../services/configuration.service';
 import {
   add,
   category,
@@ -13,7 +16,10 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'cockpit',
+    // AB#10273: a data app (default tenant configured) opens the Runtime Browser; the cockpit MeshBoard exists only
+    // in the demo tenants.
+    redirectTo: () =>
+      (inject(CONFIGURATION_SERVICE) as AppConfigurationService).defaultTenant ? 'demos/runtime-browser' : 'cockpit',
     data: {}
   },
   {
