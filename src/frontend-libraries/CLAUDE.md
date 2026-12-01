@@ -362,8 +362,20 @@ npm run build:octo-ui      # or whichever library was modified
   (`Dockerfile.prebuilt`, demo-app image via the shared `build-and-push-docker.yml`).
 - The CI trigger only fires for changes under `src/` or to `azure-pipelines.yml`, and
   ignores `**/*.md` and `.claude/` — documentation-only commits build nothing.
-- Shared steps come from `octo-pipeline-templates` pinned at `tpl-v1.7.0` (registry layer cache since `tpl-v0.6.5`) (registry layer
-  cache plus the reused buildx builder for the demo-app image).
+- **Agent docs check**: right after the checkout the Build job runs
+  `templates/steps/octo-agent-docs.yml` (octo-tools `Test-OctoAgentDocs -Ci` on `AGENTS.md` and `docs/*.md`).
+  It is included directly because this pipeline uses neither `set-version.yml` nor
+  `npm-build-and-test.yml`, which carry the step elsewhere. It runs on pull request, `main` and `test/*`
+  builds, never on `r*` tags, once per job; the Publish jobs (`checkout: none`) do not run it. Findings
+  show as `[agent docs]` issues in the build log; mode `logOnly` (default) never fails the build. The
+  mode is the pipeline variable `OctoAgentDocsMode` (`logOnly` / `enforce` / `off`); a `.agent-docs.json`
+  with `{"mode": "enforce"}` in the repository root would raise it. Contract: the octo-pipeline-templates
+  README, section "Agent docs check".
+- Shared steps come from `octo-pipeline-templates` pinned at `tpl-v1.15.0` (registry layer cache since
+  `tpl-v0.6.5`, reused buildx builder for the demo-app image). Since `tpl-v1.10.0` the shared
+  `build-and-push-docker.yml` also runs the .NET package-set checks; the demo-app image is an
+  nginx image without a NuGet restore, so `docker_build` shows one `[chain check]` warning per build
+  (and an `[image check]` warning on `main`, `test/*` and `r*` tags) and skips both checks — expected, not a failure.
 
 ## Pre-Commit Checklist (MANDATORY)
 
