@@ -107,8 +107,10 @@ export const appConfig: ApplicationConfig = {
  * AB#10273: in data-app mode (config defaultTenant / DEFAULT_TENANT) every login without an explicit tenant goes to
  * that tenant (acr_values tenant:<tenant>); without it the options stay as they are.
  */
-export function applyDataAppTenant(options: AuthorizeOptions,
-                                   configurationService: { defaultTenant?: string | null }): void {
+export function applyDataAppTenant(
+  options: AuthorizeOptions,
+  configurationService: { defaultTenant?: string | null }
+): void {
   if (configurationService.defaultTenant) {
     options.defaultTenantId = configurationService.defaultTenant;
   }

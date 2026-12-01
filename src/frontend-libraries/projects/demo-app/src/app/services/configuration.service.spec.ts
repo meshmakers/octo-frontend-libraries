@@ -16,8 +16,10 @@ describe('AppConfigurationService', () => {
 
   // AB#10273: DEFAULT_TENANT switches the app into data-app mode
   describe('defaultTenant', () => {
-    async function load(defaultTenant: string | undefined,
-                        discoveryUrl = 'https://platform.example.test/octosystem/_configuration'): Promise<AppConfigurationService> {
+    async function load(
+      defaultTenant: string | undefined,
+      discoveryUrl = 'https://platform.example.test/octosystem/_configuration'
+    ): Promise<AppConfigurationService> {
       const service = TestBed.inject(AppConfigurationService);
       const http = TestBed.inject(HttpTestingController);
       const loading = service.loadConfigAsync();
