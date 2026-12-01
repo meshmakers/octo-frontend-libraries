@@ -1,10 +1,11 @@
 import {Component} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
-import {Route, Router, provideRouter, Routes} from '@angular/router';
+import {Route, Router, provideRouter, Routes, UrlSegment, UrlTree} from '@angular/router';
 import {CONFIGURATION_SERVICE} from '@meshmakers/octo-services';
 import {Roles} from '@meshmakers/shared-auth';
 
 import {routes, startRoute} from './app.routes';
+import {onlyDefaultTenant} from './data-app-mode';
 import {routes as tenantRoutes} from './tenants/tenant.routes';
 import {dataRoutes, openToTenantUsers, routes as demoBrowserRoutes} from './tenants/demos/runtime-browser/runtime-browser.routes';
 
@@ -139,5 +140,35 @@ describe('platform unreachable', () => {
     const matched = router.routerState.snapshot.root.firstChild;
     expect(matched?.data['reached']).toBeUndefined();
     expect(matched?.routeConfig?.canMatch).toEqual(routes[0].canMatch);
+  });
+});
+
+describe('onlyDefaultTenant', () => {
+  function match(defaultTenant: string | null, tenant: string): boolean | string {
+    TestBed.configureTestingModule({
+      providers: [
+        {provide: CONFIGURATION_SERVICE, useValue: {defaultTenant, config: {}}},
+        provideRouter([]),
+      ]
+    });
+    const result = TestBed.runInInjectionContext(() => onlyDefaultTenant({}, [new UrlSegment(tenant, {})], {} as never)) as boolean | UrlTree;
+    return result instanceof UrlTree ? TestBed.inject(Router).serializeUrl(result) : result;
+  }
+
+  it('lets the data app open its own tenant', () => {
+    expect(match('starter-1', 'Starter-1')).toBe(true);
+  });
+
+  it('sends another tenant to the data page of the default tenant in data-app mode', () => {
+    expect(match('starter-1', 'other')).toBe('/starter-1/data');
+  });
+
+  it('lets the demo app open every tenant', () => {
+    expect(match(null, 'other')).toBe(true);
+  });
+
+  it('guards the tenant routes', () => {
+    expect(routes.filter(r => r.path?.startsWith(':tenantId')).map(r => r.canMatch?.includes(onlyDefaultTenant) ?? false))
+      .toEqual([true, false, true]);
   });
 });

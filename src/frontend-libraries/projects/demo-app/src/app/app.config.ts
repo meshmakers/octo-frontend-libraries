@@ -135,29 +135,31 @@ export async function initServices(): Promise<void> {
   // translated.
   await language.init();
 
+  // The platform's discovery document and its identity provider: when either cannot be reached
+  // the app shows the connection-error panel instead of a blank page, and no sign-in starts.
   try {
     await configurationService.loadConfigAsync();
+
+    defaultAuthorizeOptions.wellKnownServiceUris = [
+      configurationService.config.assetServices,
+      configurationService.config.botServices,
+      configurationService.config.issuer,
+    ];
+
+    defaultOctoServiceOptions.assetServices = configurationService.config.assetServices;
+    defaultAuthorizeOptions.issuer = configurationService.config.issuer;
+    defaultAuthorizeOptions.clientId = configurationService.config.clientId;
+    defaultAuthorizeOptions.showDebugInformation = true;
+    // A tenant's data app signs in to its tenant, where its OIDC client is seeded.
+    applyDataAppTenant(defaultAuthorizeOptions, configurationService);
+
+    await authorizeService.initialize(defaultAuthorizeOptions);
   } catch (error) {
-    // The platform cannot be reached: the app shows the connection-error panel, no sign-in starts.
-    console.error('Platform configuration could not be loaded', error);
+    console.error('Platform could not be reached at start-up', error);
     configurationService.setConnectionError(describeConnectionError(error));
     return;
   }
 
-  defaultAuthorizeOptions.wellKnownServiceUris = [
-    configurationService.config.assetServices,
-    configurationService.config.botServices,
-    configurationService.config.issuer,
-  ];
-
-  defaultOctoServiceOptions.assetServices = configurationService.config.assetServices;
-  defaultAuthorizeOptions.issuer = configurationService.config.issuer;
-  defaultAuthorizeOptions.clientId = configurationService.config.clientId;
-  defaultAuthorizeOptions.showDebugInformation = true;
-  // A tenant's data app signs in to its tenant, where its OIDC client is seeded.
-  applyDataAppTenant(defaultAuthorizeOptions, configurationService);
-
-  await authorizeService.initialize(defaultAuthorizeOptions);
   await commandService.initialize();
 
   // Initialize the message listener to start displaying messages as notifications

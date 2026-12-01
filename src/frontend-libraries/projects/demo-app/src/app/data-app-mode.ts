@@ -46,3 +46,15 @@ export function toDataInDataApp(suffix: (segments: UrlSegment[]) => string[] = (
     return tenant ? inject(Router).createUrlTree(['/', tenant, DATA_PATH, ...suffix(segments)]) : false;
   };
 }
+
+/**
+ * canMatch of the tenant routes: a data app shows only its own tenant. In data-app mode any other
+ * tenant in the URL goes to the default tenant's data page; in demo mode every tenant matches.
+ */
+export const onlyDefaultTenant: CanMatchFn = (_route, segments) => {
+  const tenant = injectDefaultTenant();
+  if (!tenant || segments[0]?.path.toLowerCase() === tenant) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/', tenant, DATA_PATH]);
+};

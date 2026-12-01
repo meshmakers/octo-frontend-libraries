@@ -1,7 +1,7 @@
 import {Routes} from '@angular/router';
 import {authorizeChildGuard, TENANT_MISMATCH_PATH, TenantMismatchComponent} from '@meshmakers/shared-auth';
 import {TenantComponent} from './tenant.component';
-import {DATA_PATH, dataAppOnly, injectDefaultTenant, platformUnreachable} from './data-app-mode';
+import {DATA_PATH, dataAppOnly, injectDefaultTenant, onlyDefaultTenant, platformUnreachable} from './data-app-mode';
 
 /**
  * The start route. In data-app mode (a configured default tenant) it is that tenant's data
@@ -21,12 +21,14 @@ export const routes: Routes = [
   // shows its own translated no-access panel; the demo app the library's screen.
   {
     path: `:tenantId/${TENANT_MISMATCH_PATH}`,
-    canMatch: [dataAppOnly],
+    canMatch: [dataAppOnly, onlyDefaultTenant],
     loadComponent: () => import('./status/no-access.component').then(m => m.NoAccessComponent),
   },
   {path: `:tenantId/${TENANT_MISMATCH_PATH}`, component: TenantMismatchComponent},
   {
     path: ':tenantId',
+    // Data app: only its own tenant (another tenant in the URL lands on its data page).
+    canMatch: [onlyDefaultTenant],
     component: TenantComponent,
     canActivateChild: [authorizeChildGuard],
     loadChildren: () =>
