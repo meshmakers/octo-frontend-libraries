@@ -166,11 +166,15 @@ export async function initServices(): Promise<void> {
   messageListener.initialize();
 }
 
-/** A short technical detail of a failed start-up request, shown below the connection-error text. */
+/**
+ * The technical detail of a failed start-up request, shown (translated frame, untranslated detail)
+ * below the connection-error text: the address that did not answer, or the HTTP status and address.
+ */
 export function describeConnectionError(error: unknown): string {
   const http = error as { status?: number; url?: string | null } | null;
   if (http && typeof http.status === 'number') {
-    return http.status === 0 ? `No answer from ${http.url ?? 'the platform'}` : `HTTP ${http.status} from ${http.url ?? 'the platform'}`;
+    const url = http.url ?? '';
+    return http.status === 0 ? url : `HTTP ${http.status} ${url}`.trim();
   }
   return error instanceof Error ? error.message : String(error);
 }

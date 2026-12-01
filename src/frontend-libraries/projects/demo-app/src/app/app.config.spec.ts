@@ -31,13 +31,13 @@ describe('describeConnectionError', () => {
   it('names the address that did not answer', () => {
     const error = new HttpErrorResponse({status: 0, url: 'https://platform.local/starter-1/_configuration'});
 
-    expect(describeConnectionError(error)).toBe('No answer from https://platform.local/starter-1/_configuration');
+    expect(describeConnectionError(error)).toBe('https://platform.local/starter-1/_configuration');
   });
 
   it('names the HTTP status of a failed answer', () => {
     const error = new HttpErrorResponse({status: 503, url: 'https://platform.local/x'});
 
-    expect(describeConnectionError(error)).toBe('HTTP 503 from https://platform.local/x');
+    expect(describeConnectionError(error)).toBe('HTTP 503 https://platform.local/x');
   });
 
   it('falls back to the error message', () => {

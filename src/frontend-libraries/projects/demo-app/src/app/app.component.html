@@ -7,7 +7,7 @@
     [chip]="'STATUS.CONNECTION.CHIP' | translate"
     [heading]="'STATUS.CONNECTION.TITLE' | translate"
     [message]="'STATUS.CONNECTION.MESSAGE' | translate"
-    [hint]="detail"
+    [hint]="'STATUS.CONNECTION.DETAIL' | translate: { detail }"
   >
     <button kendoButton themeColor="primary" (click)="onRetryConnection()">
       {{ 'STATUS.CONNECTION.RETRY' | translate }}

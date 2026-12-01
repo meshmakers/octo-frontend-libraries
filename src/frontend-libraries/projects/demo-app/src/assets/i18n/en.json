@@ -48,7 +48,8 @@
       "CHIP": "Offline",
       "TITLE": "Connection error",
       "MESSAGE": "The OctoMesh platform cannot be reached right now.",
-      "RETRY": "Try again"
+      "RETRY": "Try again",
+      "DETAIL": "No answer: {{detail}}"
     }
   }
 }

@@ -48,7 +48,8 @@
       "CHIP": "Offline",
       "TITLE": "Verbindungsfehler",
       "MESSAGE": "Die OctoMesh-Plattform ist gerade nicht erreichbar.",
-      "RETRY": "Erneut versuchen"
+      "RETRY": "Erneut versuchen",
+      "DETAIL": "Keine Antwort: {{detail}}"
     }
   },
   "kendo": {

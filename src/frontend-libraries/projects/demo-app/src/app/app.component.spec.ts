@@ -8,7 +8,7 @@ import {provideBrandingTesting} from '@meshmakers/octo-ui/branding';
 import {AuthorizeService} from '@meshmakers/shared-auth';
 import {BreadCrumbData, BreadCrumbService, CommandService, CommandSettingsService} from '@meshmakers/shared-services';
 import {ShellNavNode} from '@meshmakers/shared-ui/shell';
-import {provideTranslateService} from '@ngx-translate/core';
+import {provideTranslateService, TranslateService} from '@ngx-translate/core';
 import {of} from 'rxjs';
 import {AppComponent} from './app.component';
 
@@ -92,13 +92,15 @@ describe('AppComponent', () => {
   });
 
   it('shows the connection-error panel instead of the shell when the platform cannot be reached', async () => {
-    configuration.connectionError.set('No answer from https://platform.local/');
+    TestBed.inject(TranslateService).setTranslation('en', {STATUS: {CONNECTION: {DETAIL: 'Keine Antwort: {{detail}}'}}});
+    TestBed.inject(TranslateService).use('en');
+    configuration.connectionError.set('https://platform.local/');
 
     const element = await render('/starter-1');
 
     expect(element.querySelector('mm-shell-top-bar')).toBeNull();
     expect(element.querySelector('app-status-panel #connection-error-title')).not.toBeNull();
-    expect(element.textContent).toContain('No answer from https://platform.local/');
+    expect(element.textContent).toContain('Keine Antwort: https://platform.local/');
   });
 
   it('shows the no-access panel instead of the page for a tenant the user may not open', async () => {

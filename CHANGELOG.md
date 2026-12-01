@@ -24,6 +24,8 @@ starts a new empty "Unreleased" section.
   takes `RuntimeBrowserMessages.listView`; the models root node takes the new optional message `ckModelsRoot`
   (default "CK Models"); `EntityDetailComponent` reads `RUNTIME_BROWSER_MESSAGES` of its route, and
   `createRuntimeBrowserRoutes` gives its `providers` to the entity detail route too.
+- **shared-ui `mm-tree` keyboard (AB#10332).** Enter or Space on the focused node emits `nodeClick`, as a click
+  does, so hosts that open a node on click (`mm-base-tree-detail`, the Runtime Browser) work without a mouse.
 - **demo-app: data-app mode (AB#10273).** A new runtime config key `defaultTenant` (container env `DEFAULT_TENANT`,
   octo-helm-core chart value `defaultTenant`, else the operator's `tenantId`) runs the demo app as a tenant's generic
   data app: the start route opens `/<tenant>/demos/runtime-browser`, the tenant root opens the Runtime Browser instead

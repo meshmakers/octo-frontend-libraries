@@ -11,6 +11,7 @@
   [hasChildren]="hasChildren"
   [isExpanded]="isExpanded"
   (selectionChange)="onNodeSelect($event)"
+  (keydown)="onKeydown($event)"
   (nodeClick)="onNodeClick($event)"
   (nodeDblClick)="onNodeDoubleClick($event)"
   (nodeDrop)="onNodeDrop($event)"
