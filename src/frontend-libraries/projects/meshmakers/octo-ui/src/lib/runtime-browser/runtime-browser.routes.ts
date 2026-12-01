@@ -17,7 +17,7 @@ export interface RuntimeBrowserRouteOptions {
   svgIcon?: SVGIcon;
   /** Optional custom page component for the main view (overrides RuntimeBrowserPageComponent). */
   pageComponent?: unknown;
-  /** Optional route-level providers (e.g. for RUNTIME_BROWSER_MESSAGES). */
+  /** Optional route-level providers (e.g. for RUNTIME_BROWSER_MESSAGES), given to the main view and the entity detail. */
   providers?: Provider[];
 }
 
@@ -85,6 +85,7 @@ export function createRuntimeBrowserRoutes(
         },
       ],
     },
+    ...(providers.length > 0 && { providers }),
   };
 
   return [mainRoute, entityRoute];

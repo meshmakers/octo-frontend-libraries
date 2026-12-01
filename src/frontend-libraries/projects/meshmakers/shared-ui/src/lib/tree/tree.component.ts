@@ -83,6 +83,24 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.nodeSelected.emit(treeItem.dataItem);
   }
 
+  /**
+   * Enter or Space on the focused node acts like a click on it (`nodeClick`): hosts that open a
+   * node on click (base tree detail) then work with the keyboard too. The Kendo TreeView itself
+   * raises only `selectionChange` for Enter and nothing for Space.
+   */
+  protected onKeydown(event: KeyboardEvent): void {
+    if ((event.key !== 'Enter' && event.key !== ' ') || event.repeat) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const index = target?.closest('[data-treeindex]')?.getAttribute('data-treeindex');
+    const item = index != null ? this.treeView?.itemLookup(index)?.item : undefined;
+    if (item) {
+      event.preventDefault();
+      this.nodeClick.emit(item.dataItem as TreeItemData);
+    }
+  }
+
   protected onNodeClick(event: NodeClickEvent) {
 
     this.nodeClick.emit(event.item?.dataItem);

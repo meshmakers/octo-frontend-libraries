@@ -1,7 +1,5 @@
-import {inject} from '@angular/core';
 import {Routes} from '@angular/router';
-import {CONFIGURATION_SERVICE} from '@meshmakers/octo-services';
-import {AppConfigurationService} from '../services/configuration.service';
+import {DATA_PATH, dataAppOnly, DEMOS_SPACE, demoOnly, injectDefaultTenant, toDataInDataApp} from '../data-app-mode';
 import {
   add,
   category,
@@ -12,16 +10,11 @@ import {
 } from '../custom-svg-icons';
 import { UnsavedChangesGuard } from '@meshmakers/shared-ui';
 
-export const routes: Routes = [
-  {
-    path: '',
-    pathMatch: 'full',
-    // AB#10273: a data app (default tenant configured) opens the Runtime Browser; the cockpit MeshBoard exists only
-    // in the demo tenants.
-    redirectTo: () =>
-      (inject(CONFIGURATION_SERVICE) as AppConfigurationService).defaultTenant ? 'demos/runtime-browser' : 'cockpit',
-    data: {}
-  },
+/**
+ * The developer showcase of the libraries: routed only in demo mode (no default tenant), as the rail
+ * area "Demos". In data-app mode none of these URLs is routed; they land on the tenant's data.
+ */
+const demoRoutes: Routes = [
   {
     path: 'cockpit',
     loadComponent: () =>
@@ -267,4 +260,32 @@ export const routes: Routes = [
       ]
     }
   }
+];
+
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    // Data app: the tenant's data; demo app: the cockpit MeshBoard of the demo tenants.
+    redirectTo: () => (injectDefaultTenant() ? DATA_PATH : 'cockpit'),
+  },
+  {
+    path: DATA_PATH,
+    canMatch: [dataAppOnly],
+    loadChildren: () => import('./demos/runtime-browser/runtime-browser.routes').then(m => m.dataRoutes),
+  },
+  // Links to the Runtime Browser of the demo app keep working in the data app.
+  {
+    path: 'demos/runtime-browser/entity/:id',
+    canMatch: [toDataInDataApp(segments => ['entity', segments[3].path])],
+    children: [],
+  },
+  {path: 'demos/runtime-browser', pathMatch: 'full', canMatch: [toDataInDataApp()], children: []},
+  ...demoRoutes.map(route => ({
+    ...route,
+    canMatch: [demoOnly],
+    data: {...route.data, space: DEMOS_SPACE},
+  })),
+  // Data app: every other URL lands on the tenant's data.
+  {path: '**', canMatch: [toDataInDataApp()], children: []},
 ];

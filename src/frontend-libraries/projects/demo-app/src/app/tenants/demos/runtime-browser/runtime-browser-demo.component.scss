@@ -1,23 +1,17 @@
-@use "../../../../../../meshmakers/octo-ui/src/styles/_index" as octo;
-
+// The Runtime Browser takes its look from the global Deep Sea theme (styles.scss); this host only
+// gives it the full page height.
 :host {
-  display: block;
-  @include octo.variables();
-  --octo-mint: #007dc5 !important;
-  --neo-cyan: #5ac4be !important;
-  --indigogo: #0b5c92 !important;
-  --toffee: #f59e0b !important;
-  --bubblegum: #ef4444 !important;
-  --lilac-glow: #8b5cf6 !important;
-  --royal-violet: #7c3aed !important;
-  --ash-blue: #64748b !important;
-  --iron-navy: #e2e8f0 !important;
-  --deep-sea: #ffffff !important;
-  --surface-elevated: #f1f5f9 !important;
-  --octo-text-color: #000000 !important;
-  --mm-cron-success: #37b400 !important;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
 
-  .browser-container ::ng-deep {
-    @include octo.styles();
-  }
+.runtime-browser-demo,
+.demo-content,
+.browser-container {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }

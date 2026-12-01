@@ -6,6 +6,7 @@ import { MyCommandSettingsService } from './my-command-settings.service';
 import { TenantService } from './tenant.service';
 import { CONFIGURATION_SERVICE } from '@meshmakers/octo-services';
 import { AuthorizeService } from '@meshmakers/shared-auth';
+import { TranslateService } from '@ngx-translate/core';
 
 describe('MyCommandSettingsService', () => {
   let service: MyCommandSettingsService;
@@ -47,7 +48,8 @@ describe('MyCommandSettingsService', () => {
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: CONFIGURATION_SERVICE, useValue: mockConfigurationService },
         { provide: TenantService, useValue: mockTenantService },
-        { provide: AuthorizeService, useValue: mockAuthorizeService }
+        { provide: AuthorizeService, useValue: mockAuthorizeService },
+        { provide: TranslateService, useValue: { instant: (key: string) => `t:${key}` } }
       ]
     });
     service = TestBed.inject(MyCommandSettingsService);
@@ -57,36 +59,39 @@ describe('MyCommandSettingsService', () => {
     expect(service).toBeTruthy();
   });
 
-  // AB#10273: data-app mode shows only the Runtime Browser; the demo menu stays unchanged otherwise
-  async function visibleIds(): Promise<string[]> {
-    const ids: string[] = [];
-    for (const item of service.commandItems) {
-      const visible = item.isVisible === undefined ? true
-        : typeof item.isVisible === 'boolean' ? item.isVisible : await item.isVisible();
-      if (visible && item.type !== 'separator') {
-        ids.push(item.id as string);
-      }
-    }
-    return ids;
-  }
+  it('offers one rail area "Demos" with the demo pages as tabs without a default tenant', () => {
+    const items = service.commandItems;
 
-  it('shows the demo menu without a default tenant', async () => {
-    const ids = await visibleIds();
-    expect(ids).toContain('cockpit');
-    expect(ids).toContain('demos');
-    expect(ids).toContain('process-designer');
-    expect(ids).not.toContain('data-app-runtime-browser');
+    expect(items.map(i => i.id)).toEqual(['area-demos']);
+    expect(items[0].text).toBe('t:NAV.DEMOS');
+    const tabs = items[0].children!.map(i => i.id);
+    expect(tabs).toContain('demos-cockpit');
+    expect(tabs).toContain('demos-process-designer');
+    expect(tabs).toContain('demos-demos');
+    expect(tabs).not.toContain('area-data');
   });
 
-  it('shows only the Runtime Browser in data-app mode', async () => {
-    mockConfigurationService.defaultTenant = 'starter-1';
-    expect(await visibleIds()).toEqual(['data-app-runtime-browser']);
+  it('keeps the demo pages below the Demos tab', () => {
+    const demos = service.commandItems[0].children!.find(i => i.id === 'demos-demos')!;
+
+    expect(demos.children!.map(i => i.id)).toContain('demos-runtime-browser');
   });
 
-  it('links the Runtime Browser of the current tenant', async () => {
+  it('offers only the rail area "Data" in data-app mode', () => {
     mockConfigurationService.defaultTenant = 'starter-1';
-    const item = service.commandItems.find(i => i.id === 'data-app-runtime-browser')!;
-    const link = item.link as unknown as () => Promise<string>;
-    expect(await link()).toBe('/test-tenant/demos/runtime-browser');
+
+    const items = service.commandItems;
+
+    expect(items.map(i => i.id)).toEqual(['area-data']);
+    expect(items[0].text).toBe('t:NAV.DATA');
+    expect(items[0].children).toBeUndefined();
+  });
+
+  it('links the data of the current tenant in data-app mode', async () => {
+    mockConfigurationService.defaultTenant = 'starter-1';
+
+    const link = service.commandItems[0].link as unknown as () => Promise<string>;
+
+    expect(await link()).toBe('/test-tenant/data');
   });
 });

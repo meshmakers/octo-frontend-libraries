@@ -1,6 +1,7 @@
 import { GetRuntimeEntityByIdDtoGQL } from '../graphQL/getRuntimeEntityById';
 import {
   AfterViewInit,
+  OnInit,
   Component,
   computed,
   inject,
@@ -98,7 +99,7 @@ type BrowserItem =
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./runtime-browser.component.scss'],
 })
-export class RuntimeBrowserComponent implements AfterViewInit {
+export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
   protected readonly ckTypesGQL = inject(GetCkTypesDtoGQL);
   protected readonly dataSource = inject(RuntimeBrowserDataSource);
   private readonly getRuntimeEntityByIdGQL = inject(GetRuntimeEntityByIdDtoGQL);
@@ -235,6 +236,12 @@ export class RuntimeBrowserComponent implements AfterViewInit {
   }
   private get isEditButtonEnabled() {
     return !this.isLoading && this.isSelectedItemAnRtEntity && !this.isEditing;
+  }
+
+  ngOnInit(): void {
+    // The tree's root label is text of the page: the (root-provided) data source takes it from the messages
+    // before the tree fetches its roots.
+    this.dataSource.ckModelsRootText = this.resolvedMessages().ckModelsRoot ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.ckModelsRoot ?? 'CK Models';
   }
 
   ngAfterViewInit(): void {

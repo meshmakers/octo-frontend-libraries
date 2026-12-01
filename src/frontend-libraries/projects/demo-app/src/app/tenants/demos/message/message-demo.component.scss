@@ -5,12 +5,12 @@
 
   h2 {
     margin-bottom: 10px;
-    color: #333;
+    color: var(--theme-text-primary);
   }
 
   > p {
     margin-bottom: 20px;
-    color: #666;
+    color: var(--theme-text-secondary);
   }
 
   .demo-sections {
@@ -20,23 +20,23 @@
     margin-bottom: 20px;
 
     kendo-card {
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      box-shadow: var(--theme-shadow-panel);
 
       kendo-card-header {
-        background-color: #f5f5f5;
+        background-color: var(--theme-bg-surface);
         padding: 15px;
 
         h3 {
           margin: 0;
           font-size: 18px;
           font-weight: 600;
-          color: #333;
+          color: var(--theme-text-primary);
         }
         
         .card-subtitle {
           margin: 4px 0 0 0;
           font-size: 14px;
-          color: #666;
+          color: var(--theme-text-secondary);
           font-style: italic;
         }
       }
@@ -58,10 +58,10 @@
         .error-count {
           margin-top: 15px;
           padding: 10px;
-          background-color: #f0f0f0;
+          background-color: var(--theme-bg-elevated);
           border-radius: 4px;
           font-weight: 500;
-          color: #333;
+          color: var(--theme-text-primary);
         }
       }
     }
@@ -69,13 +69,13 @@
 
   .notes {
     kendo-card {
-      background-color: #fafafa;
+      background-color: var(--theme-bg-surface);
 
       kendo-card-header {
-        background-color: #e8f4fd;
+        background-color: var(--theme-status-info-subtle);
 
         h3 {
-          color: #0066cc;
+          color: var(--theme-text-accent);
         }
       }
 
@@ -87,15 +87,15 @@
           li {
             margin-bottom: 8px;
             line-height: 1.6;
-            color: #555;
+            color: var(--theme-text-secondary);
 
             code {
-              background-color: #f4f4f4;
+              background-color: var(--theme-bg-elevated);
               padding: 2px 6px;
               border-radius: 3px;
               font-family: 'Courier New', monospace;
               font-size: 14px;
-              color: #d73a49;
+              color: var(--theme-status-error);
             }
           }
         }

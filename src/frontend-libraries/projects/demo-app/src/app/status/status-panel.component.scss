@@ -1,0 +1,87 @@
+// Status screen: a centred panel (pattern of the Refinery Studio). Tokens only.
+
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.status-screen {
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+  min-height: 100%;
+  padding: var(--theme-space-6, 24px) var(--theme-space-4, 16px);
+  background: var(--theme-bg-app);
+}
+
+.status-panel {
+  display: grid;
+  justify-items: start;
+  gap: var(--theme-space-3, 12px);
+  width: min(480px, 100%);
+  padding: var(--theme-space-6, 24px);
+  background: var(--theme-bg-surface);
+  border: 1px solid var(--theme-border-default);
+  border-radius: var(--theme-radius-md);
+  box-shadow: var(--theme-shadow-panel);
+  color: var(--theme-text-primary);
+}
+
+.status-title {
+  margin: 0;
+  font-family: var(--theme-font-display);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
+.status-message {
+  margin: 0;
+  color: var(--theme-text-primary);
+}
+
+.status-hint {
+  margin: 0;
+  color: var(--theme-text-secondary);
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-space-2, 8px);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// Status chip: dot + label.
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--theme-radius-xs);
+  font-size: 0.71875rem;
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.status-warning {
+    color: var(--theme-status-warning);
+    background: var(--theme-status-warning-subtle);
+  }
+
+  &.status-error {
+    color: var(--theme-status-error);
+    background: var(--theme-status-error-subtle);
+  }
+}

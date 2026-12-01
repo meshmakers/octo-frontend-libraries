@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { IConfigurationService, AddInConfiguration, AdminPanelConfigurationDto, ConfigurationDto } from '@meshmakers/octo-services';
@@ -15,6 +15,13 @@ export class AppConfigurationService implements IConfigurationService {
 
   private readonly _config: AddInConfiguration;
   private _defaultTenant: string | null = null;
+  private readonly _connectionError = signal<string | null>(null);
+
+  /**
+   * Set when the platform could not be reached at start-up (the discovery document failed); the
+   * app then shows the connection-error panel instead of the shell. Null when the start worked.
+   */
+  public readonly connectionError = this._connectionError.asReadonly();
 
   constructor() {
     this._config = {} as AddInConfiguration;
@@ -25,13 +32,18 @@ export class AppConfigurationService implements IConfigurationService {
   }
 
   /**
-   * AB#10273: the tenant the app runs for (config key defaultTenant, DEFAULT_TENANT of the container). When set, the app
+   * The tenant the app runs for (config key defaultTenant, DEFAULT_TENANT of the container). When set, the app
    * runs as that tenant's data app: it reads the tenant's discovery document (`<tenant>/_configuration`), signs in to
-   * that tenant (acr_values tenant:<tenant>, its OIDC client lives there), the start route opens the tenant's Runtime
-   * Browser and the demo-only menu entries are hidden. Null when empty or not configured (the demo app as before).
+   * that tenant (acr_values tenant:<tenant>, its OIDC client lives there), the start route opens the tenant's data
+   * (`/<tenant>/data`) and no demo page is routed. Null when empty or not configured (the demo app as before).
    */
   public get defaultTenant(): string | null {
     return this._defaultTenant;
+  }
+
+  /** Records that the platform could not be reached (see {@link connectionError}). */
+  public setConnectionError(message: string): void {
+    this._connectionError.set(message);
   }
 
   public async loadConfigAsync(): Promise<void> {

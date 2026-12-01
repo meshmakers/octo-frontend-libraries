@@ -1,0 +1,55 @@
+{
+  "APP": {
+    "TITLE": "OctoMesh Data"
+  },
+  "NAV": {
+    "DATA": "Data",
+    "DEMOS": "Demos",
+    "ENTITY_DETAILS": "Entity details"
+  },
+  "SHELL": {
+    "MESSAGES": {
+      "OPENS_IN_NEW_TAB": "(opens in a new tab)",
+      "RAIL_LABEL": "Areas",
+      "NAV_BADGE": "{count} open",
+      "NAV_ITEM_WITH_BADGE": "{label}, {badge}",
+      "BACK_TO": "Back to {target}",
+      "STATUS_CHIPS": "Status",
+      "AREA_PAGES": "{area} pages",
+      "AREA_CATEGORIES": "{area} categories",
+      "ALL_OF_AREA": "All {area}",
+      "SEARCH_ARIA_LABEL": "Search or run a command",
+      "SEARCH": "Search",
+      "ASSISTANT": "Assistant",
+      "SIGN_IN": "Sign in",
+      "SIGN_OUT": "Sign out",
+      "ACCOUNT_AND_PREFERENCES": "Account and preferences",
+      "ACCOUNT_AND_PREFERENCES_OF": "Account and preferences of {name}",
+      "THEME": "Theme",
+      "THEME_SYSTEM": "System",
+      "THEME_LIGHT": "Light",
+      "THEME_DARK": "Dark",
+      "LANGUAGE": "Language",
+      "MANAGE_PROFILE": "Manage profile",
+      "VERSION": "Version {version}",
+      "TENANT": "Tenant",
+      "CONTROL_KEY": "Ctrl"
+    }
+  },
+  "STATUS": {
+    "NO_ACCESS": {
+      "CHIP": "No access",
+      "TITLE": "No access",
+      "MESSAGE": "Your account has no access to the data of {{tenant}}.",
+      "HINT": "Ask your administrator for access, or sign in with another account.",
+      "SIGN_IN_AGAIN": "Sign in again"
+    },
+    "CONNECTION": {
+      "CHIP": "Offline",
+      "TITLE": "Connection error",
+      "MESSAGE": "The OctoMesh platform cannot be reached right now.",
+      "RETRY": "Try again",
+      "DETAIL": "Technical detail: {{detail}}"
+    }
+  }
+}

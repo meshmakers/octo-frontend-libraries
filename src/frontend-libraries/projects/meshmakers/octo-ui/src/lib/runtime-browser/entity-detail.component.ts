@@ -27,6 +27,7 @@ import {
   DEFAULT_RUNTIME_BROWSER_MESSAGES,
   RuntimeBrowserMessages,
 } from './runtime-browser.model';
+import { RUNTIME_BROWSER_MESSAGES } from './runtime-browser.tokens';
 
 @Component({
   selector: 'mm-entity-detail',
@@ -103,7 +104,14 @@ export class EntityDetailComponent implements OnInit, OnDestroy {
 
   protected readonly arrowLeftIcon = arrowLeftIcon;
 
-  protected _messages: RuntimeBrowserMessages = { ...DEFAULT_RUNTIME_BROWSER_MESSAGES };
+  /**
+   * Texts: the `messages` input, else the RUNTIME_BROWSER_MESSAGES of the route (this page is routed,
+   * so a host translates it with the same route provider as the browser page).
+   */
+  protected _messages: RuntimeBrowserMessages = {
+    ...DEFAULT_RUNTIME_BROWSER_MESSAGES,
+    ...(inject(RUNTIME_BROWSER_MESSAGES, { optional: true }) ?? {}),
+  };
   @Input() set messages(value: Partial<RuntimeBrowserMessages> | undefined) {
     this._messages = { ...DEFAULT_RUNTIME_BROWSER_MESSAGES, ...(value ?? {}) };
   }

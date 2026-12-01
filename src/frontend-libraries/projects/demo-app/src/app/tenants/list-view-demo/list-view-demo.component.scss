@@ -101,10 +101,10 @@ app-list-view-demo {
   .option-group {
     h5 {
       margin: 0 0 12px 0;
-      color: #424242;
+      color: var(--theme-text-primary);
       font-size: 14px;
       font-weight: 600;
-      border-bottom: 1px solid #e0e0e0;
+      border-bottom: 1px solid var(--theme-border-subtle);
       padding-bottom: 8px;
     }
   }
@@ -145,7 +145,7 @@ app-list-view-demo {
 
   .hint {
     font-size: 12px;
-    color: #757575;
+    color: var(--theme-text-secondary);
     margin: 8px 0 0 0;
     line-height: 1.4;
   }
@@ -163,12 +163,12 @@ app-list-view-demo {
     th, td {
       text-align: left;
       padding: 10px 12px;
-      border-bottom: 1px solid #e0e0e0;
+      border-bottom: 1px solid var(--theme-border-subtle);
       vertical-align: top;
     }
 
     th {
-      background-color: #f5f5f5;
+      background-color: var(--theme-bg-surface);
       font-weight: 600;
       white-space: nowrap;
     }
@@ -178,7 +178,7 @@ app-list-view-demo {
     }
 
     code {
-      background-color: #f0f0f0;
+      background-color: var(--theme-bg-elevated);
       padding: 2px 6px;
       border-radius: 4px;
       font-size: 12px;
@@ -219,7 +219,7 @@ app-list-view-demo {
       }
 
       code {
-        background-color: #f0f0f0;
+        background-color: var(--theme-bg-elevated);
         padding: 1px 4px;
         border-radius: 3px;
         font-size: 12px;
@@ -228,7 +228,7 @@ app-list-view-demo {
   }
 
   pre {
-    background-color: #f5f5f5;
+    background-color: var(--theme-bg-surface);
     padding: 12px;
     border-radius: 4px;
     overflow-x: auto;

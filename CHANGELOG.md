@@ -10,6 +10,22 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **demo-app: the data app looks and works like the other OctoMesh apps (AB#10332).** The app frame is the
+  `@meshmakers/shared-ui/shell` of the Meshmakers App and the Refinery Studio (top bar, rail, space header) with the
+  Deep Sea theme of `@meshmakers/octo-ui` (Kendo Material instead of `kendo-theme-default`, Montserrat/Roboto); the
+  demo app's SCSS uses theme tokens only. Data-app mode: one rail area "Data" at `/<tenant>/data` (entity detail
+  `/<tenant>/data/entity/<id>`), open to every signed-in user of the tenant (no `AdminPanelManagement`), the tenant
+  shown read-only, every demo URL lands on Data and `/<tenant>/demos/runtime-browser` redirects there. Demo mode: the
+  demo pages unchanged under the rail area "Demos". English and German (ngx-translate, `MM_TRANSLATE`, Kendo message
+  bridge), chosen from the browser and switchable in the avatar menu; no-access and connection-error panels. See
+  `projects/demo-app/README.md`.
+- **octo-ui Runtime Browser (AB#10332).** A type without entities shows `mm-empty-state` ("No entities of this type
+  yet", new optional messages `noEntitiesOfType` / `noEntitiesOfTypeText`) instead of an empty grid; the entity list
+  takes `RuntimeBrowserMessages.listView`; the models root node takes the new optional message `ckModelsRoot`
+  (default "CK Models"); `EntityDetailComponent` reads `RUNTIME_BROWSER_MESSAGES` of its route, and
+  `createRuntimeBrowserRoutes` gives its `providers` to the entity detail route too.
+- **shared-ui `mm-tree` keyboard (AB#10332).** Enter or Space on the focused node emits `nodeClick`, as a click
+  does, so hosts that open a node on click (`mm-base-tree-detail`, the Runtime Browser) work without a mouse.
 - **demo-app: data-app mode (AB#10273).** A new runtime config key `defaultTenant` (container env `DEFAULT_TENANT`,
   octo-helm-core chart value `defaultTenant`, else the operator's `tenantId`) runs the demo app as a tenant's generic
   data app: the start route opens `/<tenant>/demos/runtime-browser`, the tenant root opens the Runtime Browser instead

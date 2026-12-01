@@ -33,9 +33,15 @@
               {
                 "glob": "**/*",
                 "input": "projects/demo-app/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/meshmakers/shared-ui/assets/octobot",
+                "output": "/assets/octobot"
               }
             ],
             "styles": [
+              "projects/meshmakers/shared-ui/fonts/fonts.css",
               "projects/demo-app/src/styles.scss"
             ],
             "scripts": [],

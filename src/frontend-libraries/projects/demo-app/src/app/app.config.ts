@@ -31,6 +31,9 @@ import {provideMarkdown} from 'ngx-markdown';
 import {ActivatedRoute} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
 import {GaugesModule} from '@progress/kendo-angular-gauges';
+import {SHELL_SETTINGS_SPACE} from '@meshmakers/shared-ui/shell';
+import {provideAppI18n} from './i18n/i18n.providers';
+import {AppLanguageService} from './i18n/app-language.service';
 
 // Direct ES imports ensure Kendo CLDR locale data is registered before localeData('de') is called below.
 import '@progress/kendo-angular-intl/locales/de/all';
@@ -50,12 +53,15 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideOctoUi(),
     provideOctoBranding({
-      defaults: { appName: 'Octo Demo', appTitle: 'Octo Frontend Demo' },
+      defaults: { appName: 'OctoMesh Data', appTitle: 'OctoMesh Data' },
       fallbackAssets: { headerLogo: '/favicon.svg', favicon: '/favicon.svg' },
     }),
     provideMeshBoard(),
     provideProcessWidget(),
     provideMarkdown(),
+    provideAppI18n(),
+    // The app has no Settings space (the shell's side navigation stays off).
+    {provide: SHELL_SETTINGS_SPACE, useValue: null},
     {
       provide: TENANT_ID_PROVIDER,
       useFactory: () => {
@@ -79,15 +85,17 @@ export const appConfig: ApplicationConfig = {
     { provide: CONFIGURATION_SERVICE, useClass: AppConfigurationService },
     provideAppInitializer(initServices),
     provideApollo(() : ApolloClient.Options => {
-      const tenantId = 'octosystem';
       const httpLink = inject(HttpLink);
       const octoErrorLink = inject(OctoErrorLink);
-      const configurationService = inject(CONFIGURATION_SERVICE);
+      const configurationService = inject(CONFIGURATION_SERVICE) as AppConfigurationService;
+      // Before a tenant route sets up its client: the data app's own tenant (its origin is allowed
+      // there, not in the system tenant), else the system tenant.
+      const tenantId = (): string => configurationService.defaultTenant ?? 'octosystem';
 
       const apolloClientLink = ApolloLink.from([
         octoErrorLink,
         httpLink.create({
-          uri: () => `${configurationService.config.assetServices ?? ''}tenants/${tenantId}/GraphQL`,
+          uri: () => `${configurationService.config.assetServices ?? ''}tenants/${tenantId()}/GraphQL`,
         })
       ]);
 
@@ -104,7 +112,7 @@ export const appConfig: ApplicationConfig = {
 };
 
 /**
- * AB#10273: in data-app mode (config defaultTenant / DEFAULT_TENANT) every login without an explicit tenant goes to
+ * In data-app mode (config defaultTenant / DEFAULT_TENANT) every login without an explicit tenant goes to
  * that tenant (acr_values tenant:<tenant>); without it the options stay as they are.
  */
 export function applyDataAppTenant(
@@ -117,29 +125,56 @@ export function applyDataAppTenant(
 }
 
 export async function initServices(): Promise<void> {
-  const configurationService = inject(CONFIGURATION_SERVICE);
+  const configurationService = inject(CONFIGURATION_SERVICE) as AppConfigurationService;
+  const language = inject(AppLanguageService);
   const authorizeService = inject(AuthorizeService);
   const commandService = inject(CommandService);
   const messageListener = inject(MessageListenerService);
 
-  await configurationService.loadConfigAsync();
+  // The language first: its files come from the app itself, so even the connection-error panel is
+  // translated.
+  await language.init();
 
-  defaultAuthorizeOptions.wellKnownServiceUris = [
-    configurationService.config.assetServices,
-    configurationService.config.botServices,
-    configurationService.config.issuer,
-  ];
+  // The platform's discovery document and its identity provider: when either cannot be reached
+  // the app shows the connection-error panel instead of a blank page, and no sign-in starts.
+  try {
+    await configurationService.loadConfigAsync();
 
-  defaultOctoServiceOptions.assetServices = configurationService.config.assetServices;
-  defaultAuthorizeOptions.issuer = configurationService.config.issuer;
-  defaultAuthorizeOptions.clientId = configurationService.config.clientId;
-  defaultAuthorizeOptions.showDebugInformation = true;
-  // AB#10273: a tenant's data app signs in to its tenant, where its OIDC client is seeded.
-  applyDataAppTenant(defaultAuthorizeOptions, configurationService as unknown as { defaultTenant?: string | null });
+    defaultAuthorizeOptions.wellKnownServiceUris = [
+      configurationService.config.assetServices,
+      configurationService.config.botServices,
+      configurationService.config.issuer,
+    ];
 
-  await authorizeService.initialize(defaultAuthorizeOptions);
+    defaultOctoServiceOptions.assetServices = configurationService.config.assetServices;
+    defaultAuthorizeOptions.issuer = configurationService.config.issuer;
+    defaultAuthorizeOptions.clientId = configurationService.config.clientId;
+    defaultAuthorizeOptions.showDebugInformation = true;
+    // A tenant's data app signs in to its tenant, where its OIDC client is seeded.
+    applyDataAppTenant(defaultAuthorizeOptions, configurationService);
+
+    await authorizeService.initialize(defaultAuthorizeOptions);
+  } catch (error) {
+    console.error('Platform could not be reached at start-up', error);
+    configurationService.setConnectionError(describeConnectionError(error));
+    return;
+  }
+
   await commandService.initialize();
 
   // Initialize the message listener to start displaying messages as notifications
   messageListener.initialize();
+}
+
+/**
+ * The technical detail of a failed start-up request, shown (translated frame, untranslated detail)
+ * below the connection-error text: the address that did not answer, or the HTTP status and address.
+ */
+export function describeConnectionError(error: unknown): string {
+  const http = error as { status?: number; url?: string | null } | null;
+  if (http && typeof http.status === 'number') {
+    const url = http.url ?? '';
+    return http.status === 0 ? url : `HTTP ${http.status} ${url}`.trim();
+  }
+  return error instanceof Error ? error.message : String(error);
 }
