@@ -184,6 +184,9 @@ const GET_ROOT_ENTITIES_BY_CK_TYPE = gql`
   providedIn: 'root',
 })
 export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<BrowserItem> {
+  /** Text of the CK models root node; the Runtime Browser sets it from its messages (`ckModelsRoot`). */
+  public ckModelsRootText = 'CK Models';
+
   private readonly getTreesDtoGQL = inject(GetTreesDtoGQL);
   private readonly getCkTypeAssociationRolesDtoGQL = inject(
     GetCkTypeAssociationRolesDtoGQL,
@@ -941,7 +944,7 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
       result.push(
         new TreeItemDataTyped<BrowserItem>(
           'ck-models-root',
-          'CK Models',
+          this.ckModelsRootText,
           'Construction Kit Models',
           ckModelsRoot,
           folderOpenIcon,

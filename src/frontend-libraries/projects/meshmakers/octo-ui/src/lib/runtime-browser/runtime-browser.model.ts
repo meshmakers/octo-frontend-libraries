@@ -229,6 +229,8 @@ export interface RuntimeBrowserMessages {
   noEntitiesOfType?: string;
   /** Text below that heading. Default: "Entities of this type appear here once they are created." */
   noEntitiesOfTypeText?: string;
+  /** Text of the root node of the models in the tree. Default: "CK Models" */
+  ckModelsRoot?: string;
 }
 
 /**
@@ -363,4 +365,5 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   perspective: 'Perspective',
   noEntitiesOfType: 'No entities of this type yet',
   noEntitiesOfTypeText: 'Entities of this type appear here once they are created.',
+  ckModelsRoot: 'CK Models',
 };

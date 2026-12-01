@@ -450,6 +450,15 @@ describe('RuntimeBrowserDataSource', () => {
       expect(ckModelsRoot?.expandable).toBe(true);
     });
 
+    it('labels the CK Models root node with the text the Runtime Browser sets', async () => {
+      service.ckModelsRootText = 'Modelle';
+
+      const nodes = await service.fetchRootNodes();
+
+      expect(nodes[0].text).toBe('Modelle');
+      service.ckModelsRootText = 'CK Models';
+    });
+
     it('should include Tree entities when Basic CK is available', async () => {
       const nodes = await service.fetchRootNodes();
 

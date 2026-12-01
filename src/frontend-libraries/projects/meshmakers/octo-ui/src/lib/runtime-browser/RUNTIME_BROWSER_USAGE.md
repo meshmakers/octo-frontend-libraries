@@ -117,6 +117,17 @@ export class MyComponent {
 }
 ```
 
+### Option 3: Route provider (routed pages)
+
+With `createRuntimeBrowserRoutes`, provide the messages once for the browser page and the entity
+detail page: `providers: [{ provide: RUNTIME_BROWSER_MESSAGES, useFactory: () => myMessages() }]`.
+The helper gives its `providers` to both routes; `EntityDetailComponent` reads the token when no
+`messages` input is set. Nested texts go in the same object: `listView` (the entity lists of a
+type), `propertyGrid` (the attribute table). Texts shown only in particular states:
+`noEntitiesOfType` / `noEntitiesOfTypeText` (the empty state of a type without entities, an
+`mm-empty-state` in the entity list) and `ckModelsRoot` (the label of the models root node). An empty
+`title` leaves the `mm-page` header out, for a page inside a space shell that already shows the title.
+
 ### App configuration
 
 Ensure `provideOctoUi()` is included in your app config:

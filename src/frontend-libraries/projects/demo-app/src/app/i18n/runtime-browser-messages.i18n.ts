@@ -45,6 +45,13 @@ export const LIST_VIEW_MESSAGES_DE: Required<ListViewMessages> = {
  */
 export const RUNTIME_BROWSER_MESSAGES_DE: RuntimeBrowserMessages = {
   listView: LIST_VIEW_MESSAGES_DE,
+  propertyGrid: {
+    searchPlaceholder: 'Attribute durchsuchen …',
+    columnPropertyTitle: 'Eigenschaft',
+    columnValueTitle: 'Wert',
+    columnTypeTitle: 'Typ',
+    readOnlyTooltip: 'Schreibgeschützt',
+  },
   recordLabel: 'Datensatz',
   back: 'Zurück',
   recordArrayHint:
@@ -60,7 +67,8 @@ export const RUNTIME_BROWSER_MESSAGES_DE: RuntimeBrowserMessages = {
   secretWriteOnlyHint: 'Nur schreibbar. Der gespeicherte Wert wird nie angezeigt; leer lassen, um ihn zu behalten.',
   recordWithSecretNotSaved:
     'Einige geänderte Felder enthalten geheime Werte, die hier nie geladen werden; diese Änderungen wurden nicht gespeichert.',
-  title: 'Daten',
+  // Empty: the space header already shows the area title, so mm-page leaves its header out.
+  title: '',
   badgeLabel: 'Entitäten und Daten',
   titlePrefix: 'REPOSITORY',
   ready: 'BEREIT',
@@ -170,11 +178,12 @@ export const RUNTIME_BROWSER_MESSAGES_DE: RuntimeBrowserMessages = {
   perspective: 'Ansicht',
   noEntitiesOfType: 'Noch keine Entitäten dieses Typs',
   noEntitiesOfTypeText: 'Sobald Daten dieses Typs angelegt werden, erscheinen sie hier.',
+  ckModelsRoot: 'Modelle',
 };
 
 /** English overrides of the data app (the rest are the library defaults). */
 export const RUNTIME_BROWSER_MESSAGES_EN: Partial<RuntimeBrowserMessages> = {
-  title: 'Data',
+  title: '',
 };
 
 /** The Runtime Browser texts of a language: German in full, English the library defaults. */

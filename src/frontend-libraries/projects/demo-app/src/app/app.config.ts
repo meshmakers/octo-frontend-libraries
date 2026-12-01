@@ -85,15 +85,17 @@ export const appConfig: ApplicationConfig = {
     { provide: CONFIGURATION_SERVICE, useClass: AppConfigurationService },
     provideAppInitializer(initServices),
     provideApollo(() : ApolloClient.Options => {
-      const tenantId = 'octosystem';
       const httpLink = inject(HttpLink);
       const octoErrorLink = inject(OctoErrorLink);
-      const configurationService = inject(CONFIGURATION_SERVICE);
+      const configurationService = inject(CONFIGURATION_SERVICE) as AppConfigurationService;
+      // Before a tenant route sets up its client: the data app's own tenant (its origin is allowed
+      // there, not in the system tenant), else the system tenant.
+      const tenantId = (): string => configurationService.defaultTenant ?? 'octosystem';
 
       const apolloClientLink = ApolloLink.from([
         octoErrorLink,
         httpLink.create({
-          uri: () => `${configurationService.config.assetServices ?? ''}tenants/${tenantId}/GraphQL`,
+          uri: () => `${configurationService.config.assetServices ?? ''}tenants/${tenantId()}/GraphQL`,
         })
       ]);
 

@@ -75,7 +75,7 @@ describe('runtimeBrowserMessagesFor', () => {
     expect(RUNTIME_BROWSER_MESSAGES_DE.noEntitiesOfType).toBe('Noch keine Entitäten dieses Typs');
   });
 
-  it('keeps the library texts in English except the page title', () => {
-    expect(runtimeBrowserMessagesFor('en')).toEqual({title: 'Data'});
+  it('keeps the library texts in English and leaves the page title to the space header', () => {
+    expect(runtimeBrowserMessagesFor('en')).toEqual({title: ''});
   });
 });
