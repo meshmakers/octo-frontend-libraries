@@ -29,6 +29,9 @@ import {
   text_snippet,
   travel_explore,
 } from '../custom-svg-icons';
+import { TranslateService } from '@ngx-translate/core';
+import { DATA_PATH } from '../data-app-mode';
+import { buildDataAppItems, buildDemoItems } from './shell-nav-items';
 import { TenantService } from './tenant.service';
 
 @Injectable({
@@ -38,14 +41,27 @@ export class MyCommandSettingsService extends CommandSettingsService {
   private readonly configurationService = inject(CONFIGURATION_SERVICE);
   private readonly tenantService = inject(TenantService);
   private readonly authorizeService = inject(AuthorizeService);
-  private readonly activatedRoute: ActivatedRoute;
-  private readonly _commandItems: CommandItem[];
+  private readonly translate = inject(TranslateService);
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private _commandItems: CommandItem[] | null = null;
 
-  constructor() {
-    super();
-    this.activatedRoute = inject(ActivatedRoute);
+  /**
+   * The navigation the shell rail renders (`ShellNavigationService`): in data-app mode one area
+   * "Data", otherwise one area "Demos" holding the demo pages as tabs. Built on first use, after the
+   * start language is loaded (a language switch reloads the app).
+   */
+  public override get commandItems(): CommandItem[] {
+    this._commandItems ??= this.isDataApp()
+      ? buildDataAppItems(this.t, async () => `/${await this.getCurrentTenantId()}/${DATA_PATH}`)
+      : buildDemoItems(this.t, this.demoItems(), async () => `/${await this.getCurrentTenantId()}`);
+    return this._commandItems;
+  }
 
-    this._commandItems = [
+  private readonly t = (key: string): string => this.translate.instant(key) as string;
+
+  /** The demo pages (developer showcase), unchanged in content. */
+  private demoItems(): CommandItem[] {
+    return [
       {
         id: 'cockpit',
         type: 'link',
@@ -243,38 +259,10 @@ export class MyCommandSettingsService extends CommandSettingsService {
         ],
       },
     ];
-    this.applyDataAppMode(this._commandItems);
-  }
-
-  /**
-   * AB#10273: in data-app mode (a default tenant configured) only the Runtime Browser is shown; every demo entry is
-   * hidden. Without a default tenant the menu is the demo menu as before.
-   */
-  private applyDataAppMode(items: CommandItem[]): CommandItem[] {
-    for (const item of items) {
-      const own = item.isVisible;
-      item.isVisible = async (data?: unknown) =>
-        !this.isDataApp() &&
-        (own === undefined ? true : typeof own === 'boolean' ? own : await own(data));
-    }
-
-    items.unshift({
-      id: 'data-app-runtime-browser',
-      type: 'link',
-      text: 'Runtime Browser',
-      svgIcon: storage,
-      isVisible: () => this.isDataApp(),
-      link: async () => `/${await this.getCurrentTenantId()}/demos/runtime-browser`,
-    });
-    return items;
   }
 
   private isDataApp(): boolean {
     return !!(this.configurationService as unknown as { defaultTenant?: string | null }).defaultTenant;
-  }
-
-  public override get commandItems(): CommandItem[] {
-    return this._commandItems;
   }
 
   public override get navigateRelativeToRoute(): ActivatedRoute {

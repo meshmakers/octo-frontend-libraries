@@ -1,53 +1,27 @@
-/* Kendo UI Theme */
-@use "@progress/kendo-theme-default/dist/all.scss";
+// ============================================================================
+// DEMO / DATA APP - "DEEP SEA" THEME
+//
+// The same theme as the Meshmakers App and the Refinery Studio: Kendo Material, then the
+// brand palette and semantic dark/light tokens of @meshmakers/octo-ui (octo.theme()), then
+// the shared component styling (octo.styles()). Fonts (Montserrat titles, Roboto body) come
+// from @meshmakers/shared-ui/fonts (angular.json "styles"). This file holds only layout;
+// every colour is a token, never a literal.
+//
+// Ordering matters:
+//   1. kendo-theme--styles()  - Kendo emits its own :root.
+//   2. octo.theme()           - our :root token blocks override those, per theme.
+//   3. octo.styles()          - component styling, consuming the tokens.
+//   4. octo.theme-overrides() - light-theme button contrast, after the component styling.
+// ============================================================================
 
-/* ---------------------------------------------------------------------------
- * Branding surface ladder — host-app contract for @meshmakers/octo-ui's
- * BrandingApplicationService. The service writes the tenant's Background
- * picker value to --kendo-color-app-surface; we derive a shade ladder from
- * it via color-mix and feed Kendo's surface tokens. Without these aliases
- * the Background field in Settings is inert — Kendo Grid/Card/Dialog read
- * --kendo-color-surface, not the abstract app-surface var.
- *
- * Drawer/AppBar chrome stays neutral on purpose (uses --kendo-color-base
- * which is driven by the Neutral picker, not Background).
- * ------------------------------------------------------------------------- */
-:root {
-  --color-surface: var(--kendo-color-app-surface, #ffffff);
-  --color-on-surface: var(--kendo-color-on-app-surface, #1a1a1a);
+@use "@progress/kendo-theme-material/scss/index.scss" as *;
+@use "../../meshmakers/octo-ui/src/styles/index" as octo;
 
-  --color-surface-50:  color-mix(in oklch, var(--color-surface), black 3%);
-  --color-surface-100: color-mix(in oklch, var(--color-surface), black 6%);
-  --color-surface-200: color-mix(in oklch, var(--color-surface), black 12%);
-  --color-surface-300: color-mix(in oklch, var(--color-surface), black 20%);
+@include kendo-theme--styles();
+@include octo.theme();
+@include octo.styles();
+@include octo.theme-overrides();
 
-  --kendo-color-surface: var(--color-surface-50);
-  --kendo-color-surface-alt: var(--color-surface-100);
-  --kendo-color-on-surface: var(--color-on-surface);
-  --kendo-color-base-subtle: var(--color-surface-100);
-  --kendo-color-base-subtle-hover: var(--color-surface-200);
-  --kendo-color-base-subtle-active: var(--color-surface-300);
-  --kendo-color-base-on-subtle: var(--color-on-surface);
-  --kendo-color-border: var(--color-surface-200);
-  --kendo-color-border-alt: var(--color-surface-100);
-}
-
-/* Dark mode: flip the shade direction so card/panel tints stay above the
- * page surface (lighten) instead of beneath it (darken). Mirrors maco-app.
- */
-html[data-theme='dark'] {
-  --color-surface-50:  color-mix(in oklch, var(--color-surface), white 8%);
-  --color-surface-100: color-mix(in oklch, var(--color-surface), white 12%);
-  --color-surface-200: color-mix(in oklch, var(--color-surface), white 18%);
-  --color-surface-300: color-mix(in oklch, var(--color-surface), white 24%);
-}
-
-body {
-  background-color: var(--color-surface);
-  color: var(--color-on-surface);
-}
-
-/* Global styles */
 html,
 body {
   margin: 0;
@@ -55,109 +29,50 @@ body {
   overflow: hidden;
 }
 
-/* App root - full viewport height with flex layout */
+body {
+  background-color: var(--theme-bg-app);
+  color: var(--theme-text-primary);
+  font-family: var(--theme-font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 app-root {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
-/* Kendo AppBar - fixed height at top */
-kendo-appbar {
-  flex-shrink: 0;
-}
-
-/* Kendo Drawer Container - fills remaining space */
-kendo-drawer-container {
-  flex: 1 !important;
-  height: 0 !important;
-  min-height: 0 !important;
-  display: flex !important;
-  overflow: hidden !important;
-}
-
-/* Kendo Drawer Container internal wrapper - target any direct child div */
-kendo-drawer-container > div,
-kendo-drawer-container > .k-drawer-container {
-  flex: 1 !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  min-height: 0 !important;
-  display: flex !important;
-  overflow: hidden !important;
-}
-
-/* Kendo Drawer Content - fills space next to drawer */
-kendo-drawer-content {
-  flex: 1 !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  min-height: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  overflow: hidden !important;
-}
-
-/* Header div in drawer content (breadcrumb, appbar) - fixed height only */
-kendo-drawer-content > div:first-child {
-  flex: 0 0 auto !important;
-  height: auto !important;
-  display: block !important;
-}
-
-/* Main content area - fills remaining space */
-.octo-body {
-  flex: 1 1 0 !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  padding-left: 8px;
-  padding-right: 16px;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-  scrollbar-gutter: stable;
-
-  /* Always show scrollbar for better UX */
-  &::-webkit-scrollbar {
-    width: 12px;
-  }
-  &::-webkit-scrollbar-track {
-    background: #e0e0e0;
-    border-left: 1px solid #ccc;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: #757575;
-    border-radius: 6px;
-    border: 2px solid #e0e0e0;
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background: #424242;
-  }
-}
-
-/* Router outlet - no space */
 router-outlet {
   display: none !important;
 }
 
-/* Kendo dialog container - should not take flex space */
-[kendodialogcontainer] {
-  flex: 0 0 0 !important;
-  height: 0 !important;
-  overflow: visible !important;
+// Only the page area scrolls, never the shell (top bar, rail, space header).
+.octo-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 var(--theme-space-4, 16px) var(--theme-space-4, 16px);
 }
 
-/* All components inside octo-body should fill space (except utility containers) */
-.octo-body > *:not(router-outlet):not([kendodialogcontainer]),
-.octo-body app-tenant,
-.octo-body app-tenant > *:not(router-outlet):not([kendodialogcontainer]),
-app-tenant {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
+// Routed hosts in the page area fill it.
+.octo-body > *:not(router-outlet):not([kendodialogcontainer]):not([kendowindowcontainer]),
+app-tenant,
+app-tenant > *:not(router-outlet) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[kendodialogcontainer],
+[kendowindowcontainer] {
+  flex: 0 0 0;
+  height: 0;
+  overflow: visible;
 }

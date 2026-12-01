@@ -31,6 +31,9 @@ import {provideMarkdown} from 'ngx-markdown';
 import {ActivatedRoute} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
 import {GaugesModule} from '@progress/kendo-angular-gauges';
+import {SHELL_SETTINGS_SPACE} from '@meshmakers/shared-ui/shell';
+import {provideAppI18n} from './i18n/i18n.providers';
+import {AppLanguageService} from './i18n/app-language.service';
 
 // Direct ES imports ensure Kendo CLDR locale data is registered before localeData('de') is called below.
 import '@progress/kendo-angular-intl/locales/de/all';
@@ -50,12 +53,15 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideOctoUi(),
     provideOctoBranding({
-      defaults: { appName: 'Octo Demo', appTitle: 'Octo Frontend Demo' },
+      defaults: { appName: 'OctoMesh Data', appTitle: 'OctoMesh Data' },
       fallbackAssets: { headerLogo: '/favicon.svg', favicon: '/favicon.svg' },
     }),
     provideMeshBoard(),
     provideProcessWidget(),
     provideMarkdown(),
+    provideAppI18n(),
+    // The app has no Settings space (the shell's side navigation stays off).
+    {provide: SHELL_SETTINGS_SPACE, useValue: null},
     {
       provide: TENANT_ID_PROVIDER,
       useFactory: () => {
@@ -104,7 +110,7 @@ export const appConfig: ApplicationConfig = {
 };
 
 /**
- * AB#10273: in data-app mode (config defaultTenant / DEFAULT_TENANT) every login without an explicit tenant goes to
+ * In data-app mode (config defaultTenant / DEFAULT_TENANT) every login without an explicit tenant goes to
  * that tenant (acr_values tenant:<tenant>); without it the options stay as they are.
  */
 export function applyDataAppTenant(
@@ -117,12 +123,24 @@ export function applyDataAppTenant(
 }
 
 export async function initServices(): Promise<void> {
-  const configurationService = inject(CONFIGURATION_SERVICE);
+  const configurationService = inject(CONFIGURATION_SERVICE) as AppConfigurationService;
+  const language = inject(AppLanguageService);
   const authorizeService = inject(AuthorizeService);
   const commandService = inject(CommandService);
   const messageListener = inject(MessageListenerService);
 
-  await configurationService.loadConfigAsync();
+  // The language first: its files come from the app itself, so even the connection-error panel is
+  // translated.
+  await language.init();
+
+  try {
+    await configurationService.loadConfigAsync();
+  } catch (error) {
+    // The platform cannot be reached: the app shows the connection-error panel, no sign-in starts.
+    console.error('Platform configuration could not be loaded', error);
+    configurationService.setConnectionError(describeConnectionError(error));
+    return;
+  }
 
   defaultAuthorizeOptions.wellKnownServiceUris = [
     configurationService.config.assetServices,
@@ -134,12 +152,21 @@ export async function initServices(): Promise<void> {
   defaultAuthorizeOptions.issuer = configurationService.config.issuer;
   defaultAuthorizeOptions.clientId = configurationService.config.clientId;
   defaultAuthorizeOptions.showDebugInformation = true;
-  // AB#10273: a tenant's data app signs in to its tenant, where its OIDC client is seeded.
-  applyDataAppTenant(defaultAuthorizeOptions, configurationService as unknown as { defaultTenant?: string | null });
+  // A tenant's data app signs in to its tenant, where its OIDC client is seeded.
+  applyDataAppTenant(defaultAuthorizeOptions, configurationService);
 
   await authorizeService.initialize(defaultAuthorizeOptions);
   await commandService.initialize();
 
   // Initialize the message listener to start displaying messages as notifications
   messageListener.initialize();
+}
+
+/** A short technical detail of a failed start-up request, shown below the connection-error text. */
+export function describeConnectionError(error: unknown): string {
+  const http = error as { status?: number; url?: string | null } | null;
+  if (http && typeof http.status === 'number') {
+    return http.status === 0 ? `No answer from ${http.url ?? 'the platform'}` : `HTTP ${http.status} from ${http.url ?? 'the platform'}`;
+  }
+  return error instanceof Error ? error.message : String(error);
 }

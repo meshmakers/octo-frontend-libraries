@@ -36,6 +36,7 @@
               }
             ],
             "styles": [
+              "projects/meshmakers/shared-ui/fonts/fonts.css",
               "projects/demo-app/src/styles.scss"
             ],
             "scripts": [],

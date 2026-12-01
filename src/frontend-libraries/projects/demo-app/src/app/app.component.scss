@@ -1,6 +1,77 @@
-.version-label {
-  font-family: 'Roboto Mono', monospace;
-  font-size: 0.7rem;
-  color: #9292a6;
-  letter-spacing: 1px;
+// App shell: the top bar, rail and space header of @meshmakers/shared-ui/shell style themselves
+// (Deep Sea tokens); this file only lays them out, like the Meshmakers App and the Refinery Studio.
+// Only .octo-body scrolls, never the shell.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--theme-bg-app);
+}
+
+mm-shell-top-bar {
+  flex-shrink: 0;
+}
+
+// The app has no command palette: the top bar's search trigger would lead nowhere.
+mm-shell-top-bar ::ng-deep .search {
+  display: none;
+}
+
+.shell-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+
+  &.with-rail {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+}
+
+// The rail's flyouts overlap the content.
+.shell-rail {
+  position: relative;
+  z-index: 10;
+  min-height: 0;
+}
+
+.shell-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.shell-tenant-slot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.shell-tenant-name {
+  overflow: hidden;
+  color: var(--theme-text-primary);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-screen-host {
+  flex: 1 1 auto;
+}
+
+// Phone: the rail becomes a bottom bar below the content.
+@media (max-width: 640px) {
+  .shell-main.with-rail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .shell-rail {
+    grid-row: 2;
+  }
 }

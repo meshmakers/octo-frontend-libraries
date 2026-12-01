@@ -1,66 +1,100 @@
-<kendo-appbar position="top" themeColor="base">
-  <kendo-appbar-section>
-    <button kendoButton fillMode="flat" (click)="drawer.toggle()">
-      <kendo-svgicon [icon]="menuIcon"></kendo-svgicon>
-    </button>
-  </kendo-appbar-section>
-
-  <kendo-appbar-section>
-    <h1 class="title">{{ title }}</h1>
-  </kendo-appbar-section>
-
-  <kendo-appbar-spacer width="32px"></kendo-appbar-spacer>
-
-  <kendo-appbar-section>
-    <mm-tenant-switcher
-      [currentTenantId]="tenantId()"
-      [allowedTenants]="authorizeService.allowedTenants()"
-      (tenantSelected)="onTenantSelected($event)">
-    </mm-tenant-switcher>
-  </kendo-appbar-section>
-
-  <kendo-appbar-spacer></kendo-appbar-spacer>
-
-  <kendo-appbar-section>
-    <span class="version-label">v{{ version }}</span>
-  </kendo-appbar-section>
-
-  <kendo-appbar-section>
-    <mm-theme-switcher />
-  </kendo-appbar-section>
-
-  <kendo-appbar-section>
-    <mm-login-app-bar-section></mm-login-app-bar-section>
-  </kendo-appbar-section>
-</kendo-appbar>
-<kendo-drawer-container>
-  <kendo-drawer
-    #drawer
-    [items]="(commandService.drawerItems | async) ?? []"
-    mode="push"
-    [mini]="true"
-    [expanded]="true"
-    [isItemExpanded]="isItemExpanded"
-    [autoCollapse]="false"
-    (select)="onSelect($event)"
+@if (connectionError(); as detail) {
+  <!-- The platform cannot be reached: a centred status panel instead of the shell. -->
+  <app-status-panel
+    class="status-screen-host"
+    tone="warning"
+    titleId="connection-error-title"
+    [chip]="'STATUS.CONNECTION.CHIP' | translate"
+    [heading]="'STATUS.CONNECTION.TITLE' | translate"
+    [message]="'STATUS.CONNECTION.MESSAGE' | translate"
+    [hint]="detail"
   >
-  </kendo-drawer>
-  <kendo-drawer-content>
-    <div>
-      <kendo-breadcrumb
-        [items]="(breadCrumbService.breadCrumbItems | async) ?? []"
-        (itemClick)="onBreadcrumbItemClick($event)"
-      ></kendo-breadcrumb>
-      <kendo-appbar-section>
-        <kendo-menu [items]="(componentMenuService.menuItems | async) ?? []"
-                    (select)="onSelectMenuItem($event)"></kendo-menu>
-      </kendo-appbar-section>
+    <button kendoButton themeColor="primary" (click)="onRetryConnection()">
+      {{ 'STATUS.CONNECTION.RETRY' | translate }}
+    </button>
+  </app-status-panel>
+} @else {
+  <mm-shell-top-bar
+    [brandName]="brandName()"
+    brandMarkSrc="favicon.svg"
+    [tenantId]="tenantId()"
+    [isDenied]="isTenantDenied()"
+    [user]="shellUser()"
+    [sessionLoading]="authorizeService.sessionLoading()"
+    [theme]="theme()"
+    [densityOptions]="[]"
+    [languages]="language.languages"
+    [language]="language.lang()"
+    [version]="version"
+    [messages]="shellMessages()"
+    (signIn)="onSignIn()"
+    (signOut)="onSignOut()"
+    (themeChange)="onThemeChange($event)"
+    (languageChange)="onLanguageChange($event)"
+  >
+    <div shellTenant class="shell-tenant-slot">
+      @if (dataApp()) {
+        <!-- A data app belongs to exactly one tenant: its name, read-only. -->
+        <span class="shell-tenant-name" [title]="'SHELL.MESSAGES.TENANT' | translate">{{ tenantId() }}</span>
+      } @else {
+        <mm-tenant-switcher
+          [currentTenantId]="tenantId()"
+          [allowedTenants]="authorizeService.allowedTenants()"
+          [isDenied]="isTenantDenied()"
+          (tenantSelected)="onTenantSelected($event)"
+        />
+      }
     </div>
+  </mm-shell-top-bar>
 
-    <div class="octo-body">
-      <router-outlet></router-outlet>
-      <div kendoDialogContainer></div>
-      <div kendoWindowContainer></div>
-    </div>
-  </kendo-drawer-content>
-</kendo-drawer-container>
+  <div class="shell-main" [class.with-rail]="showRail()">
+    @if (showRail()) {
+      <mm-shell-rail
+        class="shell-rail"
+        [areas]="nav.topAreas()"
+        [bottomAreas]="nav.bottomAreas()"
+        [activeAreaId]="nav.activeArea()?.id ?? null"
+        [messages]="shellMessages()"
+        (areaSelected)="nav.openArea($event)"
+        (itemSelected)="nav.open($event)"
+      />
+    }
+
+    <main class="shell-content">
+      @if (showSpaceShell()) {
+        <mm-space-shell
+          [area]="nav.activeArea()"
+          [activeTabId]="nav.activeTab()?.id ?? null"
+          [chips]="spaceHeader.chips()"
+          [objectDetail]="nav.objectDetail()"
+          [showTabs]="nav.showTabs()"
+          [backTarget]="nav.backTarget()"
+          [messages]="shellMessages()"
+          (tabSelected)="nav.open($event)"
+        >
+          @if (crumbs().length > 0) {
+            <kendo-breadcrumb spaceCrumbs [items]="crumbs()" (itemClick)="onBreadCrumbItemClick($event)" />
+          }
+        </mm-space-shell>
+      }
+
+      <div class="octo-body">
+        @if (isTenantDenied()) {
+          <app-status-panel
+            titleId="tenant-denied-title"
+            [chip]="'STATUS.NO_ACCESS.CHIP' | translate"
+            [heading]="'STATUS.NO_ACCESS.TITLE' | translate"
+            [message]="'STATUS.NO_ACCESS.MESSAGE' | translate: { tenant: tenantId() }"
+            [hint]="'STATUS.NO_ACCESS.HINT' | translate"
+          >
+            <button kendoButton (click)="onSignOut()">{{ 'SHELL.MESSAGES.SIGN_OUT' | translate }}</button>
+          </app-status-panel>
+        } @else {
+          <router-outlet />
+        }
+      </div>
+    </main>
+  </div>
+}
+<div kendoDialogContainer></div>
+<div kendoWindowContainer></div>

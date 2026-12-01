@@ -16,7 +16,7 @@ import {
   CommandItemExecuteEventArgs,
   TreeItemDataTyped,
 } from '@meshmakers/shared-services';
-import { ConfirmationService, ListViewComponent } from '@meshmakers/shared-ui';
+import { ConfirmationService, ListViewComponent, MmListEmptyState } from '@meshmakers/shared-ui';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { NotificationService } from '@progress/kendo-angular-notification';
@@ -208,6 +208,8 @@ export interface EntitySavedEvent {
                     [selectable]="{ mode: 'single', enabled: true }"
                     [columns]="ckTypeColumns"
                     [actionCommandItems]="[ckTypeViewDetailsCommand]"
+                    [messages]="_messages.listView ?? {}"
+                    [emptyState]="ckTypeEmptyState"
                   >
                   </mm-list-view>
                 </div>
@@ -237,10 +239,13 @@ implements OnChanges, AfterViewInit
   @Input() showDataMapping = true;
   @Input() set messages(value: Partial<RuntimeBrowserMessages>) {
     this._messages = { ...DEFAULT_RUNTIME_BROWSER_MESSAGES, ...value };
+    this.ckTypeEmptyState = RuntimeBrowserDetailsComponent.emptyStateOf(this._messages);
   }
   protected _messages: RuntimeBrowserMessages = {
     ...DEFAULT_RUNTIME_BROWSER_MESSAGES,
   };
+  /** Empty state of the entity list of a type without entities (instead of an empty grid). */
+  protected ckTypeEmptyState: MmListEmptyState = RuntimeBrowserDetailsComponent.emptyStateOf(this._messages);
   @Output() entitySaved = new EventEmitter<EntitySavedEvent | void>();
   @ViewChild('dir', { static: false })
   dataSourceDirective?: CkTypeEntitiesDataSourceDirective;
@@ -272,6 +277,13 @@ implements OnChanges, AfterViewInit
   protected readonly detailsIcon = eyeIcon;
   protected fullEntity: RtEntityDto | null = null;
   private loadRequestToken = 0;
+
+  private static emptyStateOf(messages: RuntimeBrowserMessages): MmListEmptyState {
+    return {
+      title: messages.noEntitiesOfType ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.noEntitiesOfType ?? '',
+      text: messages.noEntitiesOfTypeText ?? null,
+    };
+  }
 
   protected get ckTypeColumns() {
     return [

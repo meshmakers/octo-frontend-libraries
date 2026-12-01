@@ -224,6 +224,11 @@ export interface RuntimeBrowserMessages {
 
   /** Label before the tree perspective switcher (AB#4263). Default: "Perspective" */
   perspective?: string;
+
+  /** Heading of the empty state of a type without entities. Default: "No entities of this type yet" */
+  noEntitiesOfType?: string;
+  /** Text below that heading. Default: "Entities of this type appear here once they are created." */
+  noEntitiesOfTypeText?: string;
 }
 
 /**
@@ -356,4 +361,6 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   mappingSelect: 'Select...',
   mappingNoneConfigured: 'No data point mappings configured yet.',
   perspective: 'Perspective',
+  noEntitiesOfType: 'No entities of this type yet',
+  noEntitiesOfTypeText: 'Entities of this type appear here once they are created.',
 };

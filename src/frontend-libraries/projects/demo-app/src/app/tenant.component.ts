@@ -37,7 +37,7 @@ export class TenantComponent {
       // document.title is owned by AppTitleService (TitleStrategy from
       // @meshmakers/octo-ui) — it composes ${branding.appTitle} | ${route}.
       // The shared-services AppTitleService still drives the in-app <h1>.
-      appTitleService.setTitle(`${tenantId} - OctoMesh Template App`);
+      appTitleService.setTitle(`${tenantId} - OctoMesh Data`);
 
       const service = configurationService.config.assetServices ?? '';
       const uri = `${service}tenants/${tenantId}/GraphQL`;
