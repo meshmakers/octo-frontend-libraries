@@ -70,6 +70,16 @@ app-tenant > *:not(router-outlet) {
   min-height: 0;
 }
 
+// Keyboard focus in the entity lists: row actions and checkboxes get the Deep Sea focus ring
+// (the theme gives them only a faint hover tile).
+mm-list-view {
+  .k-grid button:focus-visible,
+  .k-grid .k-checkbox:focus-visible {
+    outline: none;
+    box-shadow: var(--theme-focus-ring);
+  }
+}
+
 [kendodialogcontainer],
 [kendowindowcontainer] {
   flex: 0 0 0;

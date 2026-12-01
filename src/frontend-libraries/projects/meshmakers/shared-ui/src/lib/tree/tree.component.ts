@@ -89,7 +89,7 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
    * raises only `selectionChange` for Enter and nothing for Space.
    */
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' && event.key !== ' ') {
+    if ((event.key !== 'Enter' && event.key !== ' ') || event.repeat) {
       return;
     }
     const target = event.target as HTMLElement | null;

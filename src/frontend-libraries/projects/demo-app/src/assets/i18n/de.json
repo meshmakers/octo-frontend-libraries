@@ -49,7 +49,7 @@
       "TITLE": "Verbindungsfehler",
       "MESSAGE": "Die OctoMesh-Plattform ist gerade nicht erreichbar.",
       "RETRY": "Erneut versuchen",
-      "DETAIL": "Keine Antwort: {{detail}}"
+      "DETAIL": "Technische Angabe: {{detail}}"
     }
   },
   "kendo": {

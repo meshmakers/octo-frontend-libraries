@@ -1,4 +1,4 @@
-@if (connectionError(); as detail) {
+@if (connectionError() !== null) {
   <!-- The platform cannot be reached: a centred status panel instead of the shell. -->
   <app-status-panel
     class="status-screen-host"
@@ -7,7 +7,7 @@
     [chip]="'STATUS.CONNECTION.CHIP' | translate"
     [heading]="'STATUS.CONNECTION.TITLE' | translate"
     [message]="'STATUS.CONNECTION.MESSAGE' | translate"
-    [hint]="'STATUS.CONNECTION.DETAIL' | translate: { detail }"
+    [hint]="connectionError() ? ('STATUS.CONNECTION.DETAIL' | translate: { detail: connectionError() }) : null"
   >
     <button kendoButton themeColor="primary" (click)="onRetryConnection()">
       {{ 'STATUS.CONNECTION.RETRY' | translate }}

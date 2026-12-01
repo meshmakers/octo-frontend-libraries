@@ -49,7 +49,7 @@
       "TITLE": "Connection error",
       "MESSAGE": "The OctoMesh platform cannot be reached right now.",
       "RETRY": "Try again",
-      "DETAIL": "No answer: {{detail}}"
+      "DETAIL": "Technical detail: {{detail}}"
     }
   }
 }

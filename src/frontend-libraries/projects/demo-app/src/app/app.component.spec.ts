@@ -92,7 +92,7 @@ describe('AppComponent', () => {
   });
 
   it('shows the connection-error panel instead of the shell when the platform cannot be reached', async () => {
-    TestBed.inject(TranslateService).setTranslation('en', {STATUS: {CONNECTION: {DETAIL: 'Keine Antwort: {{detail}}'}}});
+    TestBed.inject(TranslateService).setTranslation('en', {STATUS: {CONNECTION: {DETAIL: 'Technische Angabe: {{detail}}'}}});
     TestBed.inject(TranslateService).use('en');
     configuration.connectionError.set('https://platform.local/');
 
@@ -100,7 +100,16 @@ describe('AppComponent', () => {
 
     expect(element.querySelector('mm-shell-top-bar')).toBeNull();
     expect(element.querySelector('app-status-panel #connection-error-title')).not.toBeNull();
-    expect(element.textContent).toContain('Keine Antwort: https://platform.local/');
+    expect(element.textContent).toContain('Technische Angabe: https://platform.local/');
+  });
+
+  it('shows the connection-error panel also without a technical detail', async () => {
+    configuration.connectionError.set('');
+
+    const element = await render('/starter-1');
+
+    expect(element.querySelector('mm-shell-top-bar')).toBeNull();
+    expect(element.querySelector('app-status-panel #connection-error-title')).not.toBeNull();
   });
 
   it('shows the no-access panel instead of the page for a tenant the user may not open', async () => {
