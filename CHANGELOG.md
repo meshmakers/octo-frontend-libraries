@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui: list-view export pages with at most 1000 rows (AB#8905, Feature AB#8793).** The asset repository's
+  page-size guard refuses runtime queries with `first` above 1000 once it enforces (AB#8903). The export now requests
+  pages of `DEFAULT_EXPORT_PAGE_SIZE` = 1000 (was 2000); `exportPageSize` defaults to it and a larger value is cut to
+  it. The file still holds every row once, in the list's sort order. New public `QUERY_PAGE_LIMIT` (1000),
+  `clampPageSize()` and `chunkForQuery()` in `@meshmakers/shared-ui` for every caller that pages runtime entities or
+  sends `rtId` blocks. `exportRowLimit` and `pdfExportRowLimit` are unchanged.
 - **demo-app: the data app looks and works like the other OctoMesh apps (AB#10332).** The app frame is the
   `@meshmakers/shared-ui/shell` of the Meshmakers App and the Refinery Studio (top bar, rail, space header) with the
   Deep Sea theme of `@meshmakers/octo-ui` (Kendo Material instead of `kendo-theme-default`, Montserrat/Roboto); the

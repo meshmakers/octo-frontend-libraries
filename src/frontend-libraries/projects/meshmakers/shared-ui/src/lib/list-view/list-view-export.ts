@@ -1,9 +1,13 @@
 import {defer, Observable, of} from 'rxjs';
 import {switchMap, take} from 'rxjs/operators';
 import {FetchResult} from '../models/fetchResult';
+import {clampPageSize, QUERY_PAGE_LIMIT} from '../models/query-page-limit';
 
-/** Default number of rows one export request asks for (AB#8122). */
-export const DEFAULT_EXPORT_PAGE_SIZE = 2000;
+/**
+ * Default number of rows one export request asks for (AB#8122): the platform's page limit,
+ * which the asset repository's page-size guard enforces (AB#8905).
+ */
+export const DEFAULT_EXPORT_PAGE_SIZE = QUERY_PAGE_LIMIT;
 /** Default maximum number of rows an Excel export contains (AB#8122). */
 export const DEFAULT_EXPORT_ROW_LIMIT = 50000;
 /** Default maximum number of rows a PDF export contains; rendering is far heavier than Excel and blocks the tab (AB#8122, measured in AB#8630). */
@@ -34,6 +38,7 @@ export type ExportPageFetcher = (skip: number, take: number) => Observable<Fetch
  * Fetches all rows of a list query for an export: page by page, strictly one request after the
  * other (never in parallel), until the data source's `totalCount` or `limit` is reached (AB#8122).
  *
+ * - `pageSize` is bounded to `1..QUERY_PAGE_LIMIT` (1000): the platform refuses larger pages (AB#8905).
  * - The first response's `totalCount` fixes the number of rows to fetch (`min(totalCount, limit)`).
  * - A data source that ignores `skip`/`take` and returns everything at once (client-side data)
  *   finishes after the first request; surplus rows are cut to the target.
@@ -50,7 +55,8 @@ export function fetchAllRowsForExport(
   onProgress?: (progress: ExportFetchProgress) => void
 ): Observable<ExportFetchResult> {
   return defer(() => {
-    const size = Math.max(1, Math.floor(pageSize) || DEFAULT_EXPORT_PAGE_SIZE);
+    // Never above the platform's page limit, whatever the caller asks for (AB#8905).
+    const size = clampPageSize(pageSize);
     const max = Math.max(0, Math.floor(limit));
     const rows: unknown[] = [];
     /** Rows the server has returned so far, `null` items included: the `skip` of the next request. */

@@ -39,6 +39,7 @@ export * from './lib/directives/mm-list-view-data-binding.directive';
 export * from './lib/pipes/pascal-case.pipe';
 export * from './lib/pipes/bytes-to-size.pipe';
 export * from './lib/models/fetchResult';
+export * from './lib/models/query-page-limit';
 export * from './lib/models/progressValue';
 export * from './lib/models/node-dropped-event';
 export * from './lib/models/importStrategyDto';

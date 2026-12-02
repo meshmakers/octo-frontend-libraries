@@ -1,6 +1,7 @@
 import { Observable, of, Subject, throwError } from 'rxjs';
 
-import { ExportFetchProgress, ExportFetchResult, fetchAllRowsForExport, formatExportMessage } from './list-view-export';
+import { DEFAULT_EXPORT_PAGE_SIZE, ExportFetchProgress, ExportFetchResult, fetchAllRowsForExport, formatExportMessage } from './list-view-export';
+import { QUERY_PAGE_LIMIT } from '../models/query-page-limit';
 import { FetchResult, FetchResultBase } from '../models/fetchResult';
 
 /** A server-paged source of `total` rows named `row-<index>`. */
@@ -26,9 +27,12 @@ describe('fetchAllRowsForExport (AB#8122)', () => {
     const source = pagedSource(4500);
     const { result } = run(fetchAllRowsForExport(source.fetchPage, 2000, 50000));
 
+    // 2000 asked for, cut to the platform's page limit of 1000 (AB#8905).
     expect(source.calls).toEqual([
-      { skip: 0, take: 2000 },
-      { skip: 2000, take: 2000 },
+      { skip: 0, take: 1000 },
+      { skip: 1000, take: 1000 },
+      { skip: 2000, take: 1000 },
+      { skip: 3000, take: 1000 },
       { skip: 4000, take: 500 }
     ]);
     expect(result?.rows.length).toBe(4500);
@@ -37,11 +41,35 @@ describe('fetchAllRowsForExport (AB#8122)', () => {
     expect(result?.limited).toBe(false);
   });
 
-  it('fetches one year of one register (35,040 quarter-hours) in 18 requests with the defaults', () => {
-    const source = pagedSource(35040);
-    const { result } = run(fetchAllRowsForExport(source.fetchPage, 2000, 50000));
+  it('exports 2500 rows with the default page size: every request at most 1000, every row once, in order (AB#8905)', () => {
+    const source = pagedSource(2500);
+    const { result } = run(fetchAllRowsForExport(source.fetchPage, DEFAULT_EXPORT_PAGE_SIZE, 50000));
 
-    expect(source.calls.length).toBe(18);
+    expect(source.calls.every((c) => c.take <= 1000)).toBe(true);
+    expect(source.calls.map((c) => c.skip)).toEqual([0, 1000, 2000]);
+    const names = (result?.rows as { name: string }[]).map((r) => r.name);
+    expect(names).toEqual(Array.from({ length: 2500 }, (_, i) => `row-${i}`));
+    expect(new Set(names).size).toBe(2500);
+  });
+
+  it('needs exactly one request for fewer than 1000 rows (AB#8905)', () => {
+    const source = pagedSource(999);
+    const { result } = run(fetchAllRowsForExport(source.fetchPage, DEFAULT_EXPORT_PAGE_SIZE, 50000));
+
+    expect(source.calls).toEqual([{ skip: 0, take: 1000 }]);
+    expect(result?.rows.length).toBe(999);
+  });
+
+  it('keeps the default export page size within the platform page limit (AB#8905)', () => {
+    expect(QUERY_PAGE_LIMIT).toBeLessThanOrEqual(1000);
+    expect(DEFAULT_EXPORT_PAGE_SIZE).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
+  });
+
+  it('fetches one year of one register (35,040 quarter-hours) in 36 requests with the defaults', () => {
+    const source = pagedSource(35040);
+    const { result } = run(fetchAllRowsForExport(source.fetchPage, DEFAULT_EXPORT_PAGE_SIZE, 50000));
+
+    expect(source.calls.length).toBe(36);
     expect(result?.rows.length).toBe(35040);
     expect(result?.limited).toBe(false);
   });
@@ -71,16 +99,16 @@ describe('fetchAllRowsForExport (AB#8122)', () => {
     expect(result?.rows.length).toBe(50000);
     expect(result?.totalCount).toBe(120000);
     expect(result?.limited).toBe(true);
-    expect(source.calls.length).toBe(25);
-    expect(source.calls[source.calls.length - 1]).toEqual({ skip: 48000, take: 2000 });
+    expect(source.calls.length).toBe(50);
+    expect(source.calls[source.calls.length - 1]).toEqual({ skip: 49000, take: 1000 });
   });
 
   it('asks only for the remaining rows when the limit is not a multiple of the page size', () => {
     const source = pagedSource(10000);
-    const { result } = run(fetchAllRowsForExport(source.fetchPage, 2000, 4500));
+    const { result } = run(fetchAllRowsForExport(source.fetchPage, 800, 2000));
 
-    expect(source.calls.map((c) => c.take)).toEqual([2000, 2000, 500]);
-    expect(result?.rows.length).toBe(4500);
+    expect(source.calls.map((c) => c.take)).toEqual([800, 800, 400]);
+    expect(result?.rows.length).toBe(2000);
     expect(result?.limited).toBe(true);
   });
 
