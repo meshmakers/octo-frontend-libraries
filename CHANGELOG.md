@@ -10,6 +10,25 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **Builder chat follows the agent after a confirm, shows its state and survives a reload (AB#10414, AB#10409,
+  AB#10408).** shared-ui/assistant-core: `AssistantProposalOutcome.followUp` (a turn the agent continues with on its
+  own) and the optional transport capability `runningTurn()` are streamed into the thread like a reply, without a user
+  message, after a running turn; Stop and a thread switch drop them. New signal `AssistantService.activity`
+  (`working` with the running tool as `step`, `awaiting-confirmation` with `openProposals`, `done`, `idle`), shown
+  by the panel as one state line above the composer (new messages `activityLabel`, `activityWorking`,
+  `activityWorkingStep`, `activityAwaiting`, `activityDone`, `sessionAwaiting`; `assistantStepText`);
+  `AssistantSessionSummary.state` gives a saved chat a badge. A streamed card that the thread already shows is not
+  added twice. octo-ai-console: the agent transport follows the continuation run of a confirm
+  (`continuationStatus`/`continuationRunId`, chained up to the server's cap), each turn with its own sequence tracker;
+  a message answered `TurnInProgress` waits for the running turn and is posted again instead of showing an error;
+  `sessions`/`refreshSessions`/`conversations` (`GET /agent-sessions`), `loadSession` (`GET /agent-sessions/{id}`:
+  messages, answers, cards with their outcome, open cards decidable), `runningTurn`, and
+  `AgentAssistantConfig.storageKey` with `rememberedSessionId()` to reopen the conversation after a reload. New
+  `mm-agent-conversation-list` (own conversations with state, icon action to continue). Contract: new DTOs
+  `AgentSessionViewDto`, `AgentConversationSummaryDto`, error codes `TurnTimeLimitReached`, `TurnLimitReached`; the
+  fake API continues after confirms (`continueAfterConfirm`, scenario `continuation`) and answers both GETs.
+  `AgentConversationApi` has two new members (`listSessions`, `getSession`): an own implementation must add them.
+
 - **octo-services: types of the System.StreamData archive methods (AB#10125).** `globalTypes.ts` regenerated from a
   schema with System.StreamData 1.30.0 (prefixes `SystemStreamDataArchive`, `…RawArchive`, `…RollupArchive`,
   `…TimeRangeArchive` merged into `schema.graphql`): the method inputs and results of `Archive.*`, `RollupArchive.*` and

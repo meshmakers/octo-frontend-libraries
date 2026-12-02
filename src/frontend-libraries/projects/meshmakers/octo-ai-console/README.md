@@ -50,7 +50,10 @@ a backend and for specs. Nothing else changes. Message and tool-call ids are mad
 states, `fakeAgentScenarioOptions(scenario)` returns the options of a named scenario
 (`FAKE_AGENT_SCENARIOS`: `default`, `ai-not-enabled`, `spend-cap`, `not-authorized`,
 `agent-missing`, `agent-disabled`, `turn-error`, `runner-unavailable`, `spend-cap-turn`,
-`high-risk`, `stale`, `expired`, `missing-rights`, `execution-failed`, `confirm-timeout`; `parseFakeAgentScenario` validates a switch value).
+`high-risk`, `stale`, `expired`, `missing-rights`, `execution-failed`, `confirm-timeout`, `continuation`;
+`parseFakeAgentScenario` validates a switch value). `continuation` continues after every Run like the AI service
+(option `continueAfterConfirm`, at most 8 in a row; `continuationScript` sets the events of such a turn), slowly
+enough to watch the state line. The fake also answers `GET /agent-sessions` and `GET /agent-sessions/{id}`.
 `spend-cap` answers like the AI service: the agent list works and starting a conversation fails with
 `AiSpendCapReached` (option `failStartWith`). The host decides
 how a tester selects one, and only in development builds.
@@ -63,6 +66,7 @@ the first send); the assistant panel shows it as its title.
 |--------------------------------|--------------------------------------------|
 | first send | `POST /agent-sessions` with the agent of `newSession({ agentId })`, else the agent with `wellKnownName` `builder-agent`; then `SubscribeToAgentSessionAsync(sessionId, 0)` |
 | later sends | `POST /agent-sessions/{id}/messages`, then subscribe from the last complete sequence |
+| later send answered `409 TurnInProgress` (a turn runs on the server that this page does not follow) | the message waits: the running turn (from `GET /agent-sessions/{id}`) is streamed into the reply, then the message is posted again with the same `clientRequestId` (at most 3 times); never a bare error |
 | replay and live events (join, reconnect) | each sequence once and in order: a live event that overtakes the replay is held until the join completes |
 | `run-start` | (not shown) |
 | `message-delta`, `message-end` | the same event |
@@ -70,16 +74,30 @@ the first send); the assistant panel shows it as its title.
 | `proposal` | `proposal` (with `risk`; parameter values that are objects or arrays as compact JSON, at most 300 characters) |
 | `error` (`code`) | `error` with `code`, a user-word message per code (never the raw text) and `retryable` |
 | `run-end` of the turn's run | the send observable completes |
+| events of other runs | not part of this turn; each turn keeps its own sequence tracker, so the turn that follows another run (a continuation) still gets all its events |
 | hub closed for good | `error` with code `Disconnected`, `retryable: true`; the turn ends |
 | Stop in the panel | `POST /agent-sessions/{id}/cancel` |
 | Run / Discard on a card | `decideProposal`: `confirm` / `reject`; executed (audit link, when the host gives `auditLink`) or refused (`MissingRights`, `ProposalStale`, `ProposalExpired`, `ExecutionFailed`; all but `MissingRights` offer "Ask again") |
 | confirm answers `503 RunnerUnavailable` (no answer within the confirm timeout) | refused with `confirmUnavailable`: the change may still have run, check before running again |
+| confirm answers `continuationStatus: Started` with `continuationRunId` | the outcome carries `followUp`: the continuation turn, subscribed from the sequence before the confirm, so the panel streams its text and cards without a user message (chained confirms follow every continuation up to the server's cap); unsubscribing cancels it. Other `continuationStatus` values: no follow-up |
+| chat list (`sessions`, `refreshSessions`) | `GET /agent-sessions`: the person's own conversations with their state (`working`, `awaiting-confirmation`, `done`); the raw list is `conversations` |
+| `loadSession(id)` | `GET /agent-sessions/{id}`: the person's messages (not the continuation prompts), each turn's answer, the cards with their outcome (executed, discarded, refused, expired); open cards stay decidable |
+| `runningTurn()` after `loadSession` | the turn that still runs, replayed from sequence 0 and then live; `null` when none |
 
 Status: `unavailable` while `AgentAssistantConfig.available()` is false (e.g. outside a tenant),
 `busy` during a turn, `error` after `NotAuthorized`, `AiNotEnabled`, `AiSpendCapReached`,
 `AgentUnavailable` or `AgentDisabled` (until the next `newSession`), `ready` otherwise. `lastError`
 holds the code of the last failed turn (`null` after a new chat or send): together with
 `activeSessionId` a host that started a conversation sees whether the backend accepted the first turn.
+`AgentAssistantConfig.storageKey()` (optional, e.g. per tenant) remembers the active conversation in
+`localStorage`; `rememberedSessionId()` returns it, so the host reopens it after a reload with
+`AssistantService.openSession(id)` (Refinery Studio does this when the conversation is still in the list;
+`newSession` forgets it).
+
+`AgentConversationListComponent` (`mm-agent-conversation-list`) shows `conversations` with their state and one icon
+action per row (`continueRequested` emits the session id); the host opens the chat. Labels come from the `labels`
+input (`DEFAULT_AGENT_CONVERSATION_LIST_LABELS`). Refinery Studio uses it in its AI console.
+
 Translate the messages with `AGENT_ASSISTANT_MESSAGES`; the transport reads it at every use, so its
 members may be getters that follow the current language. A transient failure of Run or Discard
 offers "Ask again"; Edit uses a parameter's `fullValue` when the card shows it cut.

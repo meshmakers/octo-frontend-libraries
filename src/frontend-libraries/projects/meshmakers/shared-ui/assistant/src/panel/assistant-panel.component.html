@@ -63,6 +63,9 @@
               @if (sessionDate(session); as date) {
                 <span class="session-date">{{ date }}</span>
               }
+              @if (sessionStateText(session); as stateText) {
+                <span class="session-state" [attr.data-state]="session.state">{{ stateText }}</span>
+              }
             </button>
             @if (assistant.sessionDeleteSupported) {
               <button type="button" class="icon-btn session-delete"
@@ -104,6 +107,18 @@
     <div class="unavailable" role="status">
       <span class="sparkle" aria-hidden="true">✦</span>
       <p>{{ assistant.transportMessage() ?? m().notAvailable }}</p>
+    </div>
+  }
+
+  @if (activityText(); as text) {
+    <div class="activity" role="status" aria-live="polite" [attr.aria-label]="m().activityLabel"
+         [attr.data-state]="assistant.activity().state" data-testid="assistant-activity">
+      @if (assistant.activity().state === 'working') {
+        <span class="activity-spinner" aria-hidden="true"></span>
+      } @else {
+        <span class="activity-dot" aria-hidden="true"></span>
+      }
+      <span class="activity-text">{{ text }}</span>
     </div>
   }
 

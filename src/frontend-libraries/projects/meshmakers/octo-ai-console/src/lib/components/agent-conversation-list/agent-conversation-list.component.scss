@@ -1,0 +1,114 @@
+// Same neutral tokens as mm-ai-session-list, so both lists of the AI console look alike; hosts override them.
+:host {
+  display: block;
+  --mm-ai-list-bg: #16191d;
+  --mm-ai-list-row-bg: #1f2227;
+  --mm-ai-list-row-selected: #2a3142;
+  --mm-ai-list-border: #2f343b;
+  --mm-ai-list-text: #e6e6e6;
+  --mm-ai-list-muted: #9aa0a6;
+  --mm-ai-list-accent: #64ceb9;
+}
+
+.mm-agent-conversation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  background: var(--mm-ai-list-bg);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+    background: var(--mm-ai-list-row-bg);
+    border: 1px solid var(--mm-ai-list-border);
+    border-radius: 0.4rem;
+    color: var(--mm-ai-list-text);
+    min-width: 0;
+
+    &--active {
+      background: var(--mm-ai-list-row-selected);
+    }
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    font-size: 0.7rem;
+    color: var(--mm-ai-list-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__dot {
+    opacity: 0.5;
+    margin: 0 0.3rem;
+  }
+
+  &__state {
+    flex-shrink: 0;
+    font-size: 0.65rem;
+    color: var(--mm-ai-list-muted);
+
+    &[data-state='AwaitingConfirmation'] {
+      color: var(--mm-ai-list-accent);
+      font-weight: 600;
+    }
+
+    &[data-state='Running'] {
+      color: var(--mm-ai-list-text);
+    }
+  }
+
+  &__action {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--mm-ai-list-border);
+    border-radius: 0.25rem;
+    color: var(--mm-ai-list-text);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--mm-ai-list-accent);
+      border-color: var(--mm-ai-list-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mm-ai-list-accent);
+      outline-offset: 1px;
+    }
+  }
+
+  &__empty {
+    padding: 1rem;
+    text-align: center;
+    color: var(--mm-ai-list-muted);
+    font-style: italic;
+  }
+}

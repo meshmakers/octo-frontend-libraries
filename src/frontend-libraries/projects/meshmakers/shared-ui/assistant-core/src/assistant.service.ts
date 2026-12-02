@@ -27,7 +27,8 @@ import {
   AssistantThreadItem,
   ASSISTANT_PROPOSAL_CONFIRMATION,
   AssistantNewSessionOptions,
-  AssistantProposalOutcome
+  AssistantProposalOutcome,
+  AssistantActivity
 } from './assistant.models';
 
 const NO_SESSIONS = signal<readonly AssistantSessionSummary[]>([]).asReadonly();
@@ -67,6 +68,10 @@ function settle<T>(result: AssistantAsyncResult<T>): Promise<T | undefined> {
  *   only offered when the transport implements them; otherwise they are inert.
  * - **Slash commands (AB#5621).** A command of `ASSISTANT_SLASH_COMMANDS` with `expand` is sent as
  *   the prompt it returns; see {@link send}.
+ * - **Turns the agent starts itself.** A decision whose outcome carries `followUp` (the agent
+ *   continues after a confirmed change) and a turn that still runs after {@link openSession}
+ *   (`runningTurn`) stream into the thread like a reply, without a user message; a turn that is
+ *   still streaming is finished first. {@link activity} says what the assistant does meanwhile.
  */
 @Injectable({ providedIn: 'root' })
 export class AssistantService {
@@ -103,6 +108,8 @@ export class AssistantService {
   private readonly decisions = new Subject<AssistantProposalDecision>();
   private returnFocusTo: HTMLElement | null = null;
   private pending: Subscription | null = null;
+  /** Turns the agent started itself that wait for the running turn to finish (oldest first). */
+  private queuedTurns: Observable<AssistantStreamEvent>[] = [];
   private itemCounter = 0;
   /** Bumped by {@link stop}: an async slash-command expansion that resolves later is dropped. */
   private expansionGeneration = 0;
@@ -153,6 +160,34 @@ export class AssistantService {
       tabText: this.pageContext?.tabText() ?? null,
       explicitEntity: this._explicitEntity()
     }, this.messages).filter(chip => !removed.has(chip.id));
+  });
+
+  /**
+   * What the assistant does now, for one state line in the panel: `working` while a turn streams
+   * (with the tool it runs, when one is pending), `awaiting-confirmation` while proposals wait for a
+   * decision, `done` after a turn ended, `idle` in an empty chat.
+   */
+  readonly activity: Signal<AssistantActivity> = computed(() => {
+    const items = this._thread();
+    const openProposals = items.filter(item => item.kind === 'proposal' && item.decision === null).length;
+    if (this._sending()) {
+      let step: string | null = null;
+      for (let index = items.length - 1; index >= 0; index--) {
+        const item = items[index];
+        if (item.kind === 'user') {
+          break;
+        }
+        if (item.kind === 'tool-call') {
+          step = item.call.status === 'Pending' ? item.call.toolName : null;
+          break;
+        }
+      }
+      return { state: 'working', step, openProposals };
+    }
+    if (openProposals > 0) {
+      return { state: 'awaiting-confirmation', step: null, openProposals };
+    }
+    return { state: items.length ? 'done' : 'idle', step: null, openProposals };
   });
 
   /** Run / Edit / Discard on proposal cards. Only emitted, never executed here. */
@@ -309,6 +344,10 @@ export class AssistantService {
         return false;
       }
       this.loadThread(items ?? []);
+      const running = typeof this.transport.runningTurn === 'function' ? this.transport.runningTurn() : null;
+      if (running) {
+        this.followTurn(running);
+      }
       return true;
     } catch {
       if (generation === this.threadGeneration) {
@@ -511,6 +550,7 @@ export class AssistantService {
   /** Stops the running turn (the composer's stop button), including a pending slash-command expansion. */
   stop(): void {
     this.expansionGeneration += 1;
+    this.queuedTurns = [];
     this.pending?.unsubscribe();
     this.finishTurn();
   }
@@ -554,12 +594,18 @@ export class AssistantService {
         return;
       }
       let outcome: AssistantProposalOutcome | undefined;
+      const generation = this.threadGeneration;
       try {
         outcome = await settle(decide.call(this.transport, { kind, proposal }));
       } catch (error: unknown) {
         outcome = { status: 'refused', message: error instanceof Error ? error.message : String(error) };
       }
-      this.updateProposal(proposal.id, kind, outcome ?? { status: 'refused' });
+      const { followUp, ...settled } = outcome ?? { status: 'refused' as const };
+      this.updateProposal(proposal.id, kind, settled);
+      // The agent goes on by itself: stream its turn, unless another chat was opened meanwhile.
+      if (followUp && generation === this.threadGeneration) {
+        this.followTurn(followUp);
+      }
     } finally {
       this.decidingProposals.delete(proposal.id);
     }
@@ -597,14 +643,51 @@ export class AssistantService {
     if (slashCommand !== undefined) {
       request.slashCommand = slashCommand;
     }
-    this.pending = this.transport.send(request).subscribe({
+    this.stream(this.transport.send(request));
+  }
+
+  /**
+   * Streams a turn the agent started itself (no user item). While another turn streams it waits for
+   * that one; {@link stop} and a thread switch drop it.
+   */
+  private followTurn(events: Observable<AssistantStreamEvent>): void {
+    if (this.pending) {
+      this.queuedTurns.push(events);
+      return;
+    }
+    this.currentTurnText = null;
+    this._sending.set(true);
+    this.stream(events);
+  }
+
+  /** Streams one turn into the thread; only one streams at a time (a stopped one emits nothing more). */
+  private stream(events: Observable<AssistantStreamEvent>): void {
+    let ended = false;
+    const subscription = events.subscribe({
       next: event => this.apply(event),
       error: (error: unknown) => {
+        ended = true;
         this.append({ kind: 'error', id: this.nextId('error'), text: error instanceof Error ? error.message : String(error) });
-        this.finishTurn();
+        this.turnEnded();
       },
-      complete: () => this.finishTurn()
+      complete: () => {
+        ended = true;
+        this.turnEnded();
+      }
     });
+    // A turn that ended while subscribing has settled already; only a live one is pending.
+    if (!ended) {
+      this.pending = subscription;
+    }
+  }
+
+  /** A turn ended by itself: settle it, then stream the next turn the agent began meanwhile. */
+  private turnEnded(): void {
+    this.finishTurn();
+    const next = this.queuedTurns.shift();
+    if (next) {
+      this.followTurn(next);
+    }
   }
 
   private apply(event: AssistantStreamEvent): void {
@@ -632,9 +715,14 @@ export class AssistantService {
         }
         break;
       }
-      case 'proposal':
-        this.append({ kind: 'proposal', id: `proposal:${event.proposal.id}`, proposal: event.proposal, decision: null });
+      case 'proposal': {
+        const id = `proposal:${event.proposal.id}`;
+        // A reopened chat already shows the cards of a turn that is still streaming.
+        if (!this._thread().some(item => item.id === id)) {
+          this.append({ kind: 'proposal', id, proposal: event.proposal, decision: null });
+        }
         break;
+      }
       case 'error': {
         const item: AssistantThreadItem = { kind: 'error', id: this.nextId('error'), text: event.message };
         if (event.retryable && this.currentTurnText) {

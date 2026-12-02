@@ -10,6 +10,7 @@ import {
   DEFAULT_ASSISTANT_PANEL_MIN_WIDTH,
   DEFAULT_ASSISTANT_PANEL_STORAGE_KEY,
   assistantMessages,
+  assistantStepText,
   formatAssistantMessage
 } from '@meshmakers/shared-ui/assistant-core';
 import { SVGIconComponent } from '@progress/kendo-angular-icons';
@@ -375,6 +376,41 @@ export class AssistantPanelComponent {
   }
 
   /** Locale date + time of a session, or '' when absent or unparsable. */
+  /**
+   * The state line above the composer: working (with the step), waiting for confirmation, or done;
+   * nothing in an empty chat or while the transport is not connected.
+   */
+  protected readonly activityText = computed(() => {
+    const activity = this.assistant.activity();
+    const m = this.m();
+    if (!this.connected()) {
+      return null;
+    }
+    switch (activity.state) {
+      case 'working':
+        return activity.step ? formatAssistantMessage(m.activityWorkingStep, { step: assistantStepText(activity.step) }) : m.activityWorking;
+      case 'awaiting-confirmation':
+        return formatAssistantMessage(m.activityAwaiting, { count: activity.openProposals });
+      case 'done':
+        return m.activityDone;
+      default:
+        return null;
+    }
+  });
+
+  /** The state badge of a saved chat, when the transport reports one (nothing for a finished chat). */
+  protected sessionStateText(session: AssistantSessionSummary): string | null {
+    const m = this.m();
+    switch (session.state) {
+      case 'working':
+        return m.activityWorking;
+      case 'awaiting-confirmation':
+        return m.sessionAwaiting;
+      default:
+        return null;
+    }
+  }
+
   protected sessionDate(session: AssistantSessionSummary): string {
     if (!session.createdAt) {
       return '';

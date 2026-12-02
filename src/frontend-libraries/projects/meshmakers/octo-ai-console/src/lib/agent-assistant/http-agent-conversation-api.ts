@@ -2,7 +2,7 @@ import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, catchError, of, throwError } from 'rxjs';
 import { AI_SESSION_STREAM_CONNECTION_FACTORY, AiHubConnectionLike } from '../services/ai-adapter-options';
-import { AGENT_ERROR_CODES, AGENT_HUB_EVENT_CALLBACK, AGENT_HUB_SUBSCRIBE_METHOD, AgentErrorCode, AgentProposalDecisionResponseDto, AgentStreamEnvelopeDto, CancelAgentTurnResponseDto, ChatAgentDto, CreateAgentSessionRequestDto, CreateAgentSessionResponseDto, PostAgentMessageRequestDto, PostAgentMessageResponseDto } from './agent-contract';
+import { AGENT_ERROR_CODES, AGENT_HUB_EVENT_CALLBACK, AGENT_HUB_SUBSCRIBE_METHOD, AgentConversationSummaryDto, AgentErrorCode, AgentProposalDecisionResponseDto, AgentSessionViewDto, AgentStreamEnvelopeDto, CancelAgentTurnResponseDto, ChatAgentDto, CreateAgentSessionRequestDto, CreateAgentSessionResponseDto, PostAgentMessageRequestDto, PostAgentMessageResponseDto } from './agent-contract';
 import { AgentApiError, AgentConversationApi } from './agent-conversation-api';
 import { SequenceTracker } from './sequence-tracker';
 
@@ -60,6 +60,16 @@ export class HttpAgentConversationApi implements AgentConversationApi {
 
   createSession(request: CreateAgentSessionRequestDto): Observable<CreateAgentSessionResponseDto> {
     return this.http.post<CreateAgentSessionResponseDto>(`${this.base()}/agent-sessions`, request, this.requestOptions())
+      .pipe(catchError(e => throwError(() => toAgentApiError(e))));
+  }
+
+  listSessions(): Observable<AgentConversationSummaryDto[]> {
+    return this.http.get<AgentConversationSummaryDto[]>(`${this.base()}/agent-sessions`, this.requestOptions())
+      .pipe(catchError(e => throwError(() => toAgentApiError(e))));
+  }
+
+  getSession(sessionId: string): Observable<AgentSessionViewDto> {
+    return this.http.get<AgentSessionViewDto>(this.session(sessionId), this.requestOptions())
       .pipe(catchError(e => throwError(() => toAgentApiError(e))));
   }
 

@@ -122,6 +122,19 @@ export interface AssistantMessages {
   // --- Resizing ---
   /** `aria-label` / tooltip of the panel's resize handle. */
   resizePanel: string;
+  // --- State line (what the assistant does now) ---
+  /** `aria-label` of the state line above the composer. */
+  activityLabel: string;
+  /** A turn streams and no tool runs. */
+  activityWorking: string;
+  /** A turn streams and runs a tool; `{step}` = the tool's name in words. */
+  activityWorkingStep: string;
+  /** Proposals wait for Run or Discard; `{count}` = how many. */
+  activityAwaiting: string;
+  /** The last turn ended and nothing waits. */
+  activityDone: string;
+  /** Badge of a saved chat whose proposals wait for a decision. */
+  sessionAwaiting: string;
 }
 
 export const DEFAULT_ASSISTANT_MESSAGES: AssistantMessages = {
@@ -185,6 +198,12 @@ export const DEFAULT_ASSISTANT_MESSAGES: AssistantMessages = {
   attachmentTooMany: 'At most {max} file(s) per message.',
   startersTitle: 'Try asking',
   resizePanel: 'Resize assistant panel',
+  activityLabel: 'Assistant state',
+  activityWorking: 'Working…',
+  activityWorkingStep: 'Working: {step}…',
+  activityAwaiting: 'Waiting for your confirmation ({count})',
+  activityDone: 'Done',
+  sessionAwaiting: 'Waiting for confirmation',
 };
 
 /** App-wide translations of the assistant (partial). */
@@ -230,4 +249,9 @@ export function proposalDecisionLabel(kind: AssistantProposalDecisionKind, messa
 export function assistantMessages(input: Signal<Partial<AssistantMessages> | null | undefined>): Signal<AssistantMessages> {
   const injected = inject(ASSISTANT_MESSAGES, { optional: true });
   return computed(() => resolveAssistantMessages(injected, input()));
+}
+
+/** A tool name in words for the state line: `deploy_pipeline` → `deploy pipeline`. */
+export function assistantStepText(toolName: string): string {
+  return toolName.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().toLowerCase();
 }

@@ -180,9 +180,10 @@
     },
 
     "errorCode": {
-      "description": "Section 4 of contract v1. HTTP: InvalidRequest 400; NotAuthorized 403; AiNotEnabled, AgentUnavailable, SessionNotFound 404; AgentDisabled, TurnInProgress 409; AiSpendCapReached, SessionLimitReached 429; RunnerUnavailable 503; ToolNotGranted only as refusalCode or error event.",
+      "description": "Section 4 of contract v1. HTTP: InvalidRequest 400; NotAuthorized 403; AiNotEnabled, AgentUnavailable, SessionNotFound 404; AgentDisabled, TurnInProgress 409; AiSpendCapReached, SessionLimitReached 429; RunnerUnavailable 503; ToolNotGranted only as refusalCode or error event. TurnTimeLimitReached and TurnLimitReached (additive) only as error event: the turn stopped at its time limit or its most model steps; the message names the limit, the user continues by sending a message.",
       "enum": ["InvalidRequest", "NotAuthorized", "AiNotEnabled", "AgentUnavailable", "AgentDisabled", "SessionNotFound",
-        "TurnInProgress", "AiSpendCapReached", "SessionLimitReached", "RunnerUnavailable", "ToolNotGranted"]
+        "TurnInProgress", "AiSpendCapReached", "SessionLimitReached", "RunnerUnavailable", "ToolNotGranted",
+        "TurnTimeLimitReached", "TurnLimitReached"]
     },
     "errorBody": {
       "description": "REST error body.",
@@ -287,7 +288,9 @@
               "prompt": { "type": "string" },
               "status": { "enum": ["Queued", "Running", "Completed", "Failed", "Cancelled"] },
               "startedAt": { "$ref": "#/$defs/isoUtc" },
-              "endedAt": { "anyOf": [{ "$ref": "#/$defs/isoUtc" }, { "type": "null" }] }
+              "endedAt": { "anyOf": [{ "$ref": "#/$defs/isoUtc" }, { "type": "null" }] },
+              "answer": { "description": "Additive: the turn's final answer as persisted (at most 2000 characters).", "type": "string" },
+              "continuation": { "description": "Additive: true for a turn the service started after a confirm; its prompt is server text, not a message of the user.", "type": "boolean" }
             }
           }
         },
@@ -298,10 +301,28 @@
             "required": ["proposalId", "status"],
             "properties": {
               "proposalId": { "$ref": "#/$defs/nonEmpty" },
-              "status": { "enum": ["Proposed", "Executed", "Refused", "Expired"] }
+              "status": { "enum": ["Proposed", "Executed", "Refused", "Expired"] },
+              "runId": { "description": "Additive: the run that proposed it.", "$ref": "#/$defs/nonEmpty" },
+              "proposal": { "description": "Additive: the card as the stream showed it.", "$ref": "#/$defs/proposal" },
+              "code": { "description": "Additive: refusal code of a Refused or Expired proposal.", "type": "string" },
+              "actionRecordRtId": { "description": "Additive: the ActionRecord of an Executed proposal.", "$ref": "#/$defs/nonEmpty" }
             }
           }
         }
+      }
+    },
+    "conversationSummary": {
+      "description": "An item of GET /agent-sessions: one of the caller's own conversations, newest activity first.",
+      "type": "object",
+      "required": ["sessionId", "title", "agent", "createdAt", "lastActivityAt", "state", "openProposals"],
+      "properties": {
+        "sessionId": { "$ref": "#/$defs/nonEmpty" },
+        "title": { "type": "string", "maxLength": 120 },
+        "agent": { "$ref": "#/$defs/agentRef" },
+        "createdAt": { "$ref": "#/$defs/isoUtc" },
+        "lastActivityAt": { "$ref": "#/$defs/isoUtc" },
+        "state": { "enum": ["Running", "AwaitingConfirmation", "Idle"] },
+        "openProposals": { "type": "integer", "minimum": 0 }
       }
     },
     "confirmExecuted": {
@@ -311,7 +332,12 @@
       "additionalProperties": false,
       "properties": {
         "status": { "const": "Executed" },
-        "actionRecordRtId": { "$ref": "#/$defs/nonEmpty" }
+        "actionRecordRtId": { "$ref": "#/$defs/nonEmpty" },
+        "continuationStatus": {
+          "description": "Additive: after a confirm that ran the call, whether the agent continues the task on its own in a new turn of the session (Started, LimitReached, Off, Cancelled after a stop, TurnInProgress when the proposing turn did not end within the wait, or the error code that refused the new turn). The new turn's events arrive on the session stream as usual.",
+          "type": "string"
+        },
+        "continuationRunId": { "$ref": "#/$defs/nonEmpty" }
       }
     },
     "confirmRefused": {
@@ -321,7 +347,12 @@
       "properties": {
         "status": { "enum": ["Refused", "Expired"] },
         "code": { "enum": ["MissingRights", "ProposalStale", "ProposalExpired", "ExecutionFailed"] },
-        "message": { "type": "string" }
+        "message": { "type": "string" },
+        "continuationStatus": {
+          "description": "Additive: after a confirm that ran the call, whether the agent continues the task on its own in a new turn of the session (Started, LimitReached, Off, Cancelled after a stop, TurnInProgress when the proposing turn did not end within the wait, or the error code that refused the new turn). The new turn's events arrive on the session stream as usual.",
+          "type": "string"
+        },
+        "continuationRunId": { "$ref": "#/$defs/nonEmpty" }
       }
     },
     "rejectResponse": {
