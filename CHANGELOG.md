@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui, shared-ui: the runtime browser loads its tree roots page by page with "Load more" (AB#8909, Feature
+  AB#8793).** The spatial roots (`getTrees`, all `Basic/Tree` entities) were read without `first`, the roots of a
+  `Type` perspective with `first: 2000`; the page-size guard refuses both once it enforces, and a type with more
+  than 2000 entities was cut without notice. Both now read pages of `RUNTIME_BROWSER_ROOT_PAGE_SIZE` (100, at most
+  `QUERY_PAGE_LIMIT`) with a cursor; a level with more roots ends with a "Load more (loaded of total)" entry that
+  loads the next page on click, Enter or Space, and a failed page shows a retry entry instead of an empty tree.
+  `getTrees` takes `$first`/`$after` and selects `totalCount` and `pageInfo`. New in `@meshmakers/shared-ui`:
+  `TreePagingItem` (with `isTreePagingItem()`, `formatTreeLoadMoreText()`), `HierarchyDataSource.fetchMore()`
+  (default: no entries) and the handling of paging entries in `mm-tree-view` (root level; never selected, clicked or
+  dragged as a node). New messages `treeLoadMore`, `treeLoading`, `treeLoadError` in `RuntimeBrowserMessages`.
 - **octo-meshboard: group-aggregation and widget-group queries page with at most 1000 rows (AB#8907, Feature
   AB#8793).** `QueryExecutorService.fetchEntityGroups` read the source entities of a group-aggregation line chart in
   one request with `first: 5000`, which the page-size guard refuses once it enforces. The read now pages with

@@ -242,6 +242,10 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
     // The tree's root label is text of the page: the (root-provided) data source takes it from the messages
     // before the tree fetches its roots.
     this.dataSource.ckModelsRootText = this.resolvedMessages().ckModelsRoot ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.ckModelsRoot ?? 'CK Models';
+    // Paging entries of the tree roots (AB#8909).
+    this.dataSource.loadMoreText = this.resolvedMessages().treeLoadMore ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.treeLoadMore ?? this.dataSource.loadMoreText;
+    this.dataSource.loadingText = this.resolvedMessages().treeLoading ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.treeLoading ?? this.dataSource.loadingText;
+    this.dataSource.loadErrorText = this.resolvedMessages().treeLoadError ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.treeLoadError ?? this.dataSource.loadErrorText;
   }
 
   ngAfterViewInit(): void {

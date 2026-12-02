@@ -15,6 +15,7 @@ import { BehaviorSubject, from, Observable } from 'rxjs';
 import { TreeItemData } from '@meshmakers/shared-services';
 import { HierarchyDataSource } from '../data-sources/hierarchy-data-source';
 import { NodeDroppedEvent } from '../models/node-dropped-event';
+import { isTreePagingItem, TreePagingItem } from './tree-paging-item';
 
 @Component({
   selector: 'mm-tree-view',
@@ -79,8 +80,49 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
   protected fetchChildren = (item: object) : Observable<object[]> => from(this.dataSource?.fetchChildren(item as TreeItemData) ?? []);
 
   protected onNodeSelect(treeItem: TreeItem) {
-
+    if (isTreePagingItem(treeItem.dataItem)) {
+      return;
+    }
     this.nodeSelected.emit(treeItem.dataItem);
+  }
+
+  /** Template helper: true for the paging entry of a level (AB#8909). */
+  protected isPagingItem(node: unknown): boolean {
+    return isTreePagingItem(node);
+  }
+
+  /**
+   * Loads the page a paging entry stands for and replaces the entry with the answer of
+   * {@link HierarchyDataSource.fetchMore}: the next entries, a new paging entry when more exist, or
+   * an error entry to retry. Ignored while that entry is already loading (a click raises both
+   * `nodeClick` and `selectionChange`). Paging is supported for the root level (AB#8909).
+   */
+  protected async activatePagingItem(item: TreePagingItem): Promise<void> {
+    if (!this.dataSource || item.loading) {
+      return;
+    }
+    if (!this._rootNodes.value.includes(item)) {
+      console.warn('Tree paging entry outside the root level is not supported:', item.id);
+      return;
+    }
+    item.loading = true;
+    this.cdRef.markForCheck();
+    let replacement: TreeItemData[];
+    try {
+      replacement = await this.dataSource.fetchMore(item);
+    } catch (error) {
+      // fetchMore answers a failed page with an error entry; this guards a data source that throws.
+      console.error('Error loading the next tree page:', error);
+      item.loading = false;
+      this.cdRef.markForCheck();
+      return;
+    }
+    const current = this._rootNodes.value;
+    const index = current.indexOf(item);
+    if (index >= 0) {
+      this._rootNodes.next([...current.slice(0, index), ...replacement, ...current.slice(index + 1)]);
+    }
+    this.cdRef.markForCheck();
   }
 
   /**
@@ -97,17 +139,26 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
     const item = index != null ? this.treeView?.itemLookup(index)?.item : undefined;
     if (item) {
       event.preventDefault();
+      if (isTreePagingItem(item.dataItem)) {
+        void this.activatePagingItem(item.dataItem);
+        return;
+      }
       this.nodeClick.emit(item.dataItem as TreeItemData);
     }
   }
 
   protected onNodeClick(event: NodeClickEvent) {
-
+    if (isTreePagingItem(event.item?.dataItem)) {
+      void this.activatePagingItem(event.item.dataItem);
+      return;
+    }
     this.nodeClick.emit(event.item?.dataItem);
   }
 
   protected onNodeDoubleClick(event: NodeClickEvent) {
-
+    if (isTreePagingItem(event.item?.dataItem)) {
+      return;
+    }
     this.nodeDoubleClick.emit(event.item?.dataItem);
   }
 
@@ -135,6 +186,11 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (!event.isValid) {
       console.debug('Drop event is not valid in drag and drop end event', event);
+      return;
+    }
+
+    // A paging entry is no entity: it can neither be moved nor be a drop target (AB#8909).
+    if (isTreePagingItem(event.sourceItem.item.dataItem) || isTreePagingItem(event.destinationItem?.item?.dataItem)) {
       return;
     }
 

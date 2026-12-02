@@ -2,9 +2,16 @@
 # imported data it is absent and the backend answers with its "<ckTypeId>@<rtId>" fallback,
 # which is not a label a person can read. The name attribute is selected alongside it so the
 # tree has something to fall back to - see extractDisplayName in the data source.
-query getTrees($ckTypeId: String!) {
+# Paged: the asset repository refuses runtime queries without first or with first above 1000
+# (AB#8793); the runtime browser loads one page and offers "Load more" (AB#8909).
+query getTrees($ckTypeId: String!, $first: Int!, $after: String) {
   runtime {
-    runtimeEntities(ckId: $ckTypeId) {
+    runtimeEntities(ckId: $ckTypeId, first: $first, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       items {
         rtId
         rtDisplayName

@@ -19,6 +19,7 @@ export * from './lib/upload-file-dialog/upload-file-dialog.component';
 export * from './lib/input-dialog/input-dialog.component';
 export * from './lib/input-dialog/input-dialog.messages';
 export * from './lib/tree/tree.component';
+export * from './lib/tree/tree-paging-item';
 export * from './lib/base-form/base-form.component';
 export * from './lib/base-tree-detail/base-tree-detail.component';
 export * from './lib/progress-window/progress-window.component';

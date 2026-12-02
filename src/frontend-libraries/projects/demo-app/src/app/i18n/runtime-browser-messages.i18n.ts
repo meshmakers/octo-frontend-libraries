@@ -179,6 +179,9 @@ export const RUNTIME_BROWSER_MESSAGES_DE: RuntimeBrowserMessages = {
   noEntitiesOfType: 'Noch keine Entitäten dieses Typs',
   noEntitiesOfTypeText: 'Sobald Daten dieses Typs angelegt werden, erscheinen sie hier.',
   ckModelsRoot: 'Modelle',
+  treeLoadMore: 'Weitere laden ({loaded} von {total})',
+  treeLoading: 'Wird geladen …',
+  treeLoadError: 'Die Einträge konnten nicht geladen werden. Zum Wiederholen auswählen.',
 };
 
 /** English overrides of the data app (the rest are the library defaults). */

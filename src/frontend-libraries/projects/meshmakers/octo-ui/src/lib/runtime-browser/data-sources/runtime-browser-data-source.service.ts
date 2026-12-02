@@ -12,7 +12,14 @@ import {
   RtAssociationDto,
   RtEntityDto,
 } from '@meshmakers/octo-services';
-import { TreeItemDataTyped } from '@meshmakers/shared-services';
+import { TreeItemData, TreeItemDataTyped } from '@meshmakers/shared-services';
+import {
+  formatTreeLoadMoreText,
+  isTreePagingItem,
+  QUERY_PAGE_LIMIT,
+  TreePagingItem,
+  TreePagingPayload,
+} from '@meshmakers/shared-ui';
 import {
   fileIcon,
   folderMoreIcon,
@@ -47,7 +54,8 @@ type BrowserItem =
   | CkModelDto
   | CkTypeDto
   | { isCkModelsRoot?: boolean; ckModelId?: string }
-  | AssociationGroupNode;
+  | AssociationGroupNode
+  | TreePagingPayload;
 
 /**
  * Synthetic tree node that groups all entities reachable from a parent entity
@@ -153,15 +161,53 @@ const BUILT_IN_SPATIAL_PERSPECTIVE: PerspectiveDefinition = {
 };
 
 /**
- * Loads all runtime instances of a CK type as the roots of a `Type` perspective
- * (AB#4263). Inline gql (like TreeNavigationConfigService) to stay decoupled
+ * Number of tree roots loaded per page (AB#8909). The platform refuses a page above
+ * {@link QUERY_PAGE_LIMIT} (1000, AB#8793); a level with more roots ends with a "Load more" entry.
+ */
+export const RUNTIME_BROWSER_ROOT_PAGE_SIZE = Math.min(100, QUERY_PAGE_LIMIT);
+
+/**
+ * Where the next page of tree roots starts (the cursor of a root paging entry, AB#8909):
+ * the perspective's root query, the CK type, the GraphQL cursor after the last loaded root and
+ * how many roots are loaded so far.
+ */
+interface RootPageCursor {
+  mode: 'spatial' | 'type';
+  ckTypeId: string;
+  after: string | null;
+  loaded: number;
+}
+
+/** One page of tree roots, as built from one root query. */
+interface RootPage {
+  nodes: TreeItemDataTyped<BrowserItem>[];
+  totalCount: number;
+  hasNextPage: boolean;
+  endCursor: string | null;
+}
+
+/** The connection fields both root queries select (AB#8909). */
+interface RootConnection {
+  totalCount?: number | null;
+  pageInfo?: { hasNextPage?: boolean | null; endCursor?: string | null } | null;
+  items?: (RtEntityDto | null)[] | null;
+}
+
+/**
+ * Loads one page of the runtime instances of a CK type as the roots of a `Type` perspective
+ * (AB#4263; paged since AB#8909). Inline gql (like TreeNavigationConfigService) to stay decoupled
  * from a schema re-introspection; the selection mirrors getTrees so the existing
  * root-node rendering keeps working.
  */
 const GET_ROOT_ENTITIES_BY_CK_TYPE = gql`
-  query getRuntimeEntitiesByCkType($ckTypeId: String!, $first: Int!) {
+  query getRuntimeEntitiesByCkType($ckTypeId: String!, $first: Int!, $after: String) {
     runtime {
-      runtimeEntities(ckId: $ckTypeId, first: $first) {
+      runtimeEntities(ckId: $ckTypeId, first: $first, after: $after) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
         items {
           rtId
           ckTypeId
@@ -186,6 +232,18 @@ const GET_ROOT_ENTITIES_BY_CK_TYPE = gql`
 export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<BrowserItem> {
   /** Text of the CK models root node; the Runtime Browser sets it from its messages (`ckModelsRoot`). */
   public ckModelsRootText = 'CK Models';
+
+  /**
+   * Text of the "Load more" entry at the end of the roots (AB#8909); `{loaded}` and `{total}` are
+   * replaced by the counts. The Runtime Browser sets it from its messages (`treeLoadMore`).
+   */
+  public loadMoreText = 'Load more ({loaded} of {total})';
+
+  /** Text of a paging entry while its page loads (messages: `treeLoading`). */
+  public loadingText = 'Loading…';
+
+  /** Text of the entry that replaces a page that failed to load (messages: `treeLoadError`). */
+  public loadErrorText = 'Could not load the entries. Select to retry.';
 
   private readonly getTreesDtoGQL = inject(GetTreesDtoGQL);
   private readonly getCkTypeAssociationRolesDtoGQL = inject(
@@ -962,9 +1020,12 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
         this.activePerspective.rootCkTypeId
       ) {
         result.push(
-          ...(await this.fetchTypePerspectiveRoots(
-            this.activePerspective.rootCkTypeId,
-          )),
+          ...(await this.fetchRootPage({
+            mode: 'type',
+            ckTypeId: this.activePerspective.rootCkTypeId,
+            after: null,
+            loaded: 0,
+          })),
         );
         return result;
       }
@@ -975,43 +1036,15 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
         await this.checkBasicConstructionKitAvailable();
 
       if (isBasicCkAvailable) {
-        // Fetch all Tree entities as root nodes
-        const r = await firstValueFrom(
-          this.getTreesDtoGQL.fetch({
-            variables: { ckTypeId: 'Basic/Tree' },
-            fetchPolicy: 'network-only',
-          }),
+        // First page of the Tree entities; "Load more" fetches the rest (AB#8909).
+        result.push(
+          ...(await this.fetchRootPage({
+            mode: 'spatial',
+            ckTypeId: 'Basic/Tree',
+            after: null,
+            loaded: 0,
+          })),
         );
-
-        for (const item of (r.data?.runtime?.runtimeEntities
-          ?.items as RtEntityDto[]) ?? []) {
-          // Find or create metadata for this item type
-          let metaData = RuntimeBrowserDataSource.ckTypeMetaData.find(
-            (x) => x.ckTypeId === item?.ckTypeId,
-          );
-          if (!metaData) {
-            metaData = new CkTypeMetaData(
-              item?.ckTypeId || 'Unknown',
-              item?.ckTypeId || 'Unknown',
-              item?.ckTypeId || 'Unknown',
-              code,
-            );
-          }
-
-          const text = this.extractDisplayName(item);
-          const tooltip = this.extractTooltip(item);
-
-          result.push(
-            new TreeItemDataTyped<BrowserItem>(
-              `${item.ckTypeId}@${item.rtId}`,
-              text,
-              tooltip,
-              item,
-              metaData.svgIcon,
-              (item?.associations?.targets?.totalCount ?? 0) > 0,
-            ),
-          );
-        }
       } else {
         console.debug(
           '⚠️ Basic construction kit not available, skipping Tree entities',
@@ -1026,71 +1059,173 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
   }
 
   /**
-   * Loads all runtime instances of a CK type as the roots of a `Type`
-   * perspective (AB#4263), tagging them with the root id prefix so the whitelist
-   * applies to their direct children only. Expandability is schema-based (does the type
-   * declare a role in the perspective's navigation direction, restricted to the
-   * whitelist when set).
+   * Loads the page of roots a paging entry stands for (AB#8909) - see
+   * {@link HierarchyDataSource.fetchMore}. Entries of other data sources answer with nothing.
    */
-  private async fetchTypePerspectiveRoots(
-    ckTypeId: string,
+  public override async fetchMore(item: TreeItemData): Promise<TreeItemData[]> {
+    if (!isTreePagingItem(item)) {
+      return [];
+    }
+    return this.fetchRootPage(item.cursor as RootPageCursor);
+  }
+
+  /**
+   * Loads one page of roots (at most {@link RUNTIME_BROWSER_ROOT_PAGE_SIZE}) and returns its nodes,
+   * followed by a "Load more" entry when more roots exist. A failed page answers with an error
+   * entry that retries the same page, so the level never looks silently empty or complete.
+   */
+  private async fetchRootPage(
+    cursor: RootPageCursor,
   ): Promise<TreeItemDataTyped<BrowserItem>[]> {
     try {
-      const response = await firstValueFrom(
-        this.apollo.query<{
-          runtime?: {
-            runtimeEntities?: {
-              items?: (RtEntityDto | null)[] | null;
-            } | null;
-          };
-        }>({
-          query: GET_ROOT_ENTITIES_BY_CK_TYPE,
-          variables: { ckTypeId, first: 2000 },
-          fetchPolicy: 'network-only',
-        }),
-      );
-      const items = (response.data?.runtime?.runtimeEntities?.items ?? []).filter(
-        (i): i is RtEntityDto => !!i && !!i.rtId && !!i.ckTypeId,
-      );
-
-      // Expandable when the root type declares at least one role (in the
-      // perspective's navigation direction) that survives the whitelist — avoids
-      // always-empty expand arrows.
-      const whitelist = this.activePerspectiveWhitelist();
-      const roles =
-        items.length > 0
-          ? this.perspectiveNavDirection() === GraphDirectionDto.OutboundDto
-            ? await this.getOutboundRoles(items[0].ckTypeId)
-            : await this.getInboundRoles(items[0].ckTypeId)
-          : [];
-      const expandable = whitelist
-        ? roles.some((r) => whitelist.has(r.roleId))
-        : roles.length > 0;
-
-      const result: TreeItemDataTyped<BrowserItem>[] = [];
-      for (const item of items) {
-        // Prefix the id so fetchChildren applies the whitelist + direction only
-        // to these top-level roots, never to a deep recurrence of the same entity.
+      const page =
+        cursor.mode === 'type'
+          ? await this.loadTypeRootPage(cursor)
+          : await this.loadSpatialRootPage(cursor);
+      const result: TreeItemDataTyped<BrowserItem>[] = [...page.nodes];
+      const loaded = cursor.loaded + page.nodes.length;
+      if (page.hasNextPage && page.nodes.length > 0 && page.endCursor) {
         result.push(
-          new TreeItemDataTyped<BrowserItem>(
-            `${PERSPECTIVE_ROOT_ID_PREFIX}${item.ckTypeId}@${item.rtId}`,
-            this.extractDisplayName(item),
-            this.extractTooltip(item),
-            item,
-            this.resolveIcon(item.ckTypeId),
-            expandable,
+          new TreePagingItem<RootPageCursor>(
+            `root-paging:${cursor.mode}:${cursor.ckTypeId}:${loaded}`,
+            'loadMore',
+            formatTreeLoadMoreText(
+              this.loadMoreText,
+              loaded,
+              Math.max(page.totalCount, loaded),
+            ),
+            { ...cursor, after: page.endCursor, loaded },
+            this.loadingText,
           ),
         );
       }
       return result;
     } catch (error) {
       console.error(
-        'Error fetching type-perspective roots for',
-        ckTypeId,
+        'Error fetching tree roots for',
+        cursor.ckTypeId,
+        'after',
+        cursor.loaded,
         error,
       );
-      return [];
+      return [
+        new TreePagingItem<RootPageCursor>(
+          `root-paging-error:${cursor.mode}:${cursor.ckTypeId}:${cursor.loaded}`,
+          'error',
+          this.loadErrorText,
+          cursor,
+          this.loadingText,
+        ),
+      ];
     }
+  }
+
+  /** Reads one page of a root query's connection (shared by both perspectives). */
+  private static toRootPage(
+    connection: RootConnection | null | undefined,
+  ): Omit<RootPage, 'nodes'> & { items: RtEntityDto[] } {
+    const items = (connection?.items ?? []).filter(
+      (i): i is RtEntityDto => !!i && !!i.rtId && !!i.ckTypeId,
+    );
+    return {
+      items,
+      totalCount: connection?.totalCount ?? items.length,
+      hasNextPage: connection?.pageInfo?.hasNextPage ?? false,
+      endCursor: connection?.pageInfo?.endCursor ?? null,
+    };
+  }
+
+  /** One page of the `Basic/Tree` roots of the spatial perspective. */
+  private async loadSpatialRootPage(cursor: RootPageCursor): Promise<RootPage> {
+    const r = await firstValueFrom(
+      this.getTreesDtoGQL.fetch({
+        variables: {
+          ckTypeId: cursor.ckTypeId,
+          first: RUNTIME_BROWSER_ROOT_PAGE_SIZE,
+          after: cursor.after,
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    const page = RuntimeBrowserDataSource.toRootPage(
+      r.data?.runtime?.runtimeEntities as RootConnection | null | undefined,
+    );
+    const nodes = page.items.map((item) => {
+      // Find or create metadata for this item type
+      const metaData =
+        RuntimeBrowserDataSource.ckTypeMetaData.find(
+          (x) => x.ckTypeId === item.ckTypeId,
+        ) ??
+        new CkTypeMetaData(
+          item.ckTypeId || 'Unknown',
+          item.ckTypeId || 'Unknown',
+          item.ckTypeId || 'Unknown',
+          code,
+        );
+      return new TreeItemDataTyped<BrowserItem>(
+        `${item.ckTypeId}@${item.rtId}`,
+        this.extractDisplayName(item),
+        this.extractTooltip(item),
+        item,
+        metaData.svgIcon,
+        (item.associations?.targets?.totalCount ?? 0) > 0,
+      );
+    });
+    return { ...page, nodes };
+  }
+
+  /**
+   * One page of the roots of a `Type` perspective (AB#4263), tagged with the root id prefix so the
+   * whitelist applies to their direct children only. Expandability is schema-based (does the type
+   * declare a role in the perspective's navigation direction, restricted to the whitelist when set).
+   */
+  private async loadTypeRootPage(cursor: RootPageCursor): Promise<RootPage> {
+    const response = await firstValueFrom(
+      this.apollo.query<{
+        runtime?: { runtimeEntities?: RootConnection | null };
+      }>({
+        query: GET_ROOT_ENTITIES_BY_CK_TYPE,
+        variables: {
+          ckTypeId: cursor.ckTypeId,
+          first: RUNTIME_BROWSER_ROOT_PAGE_SIZE,
+          after: cursor.after,
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    const page = RuntimeBrowserDataSource.toRootPage(
+      response.data?.runtime?.runtimeEntities,
+    );
+    const items = page.items;
+
+    // Expandable when the root type declares at least one role (in the
+    // perspective's navigation direction) that survives the whitelist — avoids
+    // always-empty expand arrows.
+    const whitelist = this.activePerspectiveWhitelist();
+    const roles =
+      items.length > 0
+        ? this.perspectiveNavDirection() === GraphDirectionDto.OutboundDto
+          ? await this.getOutboundRoles(items[0].ckTypeId)
+          : await this.getInboundRoles(items[0].ckTypeId)
+        : [];
+    const expandable = whitelist
+      ? roles.some((r) => whitelist.has(r.roleId))
+      : roles.length > 0;
+
+    // Prefix the id so fetchChildren applies the whitelist + direction only
+    // to these top-level roots, never to a deep recurrence of the same entity.
+    const nodes = items.map(
+      (item) =>
+        new TreeItemDataTyped<BrowserItem>(
+          `${PERSPECTIVE_ROOT_ID_PREFIX}${item.ckTypeId}@${item.rtId}`,
+          this.extractDisplayName(item),
+          this.extractTooltip(item),
+          item,
+          this.resolveIcon(item.ckTypeId),
+          expandable,
+        ),
+    );
+    return { ...page, nodes };
   }
 
   /**
