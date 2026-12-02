@@ -56606,7 +56606,7 @@ export enum SystemSortOrdersDto {
   DescendingDto = 'DESCENDING'
 }
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemStreamDataArchive';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -56616,6 +56616,8 @@ export type SystemStreamDataArchiveDto = SystemEntityInterfaceDto & {
   conflictPrecedence?: Maybe<Array<SystemStreamDataCkArchiveConflictKeyDto>>;
   constructionKitType?: Maybe<CkTypeDto>;
   dirtyWindows?: Maybe<Array<SystemStreamDataCkArchiveDirtyWindowDto>>;
+  firstActivatedAt?: Maybe<Scalars['DateTime']['output']>;
+  hiddenColumns?: Maybe<Array<Scalars['String']['output']>>;
   lastRecomputeFailureAt?: Maybe<Scalars['DateTime']['output']>;
   lastRecomputeFailureReason?: Maybe<Scalars['String']['output']>;
   lastRecomputeStartedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -56640,15 +56642,17 @@ export type SystemStreamDataArchiveDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   status: SystemStreamDataCkArchiveStatusDto;
+  statusReason?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
   targetCkTypeId: Scalars['String']['output'];
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56663,7 +56667,7 @@ export type SystemStreamDataArchiveAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56677,7 +56681,7 @@ export type SystemStreamDataArchiveConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56691,7 +56695,7 @@ export type SystemStreamDataArchiveMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56705,7 +56709,7 @@ export type SystemStreamDataArchiveMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56719,7 +56723,7 @@ export type SystemStreamDataArchiveRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56733,7 +56737,7 @@ export type SystemStreamDataArchiveRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56744,6 +56748,68 @@ export type SystemStreamDataArchiveTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.Activate-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveActivateMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveActivateMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/Archive.AddColumn-1'. */
+export type SystemStreamDataArchiveAddColumnMethodInputDto = {
+  /** Whether the physical column is indexed. Default false. */
+  indexed?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Attribute path on the target CK type of the archive (e.g. DischargingPower or Amount.Value). */
+  path: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.AddColumn-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveAddColumnMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveAddColumnMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/Archive.AddComputedColumn-1'. */
+export type SystemStreamDataArchiveAddComputedColumnMethodInputDto = {
+  /** mXparser formula over other columns of the same row (e.g. activePower / apparentPower). */
+  formula: Scalars['String']['input'];
+  /** Whether the physical column is indexed. Default true. */
+  indexed?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Output column name: the identifier formulas reference and the column appears under. */
+  name: Scalars['String']['input'];
+  /** Declared type the formula result is cast back to. */
+  resultType: SystemStreamDataCkComputedColumnResultTypeDto;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.AddComputedColumn-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveAddComputedColumnMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveAddComputedColumnMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
+/** Runtime entities of construction kit record 'System.StreamData/ArchiveColumnSpec' */
+export type SystemStreamDataArchiveColumnSpecDto = {
+  __typename?: 'SystemStreamDataArchiveColumnSpec';
+  constructionKitType?: Maybe<CkTypeDto>;
+  indexed: Scalars['Boolean']['output'];
+  path: Scalars['String']['output'];
+  required: Scalars['Boolean']['output'];
+};
+
+export type SystemStreamDataArchiveColumnSpecInputDto = {
+  indexed?: InputMaybe<Scalars['Boolean']['input']>;
+  path?: InputMaybe<Scalars['String']['input']>;
+  required?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 /** A connection to `SystemStreamDataArchive`. */
@@ -56763,6 +56829,24 @@ export type SystemStreamDataArchiveConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Result of a successful call of the CK method 'System.StreamData/Archive.DeleteArchive-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveDeleteArchiveMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveDeleteArchiveMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['Boolean']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.Disable-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveDisableMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveDisableMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
 /** An edge in a connection from an object to another object of type `SystemStreamDataArchive`. */
 export type SystemStreamDataArchiveEdgeDto = {
   __typename?: 'SystemStreamDataArchiveEdge';
@@ -56772,13 +56856,24 @@ export type SystemStreamDataArchiveEdgeDto = {
   node?: Maybe<SystemStreamDataArchiveDto>;
 };
 
-/** Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Result of a successful call of the CK method 'System.StreamData/Archive.Enable-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveEnableMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveEnableMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
+/** Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveInterfaceDto = {
   ckTypeId: Scalars['RtCkTypeId']['output'];
   columns: Array<SystemStreamDataCkArchiveColumnDto>;
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   conflictPrecedence?: Maybe<Array<SystemStreamDataCkArchiveConflictKeyDto>>;
   dirtyWindows?: Maybe<Array<SystemStreamDataCkArchiveDirtyWindowDto>>;
+  firstActivatedAt?: Maybe<Scalars['DateTime']['output']>;
+  hiddenColumns?: Maybe<Array<Scalars['String']['output']>>;
   lastRecomputeFailureAt?: Maybe<Scalars['DateTime']['output']>;
   lastRecomputeFailureReason?: Maybe<Scalars['String']['output']>;
   lastRecomputeStartedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -56803,15 +56898,17 @@ export type SystemStreamDataArchiveInterfaceDto = {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   status: SystemStreamDataCkArchiveStatusDto;
+  statusReason?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
   targetCkTypeId: Scalars['String']['output'];
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveInterfaceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56825,7 +56922,7 @@ export type SystemStreamDataArchiveInterfaceConfiguredByArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveInterfaceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56839,7 +56936,7 @@ export type SystemStreamDataArchiveInterfaceMapsFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveInterfaceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56853,7 +56950,7 @@ export type SystemStreamDataArchiveInterfaceMapsToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveInterfaceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56867,7 +56964,7 @@ export type SystemStreamDataArchiveInterfaceRelatesFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveInterfaceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56881,7 +56978,7 @@ export type SystemStreamDataArchiveInterfaceRelatesToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1' */
+/** Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1' */
 export type SystemStreamDataArchiveInterfaceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -56894,11 +56991,148 @@ export type SystemStreamDataArchiveInterfaceTaggedByArgsDto = {
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
 };
 
+/** Parameters of the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'. */
+export type SystemStreamDataArchiveRedactHiddenColumns2MethodInputDto = {
+  /** Must be true: confirms that the values stored in the dropped columns are lost. */
+  confirmDataLoss: Scalars['Boolean']['input'];
+  /** The column paths the administrator confirmed. Archive.HiddenColumns is a hint only (recorded when the access re-validation failed the archive, not updated afterwards); the currentColumns of a STREAMDATA_REDACTION_COLUMNS_CHANGED refusal are the current set. Compared with the Hidden columns at execution time ignoring case, order and duplicates; an empty list confirms that no column is Hidden. */
+  expectedColumns: Array<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveRedactHiddenColumns2MethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveRedactHiddenColumns2MethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveRedactionResultDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'. */
+export type SystemStreamDataArchiveRedactHiddenColumnsMethodInputDto = {
+  /** Must be true: confirms that the values stored in the dropped columns are lost. */
+  confirmDataLoss: Scalars['Boolean']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveRedactHiddenColumnsMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveRedactHiddenColumnsMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveRedactionResultDto>;
+};
+
+/** Runtime entities of construction kit record 'System.StreamData/ArchiveRedactionResult' */
+export type SystemStreamDataArchiveRedactionResultDto = {
+  __typename?: 'SystemStreamDataArchiveRedactionResult';
+  archiveRtId: Scalars['String']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  removedColumns: Array<Scalars['String']['output']>;
+  status: SystemStreamDataCkArchiveStatusDto;
+};
+
+export type SystemStreamDataArchiveRedactionResultInputDto = {
+  archiveRtId?: InputMaybe<Scalars['String']['input']>;
+  removedColumns?: InputMaybe<Array<Scalars['String']['input']>>;
+  status?: InputMaybe<SystemStreamDataCkArchiveStatusDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'. */
+export type SystemStreamDataArchiveRemoveComputedColumnMethodInputDto = {
+  /** Name of the computed column to remove. */
+  name: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveRemoveComputedColumnMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveRemoveComputedColumnMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/Archive.RepairComputedColumn-1'. */
+export type SystemStreamDataArchiveRepairComputedColumnMethodInputDto = {
+  /** Inclusive start of the repaired range (UTC); default the first row of the archive. */
+  from?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Name of the computed column to repair. */
+  name: Scalars['String']['input'];
+  /** Exclusive end of the repaired range (UTC); default now. */
+  to?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.RepairComputedColumn-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveRepairComputedColumnMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveRepairComputedColumnMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataRecomputeJobInfoDto>;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.RetryActivation-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveRetryActivationMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveRetryActivationMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'. */
+export type SystemStreamDataArchiveRetryComputedColumnBackfillMethodInputDto = {
+  /** Name of the computed column whose backfill is retried. */
+  name: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveRetryComputedColumnBackfillMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveRetryComputedColumnBackfillMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataRecomputeJobInfoDto>;
+};
+
+/** Runtime entities of construction kit record 'System.StreamData/ArchiveTransitionResult' */
+export type SystemStreamDataArchiveTransitionResultDto = {
+  __typename?: 'SystemStreamDataArchiveTransitionResult';
+  archiveRtId: Scalars['String']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  status: SystemStreamDataCkArchiveStatusDto;
+  transition: Scalars['String']['output'];
+};
+
+export type SystemStreamDataArchiveTransitionResultInputDto = {
+  archiveRtId?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<SystemStreamDataCkArchiveStatusDto>;
+  transition?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type SystemStreamDataArchiveUpdateDto = {
   __typename?: 'SystemStreamDataArchiveUpdate';
   /** The corresponding item */
   item?: Maybe<SystemStreamDataArchiveDto>;
   updateState?: Maybe<UpdateTypeDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'. */
+export type SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInputDto = {
+  /** The new mXparser formula. */
+  formula: Scalars['String']['input'];
+  /** Name of the computed column to re-formulate. */
+  name: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResultDto = {
+  __typename?: 'SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
 };
 
 export type SystemStreamDataArchiveUpdateMessageDto = {
@@ -57476,7 +57710,7 @@ export type SystemStreamDataQueryUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemStreamDataQueryUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveDto = SystemEntityInterfaceDto & SystemStreamDataArchiveInterfaceDto & {
   __typename?: 'SystemStreamDataRawArchive';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -57486,6 +57720,8 @@ export type SystemStreamDataRawArchiveDto = SystemEntityInterfaceDto & SystemStr
   conflictPrecedence?: Maybe<Array<SystemStreamDataCkArchiveConflictKeyDto>>;
   constructionKitType?: Maybe<CkTypeDto>;
   dirtyWindows?: Maybe<Array<SystemStreamDataCkArchiveDirtyWindowDto>>;
+  firstActivatedAt?: Maybe<Scalars['DateTime']['output']>;
+  hiddenColumns?: Maybe<Array<Scalars['String']['output']>>;
   lastRecomputeFailureAt?: Maybe<Scalars['DateTime']['output']>;
   lastRecomputeFailureReason?: Maybe<Scalars['String']['output']>;
   lastRecomputeStartedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -57510,15 +57746,17 @@ export type SystemStreamDataRawArchiveDto = SystemEntityInterfaceDto & SystemStr
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   status: SystemStreamDataCkArchiveStatusDto;
+  statusReason?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
   targetCkTypeId: Scalars['String']['output'];
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -57533,7 +57771,7 @@ export type SystemStreamDataRawArchiveAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -57547,7 +57785,7 @@ export type SystemStreamDataRawArchiveConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -57561,7 +57799,7 @@ export type SystemStreamDataRawArchiveMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -57575,7 +57813,7 @@ export type SystemStreamDataRawArchiveMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -57589,7 +57827,7 @@ export type SystemStreamDataRawArchiveRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -57603,7 +57841,7 @@ export type SystemStreamDataRawArchiveRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1' */
 export type SystemStreamDataRawArchiveTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -57647,6 +57885,8 @@ export type SystemStreamDataRawArchiveInputDto = {
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   conflictPrecedence?: InputMaybe<Array<InputMaybe<SystemStreamDataCkArchiveConflictKeyInputDto>>>;
   dirtyWindows?: InputMaybe<Array<InputMaybe<SystemStreamDataCkArchiveDirtyWindowInputDto>>>;
+  firstActivatedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  hiddenColumns?: InputMaybe<Array<Scalars['String']['input']>>;
   lastRecomputeFailureAt?: InputMaybe<Scalars['DateTime']['input']>;
   lastRecomputeFailureReason?: InputMaybe<Scalars['String']['input']>;
   lastRecomputeStartedAt?: InputMaybe<Scalars['DateTime']['input']>;
@@ -57662,8 +57902,10 @@ export type SystemStreamDataRawArchiveInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<SystemStreamDataCkArchiveStatusDto>;
+  statusReason?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   targetCkTypeId?: InputMaybe<Scalars['String']['input']>;
 };
@@ -57678,10 +57920,56 @@ export type SystemStreamDataRawArchiveInputUpdateDto = {
 
 export type SystemStreamDataRawArchiveMutationsDto = {
   __typename?: 'SystemStreamDataRawArchiveMutations';
+  /** Provisions the CrateDB table and transitions the archive to Activated. Allowed from Created, Disabled and Failed; idempotent on Activated (mutation streamData.activateArchive). Calls the CK method 'System.StreamData/Archive.Activate-1'. */
+  activate?: Maybe<SystemStreamDataArchiveActivateMethodResultDto>;
+  /** Adds an ingested column for an existing attribute of the target CK type to an Activated raw or time-range archive without recreating it: the table gains a nullable column (existing rows read null), then the archive definition names it. Idempotent: a path the archive already captures changes nothing. Refused on a rollup, for a path that does not resolve and for a path that reaches a Hidden attribute (mutation streamData.addArchiveColumn). Calls the CK method 'System.StreamData/Archive.AddColumn-1'. */
+  addColumn?: Maybe<SystemStreamDataArchiveAddColumnMethodResultDto>;
+  /** Adds a computed column to an Activated raw or time-range archive and queues its backfill as a background job: answers at once with the column in Backfilling; the job ends it Active (visible atomically) or Failed with the reason on the job. A Failed column is retried with RetryComputedColumnBackfill (mutation streamData.addComputedColumn). Calls the CK method 'System.StreamData/Archive.AddComputedColumn-1'. */
+  addComputedColumn?: Maybe<SystemStreamDataArchiveAddComputedColumnMethodResultDto>;
   /** Creates new entities of type 'SystemStreamDataRawArchive'. */
   create?: Maybe<Array<Maybe<SystemStreamDataRawArchiveDto>>>;
+  /** Drops the CrateDB table of the archive (idempotent) and deletes the archive entity. Destructive: the stored history is lost. Allowed from every status; the result is true (mutation streamData.deleteArchive). Named DeleteArchive because Delete is reserved for the generic delete. Calls the CK method 'System.StreamData/Archive.DeleteArchive-1'. */
+  deleteArchive?: Maybe<SystemStreamDataArchiveDeleteArchiveMethodResultDto>;
+  /** Transitions the archive to Disabled. Allowed only from Activated; the CrateDB table and its data are kept (mutation streamData.disableArchive). Calls the CK method 'System.StreamData/Archive.Disable-1'. */
+  disable?: Maybe<SystemStreamDataArchiveDisableMethodResultDto>;
+  /** Transitions the archive from Disabled back to Activated and re-validates the column paths against the current CK model (mutation streamData.enableArchive). Calls the CK method 'System.StreamData/Archive.Enable-1'. */
+  enable?: Maybe<SystemStreamDataArchiveEnableMethodResultDto>;
+  /** Drops every ingested column of the archive that reaches a Hidden attribute under the current CK model: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true; without a Hidden column it changes nothing. DEPRECATED (1.29.0): drops whatever is Hidden at execution time, also columns that became Hidden after the caller read the archive; call RedactHiddenColumns-2, which drops only the columns the caller confirmed. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'. */
+  redactHiddenColumns?: Maybe<SystemStreamDataArchiveRedactHiddenColumnsMethodResultDto>;
+  /** Drops the ingested columns of the archive that reach a Hidden attribute under the current CK model, but only when they are exactly the columns the caller confirmed in expectedColumns: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. When the Hidden columns at execution time differ from expectedColumns (a column was added, removed or is unknown), the call is refused with STREAMDATA_REDACTION_COLUMNS_CHANGED and nothing is dropped; read the archive again and confirm the new set. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'. */
+  redactHiddenColumns2?: Maybe<SystemStreamDataArchiveRedactHiddenColumns2MethodResultDto>;
+  /** Removes a computed column from the archive. Refused while another computed column references it. The physical CrateDB column stays as an orphan the read path no longer projects (mutation streamData.removeComputedColumn). Calls the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'. */
+  removeComputedColumn?: Maybe<SystemStreamDataArchiveRemoveComputedColumnMethodResultDto>;
+  /** Queues a repair of an Active computed column as a background job: re-evaluates the rows in [from, to) whose cell is null although an operand of the formula is not null and writes the results; the column stays Active. Answers the queued job (ComputedColumnName set; an already queued or running repair of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column does not exist or is not Active (mutation streamData.repairComputedColumn). Calls the CK method 'System.StreamData/Archive.RepairComputedColumn-1'. */
+  repairComputedColumn?: Maybe<SystemStreamDataArchiveRepairComputedColumnMethodResultDto>;
+  /** Retries the activation after a failed table provisioning. Allowed only from Failed (mutation streamData.retryArchiveActivation). Calls the CK method 'System.StreamData/Archive.RetryActivation-1'. */
+  retryActivation?: Maybe<SystemStreamDataArchiveRetryActivationMethodResultDto>;
+  /** Queues the backfill of a computed column again - for a column that ended Failed, or that is stuck in Pending or Backfilling without a running job - and answers the queued job (ComputedColumnName set; an already queued job of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column is Active (mutation streamData.retryComputedColumnBackfill). Calls the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'. */
+  retryComputedColumnBackfill?: Maybe<SystemStreamDataArchiveRetryComputedColumnBackfillMethodResultDto>;
   /** Updates existing entity of type 'SystemStreamDataRawArchive'. */
   update?: Maybe<Array<Maybe<SystemStreamDataRawArchiveDto>>>;
+  /** Changes the formula of a computed column: readers keep the values of the previous formula while a background job backfills the new one, then switch atomically; a failed job reverts to the previous formula. Answers once the job is queued. Refused while another computed column references this one or while a backfill of the column is queued or running. The result type is unchanged (mutation streamData.updateComputedColumnFormula). Calls the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'. */
+  updateComputedColumnFormula?: Maybe<SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResultDto>;
+};
+
+
+export type SystemStreamDataRawArchiveMutationsActivateArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsAddColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveAddColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsAddComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveAddComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -57690,8 +57978,74 @@ export type SystemStreamDataRawArchiveMutationsCreateArgsDto = {
 };
 
 
+export type SystemStreamDataRawArchiveMutationsDeleteArchiveArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsDisableArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsEnableArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsRedactHiddenColumnsArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRedactHiddenColumnsMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsRedactHiddenColumns2ArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRedactHiddenColumns2MethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsRemoveComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRemoveComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsRepairComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRepairComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsRetryActivationArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRawArchiveMutationsRetryComputedColumnBackfillArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRetryComputedColumnBackfillMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemStreamDataRawArchiveMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemStreamDataRawArchiveInputUpdateDto>>;
+};
+
+
+export type SystemStreamDataRawArchiveMutationsUpdateComputedColumnFormulaArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemStreamDataRawArchiveUpdateDto = {
@@ -57874,6 +58228,22 @@ export type SystemStreamDataRecomputeJobEdgeDto = {
   node?: Maybe<SystemStreamDataRecomputeJobDto>;
 };
 
+/** Runtime entities of construction kit record 'System.StreamData/RecomputeJobInfo' */
+export type SystemStreamDataRecomputeJobInfoDto = {
+  __typename?: 'SystemStreamDataRecomputeJobInfo';
+  computedColumnName?: Maybe<Scalars['String']['output']>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  durationMs?: Maybe<Scalars['Int']['output']>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  finishedAt?: Maybe<Scalars['DateTime']['output']>;
+  jobRtId: Scalars['String']['output'];
+  lastProgressAt?: Maybe<Scalars['DateTime']['output']>;
+  rowsProcessed?: Maybe<Scalars['Int']['output']>;
+  startedAt?: Maybe<Scalars['DateTime']['output']>;
+  state: SystemStreamDataCkRecomputeJobStateDto;
+  windowsProcessed?: Maybe<Scalars['Int']['output']>;
+};
+
 export type SystemStreamDataRecomputeJobInputDto = {
   archiveRtId?: InputMaybe<Scalars['String']['input']>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -57940,7 +58310,7 @@ export type SystemStreamDataRecomputeJobUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemStreamDataRecomputeJobUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveDto = SystemEntityInterfaceDto & SystemStreamDataArchiveInterfaceDto & {
   __typename?: 'SystemStreamDataRollupArchive';
   aggregations: Array<SystemStreamDataCkRollupAggregationDto>;
@@ -57952,14 +58322,20 @@ export type SystemStreamDataRollupArchiveDto = SystemEntityInterfaceDto & System
   columns: Array<SystemStreamDataCkArchiveColumnDto>;
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   conflictPrecedence?: Maybe<Array<SystemStreamDataCkArchiveConflictKeyDto>>;
+  consecutiveRunFailures?: Maybe<Scalars['Int']['output']>;
   constructionKitType?: Maybe<CkTypeDto>;
+  dayStartOffsetMs?: Maybe<Scalars['Long']['output']>;
   dirtyWindows?: Maybe<Array<SystemStreamDataCkArchiveDirtyWindowDto>>;
+  firstActivatedAt?: Maybe<Scalars['DateTime']['output']>;
   frozenUntil?: Maybe<Scalars['DateTime']['output']>;
+  hiddenColumns?: Maybe<Array<Scalars['String']['output']>>;
   lastAggregatedBucketEnd?: Maybe<Scalars['DateTime']['output']>;
   lastRecomputeFailureAt?: Maybe<Scalars['DateTime']['output']>;
   lastRecomputeFailureReason?: Maybe<Scalars['String']['output']>;
   lastRecomputeStartedAt?: Maybe<Scalars['DateTime']['output']>;
   lastRecomputeSuccessAt?: Maybe<Scalars['DateTime']['output']>;
+  lastRunError?: Maybe<Scalars['String']['output']>;
+  lastRunErrorAt?: Maybe<Scalars['DateTime']['output']>;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
   maxRetroactiveReachMs?: Maybe<Scalars['Int']['output']>;
@@ -57981,18 +58357,20 @@ export type SystemStreamDataRollupArchiveDto = SystemEntityInterfaceDto & System
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   sourceArchiveRtId?: Maybe<Scalars['String']['output']>;
   sources?: Maybe<Array<SystemStreamDataCkRollupSourceReferenceDto>>;
   status: SystemStreamDataCkArchiveStatusDto;
+  statusReason?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
   targetCkTypeId: Scalars['String']['output'];
   watermarkLagMs: Scalars['Long']['output'];
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58007,7 +58385,7 @@ export type SystemStreamDataRollupArchiveAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58021,7 +58399,7 @@ export type SystemStreamDataRollupArchiveConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58035,7 +58413,7 @@ export type SystemStreamDataRollupArchiveMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58049,7 +58427,7 @@ export type SystemStreamDataRollupArchiveMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58063,7 +58441,7 @@ export type SystemStreamDataRollupArchiveRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58077,7 +58455,7 @@ export type SystemStreamDataRollupArchiveRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1' */
 export type SystemStreamDataRollupArchiveTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58088,6 +58466,24 @@ export type SystemStreamDataRollupArchiveTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Result of an accepted call of the asynchronous CK method 'System.StreamData/RollupArchive.BackfillFromSource-2'. The operation handle is read with runtime.operations(operationId). A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveBackfillFromSource2MethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveBackfillFromSource2MethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** Handle of the accepted operation; poll runtime.operations(operationId) with it. */
+  operation: CkMethodOperationHandleDto;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/RollupArchive.BackfillFromSource-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveBackfillFromSourceMethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveBackfillFromSourceMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataRecomputeJobInfoDto>;
 };
 
 /** A connection to `SystemStreamDataRollupArchive`. */
@@ -58107,6 +58503,50 @@ export type SystemStreamDataRollupArchiveConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.StreamData/RollupArchive.CreateArchive-1'. */
+export type SystemStreamDataRollupArchiveCreateArchiveMethodInputDto = {
+  /** The rollup to create: sources, bucket size, watermark lag, aggregations and the optional alignment settings (the input of createRollupArchive). */
+  archive: SystemStreamDataRollupArchiveCreateInputInputDto;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/RollupArchive.CreateArchive-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveCreateArchiveMethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveCreateArchiveMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Runtime entities of construction kit record 'System.StreamData/RollupArchiveCreateInput' */
+export type SystemStreamDataRollupArchiveCreateInputDto = {
+  __typename?: 'SystemStreamDataRollupArchiveCreateInput';
+  aggregations: Array<SystemStreamDataCkRollupAggregationDto>;
+  bucketAlignment?: Maybe<SystemStreamDataBucketAlignmentDto>;
+  bucketSizeMs: Scalars['Long']['output'];
+  carryLookbackMs?: Maybe<Scalars['Long']['output']>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  dayStartOffsetMs?: Maybe<Scalars['Long']['output']>;
+  referenceTimeZone?: Maybe<Scalars['String']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  sourceArchiveRtId?: Maybe<Scalars['String']['output']>;
+  sources?: Maybe<Array<SystemStreamDataCkRollupSourceReferenceDto>>;
+  watermarkLagMs: Scalars['Long']['output'];
+};
+
+export type SystemStreamDataRollupArchiveCreateInputInputDto = {
+  aggregations?: InputMaybe<Array<InputMaybe<SystemStreamDataCkRollupAggregationInputDto>>>;
+  bucketAlignment?: InputMaybe<SystemStreamDataBucketAlignmentDto>;
+  bucketSizeMs?: InputMaybe<Scalars['Long']['input']>;
+  carryLookbackMs?: InputMaybe<Scalars['Long']['input']>;
+  dayStartOffsetMs?: InputMaybe<Scalars['Long']['input']>;
+  referenceTimeZone?: InputMaybe<Scalars['String']['input']>;
+  rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  sourceArchiveRtId?: InputMaybe<Scalars['String']['input']>;
+  sources?: InputMaybe<Array<InputMaybe<SystemStreamDataCkRollupSourceReferenceInputDto>>>;
+  watermarkLagMs?: InputMaybe<Scalars['Long']['input']>;
+};
+
 /** An edge in a connection from an object to another object of type `SystemStreamDataRollupArchive`. */
 export type SystemStreamDataRollupArchiveEdgeDto = {
   __typename?: 'SystemStreamDataRollupArchiveEdge';
@@ -58114,6 +58554,21 @@ export type SystemStreamDataRollupArchiveEdgeDto = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
   node?: Maybe<SystemStreamDataRollupArchiveDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/RollupArchive.Freeze-1'. */
+export type SystemStreamDataRollupArchiveFreezeMethodInputDto = {
+  /** Inclusive upper bound of the frozen range (UTC). */
+  until: Scalars['DateTime']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/RollupArchive.Freeze-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveFreezeMethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveFreezeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
 };
 
 export type SystemStreamDataRollupArchiveInputDto = {
@@ -58124,13 +58579,19 @@ export type SystemStreamDataRollupArchiveInputDto = {
   columns?: InputMaybe<Array<InputMaybe<SystemStreamDataCkArchiveColumnInputDto>>>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   conflictPrecedence?: InputMaybe<Array<InputMaybe<SystemStreamDataCkArchiveConflictKeyInputDto>>>;
+  consecutiveRunFailures?: InputMaybe<Scalars['Int']['input']>;
+  dayStartOffsetMs?: InputMaybe<Scalars['Long']['input']>;
   dirtyWindows?: InputMaybe<Array<InputMaybe<SystemStreamDataCkArchiveDirtyWindowInputDto>>>;
+  firstActivatedAt?: InputMaybe<Scalars['DateTime']['input']>;
   frozenUntil?: InputMaybe<Scalars['DateTime']['input']>;
+  hiddenColumns?: InputMaybe<Array<Scalars['String']['input']>>;
   lastAggregatedBucketEnd?: InputMaybe<Scalars['DateTime']['input']>;
   lastRecomputeFailureAt?: InputMaybe<Scalars['DateTime']['input']>;
   lastRecomputeFailureReason?: InputMaybe<Scalars['String']['input']>;
   lastRecomputeStartedAt?: InputMaybe<Scalars['DateTime']['input']>;
   lastRecomputeSuccessAt?: InputMaybe<Scalars['DateTime']['input']>;
+  lastRunError?: InputMaybe<Scalars['String']['input']>;
+  lastRunErrorAt?: InputMaybe<Scalars['DateTime']['input']>;
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   maxRetroactiveReachMs?: InputMaybe<Scalars['Int']['input']>;
@@ -58143,10 +58604,12 @@ export type SystemStreamDataRollupArchiveInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   sourceArchiveRtId?: InputMaybe<Scalars['String']['input']>;
   sources?: InputMaybe<Array<InputMaybe<SystemStreamDataCkRollupSourceReferenceInputDto>>>;
   status?: InputMaybe<SystemStreamDataCkArchiveStatusDto>;
+  statusReason?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   targetCkTypeId?: InputMaybe<Scalars['String']['input']>;
   watermarkLagMs?: InputMaybe<Scalars['Long']['input']>;
@@ -58162,10 +58625,84 @@ export type SystemStreamDataRollupArchiveInputUpdateDto = {
 
 export type SystemStreamDataRollupArchiveMutationsDto = {
   __typename?: 'SystemStreamDataRollupArchiveMutations';
+  /** Provisions the CrateDB table and transitions the archive to Activated. Allowed from Created, Disabled and Failed; idempotent on Activated (mutation streamData.activateArchive). Calls the CK method 'System.StreamData/Archive.Activate-1'. */
+  activate?: Maybe<SystemStreamDataArchiveActivateMethodResultDto>;
+  /** Adds an ingested column for an existing attribute of the target CK type to an Activated raw or time-range archive without recreating it: the table gains a nullable column (existing rows read null), then the archive definition names it. Idempotent: a path the archive already captures changes nothing. Refused on a rollup, for a path that does not resolve and for a path that reaches a Hidden attribute (mutation streamData.addArchiveColumn). Calls the CK method 'System.StreamData/Archive.AddColumn-1'. */
+  addColumn?: Maybe<SystemStreamDataArchiveAddColumnMethodResultDto>;
+  /** Adds a computed column to an Activated raw or time-range archive and queues its backfill as a background job: answers at once with the column in Backfilling; the job ends it Active (visible atomically) or Failed with the reason on the job. A Failed column is retried with RetryComputedColumnBackfill (mutation streamData.addComputedColumn). Calls the CK method 'System.StreamData/Archive.AddComputedColumn-1'. */
+  addComputedColumn?: Maybe<SystemStreamDataArchiveAddComputedColumnMethodResultDto>;
+  /** Queues a durable background backfill of the rollup over the entire history of its source archive and answers the Pending job at once; the recompute runs later on the background orchestrator. No result (null) when the source archive holds no data (mutation streamData.backfillRollupFromSource). DEPRECATED (1.30.0): the answer is the Pending job only; call BackfillFromSource-2, which returns an operation handle that runtime.operations follows until the backfill ended. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/RollupArchive.BackfillFromSource-1'. */
+  backfillFromSource?: Maybe<SystemStreamDataRollupArchiveBackfillFromSourceMethodResultDto>;
+  /** Queues a durable background backfill of the rollup over the entire history of its source archive and returns an operation handle at once. The operation (runtime.operations) reports the job id as soon as the job is queued (progress stage QUEUED, parameter jobRtId) and runs until the backfill ended: Succeeded with the completed job, or with no result (null) when the source archive holds no data; Failed with STREAMDATA_RECOMPUTE_FAILED (and the job id) when the job ended Failed. The queued work survives a restart of the asset repository; the operation then ends as METHOD_OUTCOME_UNKNOWN and the job stays readable in the recompute jobs of the archive. Calls the CK method 'System.StreamData/RollupArchive.BackfillFromSource-2'. */
+  backfillFromSource2?: Maybe<SystemStreamDataRollupArchiveBackfillFromSource2MethodResultDto>;
   /** Creates new entities of type 'SystemStreamDataRollupArchive'. */
   create?: Maybe<Array<Maybe<SystemStreamDataRollupArchiveDto>>>;
+  /** Creates a rollup archive in status Created; its target type and columns are derived from the source archive(s) and the aggregations. Returns the runtime id (mutation streamData.createRollupArchive). Calls the CK method 'System.StreamData/RollupArchive.CreateArchive-1'. */
+  createArchive?: Maybe<SystemStreamDataRollupArchiveCreateArchiveMethodResultDto>;
+  /** Drops the CrateDB table of the archive (idempotent) and deletes the archive entity. Destructive: the stored history is lost. Allowed from every status; the result is true (mutation streamData.deleteArchive). Named DeleteArchive because Delete is reserved for the generic delete. Calls the CK method 'System.StreamData/Archive.DeleteArchive-1'. */
+  deleteArchive?: Maybe<SystemStreamDataArchiveDeleteArchiveMethodResultDto>;
+  /** Transitions the archive to Disabled. Allowed only from Activated; the CrateDB table and its data are kept (mutation streamData.disableArchive). Calls the CK method 'System.StreamData/Archive.Disable-1'. */
+  disable?: Maybe<SystemStreamDataArchiveDisableMethodResultDto>;
+  /** Transitions the archive from Disabled back to Activated and re-validates the column paths against the current CK model (mutation streamData.enableArchive). Calls the CK method 'System.StreamData/Archive.Enable-1'. */
+  enable?: Maybe<SystemStreamDataArchiveEnableMethodResultDto>;
+  /** Sets FrozenUntil on the rollup: the orchestrator stops producing buckets whose end falls in the frozen range. Monotonic - an earlier value than the current FrozenUntil is refused (use Unfreeze) (mutation streamData.freezeRollupArchive). Calls the CK method 'System.StreamData/RollupArchive.Freeze-1'. */
+  freeze?: Maybe<SystemStreamDataRollupArchiveFreezeMethodResultDto>;
+  /** Recomputes the rollup over [from, to) into a staging generation and swaps the generation pointer atomically (AB#4184). Answers the recompute job; a refused precondition (archive missing or not activated) is a job in state Failed, as with the mutation (mutation streamData.recomputeArchive). DEPRECATED (1.30.0): the call blocks until the recompute ended; call Recompute-2, which returns an operation handle at once that runtime.operations follows. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/RollupArchive.Recompute-1'. */
+  recompute?: Maybe<SystemStreamDataRollupArchiveRecomputeMethodResultDto>;
+  /** Starts a recompute of the rollup over [from, to) into a staging generation with the atomic generation-pointer swap (AB#4184) and returns an operation handle at once. The operation (runtime.operations) runs until the recompute ended: Succeeded with the completed job, Failed with STREAMDATA_RECOMPUTE_FAILED (and the job id) when the job ended Failed - a refused precondition (archive missing or not activated) is such a job, as with Recompute-1. The job is also listed in the recompute jobs of the archive. A caller that disconnects does not stop it. Calls the CK method 'System.StreamData/RollupArchive.Recompute-2'. */
+  recompute2?: Maybe<SystemStreamDataRollupArchiveRecompute2MethodResultDto>;
+  /** Drops every ingested column of the archive that reaches a Hidden attribute under the current CK model: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true; without a Hidden column it changes nothing. DEPRECATED (1.29.0): drops whatever is Hidden at execution time, also columns that became Hidden after the caller read the archive; call RedactHiddenColumns-2, which drops only the columns the caller confirmed. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'. */
+  redactHiddenColumns?: Maybe<SystemStreamDataArchiveRedactHiddenColumnsMethodResultDto>;
+  /** Drops the ingested columns of the archive that reach a Hidden attribute under the current CK model, but only when they are exactly the columns the caller confirmed in expectedColumns: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. When the Hidden columns at execution time differ from expectedColumns (a column was added, removed or is unknown), the call is refused with STREAMDATA_REDACTION_COLUMNS_CHANGED and nothing is dropped; read the archive again and confirm the new set. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'. */
+  redactHiddenColumns2?: Maybe<SystemStreamDataArchiveRedactHiddenColumns2MethodResultDto>;
+  /** Removes a computed column from the archive. Refused while another computed column references it. The physical CrateDB column stays as an orphan the read path no longer projects (mutation streamData.removeComputedColumn). Calls the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'. */
+  removeComputedColumn?: Maybe<SystemStreamDataArchiveRemoveComputedColumnMethodResultDto>;
+  /** Queues a repair of an Active computed column as a background job: re-evaluates the rows in [from, to) whose cell is null although an operand of the formula is not null and writes the results; the column stays Active. Answers the queued job (ComputedColumnName set; an already queued or running repair of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column does not exist or is not Active (mutation streamData.repairComputedColumn). Calls the CK method 'System.StreamData/Archive.RepairComputedColumn-1'. */
+  repairComputedColumn?: Maybe<SystemStreamDataArchiveRepairComputedColumnMethodResultDto>;
+  /** Retries the activation after a failed table provisioning. Allowed only from Failed (mutation streamData.retryArchiveActivation). Calls the CK method 'System.StreamData/Archive.RetryActivation-1'. */
+  retryActivation?: Maybe<SystemStreamDataArchiveRetryActivationMethodResultDto>;
+  /** Queues the backfill of a computed column again - for a column that ended Failed, or that is stuck in Pending or Backfilling without a running job - and answers the queued job (ComputedColumnName set; an already queued job of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column is Active (mutation streamData.retryComputedColumnBackfill). Calls the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'. */
+  retryComputedColumnBackfill?: Maybe<SystemStreamDataArchiveRetryComputedColumnBackfillMethodResultDto>;
+  /** Resets the aggregation watermark to an earlier bucket end (aligned down to the bucket grid) so the orchestrator re-aggregates the range, and clears recompute generations at and after it (mutation streamData.rewindRollupWatermark). Calls the CK method 'System.StreamData/RollupArchive.RewindWatermark-1'. */
+  rewindWatermark?: Maybe<SystemStreamDataRollupArchiveRewindWatermarkMethodResultDto>;
+  /** Clears FrozenUntil so the orchestrator produces the frozen buckets again; idempotent on an unfrozen rollup (mutation streamData.unfreezeRollupArchive). Calls the CK method 'System.StreamData/RollupArchive.Unfreeze-1'. */
+  unfreeze?: Maybe<SystemStreamDataRollupArchiveUnfreezeMethodResultDto>;
   /** Updates existing entity of type 'SystemStreamDataRollupArchive'. */
   update?: Maybe<Array<Maybe<SystemStreamDataRollupArchiveDto>>>;
+  /** Changes the formula of a computed column: readers keep the values of the previous formula while a background job backfills the new one, then switch atomically; a failed job reverts to the previous formula. Answers once the job is queued. Refused while another computed column references this one or while a backfill of the column is queued or running. The result type is unchanged (mutation streamData.updateComputedColumnFormula). Calls the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'. */
+  updateComputedColumnFormula?: Maybe<SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResultDto>;
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsActivateArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsAddColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveAddColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsAddComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveAddComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsBackfillFromSourceArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsBackfillFromSource2ArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -58174,8 +58711,183 @@ export type SystemStreamDataRollupArchiveMutationsCreateArgsDto = {
 };
 
 
+export type SystemStreamDataRollupArchiveMutationsCreateArchiveArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataRollupArchiveCreateArchiveMethodInputDto;
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsDeleteArchiveArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsDisableArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsEnableArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsFreezeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataRollupArchiveFreezeMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRecomputeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataRollupArchiveRecomputeMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRecompute2ArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataRollupArchiveRecompute2MethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRedactHiddenColumnsArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRedactHiddenColumnsMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRedactHiddenColumns2ArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRedactHiddenColumns2MethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRemoveComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRemoveComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRepairComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRepairComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRetryActivationArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRetryComputedColumnBackfillArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRetryComputedColumnBackfillMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsRewindWatermarkArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataRollupArchiveRewindWatermarkMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsUnfreezeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemStreamDataRollupArchiveUnfreezeMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemStreamDataRollupArchiveMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemStreamDataRollupArchiveInputUpdateDto>>;
+};
+
+
+export type SystemStreamDataRollupArchiveMutationsUpdateComputedColumnFormulaArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+/** Parameters of the CK method 'System.StreamData/RollupArchive.Recompute-2'. */
+export type SystemStreamDataRollupArchiveRecompute2MethodInputDto = {
+  /** Inclusive range start (UTC), aligned down to the bucket grid. */
+  from: Scalars['DateTime']['input'];
+  /** Optional runtime id of a single entity (metering point, stream) the recompute is restricted to. */
+  rtIdScope?: InputMaybe<Scalars['String']['input']>;
+  /** Exclusive range end (UTC), aligned to the bucket grid. */
+  to: Scalars['DateTime']['input'];
+};
+
+/** Result of an accepted call of the asynchronous CK method 'System.StreamData/RollupArchive.Recompute-2'. The operation handle is read with runtime.operations(operationId). A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveRecompute2MethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveRecompute2MethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** Handle of the accepted operation; poll runtime.operations(operationId) with it. */
+  operation: CkMethodOperationHandleDto;
+};
+
+/** Parameters of the CK method 'System.StreamData/RollupArchive.Recompute-1'. */
+export type SystemStreamDataRollupArchiveRecomputeMethodInputDto = {
+  /** Inclusive range start (UTC), aligned down to the bucket grid. */
+  from: Scalars['DateTime']['input'];
+  /** Optional runtime id of a single entity (metering point, stream) the recompute is restricted to. */
+  rtIdScope?: InputMaybe<Scalars['String']['input']>;
+  /** Exclusive range end (UTC), aligned to the bucket grid. */
+  to: Scalars['DateTime']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/RollupArchive.Recompute-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveRecomputeMethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveRecomputeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataRecomputeJobInfoDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/RollupArchive.RewindWatermark-1'. */
+export type SystemStreamDataRollupArchiveRewindWatermarkMethodInputDto = {
+  /** Target bucket end (exclusive, UTC); aligned down to the bucket boundary. */
+  toBucketEnd: Scalars['DateTime']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/RollupArchive.RewindWatermark-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveRewindWatermarkMethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveRewindWatermarkMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
+};
+
+/** Parameters of the CK method 'System.StreamData/RollupArchive.Unfreeze-1'. */
+export type SystemStreamDataRollupArchiveUnfreezeMethodInputDto = {
+  /** Acknowledge that unfreezing over truncated source data produces gaps. Default false. */
+  acceptGaps?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/RollupArchive.Unfreeze-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataRollupArchiveUnfreezeMethodResultDto = {
+  __typename?: 'SystemStreamDataRollupArchiveUnfreezeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemStreamDataArchiveTransitionResultDto>;
 };
 
 export type SystemStreamDataRollupArchiveUpdateDto = {
@@ -58191,7 +58903,7 @@ export type SystemStreamDataRollupArchiveUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemStreamDataRollupArchiveUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveDto = SystemEntityInterfaceDto & SystemStreamDataArchiveInterfaceDto & {
   __typename?: 'SystemStreamDataTimeRangeArchive';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -58201,6 +58913,8 @@ export type SystemStreamDataTimeRangeArchiveDto = SystemEntityInterfaceDto & Sys
   conflictPrecedence?: Maybe<Array<SystemStreamDataCkArchiveConflictKeyDto>>;
   constructionKitType?: Maybe<CkTypeDto>;
   dirtyWindows?: Maybe<Array<SystemStreamDataCkArchiveDirtyWindowDto>>;
+  firstActivatedAt?: Maybe<Scalars['DateTime']['output']>;
+  hiddenColumns?: Maybe<Array<Scalars['String']['output']>>;
   lastRecomputeFailureAt?: Maybe<Scalars['DateTime']['output']>;
   lastRecomputeFailureReason?: Maybe<Scalars['String']['output']>;
   lastRecomputeStartedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -58226,15 +58940,17 @@ export type SystemStreamDataTimeRangeArchiveDto = SystemEntityInterfaceDto & Sys
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   status: SystemStreamDataCkArchiveStatusDto;
+  statusReason?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
   targetCkTypeId: Scalars['String']['output'];
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58249,7 +58965,7 @@ export type SystemStreamDataTimeRangeArchiveAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58263,7 +58979,7 @@ export type SystemStreamDataTimeRangeArchiveConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58277,7 +58993,7 @@ export type SystemStreamDataTimeRangeArchiveMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58291,7 +59007,7 @@ export type SystemStreamDataTimeRangeArchiveMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58305,7 +59021,7 @@ export type SystemStreamDataTimeRangeArchiveRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58319,7 +59035,7 @@ export type SystemStreamDataTimeRangeArchiveRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1' */
+/** Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1' */
 export type SystemStreamDataTimeRangeArchiveTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -58349,6 +59065,38 @@ export type SystemStreamDataTimeRangeArchiveConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.StreamData/TimeRangeArchive.CreateArchive-1'. */
+export type SystemStreamDataTimeRangeArchiveCreateArchiveMethodInputDto = {
+  /** The archive to create: target CK type, columns, optional well-known name and period (the input of createTimeRangeArchive). */
+  archive: SystemStreamDataTimeRangeArchiveCreateInputInputDto;
+};
+
+/** Result of a successful call of the CK method 'System.StreamData/TimeRangeArchive.CreateArchive-1'. A failed call is one GraphQL error. */
+export type SystemStreamDataTimeRangeArchiveCreateArchiveMethodResultDto = {
+  __typename?: 'SystemStreamDataTimeRangeArchiveCreateArchiveMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Runtime entities of construction kit record 'System.StreamData/TimeRangeArchiveCreateInput' */
+export type SystemStreamDataTimeRangeArchiveCreateInputDto = {
+  __typename?: 'SystemStreamDataTimeRangeArchiveCreateInput';
+  columns: Array<SystemStreamDataArchiveColumnSpecDto>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  periodMs?: Maybe<Scalars['Long']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  targetCkTypeId: Scalars['String']['output'];
+};
+
+export type SystemStreamDataTimeRangeArchiveCreateInputInputDto = {
+  columns?: InputMaybe<Array<InputMaybe<SystemStreamDataArchiveColumnSpecInputDto>>>;
+  periodMs?: InputMaybe<Scalars['Long']['input']>;
+  rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  targetCkTypeId?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** An edge in a connection from an object to another object of type `SystemStreamDataTimeRangeArchive`. */
 export type SystemStreamDataTimeRangeArchiveEdgeDto = {
   __typename?: 'SystemStreamDataTimeRangeArchiveEdge';
@@ -58363,6 +59111,8 @@ export type SystemStreamDataTimeRangeArchiveInputDto = {
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   conflictPrecedence?: InputMaybe<Array<InputMaybe<SystemStreamDataCkArchiveConflictKeyInputDto>>>;
   dirtyWindows?: InputMaybe<Array<InputMaybe<SystemStreamDataCkArchiveDirtyWindowInputDto>>>;
+  firstActivatedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  hiddenColumns?: InputMaybe<Array<Scalars['String']['input']>>;
   lastRecomputeFailureAt?: InputMaybe<Scalars['DateTime']['input']>;
   lastRecomputeFailureReason?: InputMaybe<Scalars['String']['input']>;
   lastRecomputeStartedAt?: InputMaybe<Scalars['DateTime']['input']>;
@@ -58379,8 +59129,10 @@ export type SystemStreamDataTimeRangeArchiveInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<SystemStreamDataCkArchiveStatusDto>;
+  statusReason?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   targetCkTypeId?: InputMaybe<Scalars['String']['input']>;
 };
@@ -58395,10 +59147,58 @@ export type SystemStreamDataTimeRangeArchiveInputUpdateDto = {
 
 export type SystemStreamDataTimeRangeArchiveMutationsDto = {
   __typename?: 'SystemStreamDataTimeRangeArchiveMutations';
+  /** Provisions the CrateDB table and transitions the archive to Activated. Allowed from Created, Disabled and Failed; idempotent on Activated (mutation streamData.activateArchive). Calls the CK method 'System.StreamData/Archive.Activate-1'. */
+  activate?: Maybe<SystemStreamDataArchiveActivateMethodResultDto>;
+  /** Adds an ingested column for an existing attribute of the target CK type to an Activated raw or time-range archive without recreating it: the table gains a nullable column (existing rows read null), then the archive definition names it. Idempotent: a path the archive already captures changes nothing. Refused on a rollup, for a path that does not resolve and for a path that reaches a Hidden attribute (mutation streamData.addArchiveColumn). Calls the CK method 'System.StreamData/Archive.AddColumn-1'. */
+  addColumn?: Maybe<SystemStreamDataArchiveAddColumnMethodResultDto>;
+  /** Adds a computed column to an Activated raw or time-range archive and queues its backfill as a background job: answers at once with the column in Backfilling; the job ends it Active (visible atomically) or Failed with the reason on the job. A Failed column is retried with RetryComputedColumnBackfill (mutation streamData.addComputedColumn). Calls the CK method 'System.StreamData/Archive.AddComputedColumn-1'. */
+  addComputedColumn?: Maybe<SystemStreamDataArchiveAddComputedColumnMethodResultDto>;
   /** Creates new entities of type 'SystemStreamDataTimeRangeArchive'. */
   create?: Maybe<Array<Maybe<SystemStreamDataTimeRangeArchiveDto>>>;
+  /** Creates a time-range archive in status Created from the target CK type, the attribute-path columns and an optional advisory period, and returns its runtime id (mutation streamData.createTimeRangeArchive). Calls the CK method 'System.StreamData/TimeRangeArchive.CreateArchive-1'. */
+  createArchive?: Maybe<SystemStreamDataTimeRangeArchiveCreateArchiveMethodResultDto>;
+  /** Drops the CrateDB table of the archive (idempotent) and deletes the archive entity. Destructive: the stored history is lost. Allowed from every status; the result is true (mutation streamData.deleteArchive). Named DeleteArchive because Delete is reserved for the generic delete. Calls the CK method 'System.StreamData/Archive.DeleteArchive-1'. */
+  deleteArchive?: Maybe<SystemStreamDataArchiveDeleteArchiveMethodResultDto>;
+  /** Transitions the archive to Disabled. Allowed only from Activated; the CrateDB table and its data are kept (mutation streamData.disableArchive). Calls the CK method 'System.StreamData/Archive.Disable-1'. */
+  disable?: Maybe<SystemStreamDataArchiveDisableMethodResultDto>;
+  /** Transitions the archive from Disabled back to Activated and re-validates the column paths against the current CK model (mutation streamData.enableArchive). Calls the CK method 'System.StreamData/Archive.Enable-1'. */
+  enable?: Maybe<SystemStreamDataArchiveEnableMethodResultDto>;
+  /** Drops every ingested column of the archive that reaches a Hidden attribute under the current CK model: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true; without a Hidden column it changes nothing. DEPRECATED (1.29.0): drops whatever is Hidden at execution time, also columns that became Hidden after the caller read the archive; call RedactHiddenColumns-2, which drops only the columns the caller confirmed. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'. */
+  redactHiddenColumns?: Maybe<SystemStreamDataArchiveRedactHiddenColumnsMethodResultDto>;
+  /** Drops the ingested columns of the archive that reach a Hidden attribute under the current CK model, but only when they are exactly the columns the caller confirmed in expectedColumns: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. When the Hidden columns at execution time differ from expectedColumns (a column was added, removed or is unknown), the call is refused with STREAMDATA_REDACTION_COLUMNS_CHANGED and nothing is dropped; read the archive again and confirm the new set. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'. */
+  redactHiddenColumns2?: Maybe<SystemStreamDataArchiveRedactHiddenColumns2MethodResultDto>;
+  /** Removes a computed column from the archive. Refused while another computed column references it. The physical CrateDB column stays as an orphan the read path no longer projects (mutation streamData.removeComputedColumn). Calls the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'. */
+  removeComputedColumn?: Maybe<SystemStreamDataArchiveRemoveComputedColumnMethodResultDto>;
+  /** Queues a repair of an Active computed column as a background job: re-evaluates the rows in [from, to) whose cell is null although an operand of the formula is not null and writes the results; the column stays Active. Answers the queued job (ComputedColumnName set; an already queued or running repair of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column does not exist or is not Active (mutation streamData.repairComputedColumn). Calls the CK method 'System.StreamData/Archive.RepairComputedColumn-1'. */
+  repairComputedColumn?: Maybe<SystemStreamDataArchiveRepairComputedColumnMethodResultDto>;
+  /** Retries the activation after a failed table provisioning. Allowed only from Failed (mutation streamData.retryArchiveActivation). Calls the CK method 'System.StreamData/Archive.RetryActivation-1'. */
+  retryActivation?: Maybe<SystemStreamDataArchiveRetryActivationMethodResultDto>;
+  /** Queues the backfill of a computed column again - for a column that ended Failed, or that is stuck in Pending or Backfilling without a running job - and answers the queued job (ComputedColumnName set; an already queued job of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column is Active (mutation streamData.retryComputedColumnBackfill). Calls the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'. */
+  retryComputedColumnBackfill?: Maybe<SystemStreamDataArchiveRetryComputedColumnBackfillMethodResultDto>;
   /** Updates existing entity of type 'SystemStreamDataTimeRangeArchive'. */
   update?: Maybe<Array<Maybe<SystemStreamDataTimeRangeArchiveDto>>>;
+  /** Changes the formula of a computed column: readers keep the values of the previous formula while a background job backfills the new one, then switch atomically; a failed job reverts to the previous formula. Answers once the job is queued. Refused while another computed column references this one or while a backfill of the column is queued or running. The result type is unchanged (mutation streamData.updateComputedColumnFormula). Calls the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'. */
+  updateComputedColumnFormula?: Maybe<SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResultDto>;
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsActivateArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsAddColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveAddColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsAddComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveAddComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -58407,8 +59207,80 @@ export type SystemStreamDataTimeRangeArchiveMutationsCreateArgsDto = {
 };
 
 
+export type SystemStreamDataTimeRangeArchiveMutationsCreateArchiveArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataTimeRangeArchiveCreateArchiveMethodInputDto;
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsDeleteArchiveArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsDisableArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsEnableArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsRedactHiddenColumnsArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRedactHiddenColumnsMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsRedactHiddenColumns2ArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRedactHiddenColumns2MethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsRemoveComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRemoveComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsRepairComputedColumnArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRepairComputedColumnMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsRetryActivationArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsRetryComputedColumnBackfillArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveRetryComputedColumnBackfillMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemStreamDataTimeRangeArchiveMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemStreamDataTimeRangeArchiveInputUpdateDto>>;
+};
+
+
+export type SystemStreamDataTimeRangeArchiveMutationsUpdateComputedColumnFormulaArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemStreamDataTimeRangeArchiveUpdateDto = {
@@ -58422,6 +59294,21 @@ export type SystemStreamDataTimeRangeArchiveUpdateMessageDto = {
   __typename?: 'SystemStreamDataTimeRangeArchiveUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemStreamDataTimeRangeArchiveUpdateDto>>>;
+};
+
+/** Runtime entities of construction kit record 'System/SyncOrigin' */
+export type SystemSyncOriginDto = {
+  __typename?: 'SystemSyncOrigin';
+  constructionKitType?: Maybe<CkTypeDto>;
+  sourceRtId: Scalars['String']['output'];
+  sourceTenantId: Scalars['String']['output'];
+  syncedAt: Scalars['DateTime']['output'];
+};
+
+export type SystemSyncOriginInputDto = {
+  sourceRtId?: InputMaybe<Scalars['String']['input']>;
+  sourceTenantId?: InputMaybe<Scalars['String']['input']>;
+  syncedAt?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 /** Runtime entities of construction kit type 'System-2.5.0/Tenant-1' */
