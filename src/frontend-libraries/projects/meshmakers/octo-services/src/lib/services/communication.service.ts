@@ -1,5 +1,6 @@
 import {Injectable, inject} from '@angular/core';
-import {HttpClient, HttpErrorResponse, HttpHeaders, HttpParams} from '@angular/common/http';
+import {HttpClient, HttpContext, HttpErrorResponse, HttpHeaders, HttpParams} from '@angular/common/http';
+import {MM_OPTIONAL_REQUEST} from '@meshmakers/shared-services';
 import {firstValueFrom, of, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
 import {CONFIGURATION_SERVICE} from './configuration.service';
@@ -25,6 +26,16 @@ import {DomainConfigurationDto, WorkloadVariableDto} from '../shared/domainDtos'
  * Service for communication controller operations.
  * Handles adapter deployment, pipeline execution, and debugging.
  */
+/** Options of the pipeline debug reads of {@link CommunicationService}. */
+export interface PipelineDebugRequestOptions {
+  /** Marks the read as optional (`MM_OPTIONAL_REQUEST`): a network-level failure is not reported as a lost backend. */
+  optional?: boolean;
+}
+
+function debugRequestContext(options?: PipelineDebugRequestOptions): HttpContext {
+  return new HttpContext().set(MM_OPTIONAL_REQUEST, options?.optional === true);
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -723,13 +734,17 @@ export class CommunicationService {
   /**
    * Gets pipeline execution history.
    * Returns empty array if no executions found (404).
+   * `optional: true` marks the read as optional (`MM_OPTIONAL_REQUEST`): a failure at network level does not raise
+   * the host's "backend not reachable" handling; the error is still thrown for the caller. The same holds for the
+   * other pipeline debug reads.
    */
   async getPipelineExecutions(
     tenantId: string,
     pipelineRtId: string,
     pipelineCkTypeId: string,
     skip: number,
-    take: number
+    take: number,
+    options?: PipelineDebugRequestOptions
   ): Promise<PipelineExecutionDataDto[]> {
     if (this.communicationServicesUrl) {
       const params = new HttpParams()
@@ -738,7 +753,7 @@ export class CommunicationService {
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipelineDebug/${encodeURIComponent(`${pipelineCkTypeId}@${pipelineRtId}`)}`;
 
       return await firstValueFrom(
-        this.httpClient.get<PipelineExecutionDataDto[]>(uri, {params, headers: this.noCacheHeaders}).pipe(
+        this.httpClient.get<PipelineExecutionDataDto[]>(uri, {params, headers: this.noCacheHeaders, context: debugRequestContext(options)}).pipe(
           catchError((error: HttpErrorResponse) => {
             // 404 means no executions found - return empty array
             if (error.status === 404) {
@@ -759,13 +774,14 @@ export class CommunicationService {
   async getLatestPipelineExecution(
     tenantId: string,
     pipelineRtId: string,
-    pipelineCkTypeId: string
+    pipelineCkTypeId: string,
+    options?: PipelineDebugRequestOptions
   ): Promise<PipelineExecutionDataDto | null> {
     if (this.communicationServicesUrl) {
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipelineDebug/${encodeURIComponent(`${pipelineCkTypeId}@${pipelineRtId}`)}/latest`;
 
       return await firstValueFrom(
-        this.httpClient.get<PipelineExecutionDataDto | null>(uri, {headers: this.noCacheHeaders}).pipe(
+        this.httpClient.get<PipelineExecutionDataDto | null>(uri, {headers: this.noCacheHeaders, context: debugRequestContext(options)}).pipe(
           catchError((error: HttpErrorResponse) => {
             // 404 means no executions found - return null
             if (error.status === 404) {
@@ -787,13 +803,14 @@ export class CommunicationService {
     tenantId: string,
     pipelineRtId: string,
     pipelineCkTypeId: string,
-    pipelineExecutionId: string
+    pipelineExecutionId: string,
+    options?: PipelineDebugRequestOptions
   ): Promise<DebugPointNode[] | null> {
     if (this.communicationServicesUrl) {
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipelineDebug/${encodeURIComponent(`${pipelineCkTypeId}@${pipelineRtId}`)}/${pipelineExecutionId}`;
 
       return await firstValueFrom(
-        this.httpClient.get<DebugPointNode[]>(uri, {headers: this.noCacheHeaders}).pipe(
+        this.httpClient.get<DebugPointNode[]>(uri, {headers: this.noCacheHeaders, context: debugRequestContext(options)}).pipe(
           catchError((error: HttpErrorResponse) => {
             // 404 means execution not found - return null
             if (error.status === 404) {
@@ -816,13 +833,14 @@ export class CommunicationService {
     pipelineRtId: string,
     pipelineCkTypeId: string,
     pipelineExecutionId: string,
-    nodeId: string
+    nodeId: string,
+    options?: PipelineDebugRequestOptions
   ): Promise<DebugPointDataDto | null> {
     if (this.communicationServicesUrl) {
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipelineDebug/${encodeURIComponent(`${pipelineCkTypeId}@${pipelineRtId}`)}/${pipelineExecutionId}/${encodeURIComponent(nodeId)}`;
 
       return await firstValueFrom(
-        this.httpClient.get<DebugPointDataDto>(uri, {headers: this.noCacheHeaders}).pipe(
+        this.httpClient.get<DebugPointDataDto>(uri, {headers: this.noCacheHeaders, context: debugRequestContext(options)}).pipe(
           catchError((error: HttpErrorResponse) => {
             // 404 means debug point not found - return null
             if (error.status === 404) {
