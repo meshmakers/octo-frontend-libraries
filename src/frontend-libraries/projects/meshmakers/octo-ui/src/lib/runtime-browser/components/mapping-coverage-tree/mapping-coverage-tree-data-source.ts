@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { GraphDirectionDto } from '@meshmakers/octo-services';
-import { TreeItemDataTyped } from '@meshmakers/shared-services';
+import { TreeItemData, TreeItemDataTyped } from '@meshmakers/shared-services';
 import {
   checkCircleIcon,
   exclamationCircleIcon,
@@ -16,9 +16,15 @@ import { SVGIcon } from '@progress/kendo-svg-icons/dist/svg-icon.interface';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { GetCkTypeAssociationRolesDtoGQL } from '../../../graphQL/getCkTypeAssociationRoles';
-import { GetMappingCoverageNodeDtoGQL } from '../../../graphQL/getMappingCoverageNode';
+import { GetMappingCoverageNodeDtoGQL, GetMappingCoverageNodeQueryDto } from '../../../graphQL/getMappingCoverageNode';
 import { GetRuntimeEntityAssociationsByIdDtoGQL } from '../../../graphQL/getRuntimeEntityAssociationsById';
-import { HierarchyDataSourceBase } from '@meshmakers/shared-ui';
+import {
+  HierarchyDataSourceBase,
+  isTreePagingItem,
+  QUERY_PAGE_LIMIT,
+  readAllPages,
+  TreePagingItem,
+} from '@meshmakers/shared-ui';
 import { code, storage } from '../../icons/custom-svg-icons';
 import { TreeNavigationConfigService } from '../../services/tree-navigation-config.service';
 import {
@@ -119,6 +125,11 @@ export class MappingCoverageTreeDataSource extends HierarchyDataSourceBase<Cover
   private _validationMap: ReadonlyMap<string, CoverageValidationDetail> = new Map();
   private _rootPerspectiveNav: CoveragePerspectiveNav | null = null;
 
+  /** Text of the retry entry of a child level that failed to load (AB#9825). */
+  public loadErrorText = 'Could not load the entries. Select to retry.';
+  /** Text a retry entry shows while it loads. */
+  public loadingText = 'Loading…';
+
   /**
    * Cache of navigable inbound association roles per CK type id, discovered
    * lazily from the CK schema. Used to enrich discovered role groups with the
@@ -185,7 +196,12 @@ export class MappingCoverageTreeDataSource extends HierarchyDataSourceBase<Cover
       return [];
     }
 
-    const result = await this.queryNode(this._root.rtId, this._root.ckTypeId, true);
+    let result: QueryNodeResult | null = null;
+    try {
+      result = await this.queryNode(this._root.rtId, this._root.ckTypeId, true);
+    } catch {
+      // Logged by queryNode; the root stays expandable so its expansion shows the error entry.
+    }
     if (!result) {
       // Fall back: show the root even if we could not load its children counts.
       return [this.buildItem(this._root, true, 0, true)];
@@ -195,9 +211,9 @@ export class MappingCoverageTreeDataSource extends HierarchyDataSourceBase<Cover
     let hasChildren = result.children.length > 0;
     if (!hasChildren && !this._rootPerspectiveNav) {
       // The root may have no spatial children but still carry discoverable
-      // association edges (group nodes).
-      hasChildren =
-        (await this.discoverRoleGroups(this._root.rtId, this._root.ckTypeId)).length > 0;
+      // association edges (group nodes). A failed discovery keeps it expandable.
+      hasChildren = await this.discoverRoleGroups(this._root.rtId, this._root.ckTypeId)
+        .then(groups => groups.length > 0, () => true);
     }
     return [this.buildItem(result.entity, true, result.ownMappingCount, hasChildren)];
   }
@@ -206,6 +222,33 @@ export class MappingCoverageTreeDataSource extends HierarchyDataSourceBase<Cover
     if (!this._config) {
       return [];
     }
+    try {
+      return await this.fetchChildLevel(item);
+    } catch {
+      // A failed read leaves no silently empty or partial level (AB#9825): the level shows a
+      // retry entry that loads it again (mm-tree-view asks fetchMore).
+      return [
+        new TreePagingItem<TreeItemDataTyped<CoverageNodePayload>>(
+          `coverage-children-error:${item.id}`,
+          'error',
+          this.loadErrorText,
+          item,
+          this.loadingText,
+        ) as unknown as CoverageTreeItem,
+      ];
+    }
+  }
+
+  /** Loads a child level again after its error entry was activated (AB#9825). */
+  public override async fetchMore(item: TreeItemData): Promise<TreeItemData[]> {
+    if (!isTreePagingItem(item)) {
+      return [];
+    }
+    return this.fetchChildren(item.cursor as TreeItemDataTyped<CoverageNodePayload>);
+  }
+
+  /** One child level of the coverage tree; throws when a read fails. */
+  private async fetchChildLevel(item: TreeItemDataTyped<CoverageNodePayload>): Promise<CoverageTreeItem[]> {
 
     // Association group node → lazily load its target entities (with mapping
     // counts + spatial look-ahead) by navigating the group's role instead of
@@ -248,7 +291,7 @@ export class MappingCoverageTreeDataSource extends HierarchyDataSourceBase<Cover
    * collapsing the surrounding subtree.
    */
   public async refreshNode(rtId: string, ckTypeId: string): Promise<CoverageNodePayload | null> {
-    const result = await this.queryNode(rtId, ckTypeId, this._root?.rtId === rtId);
+    const result = await this.queryNode(rtId, ckTypeId, this._root?.rtId === rtId).catch(() => null);
     if (!result) {
       return null;
     }
@@ -348,22 +391,26 @@ export class MappingCoverageTreeDataSource extends HierarchyDataSourceBase<Cover
       originRtId?: string | null;
     } | null)[];
     try {
-      const response = await firstValueFrom(
-        this.getEntityAssociationsGQL.fetch({
-          variables: {
-            rtId,
-            ckTypeId,
-            direction: GraphDirectionDto.InboundDto,
-            first: 2000,
-          },
-          fetchPolicy: 'network-only',
-        }),
-      );
-      definitions =
-        response.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.definitions?.items ?? [];
+      // Every edge, page by page (at most QUERY_PAGE_LIMIT per request, AB#9825), so the group
+      // counts stay exact for an entity with more edges than one page.
+      definitions = await readAllPages(async after => {
+        const response = await firstValueFrom(
+          this.getEntityAssociationsGQL.fetch({
+            variables: {
+              rtId,
+              ckTypeId,
+              direction: GraphDirectionDto.InboundDto,
+              first: QUERY_PAGE_LIMIT,
+              after,
+            },
+            fetchPolicy: 'network-only',
+          }),
+        );
+        return response.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.definitions;
+      });
     } catch (error) {
       console.error('Error discovering association edges', { ckTypeId, rtId }, error);
-      return [];
+      throw error;
     }
 
     const excludedRoles = this.excludedNavigationRoleIds();
@@ -630,58 +677,77 @@ export class MappingCoverageTreeDataSource extends HierarchyDataSourceBase<Cover
     const childDirection =
       navOverride?.childDirection ?? nav?.childDirection ?? GraphDirectionDto.InboundDto;
 
+    const config = this._config;
+    let data: CoverageNodeData | null | undefined = null;
+    let childItems: CoverageNodeChildData[];
     try {
-      const data = await firstValueFrom(
-        this.getCoverageNodeGQL
-          .fetch({
-            variables: {
-              rtId,
-              ckTypeId,
-              childRoleId,
-              childCkTypeId,
-              childDirection,
-              grandChildRoleId: this._config.childRoleId,
-              grandChildCkTypeId: this._config.childCkTypeId,
-              grandChildDirection: GraphDirectionDto.InboundDto,
-              mappingRoleId: this._config.mappingRoleId,
-              mappingCkTypeId: this._config.mappingCkTypeId,
-            },
-            fetchPolicy: 'network-only',
-          })
-          .pipe(map(r => r.data?.runtime?.runtimeEntities?.items?.[0])),
-      );
-
-      if (!data?.rtId || !data.ckTypeId) {
-        return null;
-      }
-
-      const entity: CoverageEntityRef = {
-        rtId: data.rtId,
-        ckTypeId: data.ckTypeId,
-        name: data.rtDisplayName ?? data.rtId,
-        description: data.rtDisplayDescription ?? undefined,
-      };
-
-      const ownMappingCount = data.associations?.ownMappings?.totalCount ?? 0;
-      const childItems = data.associations?.children?.items ?? [];
-      const children = childItems
-        .filter((c): c is NonNullable<typeof c> => !!c && !!c.rtId && !!c.ckTypeId)
-        .map(c => ({
-          rtId: c.rtId as string,
-          ckTypeId: c.ckTypeId as string,
-          name: c.rtDisplayName ?? (c.rtId as string),
-          description: c.rtDisplayDescription ?? undefined,
-          mappingCount: c.associations?.mappings?.totalCount ?? 0,
-          hasGrandChildren: (c.associations?.grandChildren?.totalCount ?? 0) > 0,
-        }));
-
-      return { entity, ownMappingCount, children };
+      // All children, page by page (at most QUERY_PAGE_LIMIT per request, AB#9825): a node with
+      // more children than one page shows every child once; below that it costs one request.
+      childItems = await readAllPages(async after => {
+        const page = await firstValueFrom(
+          this.getCoverageNodeGQL
+            .fetch({
+              variables: {
+                rtId,
+                ckTypeId,
+                childRoleId,
+                childCkTypeId,
+                childDirection,
+                grandChildRoleId: config.childRoleId,
+                grandChildCkTypeId: config.childCkTypeId,
+                grandChildDirection: GraphDirectionDto.InboundDto,
+                mappingRoleId: config.mappingRoleId,
+                mappingCkTypeId: config.mappingCkTypeId,
+                childrenFirst: QUERY_PAGE_LIMIT,
+                childrenAfter: after,
+              },
+              fetchPolicy: 'network-only',
+            })
+            .pipe(map(r => r.data?.runtime?.runtimeEntities?.items?.[0])),
+        );
+        if (after === null) {
+          data = page;
+        }
+        return page?.associations?.children;
+      });
     } catch (error) {
       console.error('Failed to load coverage node', error);
+      throw error;
+    }
+
+    const node = data as CoverageNodeData | null;
+    if (!node?.rtId || !node.ckTypeId) {
       return null;
     }
+
+    const entity: CoverageEntityRef = {
+      rtId: node.rtId,
+      ckTypeId: node.ckTypeId,
+      name: node.rtDisplayName ?? node.rtId,
+      description: node.rtDisplayDescription ?? undefined,
+    };
+
+    const ownMappingCount = node.associations?.ownMappings?.totalCount ?? 0;
+    const children = childItems
+      .filter(c => !!c.rtId && !!c.ckTypeId)
+      .map(c => ({
+        rtId: c.rtId as string,
+        ckTypeId: c.ckTypeId as string,
+        name: c.rtDisplayName ?? (c.rtId as string),
+        description: c.rtDisplayDescription ?? undefined,
+        mappingCount: c.associations?.mappings?.totalCount ?? 0,
+        hasGrandChildren: (c.associations?.grandChildren?.totalCount ?? 0) > 0,
+      }));
+
+    return { entity, ownMappingCount, children };
   }
 }
+
+/** The node `getMappingCoverageNode` returns, and one of its children. */
+type CoverageNodeData = NonNullable<NonNullable<NonNullable<NonNullable<
+  GetMappingCoverageNodeQueryDto['runtime']>['runtimeEntities']>['items']>[number]>;
+type CoverageNodeChildData = NonNullable<NonNullable<NonNullable<NonNullable<
+  CoverageNodeData['associations']>['children']>['items']>[number]>;
 
 interface QueryNodeChild {
   rtId: string;

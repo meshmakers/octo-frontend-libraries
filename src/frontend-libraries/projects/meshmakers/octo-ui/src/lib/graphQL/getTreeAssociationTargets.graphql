@@ -1,10 +1,14 @@
+# One page of the targets of one role of a tree entity: at most $first (≤ 1000, the platform's
+# page limit) after $after (AB#9825); the runtime browser ends a level with more targets with a
+# "Load more" entry.
 query getTreeAssociationTargets(
   $rtId: OctoObjectId!
   $ckTypeId: String!
   $roleId: String!
   $targetCkTypeId: String!
   $direction: GraphDirection!
-  $first: Int
+  $first: Int!
+  $after: String
 ) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId, first: 1) {
@@ -21,8 +25,13 @@ query getTreeAssociationTargets(
             ckId: $targetCkTypeId
             direction: $direction
             first: $first
+            after: $after
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               rtDisplayName

@@ -18,6 +18,10 @@ query getRuntimeEntityAssociationsById(
         associations {
           definitions(direction: $direction, roleId: $roleId, relatedRtCkId: $relatedRtCkId, relatedRtId: $relatedRtId, after: $after, first: $first) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               targetRtId
               targetCkTypeId

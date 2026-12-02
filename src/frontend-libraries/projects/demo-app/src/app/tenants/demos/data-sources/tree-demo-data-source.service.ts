@@ -4,7 +4,7 @@ import {OctoGraphQlHierarchyDataSource} from '@meshmakers/octo-ui';
 import {firstValueFrom} from 'rxjs';
 import {RtEntityDto} from '@meshmakers/octo-services';
 import {TreeItemData, TreeItemDataTyped} from '@meshmakers/shared-services';
-import {formatTreeLoadMoreText, isTreePagingItem, TreePagingItem, TreePagingPayload} from '@meshmakers/shared-ui';
+import {formatTreeLoadMoreText, isTreePagingItem, QUERY_PAGE_LIMIT, readAllPages, TreePagingItem, TreePagingPayload} from '@meshmakers/shared-ui';
 import {folderMoreIcon} from '@progress/kendo-svg-icons';
 import {CkTypeMetaData, LevelMetaData, RtAssociationMetaData } from '@meshmakers/octo-services';
 import {computer} from '../../../custom-svg-icons';
@@ -78,19 +78,33 @@ export class TreeDemoDataSource extends OctoGraphQlHierarchyDataSource<DemoTreeI
       const rtEntitiesOrigins = new Array<RtEntityDto>();
 
       for (const indirectRole of metaData.indirectRoles) {
-        const result = await firstValueFrom(this.getTreeNodesDtoGQL.fetch({variables: {
-          rtId: item.item.rtId,
-          ckTypeId: item.item.ckTypeId,
-          directRoleId: directRole.roleId,
-          directTargetCkTypeId: directRole.ckTypeId,
-          indirectRoleId: indirectRole.roleId,
-          indirectTargetCkTypeId: indirectRole.ckTypeId
-        }}).pipe(
-          map(r => r.data?.runtime?.runtimeEntities?.items?.at(0))
-        ));
+        // Every child, page by page (at most QUERY_PAGE_LIMIT per request, AB#9825).
+        let result: unknown = null;
+        const children = await readAllPages(async after => {
+          const page = await firstValueFrom(this.getTreeNodesDtoGQL.fetch({variables: {
+            rtId: item.item.rtId,
+            ckTypeId: item.item.ckTypeId,
+            directRoleId: directRole.roleId,
+            directTargetCkTypeId: directRole.ckTypeId,
+            indirectRoleId: indirectRole.roleId,
+            indirectTargetCkTypeId: indirectRole.ckTypeId,
+            first: QUERY_PAGE_LIMIT,
+            after
+          }}).pipe(
+            map(r => r.data?.runtime?.runtimeEntities?.items?.at(0))
+          ));
+          if (after === null) {
+            result = page;
+          }
+          return page?.associations?.targets;
+        });
 
         if (result) {
-          rtEntitiesOrigins.push((result as RtEntityDto));
+          const entity = result as RtEntityDto;
+          rtEntitiesOrigins.push({
+            ...entity,
+            associations: {...entity.associations, targets: {...entity.associations?.targets, items: children}}
+          } as RtEntityDto);
         }
       }
 

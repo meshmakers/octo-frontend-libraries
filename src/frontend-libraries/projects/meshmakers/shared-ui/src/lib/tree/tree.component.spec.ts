@@ -193,6 +193,38 @@ describe('TreeViewComponent', () => {
       expect((await roots()).map((n) => n.id)).toEqual(['a', 'b', 'more']);
     });
 
+    it('replaces a paging entry of an expanded child level with its next page (AB#9825)', async () => {
+      const childMore = new TreePagingItem('child-more', 'loadMore', 'Load more (1 of 2)', 'child-cursor');
+      source.fetchChildren = () => Promise.resolve([node('a1'), childMore]);
+      source.nextPage = () => Promise.resolve([node('a2')]);
+      const fetchChildren = (component as unknown as { fetchChildren(item: object): Observable<TreeItemData[]> }).fetchChildren;
+      const emitted: string[][] = [];
+      const subscription = fetchChildren(node('a')).subscribe(children => emitted.push(children.map(c => c.id)));
+      await vi.waitFor(() => expect(emitted.length).toBe(1));
+
+      await api().activatePagingItem(childMore);
+
+      expect(source.fetchMoreSpy).toHaveBeenCalledWith(childMore);
+      expect(emitted).toEqual([['a1', 'child-more'], ['a1', 'a2']]);
+      expect((await roots()).map((n) => n.id)).toEqual(['a', 'b', 'more']);
+      subscription.unsubscribe();
+    });
+
+    it('ignores a paging entry of a collapsed child level (AB#9825)', async () => {
+      vi.spyOn(console, 'warn').mockReturnValue(undefined);
+      const childMore = new TreePagingItem('child-more', 'loadMore', 'Load more (1 of 2)', 'child-cursor');
+      source.fetchChildren = () => Promise.resolve([childMore]);
+      const fetchChildren = (component as unknown as { fetchChildren(item: object): Observable<TreeItemData[]> }).fetchChildren;
+      const loaded = vi.fn();
+      const subscription = fetchChildren(node('a')).subscribe(loaded);
+      await vi.waitFor(() => expect(loaded).toHaveBeenCalled());
+      subscription.unsubscribe();
+
+      await api().activatePagingItem(childMore);
+
+      expect(source.fetchMoreSpy).not.toHaveBeenCalled();
+    });
+
     it('formats the load-more text with the counts', () => {
       expect(formatTreeLoadMoreText('Load more ({loaded} of {total})', 100, 2500)).toBe('Load more (100 of 2500)');
       expect(source.more.expandable).toBe(false);

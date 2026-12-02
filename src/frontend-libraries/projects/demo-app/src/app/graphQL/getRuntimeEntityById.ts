@@ -28,7 +28,7 @@ export const GetRuntimeEntityByIdDocumentDto = gql`
           }
         }
         associations {
-          definitions(direction: ANY) {
+          definitions(direction: ANY, first: 1000) {
             totalCount
             items {
               targetRtId

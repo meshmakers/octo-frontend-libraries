@@ -1,7 +1,12 @@
 import { Injectable, inject } from '@angular/core';
-import { EMPTY, Observable } from 'rxjs';
-import { map, shareReplay, tap } from 'rxjs/operators';
-import { CockpitDataFlowExecutionsDtoGQL } from '../../graphQL/cockpitDataFlowExecutions';
+import { EMPTY, Observable, firstValueFrom, from } from 'rxjs';
+import { shareReplay, switchMap, tap } from 'rxjs/operators';
+import { QUERY_PAGE_LIMIT, readAllPages } from '@meshmakers/shared-ui';
+import {
+  CockpitDataFlowExecutionsDtoGQL,
+  CockpitDataFlowExecutionsQueryDto,
+  CockpitDataFlowPipelinesDtoGQL
+} from '../../graphQL/cockpitDataFlowExecutions';
 import { countPipelineExecutions, pipelineExecutionInputs } from '../../utils/pipeline-executions';
 
 /** A data flow of `cockpitDataFlowExecutions`: its child pipelines with statistics and latest execution. */
@@ -36,6 +41,7 @@ const SHARE_MS = 10_000;
 @Injectable({ providedIn: 'root' })
 export class CockpitDataFlowExecutionsService {
   private readonly gql = inject(CockpitDataFlowExecutionsDtoGQL);
+  private readonly pipelinesGql = inject(CockpitDataFlowPipelinesDtoGQL);
   private readonly shared = new Map<string, { at: number; flows: Observable<CockpitDataFlowExecutions> }>();
 
   executions(tenantId: string, now = Date.now()): Observable<CockpitDataFlowExecutions> {
@@ -44,12 +50,11 @@ export class CockpitDataFlowExecutionsService {
       return cached.flows;
     }
     const entry: { at: number; flows: Observable<CockpitDataFlowExecutions> } = { at: now, flows: EMPTY };
-    entry.flows = this.gql.fetch({ variables: { first: COCKPIT_DATA_FLOW_LIMIT }, fetchPolicy: 'network-only' }).pipe(
-      map(result => {
-        const connection = result.data?.runtime?.systemCommunicationDataFlow;
-        const rows = (connection?.items ?? []).filter((row): row is NonNullable<typeof row> => !!row) as CockpitDataFlowRow[];
-        return { flows: rows, totalCount: Math.max(connection?.totalCount ?? rows.length, rows.length) };
-      }),
+    entry.flows = this.gql.fetch({
+      variables: { first: COCKPIT_DATA_FLOW_LIMIT, pipelinesFirst: QUERY_PAGE_LIMIT },
+      fetchPolicy: 'network-only'
+    }).pipe(
+      switchMap(result => from(this.completePipelines(result.data?.runtime?.systemCommunicationDataFlow))),
       // Drop only this request: a newer one for the tenant may have replaced it meanwhile.
       tap({ error: () => { if (this.shared.get(tenantId) === entry) { this.shared.delete(tenantId); } } }),
       shareReplay({ bufferSize: 1, refCount: false })
@@ -57,7 +62,36 @@ export class CockpitDataFlowExecutionsService {
     this.shared.set(tenantId, entry);
     return entry.flows;
   }
+
+  /**
+   * The data flows of the first answer, each with ALL its child pipelines: a flow with more than
+   * one page of pipelines (QUERY_PAGE_LIMIT, AB#9825) is completed page by page. A failing page
+   * fails the whole read - the KPI never counts a silently partial set of pipelines.
+   */
+  private async completePipelines(connection: DataFlowConnection | null | undefined): Promise<CockpitDataFlowExecutions> {
+    const rows = (connection?.items ?? []).filter((row): row is NonNullable<typeof row> => !!row);
+    const flows: CockpitDataFlowRow[] = [];
+    for (const row of rows) {
+      const children = row.children;
+      if (!children?.pageInfo?.hasNextPage || !children.pageInfo.endCursor) {
+        flows.push(row as CockpitDataFlowRow);
+        continue;
+      }
+      const firstPageAfter = children.pageInfo.endCursor;
+      const rest = await readAllPages(async after => {
+        const page = await firstValueFrom(this.pipelinesGql.fetch({
+          variables: { rtId: row.rtId, first: QUERY_PAGE_LIMIT, after: after ?? firstPageAfter },
+          fetchPolicy: 'network-only'
+        }));
+        return page.data?.runtime?.systemCommunicationDataFlow?.items?.[0]?.children;
+      });
+      flows.push({ ...row, children: { ...children, items: [...(children.items ?? []), ...rest] } } as CockpitDataFlowRow);
+    }
+    return { flows, totalCount: Math.max(connection?.totalCount ?? flows.length, flows.length) };
+  }
 }
+
+type DataFlowConnection = NonNullable<NonNullable<CockpitDataFlowExecutionsQueryDto['runtime']>['systemCommunicationDataFlow']>;
 
 /**
  * Executions of the last 24 hours over all flows, counted exactly like the Studio's Data Flows

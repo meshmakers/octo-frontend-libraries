@@ -1,3 +1,6 @@
+# The children of a node are read in pages of at most $childrenFirst (≤ 1000, the platform's page
+# limit) after $childrenAfter (AB#9825); MappingCoverageTreeDataSource reads every page. The
+# other navigations select only totalCount (bounded by the platform without first).
 query getMappingCoverageNode(
   $rtId: OctoObjectId!
   $ckTypeId: String!
@@ -9,6 +12,8 @@ query getMappingCoverageNode(
   $grandChildDirection: GraphDirection!
   $mappingRoleId: String!
   $mappingCkTypeId: String!
+  $childrenFirst: Int!
+  $childrenAfter: String
 ) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId) {
@@ -40,8 +45,14 @@ query getMappingCoverageNode(
             roleId: $childRoleId
             ckId: $childCkTypeId
             direction: $childDirection
+            first: $childrenFirst
+            after: $childrenAfter
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               rtDisplayName

@@ -254,7 +254,8 @@ export class NotificationSubscriptionService {
     const result = await firstValueFrom(this.getRecipientsGQL.fetch({
       variables: {
         rtId: subscriptionRtId,
-        first: request.take,
+        // The platform serves at most 1000 rows per page (AB#9825).
+        first: Math.min(request.take, RECIPIENT_PAGE),
         after: GraphQL.offsetToCursor(request.skip),
         sortOrder: request.sort ?? null,
         fieldFilter: fieldFilter.length > 0 ? fieldFilter : null

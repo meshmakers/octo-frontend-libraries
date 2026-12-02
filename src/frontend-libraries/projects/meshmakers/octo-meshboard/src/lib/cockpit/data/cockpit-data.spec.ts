@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, Subject, throwError } from 'rxjs';
 import { CockpitAdapterStatesDtoGQL } from '../../graphQL/cockpitAdapterStates';
 import { CockpitCkModelStatesDtoGQL } from '../../graphQL/cockpitCkModelStates';
-import { CockpitDataFlowExecutionsDtoGQL } from '../../graphQL/cockpitDataFlowExecutions';
+import { CockpitDataFlowExecutionsDtoGQL, CockpitDataFlowPipelinesDtoGQL } from '../../graphQL/cockpitDataFlowExecutions';
 import { COCKPIT_DATA_FLOW_LIMIT, CockpitDataFlowExecutionsService, countFlowExecutions } from './cockpit-data-flow-executions.service';
 import { CockpitAdapterStatesService, COCKPIT_ADAPTER_LIMIT } from './cockpit-adapter-states.service';
 import { CockpitCkModelStatesService, RESOLVE_FAILED_NAMES_FETCHED } from './cockpit-ck-model-states.service';
@@ -11,6 +11,7 @@ describe('cockpit data services', () => {
   const adapters = { fetch: vi.fn() };
   const models = { fetch: vi.fn() };
   const dataFlows = { fetch: vi.fn() };
+  const flowPipelines = { fetch: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -24,7 +25,8 @@ describe('cockpit data services', () => {
       providers: [
         { provide: CockpitAdapterStatesDtoGQL, useValue: adapters },
         { provide: CockpitCkModelStatesDtoGQL, useValue: models },
-        { provide: CockpitDataFlowExecutionsDtoGQL, useValue: dataFlows }
+        { provide: CockpitDataFlowExecutionsDtoGQL, useValue: dataFlows },
+        { provide: CockpitDataFlowPipelinesDtoGQL, useValue: flowPipelines }
       ]
     });
   });
@@ -54,9 +56,45 @@ describe('cockpit data services', () => {
     await firstValueFrom(service.executions('t2', 5000));
     expect(first).toEqual({ flows: [{ rtId: 'f1', children: { items: [] } }], totalCount: 4 });
     expect(dataFlows.fetch).toHaveBeenCalledTimes(2);
-    expect(dataFlows.fetch.mock.calls[0][0]).toMatchObject({ variables: { first: COCKPIT_DATA_FLOW_LIMIT }, fetchPolicy: 'network-only' });
+    expect(dataFlows.fetch.mock.calls[0][0]).toMatchObject({ variables: { first: COCKPIT_DATA_FLOW_LIMIT, pipelinesFirst: 1000 }, fetchPolicy: 'network-only' });
     await firstValueFrom(service.executions('t1', 20_000));
     expect(dataFlows.fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('completes a data flow with more than one page of pipelines (AB#9825)', async () => {
+    const pipe = (n: number) => ({ rtId: `p${n}` });
+    dataFlows.fetch.mockReturnValueOnce(of({ data: { runtime: { systemCommunicationDataFlow: { totalCount: 2, items: [
+      { rtId: 'big', children: { totalCount: 2500, pageInfo: { hasNextPage: true, endCursor: '999' }, items: Array.from({ length: 1000 }, (_, i) => pipe(i)) } },
+      { rtId: 'small', children: { totalCount: 1, pageInfo: { hasNextPage: false, endCursor: '0' }, items: [pipe(0)] } }
+    ] } } } }));
+    flowPipelines.fetch.mockImplementation(({ variables }: { variables: { first: number; after: string } }) => {
+      const start = Number(variables.after) + 1;
+      const end = Math.min(start + variables.first, 2500);
+      return of({ data: { runtime: { systemCommunicationDataFlow: { items: [{ rtId: 'big', children: {
+        pageInfo: { hasNextPage: end < 2500, endCursor: String(end - 1) },
+        items: Array.from({ length: end - start }, (_, i) => pipe(start + i))
+      } }] } } } });
+    });
+
+    const result = await firstValueFrom(TestBed.inject(CockpitDataFlowExecutionsService).executions('paged', 1000));
+
+    expect(flowPipelines.fetch.mock.calls.map(c => c[0].variables)).toEqual([
+      { rtId: 'big', first: 1000, after: '999' },
+      { rtId: 'big', first: 1000, after: '1999' }
+    ]);
+    const big = result.flows[0].children?.items as { rtId: string }[];
+    expect(big.length).toBe(2500);
+    expect(new Set(big.map(p => p.rtId)).size).toBe(2500);
+    expect(result.flows[1].children?.items?.length).toBe(1);
+  });
+
+  it('fails the data flow read when a pipeline page fails - no partial count (AB#9825)', async () => {
+    dataFlows.fetch.mockReturnValueOnce(of({ data: { runtime: { systemCommunicationDataFlow: { totalCount: 1, items: [
+      { rtId: 'big', children: { totalCount: 1500, pageInfo: { hasNextPage: true, endCursor: '999' }, items: [] } }
+    ] } } } }));
+    flowPipelines.fetch.mockReturnValue(throwError(() => new Error('page refused')));
+
+    await expect(firstValueFrom(TestBed.inject(CockpitDataFlowExecutionsService).executions('failing', 1000))).rejects.toThrow('page refused');
   });
 
   it('does not keep a failed data flow request', async () => {

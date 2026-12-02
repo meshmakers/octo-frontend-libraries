@@ -1,11 +1,13 @@
 # SECRET-safe (AB#5542): `$attributeNames` is required and non-nullable (`[]` = rtId only).
+# Paged: at most $first (≤ 1000, the platform's page limit) after $after (AB#9825).
 query getAssociationTargets(
   $rtId: OctoObjectId!
   $ckTypeId: String!
   $targetCkTypeId: String!
   $roleId: String!
   $direction: GraphDirection!
-  $first: Int
+  $first: Int!
+  $after: String
   $attributeNames: [String!]!
 ) {
   runtime {
@@ -23,8 +25,13 @@ query getAssociationTargets(
             roleId: $roleId
             direction: $direction
             first: $first
+            after: $after
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               ckTypeId

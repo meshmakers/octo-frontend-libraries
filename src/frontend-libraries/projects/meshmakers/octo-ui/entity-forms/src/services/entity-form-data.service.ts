@@ -11,7 +11,7 @@ import {
   OCTO_SILENT_ERRORS,
   secretStateFromAttribute,
 } from '@meshmakers/octo-services';
-import { chunkForQuery, QUERY_PAGE_LIMIT } from '@meshmakers/shared-ui';
+import { chunkForQuery, QUERY_PAGE_LIMIT, readAllPages } from '@meshmakers/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { toFormValue } from '../core/entity-form-value-mapper';
 import { ENTITY_FORM_SECRET_PLACEHOLDER_VALUES } from '../core/secret-write-availability';
@@ -429,35 +429,4 @@ export class EntityFormDataService {
     }));
     return named;
   }
-}
-
-/** One page of a nested connection as the association queries select it. */
-interface ConnectionPage<T> {
-  items?: (T | null | undefined)[] | null;
-  pageInfo?: { hasNextPage?: boolean | null; endCursor?: string | null } | null;
-}
-
-/** Upper bound of pages one association field reads (1000 pages of 1000 targets). */
-const MAX_ASSOCIATION_PAGES = 1000;
-
-/**
- * Reads every page of a connection: `fetchPage(after)` returns one page, the next one starts after its
- * `endCursor` while `hasNextPage` is true (AB#8913). A failing page rejects - no partial list.
- */
-async function readAllPages<T>(
-  fetchPage: (after: string | null) => Promise<ConnectionPage<T> | null | undefined>,
-): Promise<T[]> {
-  const items: T[] = [];
-  let after: string | null = null;
-  for (let page = 0; page < MAX_ASSOCIATION_PAGES; page++) {
-    const connection = await fetchPage(after);
-    items.push(...(connection?.items ?? []).filter((i): i is T => !!i));
-    const next = connection?.pageInfo?.endCursor ?? null;
-    if (!connection?.pageInfo?.hasNextPage || !next || next === after) {
-      return items;
-    }
-    after = next;
-  }
-  console.warn(`Association read stopped after ${MAX_ASSOCIATION_PAGES} pages (${items.length} entries).`);
-  return items;
 }

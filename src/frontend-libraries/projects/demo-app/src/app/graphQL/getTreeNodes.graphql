@@ -5,6 +5,8 @@ query getTreeNodes(
   $directTargetCkTypeId: String!,
   $indirectRoleId: String!
   $indirectTargetCkTypeId: String!
+  $first: Int!
+  $after: String
 ) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId) {
@@ -18,11 +20,18 @@ query getTreeNodes(
           }
         }
         associations {
+          # Paged: at most $first (≤ 1000, the platform's page limit) after $after (AB#9825).
           targets(
             roleId: $directRoleId
             ckId: $directTargetCkTypeId
             direction: INBOUND
+            first: $first
+            after: $after
           ) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               ckTypeId

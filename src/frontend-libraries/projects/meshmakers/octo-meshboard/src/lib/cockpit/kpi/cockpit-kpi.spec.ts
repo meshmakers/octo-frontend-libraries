@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { last, toArray } from 'rxjs/operators';
 import { CkModelService, TENANT_ID_PROVIDER } from '@meshmakers/octo-services';
-import { CockpitDataFlowExecutionsDtoGQL } from '../../graphQL/cockpitDataFlowExecutions';
+import { CockpitDataFlowExecutionsDtoGQL, CockpitDataFlowPipelinesDtoGQL } from '../../graphQL/cockpitDataFlowExecutions';
 import { HOUR_MS } from '../../utils/pipeline-executions';
 import { COCKPIT_ROLES, COCKPIT_VIEWER_ACCESS } from '../cockpit-host';
 import { COCKPIT_WIDGET_MESSAGES, resolveCockpitWidgetMessages } from '../cockpit-messages';
@@ -161,7 +161,8 @@ describe('CockpitKpiService', () => {
         { provide: CkModelService, useValue: { isModelAvailable } },
         { provide: CockpitAdapterStatesService, useValue: adapterStates },
         { provide: CockpitCkModelStatesService, useValue: ckModelStates },
-        { provide: CockpitDataFlowExecutionsDtoGQL, useValue: dataFlows }
+        { provide: CockpitDataFlowExecutionsDtoGQL, useValue: dataFlows },
+        { provide: CockpitDataFlowPipelinesDtoGQL, useValue: { fetch: vi.fn() } }
       ]
     });
   });

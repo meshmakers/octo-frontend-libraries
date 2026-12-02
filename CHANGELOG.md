@@ -10,6 +10,21 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard, octo-ui, octo-process-diagrams, shared-ui, demo-app: nested associations in bounded pages
+  (AB#9825, Feature AB#8793).** The page-size guard also refuses a nested to-many navigation (`associations {
+  targets / definitions }`, typed `children`) that selects items without `first` or with `first` above 1000. Every
+  such connection in the library `*.graphql` files now asks for at most 1000 per request and reads the rest page by
+  page (`$after`, `pageInfo`): `getDashboardEntity` reads the association definitions of a dashboard entity in pages
+  (one request up to 1000, as before; follow-up pages without attributes) and selects them only with
+  `$withAssociations: true` - the summary card and the entity detail dialog no longer load them;
+  `fetchAssociationTargets` reads up to the requested number of targets in pages; the cockpit completes a data flow
+  with more than 1000 pipelines (new query `cockpitDataFlowPipelines`); a symbol library loads all its symbols; the
+  mapping coverage tree reads all children, edges and node mappings; the runtime browser discovers role groups over
+  all edges (was `first: 2000`) and pages the targets of each role below an entity with a "Load more" entry. A failed
+  page fails the read (dashboard error, retry entry in the trees) instead of a silently partial list. New in
+  `@meshmakers/shared-ui`: `readAllPages()` (moved from entity-forms), `QueryConnectionPage`, `MAX_QUERY_PAGES`, and
+  paging entries on child levels of `mm-tree-view` (was root level only). The unused octo-ui query `getTreeNodes` is
+  deleted. Notification recipients: the grid page size is cut to 1000.
 - **octo-ui entity-forms, demo-app: references of any size and no unbounded demo queries (AB#8913, Feature
   AB#8793).** An association field read its targets with one nested `first: 1000` request, so a field with more
   targets was cut without notice; the targets (and the definitions fallback) are now read page by page (≤ 1000,

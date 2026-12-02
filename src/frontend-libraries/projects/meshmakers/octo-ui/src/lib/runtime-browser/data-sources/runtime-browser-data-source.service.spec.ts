@@ -1518,6 +1518,72 @@ describe('RuntimeBrowserDataSource', () => {
       expect(groupChildren.find((c) => c.text === 'Asset 1')).toBeTruthy();
     });
 
+    it('pages the targets of a group with more than 1000 targets with "Load more" (AB#9825)', async () => {
+      const children = await service.fetchChildren(makeTreeEntityNode());
+      const group = children.find((c) => c.text === 'RelatedClassifications (1)')!;
+      const total = 2500;
+      mockGetTreeAssociationTargetsGQL.fetch.mockClear();
+      mockGetTreeAssociationTargetsGQL.fetch.mockImplementation(
+        ((options: { variables: { first: number; after?: string | null } }) => {
+          const start = options.variables.after == null ? 0 : Number(options.variables.after) + 1;
+          const end = Math.min(start + options.variables.first, total);
+          const page = targetsResponse(
+            Array.from({ length: end - start }, (_, i) => ({ rtId: `a-${start + i}`, ckTypeId: 'Basic/Asset', name: `A ${start + i}` })),
+            total,
+          );
+          (page.data.runtime.runtimeEntities.items[0].associations.targets as Record<string, unknown>)['pageInfo'] =
+            { hasNextPage: end < total, endCursor: String(end - 1) };
+          return of(page);
+        }) as never,
+      );
+
+      const ids: string[] = [];
+      let level: TreeItemData[] = await service.fetchChildren(group as TreeItemDataTyped<BrowserItem>);
+      for (let round = 0; round < 5; round++) {
+        const more = level.find((c) => isTreePagingItem(c));
+        ids.push(...level.filter((c) => !isTreePagingItem(c)).map((c) => c.id));
+        if (!more) {
+          break;
+        }
+        expect(more.text).toBe(`Load more (${ids.length} of ${total})`);
+        level = await service.fetchMore(more);
+      }
+
+      expect(ids.length).toBe(total);
+      expect(new Set(ids).size).toBe(total);
+      const variables = mockGetTreeAssociationTargetsGQL.fetch.mock.calls.map(
+        (c) => (c[0] as { variables: { first: number; after?: string | null } }).variables,
+      );
+      expect(variables.every((v) => v.first <= 1000)).toBe(true);
+      expect(variables.map((v) => v.after ?? null)).toEqual([null, '999', '1999']);
+    });
+
+    it('shows a retry entry when a target page fails, and the retry loads it (AB#9825)', async () => {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const children = await service.fetchChildren(makeTreeEntityNode());
+      const group = children.find((c) => c.text === 'RelatedClassifications (1)')!;
+      mockGetTreeAssociationTargetsGQL.fetch.mockReturnValueOnce(throwError(() => new Error('refused')));
+
+      const failed = await service.fetchChildren(group as TreeItemDataTyped<BrowserItem>);
+
+      expect(failed.length).toBe(1);
+      expect(isTreePagingItem(failed[0])).toBe(true);
+      const retried = await service.fetchMore(failed[0]);
+      expect(retried.find((c) => c.text === 'Asset 1')).toBeTruthy();
+    });
+
+    it('shows a retry entry instead of an empty level when the edge discovery fails (AB#9825)', async () => {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      mockGetRuntimeEntityAssociationsByIdDtoGQL.fetch.mockReturnValueOnce(throwError(() => new Error('refused')));
+
+      const failed = await service.fetchChildren(makeTreeEntityNode());
+
+      expect(failed.length).toBe(1);
+      expect(isTreePagingItem(failed[0])).toBe(true);
+      const retried = await service.fetchMore(failed[0]);
+      expect(retried.find((c) => c.text === 'RelatedClassifications (1)')).toBeTruthy();
+    });
+
     it('hides a role when the tenant config sets visible=false', async () => {
       mockTreeNavConfig.resolve.mockImplementation((_ckTypeId, roleId) => Promise.resolve(roleId === 'Basic/RelatedClassification'
         ? { visible: false }

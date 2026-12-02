@@ -20,7 +20,7 @@ import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { LayoutModule } from '@progress/kendo-angular-layout';
 import { folderOpenIcon, linkIcon, xIcon } from '@progress/kendo-svg-icons';
 import { TreeItemData, TreeItemDataTyped } from '@meshmakers/shared-services';
-import { ConfirmationService, MM_ACTION_ICONS, TreeComponent } from '@meshmakers/shared-ui';
+import { ConfirmationService, MM_ACTION_ICONS, QUERY_PAGE_LIMIT, readAllPages, TreeComponent } from '@meshmakers/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CreateEntitiesDtoGQL } from '../../../graphQL/createEntities';
@@ -1577,28 +1577,33 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     this.mappingsLoading.set(true);
     this.mappingsError.set(null);
     try {
-      const data = await firstValueFrom(
-        this.getNodeMappingsGQL
-          .fetch({
-            variables: {
-              rtId: node.rtId,
-              ckTypeId: node.ckTypeId,
-              mapsToRoleId: this.config.mappingRoleId,
-              mapsFromRoleId: this.config.mappingSourceRoleId,
-              mappingCkTypeId: this.config.mappingCkTypeId,
-            },
-            fetchPolicy: 'network-only',
-          })
-          .pipe(map(r => r.data?.runtime?.runtimeEntities?.items?.[0])),
-      );
-
-      const items = data?.associations?.mappings?.items ?? [];
+      // All mappings, page by page (at most QUERY_PAGE_LIMIT per request, AB#9825); a failing
+      // page shows the error below instead of a partial list.
+      const items = await readAllPages(async after => {
+        const data = await firstValueFrom(
+          this.getNodeMappingsGQL
+            .fetch({
+              variables: {
+                rtId: node.rtId,
+                ckTypeId: node.ckTypeId,
+                mapsToRoleId: this.config.mappingRoleId,
+                mapsFromRoleId: this.config.mappingSourceRoleId,
+                mappingCkTypeId: this.config.mappingCkTypeId,
+                first: QUERY_PAGE_LIMIT,
+                after,
+              },
+              fetchPolicy: 'network-only',
+            })
+            .pipe(map(r => r.data?.runtime?.runtimeEntities?.items?.[0])),
+        );
+        return data?.associations?.mappings;
+      });
       // First pass: map mapping attributes + source rtId/ckTypeId from association
       // definitions. Source NAMES are resolved in a second pass below because the
       // generic `targets(ckId: ...)` projection requires a concrete CK type with
       // its own MongoDB collection — `System/Entity` is abstract and would error.
       const mapped: CoverageMappingItem[] = items
-        .filter((m): m is NonNullable<typeof m> => !!m && !!m.rtId && !!m.ckTypeId)
+        .filter(m => !!m.rtId && !!m.ckTypeId)
         .map(m => {
           const attrs = m.attributes?.items ?? [];
           const sourceDef = m.associations?.sources?.items?.[0] ?? null;

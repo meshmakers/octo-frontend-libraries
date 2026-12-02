@@ -1,11 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, from, map, of, switchMap } from 'rxjs';
-import { GetDashboardEntityDtoGQL } from '../graphQL/getDashboardEntity';
+import { GetDashboardEntityDtoGQL, GetDashboardEntityQueryDto } from '../graphQL/getDashboardEntity';
 import { GetCkModelsWithStateDtoGQL, GetCkModelsWithStateQueryDto } from '../graphQL/getCkModelsWithState';
 import { GetEntitiesByCkTypeDtoGQL } from '../graphQL/getEntitiesByCkType';
 import { QueryExecutorService, StreamDataExecutionArgs } from './query-executor.service';
 import { QueryFamily } from '../utils/query-family';
-import { GetAssociationTargetsDtoGQL } from '../graphQL/getAssociationTargets';
+import { GetAssociationTargetsDtoGQL, GetAssociationTargetsQueryDto } from '../graphQL/getAssociationTargets';
 import { GetAssociationTargetRtIdsDtoGQL } from '../graphQL/getAssociationTargetRtIds';
 import { GetCkTypeAttributesForMeshboardDtoGQL } from '../graphQL/getCkTypeAttributes';
 import {
@@ -21,7 +21,7 @@ import {
 } from '../models/meshboard.models';
 import { FieldFilterDto, GraphDirectionDto } from '@meshmakers/octo-services';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
-import { clampPageSize } from '@meshmakers/shared-ui';
+import { clampPageSize, QUERY_PAGE_LIMIT, readAllPages } from '@meshmakers/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { Apollo, gql } from 'apollo-angular';
 import { MeshBoardStateService } from './meshboard-state.service';
@@ -78,6 +78,16 @@ export interface RepeaterDataItem {
   attributes: Map<string, unknown>;
 }
 
+/** The entity `getDashboardEntity` returns (with all association definitions after paging, AB#9825). */
+type DashboardEntity = NonNullable<NonNullable<NonNullable<NonNullable<
+  GetDashboardEntityQueryDto['runtime']>['runtimeEntities']>['items']>[number]>;
+
+/** One target of `getAssociationTargets` (AB#9825). */
+type AssociationTargetsEntity = NonNullable<NonNullable<NonNullable<NonNullable<
+  GetAssociationTargetsQueryDto['runtime']>['runtimeEntities']>['items']>[number]>;
+type AssociationTargetItem = NonNullable<NonNullable<NonNullable<NonNullable<
+  AssociationTargetsEntity['associations']>['targets']>['items']>[number]>;
+
 /** Source rtIds per request of one batched association hop (AB#7723). */
 export const ASSOCIATION_HOP_SOURCE_BATCH = 100;
 /** Targets read per source entity in one association hop (AB#7723). */
@@ -122,12 +132,7 @@ export class MeshBoardDataService {
     }
 
     return this.fetchDashboardEntity(dataSource.rtId, dataSource.ckTypeId).pipe(
-      map(result => {
-        const entity = result.data?.runtime?.runtimeEntities?.items?.[0];
-        if (!entity) return null;
-
-        return this.mapToRuntimeEntityData(entity);
-      })
+      map(entity => entity ? this.mapToRuntimeEntityData(entity) : null)
     );
   }
 
@@ -136,23 +141,59 @@ export class MeshBoardDataService {
    */
   fetchEntityWithAssociations(rtId: string, ckTypeId: string): Observable<RuntimeEntityData | null> {
     return this.fetchDashboardEntity(rtId, ckTypeId).pipe(
-      map(result => {
-        const entity = result.data?.runtime?.runtimeEntities?.items?.[0];
-        if (!entity) return null;
-
-        return this.mapToRuntimeEntityData(entity);
-      })
+      map(entity => entity ? this.mapToRuntimeEntityData(entity) : null)
     );
   }
 
   /**
    * Loads one entity with all NON-secret attributes of its type (record sub-attributes included;
-   * SECRET-safe, AB#5542 — credentials never reach the dashboard).
+   * SECRET-safe, AB#5542 — credentials never reach the dashboard) and ALL its association
+   * definitions, read in pages of at most QUERY_PAGE_LIMIT (AB#9825): the first request carries
+   * the entity and the first page, a follow-up request per further page selects no attributes.
+   * An entity with at most one page of associations costs exactly one request. A failing page
+   * fails the whole read - never a silently partial association list.
    */
-  private fetchDashboardEntity(rtId: string, ckTypeId: string) {
+  private fetchDashboardEntity(rtId: string, ckTypeId: string): Observable<DashboardEntity | null> {
     return from(this.secretSafeNames.forCkType(ckTypeId)).pipe(
-      switchMap(attributeNames => this.getDashboardEntityGQL.fetch({ variables: { rtId, ckTypeId, attributeNames } }))
+      switchMap(attributeNames => from(this.readDashboardEntity(rtId, ckTypeId, attributeNames)))
     );
+  }
+
+  private async readDashboardEntity(
+    rtId: string,
+    ckTypeId: string,
+    attributeNames: string[]
+  ): Promise<DashboardEntity | null> {
+    let entity: DashboardEntity | null = null;
+    const definitions = await readAllPages(async after => {
+      const result = await firstValueFrom(this.getDashboardEntityGQL.fetch({
+        variables: {
+          rtId,
+          ckTypeId,
+          // Follow-up pages need only the association definitions.
+          attributeNames: after === null ? attributeNames : [],
+          withAssociations: true,
+          associationsFirst: QUERY_PAGE_LIMIT,
+          associationsAfter: after
+        }
+      }));
+      const item = result.data?.runtime?.runtimeEntities?.items?.[0] ?? null;
+      if (after === null) {
+        entity = item;
+      }
+      return item?.associations?.definitions;
+    });
+    const first = entity as DashboardEntity | null;
+    if (!first) {
+      return null;
+    }
+    return {
+      ...first,
+      associations: {
+        ...first.associations,
+        definitions: { ...first.associations?.definitions, items: definitions }
+      }
+    } as DashboardEntity;
   }
 
   /**
@@ -511,7 +552,9 @@ export class MeshBoardDataService {
 
   /**
    * Fetches target entities of an association group with their attributes.
-   * Uses the associations.targets() GraphQL endpoint.
+   * Uses the associations.targets() GraphQL endpoint: at most `first` (default 100) targets, read
+   * in pages of at most QUERY_PAGE_LIMIT (AB#9825) - a group of 2500 asks three times.
+   * A failing page fails the read (no partial list).
    */
   fetchAssociationTargets(
     sourceRtId: string,
@@ -523,27 +566,25 @@ export class MeshBoardDataService {
     first?: number
   ): Observable<TargetEntityWithAttributes[]> {
     const graphDirection = direction === 'out' ? GraphDirectionDto.OutboundDto : GraphDirectionDto.InboundDto;
+    const wanted = Math.max(1, Math.floor(Number(first ?? 100)) || 100);
 
     // Type-aware (AB#5542): only requested names that are non-secret attributes of the target type.
     return from(this.secretSafeNames.restrict(targetCkTypeId, attributeNames ?? [])).pipe(
-      switchMap(safeAttributeNames => this.getAssociationTargetsGQL.fetch({
+      switchMap(safeAttributeNames => from(this.readAssociationTargets(wanted, after => this.getAssociationTargetsGQL.fetch({
         variables: {
           rtId: sourceRtId,
           ckTypeId: sourceCkTypeId,
           targetCkTypeId,
           roleId,
           direction: graphDirection,
-          first: first ?? 100,
+          first: clampPageSize(wanted),
+          after,
           // Always explicit; empty when the caller doesn't need attributes (e.g. childScope rtId resolution).
           attributeNames: safeAttributeNames
         }
-      })),
-      map(result => {
-        const entity = result.data?.runtime?.runtimeEntities?.items?.[0];
-        const targets = entity?.associations?.targets?.items ?? [];
-
+      })))),
+      map(targets => {
         return targets
-          .filter((t): t is NonNullable<typeof t> => t !== null)
           .map(t => ({
             rtId: t.rtId,
             ckTypeId: t.ckTypeId,
@@ -558,6 +599,26 @@ export class MeshBoardDataService {
           }));
       })
     );
+  }
+
+  /** Reads up to `wanted` association targets page by page (AB#9825). */
+  private async readAssociationTargets(
+    wanted: number,
+    fetchPage: (after: string | null) => Observable<{ data?: GetAssociationTargetsQueryDto | null }>
+  ): Promise<AssociationTargetItem[]> {
+    const targets: AssociationTargetItem[] = [];
+    let after: string | null = null;
+    while (targets.length < wanted) {
+      const result: { data?: GetAssociationTargetsQueryDto | null } = await firstValueFrom(fetchPage(after));
+      const connection = result.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.targets;
+      targets.push(...(connection?.items ?? []).filter((t): t is AssociationTargetItem => t !== null && t !== undefined));
+      const next: string | null = connection?.pageInfo?.endCursor ?? null;
+      if (!connection?.pageInfo?.hasNextPage || !next || next === after) {
+        break;
+      }
+      after = next;
+    }
+    return targets.slice(0, wanted);
   }
 
   /**

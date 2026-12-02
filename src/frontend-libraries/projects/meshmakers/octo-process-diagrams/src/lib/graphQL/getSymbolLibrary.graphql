@@ -1,4 +1,6 @@
-query getSymbolLibrary($rtId: OctoObjectId!) {
+# The symbols are read in pages of at most $symbolsFirst (≤ 1000, the platform's page limit,
+# AB#9825); SymbolLibraryService.loadLibrary reads every page.
+query getSymbolLibrary($rtId: OctoObjectId!, $symbolsFirst: Int!, $symbolsAfter: String) {
   runtime {
     systemUISymbolLibrary(rtIds: [$rtId]) {
       items {
@@ -12,7 +14,11 @@ query getSymbolLibrary($rtId: OctoObjectId!) {
         isReadOnly
         rtCreationDateTime
         rtChangedDateTime
-        children(ckTypeIds: ["System.UI/SymbolDefinition"]) {
+        children(ckTypeIds: ["System.UI/SymbolDefinition"], first: $symbolsFirst, after: $symbolsAfter) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
           items {
             ... on SystemUISymbolDefinition {
               rtId

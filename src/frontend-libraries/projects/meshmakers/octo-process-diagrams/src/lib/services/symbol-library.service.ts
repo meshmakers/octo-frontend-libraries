@@ -11,7 +11,8 @@ import { PrimitiveBase, StyleClass } from '../primitives';
 import { TransformProperty, PropertyBinding } from '../primitives/models/transform-property.models';
 import { AnimationDefinition } from '../primitives/models/animation.models';
 import { GetSymbolLibrariesDtoGQL } from '../graphQL/getSymbolLibraries';
-import { GetSymbolLibraryDtoGQL } from '../graphQL/getSymbolLibrary';
+import { GetSymbolLibraryDtoGQL, GetSymbolLibraryQueryDto } from '../graphQL/getSymbolLibrary';
+import { QUERY_PAGE_LIMIT, readAllPages } from '@meshmakers/shared-ui';
 import { CreateSymbolLibraryDtoGQL } from '../graphQL/createSymbolLibrary';
 import { UpdateSymbolLibraryDtoGQL } from '../graphQL/updateSymbolLibrary';
 import { GetSymbolDefinitionDtoGQL } from '../graphQL/getSymbolDefinition';
@@ -67,6 +68,10 @@ export interface SymbolDefinitionSummary {
   previewImage?: string;
   libraryRtId?: string;
 }
+
+/** One library as `getSymbolLibrary` returns it. */
+type SymbolLibraryItem = NonNullable<NonNullable<NonNullable<NonNullable<
+  GetSymbolLibraryQueryDto['runtime']>['systemUISymbolLibrary']>['items']>[number]>;
 
 @Injectable({
   providedIn: 'root'
@@ -131,22 +136,29 @@ export class SymbolLibraryService {
       return this.libraryCache.get(rtId)!;
     }
 
-    const result = await firstValueFrom(this.getSymbolLibraryGQL.fetch({
-      variables: { rtId },
-      // Use network-only when cache is bypassed to ensure fresh data after updates
-      fetchPolicy: useCache ? 'cache-first' : 'network-only'
-    }));
+    // All symbols, page by page (at most QUERY_PAGE_LIMIT per request, AB#9825): a library with
+    // more than one page shows every symbol once; a failing page fails the load (no partial library).
+    let found: SymbolLibraryItem | null = null;
+    const symbolItems = await readAllPages(async after => {
+      const result = await firstValueFrom(this.getSymbolLibraryGQL.fetch({
+        variables: { rtId, symbolsFirst: QUERY_PAGE_LIMIT, symbolsAfter: after },
+        // Use network-only when cache is bypassed to ensure fresh data after updates
+        fetchPolicy: useCache ? 'cache-first' : 'network-only'
+      }));
+      const page = result.data?.runtime?.systemUISymbolLibrary?.items?.[0] ?? null;
+      if (after === null) {
+        found = page;
+      }
+      return page?.children;
+    });
 
-    const item = result.data?.runtime?.systemUISymbolLibrary?.items?.[0];
+    const item = found as SymbolLibraryItem | null;
     if (!item) {
       throw new Error(`Symbol library not found: ${rtId}`);
     }
 
     // Parse symbols from children
-    const symbolItems = item.children?.items || [];
-    const symbols: SymbolDefinition[] = symbolItems
-      .filter((s): s is NonNullable<typeof s> => s !== null)
-      .map(s => this.parseSymbolDefinition(s, rtId));
+    const symbols: SymbolDefinition[] = symbolItems.map(s => this.parseSymbolDefinition(s, rtId));
 
     // Cache individual symbols
     for (const symbol of symbols) {

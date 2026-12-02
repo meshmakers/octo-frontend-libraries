@@ -11,7 +11,7 @@ import {
   TreeItemDropEvent,
   TreeViewComponent
 } from '@progress/kendo-angular-treeview';
-import { BehaviorSubject, from, Observable } from 'rxjs';
+import { BehaviorSubject, from, Observable, Subscription } from 'rxjs';
 import { TreeItemData } from '@meshmakers/shared-services';
 import { HierarchyDataSource } from '../data-sources/hierarchy-data-source';
 import { NodeDroppedEvent } from '../models/node-dropped-event';
@@ -77,7 +77,31 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected hasChildren = (item: object) => this.dataSource?.hasChildren(item as TreeItemData) ?? false;
   protected isExpanded = (item: object, _index: string) => this.expandedKeys.includes((item as TreeItemData).id);
-  protected fetchChildren = (item: object) : Observable<object[]> => from(this.dataSource?.fetchChildren(item as TreeItemData) ?? []);
+  /**
+   * The child levels the tree shows (AB#9825): each expansion's children live in a subject, so a
+   * paging entry inside a child level can be replaced by its next page in place. A level leaves the
+   * set when the tree stops listening to it (collapse, destroy) and on {@link refreshTree}.
+   */
+  private readonly childLevels = new Set<BehaviorSubject<TreeItemData[]>>();
+
+  protected fetchChildren = (item: object): Observable<object[]> => new Observable<TreeItemData[]>(subscriber => {
+    let level: BehaviorSubject<TreeItemData[]> | undefined;
+    const subscriptions = new Subscription();
+    subscriptions.add(from(this.dataSource?.fetchChildren(item as TreeItemData) ?? Promise.resolve([])).subscribe({
+      next: children => {
+        level = new BehaviorSubject<TreeItemData[]>(children);
+        this.childLevels.add(level);
+        subscriptions.add(level.subscribe(nodes => subscriber.next(nodes)));
+      },
+      error: error => subscriber.error(error)
+    }));
+    return () => {
+      subscriptions.unsubscribe();
+      if (level) {
+        this.childLevels.delete(level);
+      }
+    };
+  });
 
   protected onNodeSelect(treeItem: TreeItem) {
     if (isTreePagingItem(treeItem.dataItem)) {
@@ -95,14 +119,15 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
    * Loads the page a paging entry stands for and replaces the entry with the answer of
    * {@link HierarchyDataSource.fetchMore}: the next entries, a new paging entry when more exist, or
    * an error entry to retry. Ignored while that entry is already loading (a click raises both
-   * `nodeClick` and `selectionChange`). Paging is supported for the root level (AB#8909).
+   * `nodeClick` and `selectionChange`). Paging works on the root level (AB#8909) and on every
+   * expanded child level (AB#9825).
    */
   protected async activatePagingItem(item: TreePagingItem): Promise<void> {
     if (!this.dataSource || item.loading) {
       return;
     }
-    if (!this._rootNodes.value.includes(item)) {
-      console.warn('Tree paging entry outside the root level is not supported:', item.id);
+    if (this.levelsContaining(item).length === 0) {
+      console.warn('Tree paging entry is not shown on any level:', item.id);
       return;
     }
     item.loading = true;
@@ -117,12 +142,17 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cdRef.markForCheck();
       return;
     }
-    const current = this._rootNodes.value;
-    const index = current.indexOf(item);
-    if (index >= 0) {
-      this._rootNodes.next([...current.slice(0, index), ...replacement, ...current.slice(index + 1)]);
+    for (const level of this.levelsContaining(item)) {
+      const current = level.value;
+      const index = current.indexOf(item);
+      level.next([...current.slice(0, index), ...replacement, ...current.slice(index + 1)]);
     }
     this.cdRef.markForCheck();
+  }
+
+  /** The root level and the child levels that show `item`. */
+  private levelsContaining(item: TreeItemData): BehaviorSubject<TreeItemData[]>[] {
+    return [this._rootNodes, ...this.childLevels].filter(level => level.value.includes(item));
   }
 
   /**
@@ -176,6 +206,7 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.dataSource) {
       console.debug('🔄 Refreshing tree root nodes');
       const rootNodes = await this.dataSource.fetchRootNodes();
+      this.childLevels.clear();
       this._rootNodes.next(rootNodes);
       console.debug('✅ Tree refreshed with', rootNodes.length, 'root nodes');
     }

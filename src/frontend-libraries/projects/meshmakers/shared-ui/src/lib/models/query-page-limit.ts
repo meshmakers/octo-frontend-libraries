@@ -30,3 +30,36 @@ export function chunkForQuery<T>(items: readonly T[], size: number = QUERY_PAGE_
   }
   return blocks;
 }
+
+/** One page of a connection as a paged query selects it (`items` plus `pageInfo`). */
+export interface QueryConnectionPage<T> {
+  items?: (T | null | undefined)[] | null;
+  pageInfo?: { hasNextPage?: boolean | null; endCursor?: string | null } | null;
+}
+
+/** Upper bound of pages {@link readAllPages} reads (1000 pages of 1000 rows). */
+export const MAX_QUERY_PAGES = 1000;
+
+/**
+ * Reads every page of a connection: `fetchPage(after)` returns one page (request it with
+ * `first` at most {@link QUERY_PAGE_LIMIT}); the next page starts after its `endCursor` while
+ * `hasNextPage` is true (AB#8913, AB#9825). A failing page rejects - never a partial list.
+ * Stops after {@link MAX_QUERY_PAGES} pages with a warning.
+ */
+export async function readAllPages<T>(
+  fetchPage: (after: string | null) => Promise<QueryConnectionPage<T> | null | undefined>,
+): Promise<T[]> {
+  const items: T[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < MAX_QUERY_PAGES; page++) {
+    const connection = await fetchPage(after);
+    items.push(...(connection?.items ?? []).filter((i): i is T => i !== null && i !== undefined));
+    const next = connection?.pageInfo?.endCursor ?? null;
+    if (!connection?.pageInfo?.hasNextPage || !next || next === after) {
+      return items;
+    }
+    after = next;
+  }
+  console.warn(`Paged read stopped after ${MAX_QUERY_PAGES} pages (${items.length} rows).`);
+  return items;
+}

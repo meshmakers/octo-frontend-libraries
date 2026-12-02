@@ -3,51 +3,81 @@
 # pipelines -> folded statistics (AB#4370) plus the latest execution, which is
 # counted in when it is newer than the statistics (countPipelineExecutions);
 # lastUpdatedAt anchors the hourly bars and the latest-execution check (AB#5583).
-query cockpitDataFlowExecutions($first: Int) {
+# The child pipelines are read in pages of at most $pipelinesFirst (≤ 1000, the
+# platform's page limit, AB#9825); a data flow with more pipelines is completed
+# with cockpitDataFlowPipelines (CockpitDataFlowExecutionsService).
+query cockpitDataFlowExecutions($first: Int, $pipelinesFirst: Int!) {
   runtime {
     systemCommunicationDataFlow(first: $first) {
       totalCount
       items {
         rtId
-        children(ckTypeIds: ["System.Communication/Pipeline"]) {
+        children(ckTypeIds: ["System.Communication/Pipeline"], first: $pipelinesFirst) {
+          totalCount
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
           items {
-            ... on SystemCommunicationPipeline {
-              rtId
-              statisticsForPipeline(
-                ckTypeIds: ["System.Communication/PipelineStatistics"]
-                first: 1
-              ) {
-                items {
-                  ... on SystemCommunicationPipelineStatistics {
-                    lastExecutionAt
-                    lastUpdatedAt
-                    lastHourSuccessCount
-                    lastHourFailureCount
-                    last24HoursSuccessCount
-                    last24HoursFailureCount
-                    hourlyBuckets {
-                      hourStartAt
-                      successCount
-                      failureCount
-                    }
-                  }
-                }
-              }
-              executedPipeline(
-                ckTypeIds: ["System.Communication/PipelineExecution"]
-                first: 1
-                sortOrder: [{ attributePath: "startedAt", sortOrder: DESCENDING }]
-              ) {
-                items {
-                  ... on SystemCommunicationPipelineExecution {
-                    startedAt
-                    status
-                  }
-                }
-              }
-            }
+            ...CockpitPipelineExecutions
           }
         }
+      }
+    }
+  }
+}
+
+# The next page of one data flow's child pipelines (AB#9825).
+query cockpitDataFlowPipelines($rtId: OctoObjectId!, $first: Int!, $after: String) {
+  runtime {
+    systemCommunicationDataFlow(rtId: $rtId, first: 1) {
+      items {
+        rtId
+        children(ckTypeIds: ["System.Communication/Pipeline"], first: $first, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          items {
+            ...CockpitPipelineExecutions
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment CockpitPipelineExecutions on SystemCommunicationPipeline {
+  rtId
+  statisticsForPipeline(
+    ckTypeIds: ["System.Communication/PipelineStatistics"]
+    first: 1
+  ) {
+    items {
+      ... on SystemCommunicationPipelineStatistics {
+        lastExecutionAt
+        lastUpdatedAt
+        lastHourSuccessCount
+        lastHourFailureCount
+        last24HoursSuccessCount
+        last24HoursFailureCount
+        hourlyBuckets {
+          hourStartAt
+          successCount
+          failureCount
+        }
+      }
+    }
+  }
+  executedPipeline(
+    ckTypeIds: ["System.Communication/PipelineExecution"]
+    first: 1
+    sortOrder: [{ attributePath: "startedAt", sortOrder: DESCENDING }]
+  ) {
+    items {
+      ... on SystemCommunicationPipelineExecution {
+        startedAt
+        status
       }
     }
   }

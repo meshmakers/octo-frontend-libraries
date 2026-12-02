@@ -17,6 +17,7 @@ import {
   formatTreeLoadMoreText,
   isTreePagingItem,
   QUERY_PAGE_LIMIT,
+  readAllPages,
   TreePagingItem,
   TreePagingPayload,
 } from '@meshmakers/shared-ui';
@@ -176,6 +177,42 @@ interface RootPageCursor {
   ckTypeId: string;
   after: string | null;
   loaded: number;
+}
+
+/**
+ * Where the next page of one role's targets below an entity starts (AB#9825): a child level with
+ * more than {@link QUERY_PAGE_LIMIT} targets of a role ends with a "Load more" entry carrying it.
+ * `treeParentRtId` and `excludeRtId` are the options the targets are built with
+ * (direct-parent back-edge suppression).
+ */
+interface TargetPageCursor {
+  mode: 'targets';
+  rtId: string;
+  ckTypeId: string;
+  roleId: string;
+  targetCkTypeId: string;
+  direction: GraphDirectionDto;
+  treeParentRtId: string;
+  excludeRtId?: string;
+  after: string | null;
+  loaded: number;
+}
+
+/** A child level whose loading failed (AB#9825): its retry entry loads the level again. */
+interface ChildLevelCursor {
+  mode: 'children';
+  item: TreeItemDataTyped<BrowserItem>;
+}
+
+/** The cursor of any paging entry of the runtime browser tree. */
+type TreePageCursor = RootPageCursor | TargetPageCursor | ChildLevelCursor;
+
+/** One page of the targets of one role, as read by `getTreeAssociationTargets`. */
+interface TargetPage {
+  items: TreeEntity[];
+  totalCount: number;
+  hasNextPage: boolean;
+  endCursor: string | null;
 }
 
 /** One page of tree roots, as built from one root query. */
@@ -457,21 +494,53 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
     // Handle association group node - lazily load its target entities
     if (this.isAssociationGroup(item.item)) {
       const group = item.item;
-      const targets = await this.fetchAssociationTargets(
-        group.parentRtId,
-        group.parentCkTypeId,
-        group.roleId,
-        group.targetCkTypeId,
-        group.direction,
-      );
-      return this.buildEntityTreeItems(targets, {
-        parentRtId: group.parentRtId,
+      return this.fetchTargetPage({
+        mode: 'targets',
+        rtId: group.parentRtId,
+        ckTypeId: group.parentCkTypeId,
+        roleId: group.roleId,
+        targetCkTypeId: group.targetCkTypeId,
+        direction: group.direction,
+        treeParentRtId: group.parentRtId,
         excludeRtId: group.excludeRtId,
+        after: null,
+        loaded: 0,
       });
     }
 
     // Handle regular runtime entity
     const rtEntity = item.item as RtEntityDto;
+    if (!rtEntity.rtId || !rtEntity.ckTypeId) {
+      return [];
+    }
+
+    try {
+      return await this.fetchEntityChildren(item, rtEntity);
+    } catch (error) {
+      // A failed association read leaves no silently empty or partial level (AB#9825): the
+      // level shows a retry entry that loads it again.
+      console.error('Error loading the children of', rtEntity.ckTypeId, rtEntity.rtId, error);
+      return [
+        new TreePagingItem<TreePageCursor>(
+          `children-error:${rtEntity.ckTypeId}@${rtEntity.rtId}`,
+          'error',
+          this.loadErrorText,
+          { mode: 'children', item },
+          this.loadingText,
+        ),
+      ];
+    }
+  }
+
+  /**
+   * The children of a runtime entity node: the targets of its flattened roles, each role read
+   * in pages of at most {@link QUERY_PAGE_LIMIT} with a "Load more" entry per role that has more
+   * (AB#9825), followed by the group nodes of its grouped roles. Throws when a read fails.
+   */
+  private async fetchEntityChildren(
+    item: TreeItemDataTyped<BrowserItem>,
+    rtEntity: RtEntityDto,
+  ): Promise<TreeItemDataTyped<BrowserItem>[]> {
     if (!rtEntity.rtId || !rtEntity.ckTypeId) {
       return [];
     }
@@ -541,25 +610,35 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
 
     // 1. Flattened roles (default: System/ParentChild) — their targets appear
     //    directly under the node to preserve the familiar hierarchy navigation.
-    const flattenedTargetLists = await Promise.all(
-      visibleRoles
-        .filter((a) => !a.grouped)
-        .map((a) =>
-          this.fetchAssociationTargets(
-            rtEntity.rtId,
-            rtEntity.ckTypeId,
-            a.group.roleId,
-            a.group.targetCkTypeId,
-            navDirection,
-          ),
-        ),
+    const flattenedCursors: TargetPageCursor[] = visibleRoles
+      .filter((a) => !a.grouped)
+      .map((a): TargetPageCursor => ({
+        mode: 'targets',
+        rtId: rtEntity.rtId,
+        ckTypeId: rtEntity.ckTypeId,
+        roleId: a.group.roleId,
+        targetCkTypeId: a.group.targetCkTypeId,
+        direction: navDirection,
+        treeParentRtId: rtEntity.rtId,
+        excludeRtId: parentRtId,
+        after: null,
+        loaded: 0,
+      }));
+    const flattenedPages = await Promise.all(
+      flattenedCursors.map((cursor) => this.fetchAssociationTargetsPage(cursor)),
     );
     result.push(
-      ...(await this.buildEntityTreeItems(flattenedTargetLists.flat(), {
-        parentRtId: rtEntity.rtId,
-        excludeRtId: parentRtId,
-      })),
+      ...(await this.buildEntityTreeItems(
+        flattenedPages.flatMap((page) => page.items),
+        { parentRtId: rtEntity.rtId, excludeRtId: parentRtId },
+      )),
     );
+    flattenedCursors.forEach((cursor, index) => {
+      const more = this.targetLoadMoreEntry(cursor, flattenedPages[index]);
+      if (more) {
+        result.push(more);
+      }
+    });
 
     // 2. Grouped roles become expandable group nodes (counts already known from
     //    the discovered edges). Ordered by configured sortIndex.
@@ -621,27 +700,31 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
       targetRtId?: string | null;
     } | null)[];
     try {
-      const response = await firstValueFrom(
-        this.getRuntimeEntityAssociationsByIdDtoGQL.fetch({
-          variables: {
-            rtId,
-            ckTypeId,
-            direction,
-            first: 2000,
-          },
-          fetchPolicy: 'network-only',
-        }),
-      );
-      definitions =
-        response.data?.runtime?.runtimeEntities?.items?.[0]?.associations
-          ?.definitions?.items ?? [];
+      // Every edge, page by page (at most QUERY_PAGE_LIMIT per request, AB#9825), so the group
+      // counts stay exact for an entity with more edges than one page.
+      definitions = await readAllPages(async (after) => {
+        const response = await firstValueFrom(
+          this.getRuntimeEntityAssociationsByIdDtoGQL.fetch({
+            variables: {
+              rtId,
+              ckTypeId,
+              direction,
+              first: QUERY_PAGE_LIMIT,
+              after,
+            },
+            fetchPolicy: 'network-only',
+          }),
+        );
+        return response.data?.runtime?.runtimeEntities?.items?.[0]?.associations
+          ?.definitions;
+      });
     } catch (error) {
       console.error(
         'Error discovering association edges',
         { ckTypeId, rtId, direction },
         error,
       );
-      return [];
+      throw error;
     }
 
     // Count edges per role and remember a representative concrete other-end type
@@ -857,32 +940,85 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
     return promise;
   }
 
-  /** Loads the target entities reachable from an entity through one role. */
-  private async fetchAssociationTargets(
-    rtId: string,
-    ckTypeId: string,
-    roleId: string,
-    targetCkTypeId: string,
-    direction: GraphDirectionDto,
-  ): Promise<TreeEntity[]> {
+  /**
+   * Loads one page (at most {@link QUERY_PAGE_LIMIT}, AB#9825) of the target entities reachable
+   * from an entity through one role, starting after `cursor.after`. Throws when the read fails.
+   */
+  private async fetchAssociationTargetsPage(cursor: TargetPageCursor): Promise<TargetPage> {
+    const response = await firstValueFrom(
+      this.getTreeAssociationTargetsDtoGQL.fetch({
+        variables: {
+          rtId: cursor.rtId,
+          ckTypeId: cursor.ckTypeId,
+          roleId: cursor.roleId,
+          targetCkTypeId: cursor.targetCkTypeId,
+          direction: cursor.direction,
+          first: QUERY_PAGE_LIMIT,
+          after: cursor.after,
+        },
+      }),
+    );
+    const targets =
+      response.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.targets;
+    const items = (targets?.items ?? []).flatMap((i) => (i ? [i] : []));
+    return {
+      items,
+      totalCount: targets?.totalCount ?? items.length,
+      hasNextPage: targets?.pageInfo?.hasNextPage ?? false,
+      endCursor: targets?.pageInfo?.endCursor ?? null,
+    };
+  }
+
+  /**
+   * One page of a role's targets as tree nodes, followed by a "Load more" entry when the role has
+   * more (AB#9825). A failed page answers with an error entry that retries the same page, so the
+   * level never looks silently empty or complete.
+   */
+  private async fetchTargetPage(
+    cursor: TargetPageCursor,
+  ): Promise<TreeItemDataTyped<BrowserItem>[]> {
     try {
-      const response = await firstValueFrom(
-        this.getTreeAssociationTargetsDtoGQL.fetch({
-          variables: { rtId, ckTypeId, roleId, targetCkTypeId, direction },
-        }),
-      );
-      const items =
-        response.data?.runtime?.runtimeEntities?.items?.[0]?.associations
-          ?.targets?.items ?? [];
-      return items.flatMap((i) => (i ? [i] : []));
+      const page = await this.fetchAssociationTargetsPage(cursor);
+      const result = await this.buildEntityTreeItems(page.items, {
+        parentRtId: cursor.treeParentRtId,
+        excludeRtId: cursor.excludeRtId,
+      });
+      const more = this.targetLoadMoreEntry(cursor, page);
+      return more ? [...result, more] : result;
     } catch (error) {
       console.error(
         'Error fetching association targets',
-        { ckTypeId, roleId, targetCkTypeId },
+        { ckTypeId: cursor.ckTypeId, roleId: cursor.roleId, targetCkTypeId: cursor.targetCkTypeId, after: cursor.loaded },
         error,
       );
-      return [];
+      return [
+        new TreePagingItem<TreePageCursor>(
+          `targets-error:${cursor.ckTypeId}@${cursor.rtId}:${cursor.roleId}:${cursor.targetCkTypeId}:${cursor.loaded}`,
+          'error',
+          this.loadErrorText,
+          cursor,
+          this.loadingText,
+        ),
+      ];
     }
+  }
+
+  /** The "Load more" entry after a page of a role's targets, or null when the role has no more. */
+  private targetLoadMoreEntry(
+    cursor: TargetPageCursor,
+    page: TargetPage,
+  ): TreePagingItem<TreePageCursor> | null {
+    if (!page.hasNextPage || page.items.length === 0 || !page.endCursor) {
+      return null;
+    }
+    const loaded = cursor.loaded + page.items.length;
+    return new TreePagingItem<TreePageCursor>(
+      `targets-paging:${cursor.ckTypeId}@${cursor.rtId}:${cursor.roleId}:${cursor.targetCkTypeId}:${loaded}`,
+      'loadMore',
+      formatTreeLoadMoreText(this.loadMoreText, loaded, Math.max(page.totalCount, loaded)),
+      { ...cursor, after: page.endCursor, loaded },
+      this.loadingText,
+    );
   }
 
   /**
@@ -1059,14 +1195,22 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
   }
 
   /**
-   * Loads the page of roots a paging entry stands for (AB#8909) - see
-   * {@link HierarchyDataSource.fetchMore}. Entries of other data sources answer with nothing.
+   * Loads the page a paging entry stands for - see {@link HierarchyDataSource.fetchMore}: the next
+   * roots (AB#8909), the next targets of a role below an entity, or a child level again after a
+   * failure (AB#9825). Entries of other data sources answer with nothing.
    */
   public override async fetchMore(item: TreeItemData): Promise<TreeItemData[]> {
     if (!isTreePagingItem(item)) {
       return [];
     }
-    return this.fetchRootPage(item.cursor as RootPageCursor);
+    const cursor = item.cursor as TreePageCursor;
+    if (cursor.mode === 'targets') {
+      return this.fetchTargetPage(cursor);
+    }
+    if (cursor.mode === 'children') {
+      return this.fetchChildren(cursor.item);
+    }
+    return this.fetchRootPage(cursor);
   }
 
   /**

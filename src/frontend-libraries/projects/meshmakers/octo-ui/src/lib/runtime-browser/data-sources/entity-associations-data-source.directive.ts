@@ -1,6 +1,7 @@
 import { Directive, forwardRef, inject } from '@angular/core';
 import { GraphDirectionDto, GraphQL } from '@meshmakers/octo-services';
 import {
+  clampPageSize,
   DataSourceBase,
   FetchDataOptions,
   FetchResultTyped,
@@ -93,7 +94,7 @@ export class EntityAssociationsDataSourceDirective extends OctoGraphQlDataSource
       roleId: this.roleId,
       relatedRtCkId: this.relatedRtCkId,
       relatedRtId: this.relatedRtId,
-      first: queryOptions.state.take,
+      first: clampPageSize(queryOptions.state.take),
       after: GraphQL.offsetToCursor(queryOptions.state.skip ?? 0),
     };
 

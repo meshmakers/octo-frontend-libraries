@@ -15,7 +15,8 @@ query getRuntimeEntityById($ckTypeId: String!, $attributeNames: [String!]!) {
           }
         },
         associations {
-          definitions(direction: ANY){
+          # The demo shows at most one page (1000, the platform's page limit, AB#9825).
+          definitions(direction: ANY, first: 1000) {
             totalCount
             items {
               targetRtId
