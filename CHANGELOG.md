@@ -10,6 +10,15 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: group-aggregation and widget-group queries page with at most 1000 rows (AB#8907, Feature
+  AB#8793).** `QueryExecutorService.fetchEntityGroups` read the source entities of a group-aggregation line chart in
+  one request with `first: 5000`, which the page-size guard refuses once it enforces. The read now pages with
+  `first` ≤ 1000 (cursor, sorted by rtId) up to the unchanged cap of 5000 entities, and an entity-selector scope of
+  more than 1000 rtIds is sent as `rtId IN` blocks of at most 1000. New `fetchEntityGroupsWithInfo()` returns the
+  groups with `read`, `total` and `truncated`; a capped read shows the board author a warning hint on the chart (new
+  message `groupSourceIncomplete` in `MeshBoardMessages`), besides the console warning. The widget-group repeater
+  (persisted query and entities by CK type) cuts a persisted `maxItems` above 1000 to 1000; the config dialog keeps
+  its 1–100 range.
 - **shared-ui: list-view export pages with at most 1000 rows (AB#8905, Feature AB#8793).** The asset repository's
   page-size guard refuses runtime queries with `first` above 1000 once it enforces (AB#8903). The export now requests
   pages of `DEFAULT_EXPORT_PAGE_SIZE` = 1000 (was 2000); `exportPageSize` defaults to it and a larger value is cut to

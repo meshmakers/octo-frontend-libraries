@@ -21,6 +21,7 @@ import {
 } from '../models/meshboard.models';
 import { FieldFilterDto, GraphDirectionDto } from '@meshmakers/octo-services';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
+import { clampPageSize } from '@meshmakers/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { Apollo, gql } from 'apollo-angular';
 import { MeshBoardStateService } from './meshboard-state.service';
@@ -368,7 +369,9 @@ export class MeshBoardDataService {
    * @returns Array of RepeaterDataItem objects for rendering child widgets
    */
   async fetchRepeaterData(dataSource: RepeaterQueryDataSource): Promise<RepeaterDataItem[]> {
-    const maxItems = dataSource.maxItems ?? 50;
+    // The config dialog allows 1–100; a hand-edited or imported config may hold more, but the
+    // platform serves at most QUERY_PAGE_LIMIT (1000) rows per request (AB#8907).
+    const maxItems = clampPageSize(dataSource.maxItems ?? 50);
 
     if (dataSource.queryRtId) {
       // Query Mode: Execute persistent query (runtime or stream-data).
@@ -466,7 +469,7 @@ export class MeshBoardDataService {
           variables: {
             ckTypeId,
             attributeNames,
-            first: maxItems ?? 50,
+            first: clampPageSize(maxItems ?? 50),
             fieldFilters
           }
         })

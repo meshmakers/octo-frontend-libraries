@@ -845,6 +845,10 @@ downsampling request per series group (`aggregateSeriesByGroup`) or per source e
 - When the request of one series fails or times out, the other series are drawn and the failed one gets a
   hint in the chart (`Could not load <series>: timeout` or `… request failed`, the error message as tooltip).
   The chart shows its error state only when every series fails.
+- With `aggregateSeriesByGroup` the source entities are read in pages of at most 1000 (the platform's page
+  limit, AB#8907), up to 5000 entities; an entity scope of more than 1000 entities is sent in blocks of 1000.
+  When more than 5000 source entities exist, the chart shows a warning hint (`Only 5000 of <n> source
+  entities were read; some series may be incomplete`, message key `groupSourceIncomplete`).
 
 ### Chart value labels (`categoryLabels` / `seriesLabels`, AB#7235)
 

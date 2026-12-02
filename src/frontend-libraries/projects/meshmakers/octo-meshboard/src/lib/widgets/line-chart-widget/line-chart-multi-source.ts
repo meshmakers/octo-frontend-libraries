@@ -26,7 +26,7 @@ import { streamDataRowFieldValue } from '../../utils/stream-data-row-fields';
  * source failed (AB#7952).
  */
 export interface LineChartSourceHint {
-  kind: 'error' | 'noData' | 'misaligned' | 'dependency';
+  kind: 'error' | 'noData' | 'misaligned' | 'dependency' | 'incomplete';
   sourceLabel: string;
   text: string;
   /** Detail shown as tooltip, e.g. the error message of a failed series (AB#8994). */

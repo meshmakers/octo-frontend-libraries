@@ -110,6 +110,9 @@ function setup(
     }),
     fetchSeriesLabels: vi.fn(async (_ck: string, rtIds: string[]) => new Map(rtIds.map(rtId => [rtId, GROUP_OF[rtId]])))
   };
+  // The widget reads groups with their truncation info (AB#8907); delegate to the groups mock above.
+  Object.assign(qe, { fetchEntityGroupsWithInfo: vi.fn(async (ck: string, field: string, restrict?: string[]) =>
+    ({ groups: await (qe.fetchEntityGroups as (c: string, f: string, r?: string[]) => Promise<Map<string, string[]>>)(ck, field, restrict), read: 0, total: 0, truncated: false })) });
   const stateService = {
     resolveStreamDataScope: vi.fn(() => scope),
     resolveStreamDataRtIds: vi.fn(() => scope.kind === 'scoped' ? scope.rtIds : undefined),
@@ -168,6 +171,28 @@ describe('LineChartWidgetComponent excluded series group values (AB#8128)', () =
       expect(s.qe.downsampleByArchive).not.toHaveBeenCalled();
       expect(s.cmp.seriesData()).toEqual([]);
       expect(s.cmp.error()).toBeNull();
+    });
+
+    it('shows the board author a hint when the group source read stopped at its cap (AB#8907)', async () => {
+      const s = setup(config({ aggregateSeriesByGroup: true }));
+      (s.qe as unknown as { fetchEntityGroupsWithInfo: ReturnType<typeof vi.fn> }).fetchEntityGroupsWithInfo.mockResolvedValue({
+        groups: new Map([[G01, ['mp-g01']]]), read: 5000, total: 6200, truncated: true
+      });
+
+      await s.load();
+
+      const hints = s.cmp.sourceHints();
+      expect(hints).toHaveLength(1);
+      expect(hints[0].kind).toBe('incomplete');
+      expect(hints[0].text).toContain('5000');
+      expect(hints[0].text).toContain('6200');
+      expect(s.cmp.error()).toBeNull();
+    });
+
+    it('shows no incomplete hint when the group source read was complete', async () => {
+      const s = await loaded(config({ aggregateSeriesByGroup: true }));
+
+      expect(s.cmp.sourceHints().filter(h => h.kind === 'incomplete')).toEqual([]);
     });
 
     it('keeps the merged fallback when no group resolves at all: the exclusion matches nothing', async () => {

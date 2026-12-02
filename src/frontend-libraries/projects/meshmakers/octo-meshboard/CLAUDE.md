@@ -1520,9 +1520,11 @@ against it. Two fan-out shapes (`line-chart-widget.component.ts`):
 fan-out produces one line per source, and the widget's client-side grouping then collapses same-group
 lines last-write-wins — each line reflects one arbitrary source, not the combined value. Group mode
 buckets the source **entities** by their `seriesGroupField` attribute first (via
-`QueryExecutorService.fetchEntityGroups`, a single bulk read, canonical field match, population
-capped at 5000 with a warn on truncation; an entity-selector scope is applied server-side as an
-`rtId IN` field filter of that read, so the cap counts scoped entities only) and runs one downsampling call per group. The transient
+`QueryExecutorService.fetchEntityGroupsWithInfo`, canonical field match, population capped at 5000;
+the read pages with `first` ≤ `QUERY_PAGE_LIMIT` (1000, the asset repository's page-size guard, AB#8907),
+cursor `after`, sorted by rtId; an entity-selector scope is applied server-side as `rtId IN` field filters in
+blocks of at most 1000 ids, so the cap counts scoped entities only; a capped read logs a warning and the
+chart shows the board author an `incomplete` source hint, message `groupSourceIncomplete`) and runs one downsampling call per group. The transient
 downsampling groups only by time bin, so it reduces (per `requiredAggregation`) over every member —
 one aggregate line per group value. The grouping comes from the source entities' attributes because a
 rollup archive does not carry the `seriesGroupField` column.

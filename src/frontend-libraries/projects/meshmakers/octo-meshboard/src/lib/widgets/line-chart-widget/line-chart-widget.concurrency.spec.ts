@@ -78,6 +78,9 @@ function setup(cfg: LineChartWidgetConfig, opts: { width?: number; pin?: string[
     fetchEntityGroups: vi.fn(async () => new Map(GROUPS.map((g, i) => [g, [ENTITIES[i]]]))),
     fetchSeriesLabels: vi.fn(async (_ck: string, rtIds: string[]) => new Map(rtIds.map(rtId => [rtId, `g${rtId.slice(1)}`])))
   };
+  // The widget reads groups with their truncation info (AB#8907); delegate to the groups mock above.
+  Object.assign(qe, { fetchEntityGroupsWithInfo: vi.fn(async (ck: string, field: string, restrict?: string[]) =>
+    ({ groups: await (qe.fetchEntityGroups as (c: string, f: string, r?: string[]) => Promise<Map<string, string[]>>)(ck, field, restrict), read: 0, total: 0, truncated: false })) });
   const stateService = {
     resolveStreamDataScope: vi.fn(() => ({ kind: 'unscoped' })),
     resolveStreamDataRtIds: vi.fn(() => undefined),

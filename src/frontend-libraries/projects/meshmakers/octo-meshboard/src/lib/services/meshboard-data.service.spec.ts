@@ -1109,6 +1109,14 @@ describe('MeshBoardDataService', () => {
         });
       });
 
+      it('caps a persisted maxItems above the page limit at 1000 (AB#8907)', async () => {
+        queryExecutorSpy.execute.mockReturnValue(of(runtimeResult([])));
+
+        await service.fetchRepeaterData({ type: 'repeaterQuery', queryRtId: 'query-123', queryFamily: 'runtime', maxItems: 5000 });
+
+        expect(queryExecutorSpy.execute).toHaveBeenCalledWith('runtime', 'query-123', { first: 1000, streamDataArgs: undefined });
+      });
+
       it('should route stream-data queries with the time-range from state', async () => {
         const dataSource: RepeaterQueryDataSource = {
           type: 'repeaterQuery',
@@ -1185,6 +1193,32 @@ describe('MeshBoardDataService', () => {
     });
 
     describe('Entity Mode', () => {
+      it('caps a persisted maxItems above the page limit at 1000 (AB#8907)', async () => {
+        getEntitiesByCkTypeGQLSpy.fetch.mockReturnValue(of({
+          data: { runtime: { runtimeEntities: { totalCount: 0, items: [] } } },
+          loading: false,
+          networkStatus: 7
+        } as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'OctoSdk/Machine', maxItems: 2500 });
+
+        const variables = (getEntitiesByCkTypeGQLSpy.fetch.mock.calls[0][0] as { variables: { first: number } }).variables;
+        expect(variables.first).toBe(1000);
+      });
+
+      it('keeps a maxItems within the page limit unchanged', async () => {
+        getEntitiesByCkTypeGQLSpy.fetch.mockReturnValue(of({
+          data: { runtime: { runtimeEntities: { totalCount: 0, items: [] } } },
+          loading: false,
+          networkStatus: 7
+        } as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'OctoSdk/Machine', maxItems: 100 });
+
+        const variables = (getEntitiesByCkTypeGQLSpy.fetch.mock.calls[0][0] as { variables: { first: number } }).variables;
+        expect(variables.first).toBe(100);
+      });
+
       it('should fetch entities by CK type', async () => {
         const dataSource: RepeaterQueryDataSource = {
           type: 'repeaterQuery',

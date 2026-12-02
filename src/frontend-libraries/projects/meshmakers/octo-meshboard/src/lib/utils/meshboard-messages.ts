@@ -63,6 +63,11 @@ export interface MeshBoardMessages {
   /** Hint of a line or bar chart series source without data; `{source}` = its label (AB#9743). Default: 'No data for {source}' */
   noDataForSource?: string;
   /**
+   * Hint of a group-aggregation chart whose source read stopped at its cap (AB#8907); `{read}` = entities
+   * read, `{total}` = entities that exist. Default: 'Only {read} of {total} source entities were read; some series may be incomplete'
+   */
+  groupSourceIncomplete?: string;
+  /**
    * Resolution flags of the line chart data badge, their tooltips and the click-through explanation
    * (AB#9743); defaults in {@link DEFAULT_MESHBOARD_MESSAGES}. Placeholders: `{requested}`, `{date}`,
    * `{delivered}`, `{ofRequested}`, `{from}`.
@@ -120,6 +125,7 @@ export const DEFAULT_MESHBOARD_MESSAGES: Required<Omit<MeshBoardMessages, 'table
   dataBadgeLegend: 'rows = data rows fetched (points × series) · pts = distinct time points plotted (totalCount {total})',
   dataBadgeClickForDetails: 'Click for details.',
   noDataForSource: 'No data for {source}',
+  groupSourceIncomplete: 'Only {read} of {total} source entities were read; some series may be incomplete',
   resolutionFlagNoHistory: '⚠ no history',
   resolutionFlagLimited: '⚠ limited',
   resolutionFlagOfRequested: ' (of {requested})',
@@ -205,6 +211,7 @@ export function resolveMeshBoardMessages(messages: MeshBoardMessages | null | un
     ...(messages?.dataBadgeLegend ? { dataBadgeLegend: messages.dataBadgeLegend } : {}),
     ...(messages?.dataBadgeClickForDetails ? { dataBadgeClickForDetails: messages.dataBadgeClickForDetails } : {}),
     ...(messages?.noDataForSource ? { noDataForSource: messages.noDataForSource } : {}),
+    ...(messages?.groupSourceIncomplete ? { groupSourceIncomplete: messages.groupSourceIncomplete } : {}),
     ...Object.fromEntries(RESOLUTION_MESSAGE_KEYS.filter(key => messages?.[key]).map(key => [key, messages?.[key]])),
   };
 }
