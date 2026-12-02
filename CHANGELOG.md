@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: types of the System.StreamData archive methods (AB#10125).** `globalTypes.ts` regenerated from a
+  schema with System.StreamData 1.30.0 (prefixes `SystemStreamDataArchive`, `…RawArchive`, `…RollupArchive`,
+  `…TimeRangeArchive` merged into `schema.graphql`): the method inputs and results of `Archive.*`, `RollupArchive.*` and
+  `TimeRangeArchive.*` (e.g. `SystemStreamDataRollupArchiveCreateInputInputDto`, `SystemStreamDataArchiveColumnSpecInputDto`,
+  `SystemStreamDataCkComputedColumnResultTypeDto`). Additions only; no export removed. Refinery Studio uses them to call
+  the archive methods instead of the deprecated `streamData` mutations.
 - **octo-services pipeline debug reads can be optional (AB#10271).** `getPipelineExecutions`,
   `getLatestPipelineExecution`, `getPipelineExecutionDebugPointNodes` and `getDebugPoint` of `CommunicationService` take
   `options?: PipelineDebugRequestOptions`; `{ optional: true }` sets `MM_OPTIONAL_REQUEST`, so a failed debug read
