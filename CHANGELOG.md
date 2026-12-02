@@ -10,6 +10,10 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services pipeline debug reads can be optional (AB#10271).** `getPipelineExecutions`,
+  `getLatestPipelineExecution`, `getPipelineExecutionDebugPointNodes` and `getDebugPoint` of `CommunicationService` take
+  `options?: PipelineDebugRequestOptions`; `{ optional: true }` sets `MM_OPTIONAL_REQUEST`, so a failed debug read
+  does not raise the host's "backend not reachable" handling. Additive, no change without the option.
 - **demo-app: the data app looks and works like the other OctoMesh apps (AB#10332).** The app frame is the
   `@meshmakers/shared-ui/shell` of the Meshmakers App and the Refinery Studio (top bar, rail, space header) with the
   Deep Sea theme of `@meshmakers/octo-ui` (Kendo Material instead of `kendo-theme-default`, Montserrat/Roboto); the
