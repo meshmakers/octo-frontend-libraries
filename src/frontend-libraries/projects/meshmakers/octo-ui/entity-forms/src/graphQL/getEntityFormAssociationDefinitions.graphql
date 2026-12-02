@@ -1,20 +1,26 @@
 # Fallback for getEntityFormAssociationTargets when the role's other end has no collection root
 # (e.g. System/Entity: `targets(ckId: "System/Entity")` fails with "has no defining collection
 # root"). Returns only the association edges (ids and types), never attributes.
+# Paged with $first (at most 1000, the platform's page limit) and $after (AB#8913).
 query entityFormGetAssociationDefinitions(
   $ckTypeId: String!
   $rtId: OctoObjectId!
   $roleId: String!
   $direction: GraphDirection!
   $first: Int
+  $after: String
 ) {
   runtime {
     runtimeEntities(ckId: $ckTypeId, rtId: $rtId, first: 1) {
       items {
         rtId
         associations {
-          definitions(direction: $direction, roleId: $roleId, first: $first) {
+          definitions(direction: $direction, roleId: $roleId, first: $first, after: $after) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               originRtId
               originCkTypeId

@@ -3,7 +3,8 @@ import {GetTreesDtoGQL} from '../../../graphQL/getTrees';
 import {OctoGraphQlHierarchyDataSource} from '@meshmakers/octo-ui';
 import {firstValueFrom} from 'rxjs';
 import {RtEntityDto} from '@meshmakers/octo-services';
-import {TreeItemDataTyped} from '@meshmakers/shared-services';
+import {TreeItemData, TreeItemDataTyped} from '@meshmakers/shared-services';
+import {formatTreeLoadMoreText, isTreePagingItem, TreePagingItem, TreePagingPayload} from '@meshmakers/shared-ui';
 import {folderMoreIcon} from '@progress/kendo-svg-icons';
 import {CkTypeMetaData, LevelMetaData, RtAssociationMetaData } from '@meshmakers/octo-services';
 import {computer} from '../../../custom-svg-icons';
@@ -11,10 +12,22 @@ import {map} from 'rxjs/operators';
 import {GetTreeNodesDtoGQL} from '../../../graphQL/getTreeNodes';
 
 
+/** Roots per page; the platform refuses pages above 1000 (QUERY_PAGE_LIMIT). */
+const ROOT_PAGE_SIZE = 100;
+
+/** A tree entry of the demo: an entity, or the "Load more" entry of the roots. */
+type DemoTreeItem = RtEntityDto | TreePagingPayload;
+
+/** Where the next page of roots starts: the cursor after the last loaded root and the count so far. */
+interface RootCursor {
+  after: string;
+  loaded: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
-export class TreeDemoDataSource extends OctoGraphQlHierarchyDataSource<RtEntityDto> {
+export class TreeDemoDataSource extends OctoGraphQlHierarchyDataSource<DemoTreeItem> {
   private readonly getTreesDtoGQL = inject(GetTreesDtoGQL);
   private readonly getTreeNodesDtoGQL = inject(GetTreeNodesDtoGQL);
 
@@ -46,7 +59,11 @@ export class TreeDemoDataSource extends OctoGraphQlHierarchyDataSource<RtEntityD
   ];
 
 
-  public override async fetchChildren(item: TreeItemDataTyped<RtEntityDto>): Promise<TreeItemDataTyped<RtEntityDto>[]> {
+  public override async fetchChildren(treeItem: TreeItemDataTyped<DemoTreeItem>): Promise<TreeItemDataTyped<DemoTreeItem>[]> {
+    if (isTreePagingItem(treeItem)) {
+      return [];
+    }
+    const item = treeItem as TreeItemDataTyped<RtEntityDto>;
 
     let metaData = TreeDemoDataSource.levelMetaData.find(x => x.ckTypeId === item.item.ckTypeId);
     if (!metaData) {
@@ -118,10 +135,28 @@ export class TreeDemoDataSource extends OctoGraphQlHierarchyDataSource<RtEntityD
     return Object.values(mergedResultsMap);
   }
 
-  public override async fetchRootNodes(): Promise<TreeItemDataTyped<RtEntityDto>[]> {
-    const r = await firstValueFrom(this.getTreesDtoGQL.fetch({variables: {ckTypeId: 'Basic/Tree'}}));
-    const result = new Array<TreeItemDataTyped<RtEntityDto>>();
-    for (const item of r.data?.runtime?.runtimeEntities?.items as RtEntityDto[] ?? []) {
+  public override async fetchRootNodes(): Promise<TreeItemDataTyped<DemoTreeItem>[]> {
+    return this.fetchRootPage(null, 0);
+  }
+
+  /** The next page of roots for the "Load more" entry (see TreePagingItem in @meshmakers/shared-ui). */
+  public override async fetchMore(item: TreeItemData): Promise<TreeItemData[]> {
+    if (!isTreePagingItem(item)) {
+      return [];
+    }
+    const cursor = item.cursor as RootCursor;
+    return this.fetchRootPage(cursor.after, cursor.loaded);
+  }
+
+  /**
+   * One page of Basic/Tree roots (first <= 1000, cursor `after`), followed by a "Load more" entry when
+   * more exist. This is the paging pattern to copy: never read a whole type in one request.
+   */
+  private async fetchRootPage(after: string | null, loaded: number): Promise<TreeItemDataTyped<DemoTreeItem>[]> {
+    const r = await firstValueFrom(this.getTreesDtoGQL.fetch({variables: {ckTypeId: 'Basic/Tree', first: ROOT_PAGE_SIZE, after}}));
+    const connection = r.data?.runtime?.runtimeEntities;
+    const result = new Array<TreeItemDataTyped<DemoTreeItem>>();
+    for (const item of connection?.items as RtEntityDto[] ?? []) {
 
       let metaData = TreeDemoDataSource.ckTypeMetaData.find(x => x.ckTypeId === item?.ckTypeId);
       if (!metaData) {
@@ -131,7 +166,14 @@ export class TreeDemoDataSource extends OctoGraphQlHierarchyDataSource<RtEntityD
       const text = item.attributes?.items?.find(x=> x?.attributeName === 'name')?.value;
       const tooltip = item.attributes?.items?.find(x=> x?.attributeName === 'description')?.value;
 
-      result.push(new TreeItemDataTyped<RtEntityDto>(item.rtId, text, tooltip, item, metaData.svgIcon, true));
+      result.push(new TreeItemDataTyped<DemoTreeItem>(item.rtId, text, tooltip, item, metaData.svgIcon, true));
+    }
+    const shown = loaded + result.length;
+    const endCursor = connection?.pageInfo?.endCursor;
+    if (connection?.pageInfo?.hasNextPage && endCursor && result.length > 0) {
+      result.push(new TreePagingItem<RootCursor>(`roots-more-${shown}`, 'loadMore',
+        formatTreeLoadMoreText('Load more ({loaded} of {total})', shown, connection.totalCount ?? shown),
+        {after: endCursor, loaded: shown}));
     }
     return result;
   }

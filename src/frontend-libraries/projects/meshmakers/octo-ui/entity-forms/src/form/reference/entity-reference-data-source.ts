@@ -7,6 +7,7 @@ import {
   EntitySelectDialogDataSource
 } from '@meshmakers/shared-ui';
 import { FieldFilterOperatorsDto, SearchFilterDto, SearchFilterTypesDto } from '@meshmakers/octo-services';
+import { chunkForQuery } from '@meshmakers/shared-ui';
 import {
   EntityFormGetReferenceOptionsDtoGQL,
   EntityFormGetReferenceOptionsQueryDto,
@@ -191,6 +192,10 @@ implements EntitySelectDataSource<EntityReferenceItem>, EntitySelectDialogDataSo
   /**
    * The targets with the given rtIds, labelled like the picker rows (display attributes included).
    * Used for the label of the current value; ids that cannot be read are missing from the map.
+   *
+   * The platform serves at most 1000 entities per request (AB#8793), so the ids are read in blocks of
+   * at most `QUERY_PAGE_LIMIT` (one request for up to 1000 ids, AB#8913). When one block fails the
+   * promise rejects (no partial map); the field then shows that the labels could not be loaded.
    */
   async lookup(rtIds: readonly string[]): Promise<Map<string, EntityReferenceItem>> {
     const ids = [...new Set(rtIds.filter(id => !!id))];
@@ -198,15 +203,19 @@ implements EntitySelectDataSource<EntityReferenceItem>, EntitySelectDialogDataSo
     if (!ids.length) {
       return found;
     }
-    const variables: EntityFormGetReferenceOptionsQueryVariablesDto = {
-      ckTypeId: this.targetCkTypeId,
-      first: ids.length,
-      fieldFilters: [{ attributePath: 'rtId', operator: FieldFilterOperatorsDto.InDto, comparisonValue: ids }]
-    };
-    const page = await firstValueFrom(this.request(variables));
-    for (const item of page.data) {
-      if (item) {
-        found.set(item.rtId, item);
+    const pages = await Promise.all(chunkForQuery(ids).map(block => {
+      const variables: EntityFormGetReferenceOptionsQueryVariablesDto = {
+        ckTypeId: this.targetCkTypeId,
+        first: block.length,
+        fieldFilters: [{ attributePath: 'rtId', operator: FieldFilterOperatorsDto.InDto, comparisonValue: block }]
+      };
+      return firstValueFrom(this.request(variables));
+    }));
+    for (const page of pages) {
+      for (const item of page.data) {
+        if (item) {
+          found.set(item.rtId, item);
+        }
       }
     }
     return found;

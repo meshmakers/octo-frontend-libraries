@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui entity-forms, demo-app: references of any size and no unbounded demo queries (AB#8913, Feature
+  AB#8793).** An association field read its targets with one nested `first: 1000` request, so a field with more
+  targets was cut without notice; the targets (and the definitions fallback) are now read page by page (≤ 1000,
+  `$after`, `pageInfo`) until all are shown, in the connection's order. The `rtId IN` name lookups of the reference
+  picker (`EntityReferenceDataSource.lookup`) and of the definitions fallback send blocks of at most 1000 ids (one
+  request up to 1000 ids, as before); when a label block of the picker fails, every selected target stays listed with
+  its plain name and the field shows a notice (new optional message `referenceLabelsFailed` in `EntityFormsMessages`).
+  demo-app: the tree demo pages its roots (`getTrees` with `$first`/`$after`) with a "Load more" entry, the
+  entity-select dialog demo requests one page (`first: take`, offset cursor) instead of `skip + take` rows, and the
+  unused `getTenantConfigurationByWellKnownName` query is deleted.
 - **octo-ui, shared-ui: the runtime browser loads its tree roots page by page with "Load more" (AB#8909, Feature
   AB#8793).** The spatial roots (`getTrees`, all `Basic/Tree` entities) were read without `first`, the roots of a
   `Type` perspective with `first: 2000`; the page-size guard refuses both once it enforces, and a type with more

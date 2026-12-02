@@ -256,6 +256,90 @@ describe('EntityFormDataService', () => {
       expect(definitions.fetch).toHaveBeenCalledTimes(2);
       expect(result?.state.associations['assoc:T/Owner']).toEqual([{ rtId: 'x1', ckTypeId: 'T/X', displayName: 'Xavier' }]);
     });
+
+    describe('more than one page of references (AB#8913)', () => {
+      const id = (i: number) => `x${String(i).padStart(4, '0')}`;
+      const PAGE = 1000;
+      /** A connection page of the targets query: targets [from, to) of 2500, cursor `c<to>`. */
+      const targetsPage = (from: number, to: number, total: number) => of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'src', associations: { targets: {
+        totalCount: total,
+        pageInfo: { hasNextPage: to < total, endCursor: `c${to}` },
+        items: Array.from({ length: to - from }, (_, k) => ({ rtId: id(from + k), ckTypeId: 'T/P', rtWellKnownName: null, rtDisplayName: `P ${from + k}` })),
+      } } }] } } } });
+      const definitionsPage = (from: number, to: number, total: number) => of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'src', associations: { definitions: {
+        totalCount: total,
+        pageInfo: { hasNextPage: to < total, endCursor: `c${to}` },
+        items: Array.from({ length: to - from }, (_, k) => ({ originRtId: 'src', originCkTypeId: 'T/S', targetRtId: id(from + k), targetCkTypeId: 'T/X', ckAssociationRoleId: 'System/Related' })),
+      } } }] } } } });
+      const after = (mock: ReturnType<typeof fn>, call: number) => (mock.fetch.mock.calls[call][0] as { variables: { first: number; after?: string | null } }).variables;
+
+      it('reads 2500 targets in pages of at most 1000, each once and in order', async () => {
+        targets.fetch.mockImplementation(({ variables }: { variables: { after?: string | null } }) => {
+          const from = variables.after ? Number(variables.after.slice(1)) : 0;
+          return targetsPage(from, Math.min(from + PAGE, 2500), 2500);
+        });
+        const result = await service.load(model, { rtId: 'src' });
+
+        expect(targets.fetch).toHaveBeenCalledTimes(3);
+        expect([0, 1, 2].map((c) => after(targets, c).after ?? null)).toEqual([null, 'c1000', 'c2000']);
+        expect([0, 1, 2].every((c) => after(targets, c).first <= 1000)).toBe(true);
+        const owners = result?.state.associations['assoc:T/Owner'] ?? [];
+        expect(owners.map((o) => o.rtId)).toEqual(Array.from({ length: 2500 }, (_, i) => id(i)));
+      });
+
+      it('reads definitions page by page and names 2500 ids in blocks of at most 1000 ids', async () => {
+        definitions.fetch.mockImplementation(({ variables }: { variables: { roleId: string; after?: string | null } }) => {
+          if (variables.roleId !== 'System/Related') {
+            return definitionsPage(0, 0, 0);
+          }
+          const from = variables.after ? Number(variables.after.slice(1)) : 0;
+          return definitionsPage(from, Math.min(from + PAGE, 2500), 2500);
+        });
+        options.fetch.mockImplementation(({ variables }: { variables: { fieldFilters: { comparisonValue: string[] }[] } }) =>
+          of({ data: { runtime: { runtimeEntities: { items: variables.fieldFilters[0].comparisonValue.map((x) => ({ rtId: x, ckTypeId: 'T/X', rtWellKnownName: null, rtDisplayName: `Name ${x}` })) } } } }));
+
+        const result = await service.load(model, { rtId: 'src' });
+
+        const blocks = options.fetch.mock.calls.map((c) => (c[0] as { variables: { first: number; fieldFilters: { comparisonValue: string[] }[] } }).variables);
+        expect(blocks.map((v) => v.fieldFilters[0].comparisonValue.length)).toEqual([1000, 1000, 500]);
+        expect(blocks.every((v) => v.first <= 1000 && v.first === v.fieldFilters[0].comparisonValue.length)).toBe(true);
+        const related = result?.state.associations['assoc:System/Related'] ?? [];
+        expect(related.map((r) => r.rtId)).toEqual(Array.from({ length: 2500 }, (_, i) => id(i)));
+        expect(related.every((r) => r.displayName === `Name ${r.rtId}`)).toBe(true);
+      });
+
+      it('sends exactly one name request for up to 1000 ids', async () => {
+        definitions.fetch.mockImplementation(({ variables }: { variables: { roleId: string } }) =>
+          variables.roleId === 'System/Related' ? definitionsPage(0, 1000, 1000) : definitionsPage(0, 0, 0));
+        options.fetch.mockReturnValue(of({ data: { runtime: { runtimeEntities: { items: [] } } } }));
+
+        await service.load(model, { rtId: 'src' });
+
+        expect(options.fetch).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps every reference when one name block fails (rtId shown instead of the name)', async () => {
+        definitions.fetch.mockImplementation(({ variables }: { variables: { roleId: string; after?: string | null } }) => {
+          if (variables.roleId !== 'System/Related') {
+            return definitionsPage(0, 0, 0);
+          }
+          const from = variables.after ? Number(variables.after.slice(1)) : 0;
+          return definitionsPage(from, Math.min(from + PAGE, 1500), 1500);
+        });
+        let call = 0;
+        options.fetch.mockImplementation(({ variables }: { variables: { fieldFilters: { comparisonValue: string[] }[] } }) =>
+          call++ === 1
+            ? throwError(() => new Error('refused'))
+            : of({ data: { runtime: { runtimeEntities: { items: variables.fieldFilters[0].comparisonValue.map((x) => ({ rtId: x, ckTypeId: 'T/X', rtWellKnownName: null, rtDisplayName: `Name ${x}` })) } } } }));
+
+        const result = await service.load(model, { rtId: 'src' });
+
+        const related = result?.state.associations['assoc:System/Related'] ?? [];
+        expect(related.length).toBe(1500);
+        expect(related[0].displayName).toBe(`Name ${id(0)}`);
+        expect(related[1499].displayName).toBe(id(1499));
+      });
+    });
   });
 
   describe('count', () => {

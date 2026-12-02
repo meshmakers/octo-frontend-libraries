@@ -12,13 +12,14 @@ export type EntityFormGetAssociationTargetsQueryVariablesDto = Exact<{
   targetCkTypeId: string;
   direction: Types.GraphDirectionDto;
   first?: number | null | undefined;
+  after?: string | null | undefined;
 }>;
 
 
-export type EntityFormGetAssociationTargetsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { targets: { totalCount: number | null, items: Array<{ rtId: any, ckTypeId: any, rtWellKnownName: string | null, rtDisplayName: string, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
+export type EntityFormGetAssociationTargetsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { targets: { totalCount: number | null, pageInfo: { hasNextPage: boolean, endCursor: string | null }, items: Array<{ rtId: any, ckTypeId: any, rtWellKnownName: string | null, rtDisplayName: string, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
 
 export const EntityFormGetAssociationTargetsDocumentDto = gql`
-    query entityFormGetAssociationTargets($ckTypeId: String!, $rtId: OctoObjectId!, $roleId: String!, $targetCkTypeId: String!, $direction: GraphDirection!, $first: Int) {
+    query entityFormGetAssociationTargets($ckTypeId: String!, $rtId: OctoObjectId!, $roleId: String!, $targetCkTypeId: String!, $direction: GraphDirection!, $first: Int, $after: String) {
   runtime {
     runtimeEntities(ckId: $ckTypeId, rtId: $rtId, first: 1) {
       items {
@@ -29,8 +30,13 @@ export const EntityFormGetAssociationTargetsDocumentDto = gql`
             ckId: $targetCkTypeId
             direction: $direction
             first: $first
+            after: $after
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               ckTypeId

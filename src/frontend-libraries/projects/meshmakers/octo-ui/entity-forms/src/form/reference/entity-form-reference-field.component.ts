@@ -62,6 +62,9 @@ function toValue(item: EntityReferenceItem | EntityFormReferenceValue): EntityFo
       } @else if (isDisabled()) {
         <span class="mm-efref-empty">{{ msg().emptyReferences }}</span>
       }
+      @if (labelsFailed()) {
+        <span class="mm-efref-error" role="alert">{{ msg().referenceLabelsFailed }}</span>
+      }
       @if (!isDisabled() && dataSource(); as ds) {
         <mm-entity-select-input
           class="mm-efref-input"
@@ -90,6 +93,7 @@ function toValue(item: EntityReferenceItem | EntityFormReferenceValue): EntityFo
     .mm-efref-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
     .mm-efref-remove { min-width: 0; padding: 0 4px; line-height: 1; }
     .mm-efref-empty { color: var(--theme-text-secondary); font-style: italic; }
+    .mm-efref-error { color: var(--kendo-color-error); font-size: 0.875em; }
   `]
 })
 export class EntityFormReferenceFieldComponent implements ControlValueAccessor, Validator {
@@ -113,6 +117,8 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
   /** Labels with display attributes, by rtId (from picks and from lookups of the current value). */
   private readonly labels = signal<ReadonlyMap<string, string>>(new Map());
   private readonly requested = new Set<string>();
+  /** Set when reading the labels of the current value failed (AB#8913); the plain names stay. */
+  protected readonly labelsFailed = signal(false);
 
   /** One data source per target type. */
   readonly dataSource = computed(() => {
@@ -235,7 +241,10 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
         this.labels.update(current => new Map([...current, ...[...found.values()].map(i => [i.rtId, i.displayName] as const)]));
       }
     }).catch(() => {
-      // Labels are cosmetic; the plain display name stays.
+      // Every selected target stays in the list with its plain display name; the field says that
+      // the labels (with display attributes) could not be read, and a later change asks again.
+      missing.forEach(id => this.requested.delete(id));
+      this.labelsFailed.set(true);
     });
   }
 
