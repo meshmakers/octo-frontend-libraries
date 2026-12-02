@@ -10,7 +10,7 @@ import {
   AssistantTransport,
   AssistantTransportStatus
 } from '@meshmakers/shared-ui/assistant-core';
-import { EMPTY, Observable, Subscription, catchError, concat, defer, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, Subscription, catchError, concat, defer, ignoreElements, map, of, switchMap, tap, throwError, timer } from 'rxjs';
 import {
   AgentContextChipDto,
   AgentConversationSummaryDto,
@@ -197,8 +197,10 @@ export class AgentAssistantTransport implements AssistantTransport {
   private sequences = new SequenceTracker();
   /** A turn of a reopened conversation that still runs on the server, until {@link runningTurn} takes it. */
   private runningRunId: string | null = null;
-  /** Runs whose events a turn of this page streams now. */
+  /** Runs whose events a turn of this page streams now or will stream (a confirm's follow-up). */
   private readonly followedRuns = new Set<string>();
+  /** Set by {@link detach}: the next teardown of a streaming turn does not cancel it on the server. */
+  private detaching = false;
   private readonly _activeSessionId = signal<string | null>(null);
   private readonly _agentName = signal<string | null>(null);
   private readonly _conversations = signal<readonly AgentConversationSummaryDto[]>([]);
@@ -291,6 +293,11 @@ export class AgentAssistantTransport implements AssistantTransport {
     return this.sessionId && runId ? this.runEvents(this.sessionId, runId, 0) : null;
   }
 
+  /** The next unsubscription of a streaming turn only drops its stream; the server goes on with the turn. */
+  detach(): void {
+    this.detaching = true;
+  }
+
   /** The conversation remembered for {@link AgentAssistantConfig.storageKey} (e.g. before a reload), or `null`. */
   rememberedSessionId(): string | null {
     const key = this.config.storageKey?.();
@@ -334,6 +341,7 @@ export class AgentAssistantTransport implements AssistantTransport {
       return () => {
         if (!turn.closed) {
           turn.unsubscribe();
+          this.detaching = false; // a turn left before its stream started has nothing to keep
           this.settleStatus();
         }
       };
@@ -355,6 +363,8 @@ export class AgentAssistantTransport implements AssistantTransport {
         const outcome = this.outcomeOf(decision.kind, response);
         // Also after a failed execution (ExecutionFailed): the agent continues to fix it and propose again.
         if (response.continuationStatus === 'Started' && response.continuationRunId) {
+          // Known from now on: a message that meets TurnInProgress meanwhile only waits for this run, the follow-up shows it.
+          this.followedRuns.add(response.continuationRunId);
           outcome.followUp = this.runEvents(sessionId, response.continuationRunId, from);
         }
         subscriber.next(outcome);
@@ -398,17 +408,21 @@ export class AgentAssistantTransport implements AssistantTransport {
       return this.api.postMessage(sessionId, { prompt, context, clientRequestId }).pipe(
         switchMap(response => this.runEvents(sessionId, response.runId, from)),
         catchError((error: unknown) => retries > 0 && this.codeOf(error, 'Unknown') === 'TurnInProgress'
-          ? concat(this.runningTurnOf(sessionId), this.turnEvents(prompt, context, clientRequestId, retries - 1))
+          ? concat(this.runningTurnOf(sessionId, TURN_IN_PROGRESS_RETRIES - retries + 1),
+            this.turnEvents(prompt, context, clientRequestId, retries - 1))
           : throwError(() => error)));
     });
   }
 
-  /** The turn that runs on the server now (from the start), or nothing when it ended meanwhile. */
-  private runningTurnOf(sessionId: string): Observable<AssistantStreamEvent> {
+  /**
+   * The turn that runs on the server now (from the start). When none is stored as running yet (the
+   * service refuses a second turn a moment before it records the new one), a short, growing pause.
+   */
+  private runningTurnOf(sessionId: string, attempt: number): Observable<AssistantStreamEvent> {
     return this.api.getSession(sessionId).pipe(switchMap(view => {
       const running = [...view.turns].reverse().find(turn => turn.status === 'Running' || turn.status === 'Queued');
       if (!running) {
-        return EMPTY;
+        return timer(TURN_IN_PROGRESS_PAUSE_MS * attempt).pipe(ignoreElements());
       }
       // A run this page streams already is only waited for, so its text does not appear twice.
       return this.runEvents(sessionId, running.runId, 0, this.followedRuns.has(running.runId));
@@ -489,7 +503,11 @@ export class AgentAssistantTransport implements AssistantTransport {
           if (!silent) {
             this.followedRuns.delete(runId);
           }
-          this.api.cancel(sessionId).subscribe({ error: () => undefined });
+          if (this.detaching) {
+            this.detaching = false; // another chat was opened: the turn goes on on the server
+          } else {
+            this.api.cancel(sessionId).subscribe({ error: () => undefined });
+          }
           this.settleStatus();
         }
       };
@@ -614,6 +632,9 @@ export class AgentAssistantTransport implements AssistantTransport {
 
 /** How often a message refused with `TurnInProgress` waits for the running turn and is posted again. */
 const TURN_IN_PROGRESS_RETRIES = 3;
+
+/** Pause before posting again when no running turn was found yet, times the attempt. */
+const TURN_IN_PROGRESS_PAUSE_MS = 1000;
 
 /** Outcome code of a proposal the person discarded. */
 const REJECTED_BY_USER = 'RejectedByUser';

@@ -290,6 +290,20 @@ describe('AgentAssistantTransport', () => {
     expect(transport.status()).toBe('ready');
   });
 
+  it('leaving a running turn for another chat (detach) keeps it running on the server; a later Stop cancels again', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    const left = transport.send({ text: 'x', context: [] }).subscribe();
+
+    transport.detach();
+    left.unsubscribe();
+    expect(api.cancelled).toEqual([]);
+    expect(transport.status()).toBe('ready');
+
+    transport.send({ text: 'y', context: [] }).subscribe().unsubscribe();
+    expect(api.cancelled).toEqual(['s-1']);
+  });
+
   it('is unavailable while the host says so (live)', () => {
     const inTenant = signal(false);
     const transport = setup(new StubApi(), { available: () => inTenant() });

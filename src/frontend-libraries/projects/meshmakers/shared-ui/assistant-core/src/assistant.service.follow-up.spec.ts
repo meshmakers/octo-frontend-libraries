@@ -160,6 +160,42 @@ describe('AssistantService (turns the agent starts itself, state line)', () => {
     expect(assistant.activity()).toEqual({ state: 'done', step: null, openProposals: 0 });
   });
 
+  it('opening another chat detaches the running turn (it goes on on the server); Stop does not', async () => {
+    const transport = new FollowUpTransport();
+    const detach = vi.fn();
+    (transport as unknown as { detach: () => void }).detach = detach;
+    const assistant = setup(transport);
+
+    assistant.send('build');
+    assistant.stop();
+    expect(detach).not.toHaveBeenCalled();
+
+    assistant.send('build again');
+    await assistant.openSession('s2');
+    expect(detach).toHaveBeenCalledTimes(1);
+  });
+
+  it('is working while a Run waits for the transport', async () => {
+    const transport = new FollowUpTransport();
+    const assistant = setup(transport);
+    assistant.send('build');
+    transport.emit({ type: 'proposal', proposal: CARD_1 });
+    transport.complete();
+    let settle!: (outcome: AssistantProposalOutcome) => void;
+    transport.decideProposal = () => new Observable<AssistantProposalOutcome>(subscriber => {
+      settle = outcome => {
+        subscriber.next(outcome);
+        subscriber.complete();
+      };
+    });
+
+    const deciding = assistant.decideProposal('run', CARD_1);
+    expect(assistant.activity().state).toBe('working');
+    settle({ status: 'executed' });
+    await deciding;
+    expect(assistant.activity().state).toBe('done');
+  });
+
   it('is idle in an empty chat', () => {
     expect(setup(new FollowUpTransport()).activity()).toEqual({ state: 'idle', step: null, openProposals: 0 });
   });

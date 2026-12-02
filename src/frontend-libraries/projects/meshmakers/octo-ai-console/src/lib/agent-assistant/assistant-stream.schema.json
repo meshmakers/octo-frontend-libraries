@@ -315,6 +315,7 @@
       "description": "An item of GET /agent-sessions: one of the caller's own conversations, newest activity first.",
       "type": "object",
       "required": ["sessionId", "title", "agent", "createdAt", "lastActivityAt", "state", "openProposals"],
+      "additionalProperties": false,
       "properties": {
         "sessionId": { "$ref": "#/$defs/nonEmpty" },
         "title": { "type": "string", "maxLength": 120 },

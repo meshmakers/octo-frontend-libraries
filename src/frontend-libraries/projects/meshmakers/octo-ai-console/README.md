@@ -66,7 +66,8 @@ the first send); the assistant panel shows it as its title.
 |--------------------------------|--------------------------------------------|
 | first send | `POST /agent-sessions` with the agent of `newSession({ agentId })`, else the agent with `wellKnownName` `builder-agent`; then `SubscribeToAgentSessionAsync(sessionId, 0)` |
 | later sends | `POST /agent-sessions/{id}/messages`, then subscribe from the last complete sequence |
-| later send answered `409 TurnInProgress` (a turn runs on the server that this page does not follow) | the message waits: the running turn (from `GET /agent-sessions/{id}`) is streamed into the reply, then the message is posted again with the same `clientRequestId` (at most 3 times); never a bare error |
+| later send answered `409 TurnInProgress` (a turn runs on the server that this page does not follow) | the message waits: the running turn (from `GET /agent-sessions/{id}`) is streamed into the reply, then the message is posted again with the same `clientRequestId` (at most 3 times; a short, growing pause when no turn is stored as running yet); never a bare error |
+| the panel opens another chat while a turn streams (`detach`) | the stream is dropped, the turn goes on on the server (it shows as running in the list); only Stop cancels it |
 | replay and live events (join, reconnect) | each sequence once and in order: a live event that overtakes the replay is held until the join completes |
 | `run-start` | (not shown) |
 | `message-delta`, `message-end` | the same event |

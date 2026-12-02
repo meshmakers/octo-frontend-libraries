@@ -346,6 +346,12 @@ export interface AssistantTransport {
   /** Makes a saved session active and returns its thread. */
   loadSession?(id: string): AssistantAsyncResult<AssistantThreadItem[]>;
   /**
+   * Called before the panel leaves a streaming turn for another chat (open a saved one, new chat):
+   * the next unsubscription of that turn only drops its stream, the server goes on with it. Without
+   * it, leaving a turn is the same as Stop.
+   */
+  detach?(): void;
+  /**
    * The events of a turn of the active session that still runs on the server (e.g. after
    * {@link loadSession} on a reload), or `null` when none runs. The service calls it after it opened
    * a session and streams the turn into the thread with the working state.

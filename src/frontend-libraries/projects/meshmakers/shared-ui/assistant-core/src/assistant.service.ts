@@ -88,6 +88,8 @@ export class AssistantService {
   private readonly proposalConfirmation = inject(ASSISTANT_PROPOSAL_CONFIRMATION, { optional: true });
   /** Proposal ids whose Run/Discard is on its way (a second click sends nothing). */
   private readonly decidingProposals = new Set<string>();
+  /** Number of Run / Discard requests that wait for the transport. */
+  private readonly _deciding = signal(0);
   /** Text of the turn that runs now; offered as Retry when the turn fails retryably. */
   private currentTurnText: string | null = null;
 
@@ -170,7 +172,7 @@ export class AssistantService {
   readonly activity: Signal<AssistantActivity> = computed(() => {
     const items = this._thread();
     const openProposals = items.filter(item => item.kind === 'proposal' && item.decision === null).length;
-    if (this._sending()) {
+    if (this._sending() || this._deciding() > 0) {
       let step: string | null = null;
       for (let index = items.length - 1; index >= 0; index--) {
         const item = items[index];
@@ -335,7 +337,7 @@ export class AssistantService {
     if (!this.enabled || !this.sessionsSupported) {
       return false;
     }
-    this.stop();
+    this.detach();
     const generation = ++this.threadGeneration;
     try {
       const items = await settle(this.transport.loadSession!(id));
@@ -375,7 +377,7 @@ export class AssistantService {
     }
     // Only clear when the thread still shows the deleted session (no switch while deleting).
     if (wasActive && generation === this.threadGeneration) {
-      this.stop();
+      this.detach();
       this.threadGeneration += 1;
       this._thread.set([]);
     }
@@ -390,7 +392,7 @@ export class AssistantService {
     if (!this.enabled) {
       return;
     }
-    this.stop();
+    this.detach();
     this.threadGeneration += 1;
     this._thread.set([]);
     this._draftFiles.set([]);
@@ -450,7 +452,7 @@ export class AssistantService {
     if (!this.enabled) {
       return;
     }
-    this.stop();
+    this.detach();
     this.threadGeneration += 1;
     this._thread.set([...items]);
   }
@@ -547,6 +549,17 @@ export class AssistantService {
     return true;
   }
 
+  /**
+   * Leaves the running turn for another chat: the thread no longer streams it, but a transport with
+   * `detach` lets the turn go on on the server (the person opened another conversation, not Stop).
+   */
+  private detach(): void {
+    if (this.pending && typeof this.transport.detach === 'function') {
+      this.transport.detach();
+    }
+    this.stop();
+  }
+
   /** Stops the running turn (the composer's stop button), including a pending slash-command expansion. */
   stop(): void {
     this.expansionGeneration += 1;
@@ -575,6 +588,7 @@ export class AssistantService {
       return;
     }
     this.decidingProposals.add(proposal.id);
+    this._deciding.update(count => count + 1);
     try {
       if (kind === 'run' && proposal.risk === 'High' && this.proposalConfirmation) {
         let confirmed = false;
@@ -608,6 +622,7 @@ export class AssistantService {
       }
     } finally {
       this.decidingProposals.delete(proposal.id);
+      this._deciding.update(count => count - 1);
     }
   }
 

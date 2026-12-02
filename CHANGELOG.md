@@ -18,7 +18,9 @@ starts a new empty "Unreleased" section.
   by the panel as one state line above the composer (new messages `activityLabel`, `activityWorking`,
   `activityWorkingStep`, `activityAwaiting`, `activityDone`, `sessionAwaiting`; `assistantStepText`);
   `AssistantSessionSummary.state` gives a saved chat a badge. A streamed card that the thread already shows is not
-  added twice. octo-ai-console: the agent transport follows the continuation run of a confirm
+  added twice. Opening another chat while a turn streams detaches it (optional transport capability `detach()`: the
+  turn goes on on the server) instead of cancelling it; only Stop cancels. A Run that waits for the transport counts as
+  working. octo-ai-console: the agent transport follows the continuation run of a confirm
   (`continuationStatus`/`continuationRunId`, chained up to the server's cap), each turn with its own sequence tracker;
   a message answered `TurnInProgress` waits for the running turn and is posted again instead of showing an error;
   `sessions`/`refreshSessions`/`conversations` (`GET /agent-sessions`), `loadSession` (`GET /agent-sessions/{id}`:
