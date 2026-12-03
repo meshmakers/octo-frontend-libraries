@@ -39,6 +39,8 @@ export const DEFAULT_AGENT_ASSISTANT_MESSAGES: AgentAssistantMessages = {
     SessionLimitReached: 'Too many conversations are running at the moment. Try again shortly.',
     RunnerUnavailable: 'The assistant service is not available right now. Try again in a few minutes; if it stays, tell your administrator.',
     ToolNotGranted: 'The agent is not allowed to use a tool it needed for this.',
+    TurnTimeLimitReached: 'The agent stopped at its time limit for one answer. Send a message to let it continue.',
+    TurnLimitReached: 'The agent stopped after its most steps for one answer. Send a message to let it continue.',
     Disconnected: 'The connection to the assistant was lost.',
     Unknown: 'Something went wrong with the assistant. Try again.'
   },

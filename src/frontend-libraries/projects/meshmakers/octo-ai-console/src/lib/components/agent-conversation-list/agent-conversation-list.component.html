@@ -1,0 +1,23 @@
+<ul class="mm-agent-conversation-list">
+  @for (conversation of conversations(); track conversation.sessionId) {
+    <li class="mm-agent-conversation-list__row" [attr.data-session-id]="conversation.sessionId"
+        [class.mm-agent-conversation-list__row--active]="conversation.sessionId === activeSessionId()">
+      <div class="mm-agent-conversation-list__text">
+        <span class="mm-agent-conversation-list__title" [title]="titleOf(conversation)">{{ titleOf(conversation) }}</span>
+        <span class="mm-agent-conversation-list__meta">
+          {{ conversation.agent?.name }}<span class="mm-agent-conversation-list__dot">·</span>{{ when(conversation) }}
+        </span>
+      </div>
+      <span class="mm-agent-conversation-list__state" [attr.data-state]="conversation.state">{{ stateLabel(conversation) }}</span>
+      <button type="button" class="mm-agent-conversation-list__action" data-testid="agent-conversation-continue"
+              [attr.aria-label]="continueLabel(conversation)" [title]="continueLabel(conversation)"
+              (click)="continueRequested.emit(conversation.sessionId)">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2zm9 4v2H8v2h5v2l3-3-3-3z" />
+        </svg>
+      </button>
+    </li>
+  } @empty {
+    <li class="mm-agent-conversation-list__empty">{{ labels().empty }}</li>
+  }
+</ul>

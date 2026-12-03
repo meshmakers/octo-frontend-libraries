@@ -52,6 +52,7 @@ export type {
   AssistantPanelMode,
   AssistantProposalRisk,
   AssistantProposalOutcome,
+  AssistantActivity,
   AssistantProposalConfirmation,
   AssistantNewSessionOptions,
 } from './assistant.models';
@@ -63,6 +64,7 @@ export {
   resolveAssistantMessages,
   formatAssistantMessage,
   proposalDecisionLabel,
+  assistantStepText,
   /** Internal helper of the panel components (signal of resolved messages); not part of the stable API. */
   assistantMessages,
 } from './assistant.messages';

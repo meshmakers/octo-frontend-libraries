@@ -564,10 +564,15 @@ Manages adapter deployment, pipeline execution, and pipeline debugging.
 | `syncNotificationSchedule(tenantId, preferenceRtId?)` | Bring the notification schedule in line after a preference is saved or deleted: only that preference when its rtId is given, otherwise the whole tenant — `POST {communicationServices}{tenantId}/v1/notifications/schedule/sync[?preferenceRtId=]` |
 | `getPipelineStatus(tenantId, pipelineRtId, pipelineCkTypeId)` | Get deployment status |
 | `getPipelineSchema(tenantId, adapterRtId, adapterCkTypeId)` | Get JSON Schema for adapter |
-| `getPipelineExecutions(tenantId, pipelineRtId, pipelineCkTypeId, skip, take)` | Get execution history |
-| `getLatestPipelineExecution(tenantId, pipelineRtId, pipelineCkTypeId)` | Get latest execution |
-| `getPipelineExecutionDebugPointNodes(tenantId, pipelineRtId, pipelineCkTypeId, executionId)` | Get debug point tree |
-| `getDebugPoint(tenantId, pipelineRtId, pipelineCkTypeId, executionId, nodeId)` | Get data at debug point |
+| `getPipelineExecutions(tenantId, pipelineRtId, pipelineCkTypeId, skip, take, options?)` | Get execution history |
+| `getLatestPipelineExecution(tenantId, pipelineRtId, pipelineCkTypeId, options?)` | Get latest execution |
+| `getPipelineExecutionDebugPointNodes(tenantId, pipelineRtId, pipelineCkTypeId, executionId, options?)` | Get debug point tree |
+| `getDebugPoint(tenantId, pipelineRtId, pipelineCkTypeId, executionId, nodeId, options?)` | Get data at debug point |
+
+The four pipeline debug reads take `options?: PipelineDebugRequestOptions`. `{ optional: true }` sends the request
+with `MM_OPTIONAL_REQUEST` (shared-services): a failure at network level (status 0, e.g. an error response without
+CORS headers) is not reported as a lost backend, so a host's "backend not reachable" overlay stays for its main calls;
+the error is still thrown for the caller to show in place. Without options the requests behave as before.
 
 ### Notification subscriptions (AB#2585)
 

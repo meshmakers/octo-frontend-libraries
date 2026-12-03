@@ -75,6 +75,65 @@ export interface AgentProposalDecisionResponseDto {
   code?: AgentProposalRefusalCode;
   /** Server text of a refusal; the transport shows its own words per code instead. */
   message?: string;
+  /**
+   * Additive: after a confirm that ran the call, whether the agent continues on its own in a new
+   * turn of the conversation (`Started` with {@link continuationRunId}; else e.g. `LimitReached`,
+   * `Off`, `Cancelled`, `TurnInProgress`). The new turn's events arrive on the conversation stream.
+   */
+  continuationStatus?: string;
+  /** Additive: the run of the continuation turn when it started. */
+  continuationRunId?: string;
+}
+
+/** A turn of `GET /agent-sessions/{sessionId}`. */
+export interface AgentTurnViewDto {
+  runId: string;
+  /** The user's message; for a continuation turn the server's fixed text (never shown). */
+  prompt: string;
+  status: 'Queued' | 'Running' | 'Completed' | 'Failed' | 'Cancelled';
+  startedAt: string;
+  endedAt?: string | null;
+  /** Additive: the turn's final answer as persisted (at most 2000 characters). */
+  answer?: string;
+  /** Additive: true for a turn the service started after a confirm. */
+  continuation?: boolean;
+}
+
+/** A proposal of `GET /agent-sessions/{sessionId}`. */
+export interface AgentProposalViewDto {
+  proposalId: string;
+  status: 'Proposed' | 'Executed' | 'Refused' | 'Expired';
+  /** Additive: the run that proposed it. */
+  runId?: string;
+  /** Additive: the card as the stream showed it. */
+  proposal?: AgentProposalDto;
+  /** Additive: refusal code of a Refused or Expired proposal (`RejectedByUser` after Discard). */
+  code?: string;
+  /** Additive: the ActionRecord of an Executed proposal. */
+  actionRecordRtId?: string;
+}
+
+/** `200` of `GET /agent-sessions/{sessionId}`: the conversation with its turns and proposals. */
+export interface AgentSessionViewDto {
+  sessionId: string;
+  agent: CreateAgentSessionResponseDto['agent'];
+  status: 'Idle' | 'Running';
+  createdAt: string;
+  lastSequence: number;
+  turns: AgentTurnViewDto[];
+  proposals: AgentProposalViewDto[];
+}
+
+/** An item of `GET /agent-sessions`: one of the caller's own conversations. */
+export interface AgentConversationSummaryDto {
+  sessionId: string;
+  /** The first message of the user, shortened. */
+  title: string;
+  agent: CreateAgentSessionResponseDto['agent'];
+  createdAt: string;
+  lastActivityAt: string;
+  state: 'Running' | 'AwaitingConfirmation' | 'Idle';
+  openProposals: number;
 }
 
 /**
@@ -100,12 +159,15 @@ export type AgentErrorCode =
   | 'AiSpendCapReached'
   | 'SessionLimitReached'
   | 'RunnerUnavailable'
-  | 'ToolNotGranted';
+  | 'ToolNotGranted'
+  | 'TurnTimeLimitReached'
+  | 'TurnLimitReached';
 
 /** Every code of {@link AgentErrorCode}, for exhaustive tests and validation. */
 export const AGENT_ERROR_CODES: readonly AgentErrorCode[] = [
   'InvalidRequest', 'NotAuthorized', 'AiNotEnabled', 'AgentUnavailable', 'AgentDisabled', 'SessionNotFound',
-  'TurnInProgress', 'AiSpendCapReached', 'SessionLimitReached', 'RunnerUnavailable', 'ToolNotGranted'
+  'TurnInProgress', 'AiSpendCapReached', 'SessionLimitReached', 'RunnerUnavailable', 'ToolNotGranted',
+  'TurnTimeLimitReached', 'TurnLimitReached'
 ];
 
 /** REST error body. */

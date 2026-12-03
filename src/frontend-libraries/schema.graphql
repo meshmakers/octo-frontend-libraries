@@ -95001,7 +95001,7 @@ enum SystemSortOrders {
 }
 
 """
-Runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1'
+Runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1'
 """
 type SystemStreamDataArchive implements SystemEntityInterface {
   associations(
@@ -95080,6 +95080,8 @@ type SystemStreamDataArchive implements SystemEntityInterface {
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKey!]
   constructionKitType: CkType
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindow!]
+  firstActivatedAt: DateTime
+  hiddenColumns: [String!]
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
@@ -95245,9 +95247,11 @@ type SystemStreamDataArchive implements SystemEntityInterface {
   """
   rtDisplayName: String!
   rtId: OctoObjectId!
+  rtSyncOrigin: SystemSyncOrigin
   rtVersion: ULong
   rtWellKnownName: String
   status: SystemStreamDataCkArchiveStatus!
+  statusReason: String
   taggedBy(
     """Only return edges after the specified cursor."""
     after: String
@@ -95285,6 +95289,87 @@ type SystemStreamDataArchive implements SystemEntityInterface {
   targetCkTypeId: String!
 }
 
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.Activate-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveActivateMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""Parameters of the CK method 'System.StreamData/Archive.AddColumn-1'."""
+input SystemStreamDataArchiveAddColumnMethodInput {
+  """Whether the physical column is indexed. Default false."""
+  indexed: Boolean
+
+  """
+  Attribute path on the target CK type of the archive (e.g. DischargingPower or Amount.Value).
+  """
+  path: String!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.AddColumn-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveAddColumnMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""
+Parameters of the CK method 'System.StreamData/Archive.AddComputedColumn-1'.
+"""
+input SystemStreamDataArchiveAddComputedColumnMethodInput {
+  """
+  mXparser formula over other columns of the same row (e.g. activePower / apparentPower).
+  """
+  formula: String!
+
+  """Whether the physical column is indexed. Default true."""
+  indexed: Boolean
+
+  """
+  Output column name: the identifier formulas reference and the column appears under.
+  """
+  name: String!
+
+  """Declared type the formula result is cast back to."""
+  resultType: SystemStreamDataCkComputedColumnResultType!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.AddComputedColumn-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveAddComputedColumnMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""
+Runtime entities of construction kit record 'System.StreamData/ArchiveColumnSpec'
+"""
+type SystemStreamDataArchiveColumnSpec {
+  constructionKitType: CkType
+  indexed: Boolean!
+  path: String!
+  required: Boolean!
+}
+
+input SystemStreamDataArchiveColumnSpecInput {
+  indexed: Boolean
+  path: String
+  required: Boolean
+}
+
 """A connection to `SystemStreamDataArchive`."""
 type SystemStreamDataArchiveConnection {
   """Result of aggregating the items of the result set."""
@@ -95311,6 +95396,28 @@ type SystemStreamDataArchiveConnection {
 }
 
 """
+Result of a successful call of the CK method 'System.StreamData/Archive.DeleteArchive-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveDeleteArchiveMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: Boolean
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.Disable-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveDisableMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""
 An edge in a connection from an object to another object of type `SystemStreamDataArchive`.
 """
 type SystemStreamDataArchiveEdge {
@@ -95322,7 +95429,18 @@ type SystemStreamDataArchiveEdge {
 }
 
 """
-Interface for runtime entities of construction kit type 'System.StreamData-1.17.0/Archive-1'
+Result of a successful call of the CK method 'System.StreamData/Archive.Enable-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveEnableMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""
+Interface for runtime entities of construction kit type 'System.StreamData-1.30.0/Archive-1'
 """
 interface SystemStreamDataArchiveInterface {
   ckTypeId: RtCkTypeId!
@@ -95359,6 +95477,8 @@ interface SystemStreamDataArchiveInterface {
   ): SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnection
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKey!]
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindow!]
+  firstActivatedAt: DateTime
+  hiddenColumns: [String!]
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
@@ -95508,9 +95628,11 @@ interface SystemStreamDataArchiveInterface {
   """
   rtDisplayName: String!
   rtId: OctoObjectId!
+  rtSyncOrigin: SystemSyncOrigin
   rtVersion: ULong
   rtWellKnownName: String
   status: SystemStreamDataCkArchiveStatus!
+  statusReason: String
   taggedBy(
     """Returns the elements in the list that come after the specified cursor."""
     after: String
@@ -95544,10 +95666,187 @@ interface SystemStreamDataArchiveInterface {
   targetCkTypeId: String!
 }
 
+"""
+Parameters of the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'.
+"""
+input SystemStreamDataArchiveRedactHiddenColumns2MethodInput {
+  """
+  Must be true: confirms that the values stored in the dropped columns are lost.
+  """
+  confirmDataLoss: Boolean!
+
+  """
+  The column paths the administrator confirmed. Archive.HiddenColumns is a hint only (recorded when the access re-validation failed the archive, not updated afterwards); the currentColumns of a STREAMDATA_REDACTION_COLUMNS_CHANGED refusal are the current set. Compared with the Hidden columns at execution time ignoring case, order and duplicates; an empty list confirms that no column is Hidden.
+  """
+  expectedColumns: [String!]!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveRedactHiddenColumns2MethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveRedactionResult
+}
+
+"""
+Parameters of the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'.
+"""
+input SystemStreamDataArchiveRedactHiddenColumnsMethodInput {
+  """
+  Must be true: confirms that the values stored in the dropped columns are lost.
+  """
+  confirmDataLoss: Boolean!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveRedactHiddenColumnsMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveRedactionResult
+}
+
+"""
+Runtime entities of construction kit record 'System.StreamData/ArchiveRedactionResult'
+"""
+type SystemStreamDataArchiveRedactionResult {
+  archiveRtId: String!
+  constructionKitType: CkType
+  removedColumns: [String!]!
+  status: SystemStreamDataCkArchiveStatus!
+}
+
+input SystemStreamDataArchiveRedactionResultInput {
+  archiveRtId: String
+  removedColumns: [String!]
+  status: SystemStreamDataCkArchiveStatus
+}
+
+"""
+Parameters of the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'.
+"""
+input SystemStreamDataArchiveRemoveComputedColumnMethodInput {
+  """Name of the computed column to remove."""
+  name: String!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveRemoveComputedColumnMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""
+Parameters of the CK method 'System.StreamData/Archive.RepairComputedColumn-1'.
+"""
+input SystemStreamDataArchiveRepairComputedColumnMethodInput {
+  """
+  Inclusive start of the repaired range (UTC); default the first row of the archive.
+  """
+  from: DateTime
+
+  """Name of the computed column to repair."""
+  name: String!
+
+  """Exclusive end of the repaired range (UTC); default now."""
+  to: DateTime
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.RepairComputedColumn-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveRepairComputedColumnMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataRecomputeJobInfo
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.RetryActivation-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveRetryActivationMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""
+Parameters of the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'.
+"""
+input SystemStreamDataArchiveRetryComputedColumnBackfillMethodInput {
+  """Name of the computed column whose backfill is retried."""
+  name: String!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveRetryComputedColumnBackfillMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataRecomputeJobInfo
+}
+
+"""
+Runtime entities of construction kit record 'System.StreamData/ArchiveTransitionResult'
+"""
+type SystemStreamDataArchiveTransitionResult {
+  archiveRtId: String!
+  constructionKitType: CkType
+  status: SystemStreamDataCkArchiveStatus!
+  transition: String!
+}
+
+input SystemStreamDataArchiveTransitionResultInput {
+  archiveRtId: String
+  status: SystemStreamDataCkArchiveStatus
+  transition: String
+}
+
 type SystemStreamDataArchiveUpdate {
   """The corresponding item"""
   item: SystemStreamDataArchive
   updateState: UpdateType
+}
+
+"""
+Parameters of the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'.
+"""
+input SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInput {
+  """The new mXparser formula."""
+  formula: String!
+
+  """Name of the computed column to re-formulate."""
+  name: String!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
 }
 
 type SystemStreamDataArchiveUpdateMessage {
@@ -96533,7 +96832,7 @@ type SystemStreamDataQueryUpdateMessage {
 }
 
 """
-Runtime entities of construction kit type 'System.StreamData-1.17.0/RawArchive-1'
+Runtime entities of construction kit type 'System.StreamData-1.30.0/RawArchive-1'
 """
 type SystemStreamDataRawArchive implements SystemEntityInterface & SystemStreamDataArchiveInterface {
   associations(
@@ -96612,6 +96911,8 @@ type SystemStreamDataRawArchive implements SystemEntityInterface & SystemStreamD
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKey!]
   constructionKitType: CkType
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindow!]
+  firstActivatedAt: DateTime
+  hiddenColumns: [String!]
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
@@ -96777,9 +97078,11 @@ type SystemStreamDataRawArchive implements SystemEntityInterface & SystemStreamD
   """
   rtDisplayName: String!
   rtId: OctoObjectId!
+  rtSyncOrigin: SystemSyncOrigin
   rtVersion: ULong
   rtWellKnownName: String
   status: SystemStreamDataCkArchiveStatus!
+  statusReason: String
   taggedBy(
     """Only return edges after the specified cursor."""
     after: String
@@ -96858,6 +97161,8 @@ input SystemStreamDataRawArchiveInput {
   configuredBy: [RtAssociationInput]
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKeyInput]
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindowInput]
+  firstActivatedAt: DateTime
+  hiddenColumns: [String!]
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
@@ -96873,8 +97178,10 @@ input SystemStreamDataRawArchiveInput {
   rtBlueprintAppliedAt: DateTime
   rtBlueprintLocked: Boolean
   rtBlueprintSource: String
+  rtSyncOrigin: SystemSyncOriginInput
   rtWellKnownName: String
   status: SystemStreamDataCkArchiveStatus
+  statusReason: String
   taggedBy: [RtAssociationInput]
   targetCkTypeId: String
 }
@@ -96891,11 +97198,204 @@ input SystemStreamDataRawArchiveInputUpdate {
 }
 
 type SystemStreamDataRawArchiveMutations {
+  """
+  Provisions the CrateDB table and transitions the archive to Activated. Allowed from Created, Disabled and Failed; idempotent on Activated (mutation streamData.activateArchive). Calls the CK method 'System.StreamData/Archive.Activate-1'.
+  """
+  activate(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveActivateMethodResult
+
+  """
+  Adds an ingested column for an existing attribute of the target CK type to an Activated raw or time-range archive without recreating it: the table gains a nullable column (existing rows read null), then the archive definition names it. Idempotent: a path the archive already captures changes nothing. Refused on a rollup, for a path that does not resolve and for a path that reaches a Hidden attribute (mutation streamData.addArchiveColumn). Calls the CK method 'System.StreamData/Archive.AddColumn-1'.
+  """
+  addColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveAddColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveAddColumnMethodResult
+
+  """
+  Adds a computed column to an Activated raw or time-range archive and queues its backfill as a background job: answers at once with the column in Backfilling; the job ends it Active (visible atomically) or Failed with the reason on the job. A Failed column is retried with RetryComputedColumnBackfill (mutation streamData.addComputedColumn). Calls the CK method 'System.StreamData/Archive.AddComputedColumn-1'.
+  """
+  addComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveAddComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveAddComputedColumnMethodResult
+
   """Creates new entities of type 'SystemStreamDataRawArchive'."""
   create(entities: [SystemStreamDataRawArchiveInput]!): [SystemStreamDataRawArchive]
 
+  """
+  Drops the CrateDB table of the archive (idempotent) and deletes the archive entity. Destructive: the stored history is lost. Allowed from every status; the result is true (mutation streamData.deleteArchive). Named DeleteArchive because Delete is reserved for the generic delete. Calls the CK method 'System.StreamData/Archive.DeleteArchive-1'.
+  """
+  deleteArchive(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveDeleteArchiveMethodResult
+
+  """
+  Transitions the archive to Disabled. Allowed only from Activated; the CrateDB table and its data are kept (mutation streamData.disableArchive). Calls the CK method 'System.StreamData/Archive.Disable-1'.
+  """
+  disable(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveDisableMethodResult
+
+  """
+  Transitions the archive from Disabled back to Activated and re-validates the column paths against the current CK model (mutation streamData.enableArchive). Calls the CK method 'System.StreamData/Archive.Enable-1'.
+  """
+  enable(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveEnableMethodResult
+
+  """
+  Drops every ingested column of the archive that reaches a Hidden attribute under the current CK model: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true; without a Hidden column it changes nothing. DEPRECATED (1.29.0): drops whatever is Hidden at execution time, also columns that became Hidden after the caller read the archive; call RedactHiddenColumns-2, which drops only the columns the caller confirmed. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'.
+  """
+  redactHiddenColumns(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRedactHiddenColumnsMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRedactHiddenColumnsMethodResult
+
+  """
+  Drops the ingested columns of the archive that reach a Hidden attribute under the current CK model, but only when they are exactly the columns the caller confirmed in expectedColumns: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. When the Hidden columns at execution time differ from expectedColumns (a column was added, removed or is unknown), the call is refused with STREAMDATA_REDACTION_COLUMNS_CHANGED and nothing is dropped; read the archive again and confirm the new set. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'.
+  """
+  redactHiddenColumns2(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRedactHiddenColumns2MethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRedactHiddenColumns2MethodResult
+
+  """
+  Removes a computed column from the archive. Refused while another computed column references it. The physical CrateDB column stays as an orphan the read path no longer projects (mutation streamData.removeComputedColumn). Calls the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'.
+  """
+  removeComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRemoveComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRemoveComputedColumnMethodResult
+
+  """
+  Queues a repair of an Active computed column as a background job: re-evaluates the rows in [from, to) whose cell is null although an operand of the formula is not null and writes the results; the column stays Active. Answers the queued job (ComputedColumnName set; an already queued or running repair of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column does not exist or is not Active (mutation streamData.repairComputedColumn). Calls the CK method 'System.StreamData/Archive.RepairComputedColumn-1'.
+  """
+  repairComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRepairComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRepairComputedColumnMethodResult
+
+  """
+  Retries the activation after a failed table provisioning. Allowed only from Failed (mutation streamData.retryArchiveActivation). Calls the CK method 'System.StreamData/Archive.RetryActivation-1'.
+  """
+  retryActivation(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRetryActivationMethodResult
+
+  """
+  Queues the backfill of a computed column again - for a column that ended Failed, or that is stuck in Pending or Backfilling without a running job - and answers the queued job (ComputedColumnName set; an already queued job of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column is Active (mutation streamData.retryComputedColumnBackfill). Calls the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'.
+  """
+  retryComputedColumnBackfill(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRetryComputedColumnBackfillMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRetryComputedColumnBackfillMethodResult
+
   """Updates existing entity of type 'SystemStreamDataRawArchive'."""
   update(entities: [SystemStreamDataRawArchiveInputUpdate]!): [SystemStreamDataRawArchive]
+
+  """
+  Changes the formula of a computed column: readers keep the values of the previous formula while a background job backfills the new one, then switch atomically; a failed job reverts to the previous formula. Answers once the job is queued. Refused while another computed column references this one or while a backfill of the column is queued or running. The result type is unchanged (mutation streamData.updateComputedColumnFormula). Calls the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'.
+  """
+  updateComputedColumnFormula(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResult
 }
 
 type SystemStreamDataRawArchiveUpdate {
@@ -97231,6 +97731,23 @@ type SystemStreamDataRecomputeJobEdge {
   node: SystemStreamDataRecomputeJob
 }
 
+"""
+Runtime entities of construction kit record 'System.StreamData/RecomputeJobInfo'
+"""
+type SystemStreamDataRecomputeJobInfo {
+  computedColumnName: String
+  constructionKitType: CkType
+  durationMs: Int
+  errorReason: String
+  finishedAt: DateTime
+  jobRtId: String!
+  lastProgressAt: DateTime
+  rowsProcessed: Int
+  startedAt: DateTime
+  state: SystemStreamDataCkRecomputeJobState!
+  windowsProcessed: Int
+}
+
 input SystemStreamDataRecomputeJobInput {
   archiveRtId: String
   configuredBy: [RtAssociationInput]
@@ -97289,7 +97806,7 @@ type SystemStreamDataRecomputeJobUpdateMessage {
 }
 
 """
-Runtime entities of construction kit type 'System.StreamData-1.17.0/RollupArchive-1'
+Runtime entities of construction kit type 'System.StreamData-1.30.0/RollupArchive-1'
 """
 type SystemStreamDataRollupArchive implements SystemEntityInterface & SystemStreamDataArchiveInterface {
   aggregations: [SystemStreamDataCkRollupAggregation!]!
@@ -97370,14 +97887,20 @@ type SystemStreamDataRollupArchive implements SystemEntityInterface & SystemStre
     sortOrder: [Sort]
   ): SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnection
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKey!]
+  consecutiveRunFailures: Int
   constructionKitType: CkType
+  dayStartOffsetMs: Long
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindow!]
+  firstActivatedAt: DateTime
   frozenUntil: DateTime
+  hiddenColumns: [String!]
   lastAggregatedBucketEnd: DateTime
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
   lastRecomputeSuccessAt: DateTime
+  lastRunError: String
+  lastRunErrorAt: DateTime
   mapsFrom(
     """Only return edges after the specified cursor."""
     after: String
@@ -97540,11 +98063,13 @@ type SystemStreamDataRollupArchive implements SystemEntityInterface & SystemStre
   """
   rtDisplayName: String!
   rtId: OctoObjectId!
+  rtSyncOrigin: SystemSyncOrigin
   rtVersion: ULong
   rtWellKnownName: String
   sourceArchiveRtId: String
   sources: [SystemStreamDataCkRollupSourceReference!]
   status: SystemStreamDataCkArchiveStatus!
+  statusReason: String
   taggedBy(
     """Only return edges after the specified cursor."""
     after: String
@@ -97583,6 +98108,30 @@ type SystemStreamDataRollupArchive implements SystemEntityInterface & SystemStre
   watermarkLagMs: Long!
 }
 
+"""
+Result of an accepted call of the asynchronous CK method 'System.StreamData/RollupArchive.BackfillFromSource-2'. The operation handle is read with runtime.operations(operationId). A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveBackfillFromSource2MethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """
+  Handle of the accepted operation; poll runtime.operations(operationId) with it.
+  """
+  operation: CkMethodOperationHandle!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/RollupArchive.BackfillFromSource-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveBackfillFromSourceMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataRecomputeJobInfo
+}
+
 """A connection to `SystemStreamDataRollupArchive`."""
 type SystemStreamDataRollupArchiveConnection {
   """Result of aggregating the items of the result set."""
@@ -97609,6 +98158,57 @@ type SystemStreamDataRollupArchiveConnection {
 }
 
 """
+Parameters of the CK method 'System.StreamData/RollupArchive.CreateArchive-1'.
+"""
+input SystemStreamDataRollupArchiveCreateArchiveMethodInput {
+  """
+  The rollup to create: sources, bucket size, watermark lag, aggregations and the optional alignment settings (the input of createRollupArchive).
+  """
+  archive: SystemStreamDataRollupArchiveCreateInputInput!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/RollupArchive.CreateArchive-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveCreateArchiveMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: String
+}
+
+"""
+Runtime entities of construction kit record 'System.StreamData/RollupArchiveCreateInput'
+"""
+type SystemStreamDataRollupArchiveCreateInput {
+  aggregations: [SystemStreamDataCkRollupAggregation!]!
+  bucketAlignment: SystemStreamDataBucketAlignment
+  bucketSizeMs: Long!
+  carryLookbackMs: Long
+  constructionKitType: CkType
+  dayStartOffsetMs: Long
+  referenceTimeZone: String
+  rtWellKnownName: String
+  sourceArchiveRtId: String
+  sources: [SystemStreamDataCkRollupSourceReference!]
+  watermarkLagMs: Long!
+}
+
+input SystemStreamDataRollupArchiveCreateInputInput {
+  aggregations: [SystemStreamDataCkRollupAggregationInput]
+  bucketAlignment: SystemStreamDataBucketAlignment
+  bucketSizeMs: Long
+  carryLookbackMs: Long
+  dayStartOffsetMs: Long
+  referenceTimeZone: String
+  rtWellKnownName: String
+  sourceArchiveRtId: String
+  sources: [SystemStreamDataCkRollupSourceReferenceInput]
+  watermarkLagMs: Long
+}
+
+"""
 An edge in a connection from an object to another object of type `SystemStreamDataRollupArchive`.
 """
 type SystemStreamDataRollupArchiveEdge {
@@ -97619,6 +98219,25 @@ type SystemStreamDataRollupArchiveEdge {
   node: SystemStreamDataRollupArchive
 }
 
+"""
+Parameters of the CK method 'System.StreamData/RollupArchive.Freeze-1'.
+"""
+input SystemStreamDataRollupArchiveFreezeMethodInput {
+  """Inclusive upper bound of the frozen range (UTC)."""
+  until: DateTime!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/RollupArchive.Freeze-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveFreezeMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
 input SystemStreamDataRollupArchiveInput {
   aggregations: [SystemStreamDataCkRollupAggregationInput]
   bucketAlignment: SystemStreamDataBucketAlignment
@@ -97627,13 +98246,19 @@ input SystemStreamDataRollupArchiveInput {
   columns: [SystemStreamDataCkArchiveColumnInput]
   configuredBy: [RtAssociationInput]
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKeyInput]
+  consecutiveRunFailures: Int
+  dayStartOffsetMs: Long
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindowInput]
+  firstActivatedAt: DateTime
   frozenUntil: DateTime
+  hiddenColumns: [String!]
   lastAggregatedBucketEnd: DateTime
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
   lastRecomputeSuccessAt: DateTime
+  lastRunError: String
+  lastRunErrorAt: DateTime
   mapsFrom: [RtAssociationInput]
   mapsTo: [RtAssociationInput]
   maxRetroactiveReachMs: Int
@@ -97646,10 +98271,12 @@ input SystemStreamDataRollupArchiveInput {
   rtBlueprintAppliedAt: DateTime
   rtBlueprintLocked: Boolean
   rtBlueprintSource: String
+  rtSyncOrigin: SystemSyncOriginInput
   rtWellKnownName: String
   sourceArchiveRtId: String
   sources: [SystemStreamDataCkRollupSourceReferenceInput]
   status: SystemStreamDataCkArchiveStatus
+  statusReason: String
   taggedBy: [RtAssociationInput]
   targetCkTypeId: String
   watermarkLagMs: Long
@@ -97667,11 +98294,421 @@ input SystemStreamDataRollupArchiveInputUpdate {
 }
 
 type SystemStreamDataRollupArchiveMutations {
+  """
+  Provisions the CrateDB table and transitions the archive to Activated. Allowed from Created, Disabled and Failed; idempotent on Activated (mutation streamData.activateArchive). Calls the CK method 'System.StreamData/Archive.Activate-1'.
+  """
+  activate(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveActivateMethodResult
+
+  """
+  Adds an ingested column for an existing attribute of the target CK type to an Activated raw or time-range archive without recreating it: the table gains a nullable column (existing rows read null), then the archive definition names it. Idempotent: a path the archive already captures changes nothing. Refused on a rollup, for a path that does not resolve and for a path that reaches a Hidden attribute (mutation streamData.addArchiveColumn). Calls the CK method 'System.StreamData/Archive.AddColumn-1'.
+  """
+  addColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveAddColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveAddColumnMethodResult
+
+  """
+  Adds a computed column to an Activated raw or time-range archive and queues its backfill as a background job: answers at once with the column in Backfilling; the job ends it Active (visible atomically) or Failed with the reason on the job. A Failed column is retried with RetryComputedColumnBackfill (mutation streamData.addComputedColumn). Calls the CK method 'System.StreamData/Archive.AddComputedColumn-1'.
+  """
+  addComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveAddComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveAddComputedColumnMethodResult
+
+  """
+  Queues a durable background backfill of the rollup over the entire history of its source archive and answers the Pending job at once; the recompute runs later on the background orchestrator. No result (null) when the source archive holds no data (mutation streamData.backfillRollupFromSource). DEPRECATED (1.30.0): the answer is the Pending job only; call BackfillFromSource-2, which returns an operation handle that runtime.operations follows until the backfill ended. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/RollupArchive.BackfillFromSource-1'.
+  """
+  backfillFromSource(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataRollupArchiveBackfillFromSourceMethodResult
+
+  """
+  Queues a durable background backfill of the rollup over the entire history of its source archive and returns an operation handle at once. The operation (runtime.operations) reports the job id as soon as the job is queued (progress stage QUEUED, parameter jobRtId) and runs until the backfill ended: Succeeded with the completed job, or with no result (null) when the source archive holds no data; Failed with STREAMDATA_RECOMPUTE_FAILED (and the job id) when the job ended Failed. The queued work survives a restart of the asset repository; the operation then ends as METHOD_OUTCOME_UNKNOWN and the job stays readable in the recompute jobs of the archive. Calls the CK method 'System.StreamData/RollupArchive.BackfillFromSource-2'.
+  """
+  backfillFromSource2(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataRollupArchiveBackfillFromSource2MethodResult
+
   """Creates new entities of type 'SystemStreamDataRollupArchive'."""
   create(entities: [SystemStreamDataRollupArchiveInput]!): [SystemStreamDataRollupArchive]
 
+  """
+  Creates a rollup archive in status Created; its target type and columns are derived from the source archive(s) and the aggregations. Returns the runtime id (mutation streamData.createRollupArchive). Calls the CK method 'System.StreamData/RollupArchive.CreateArchive-1'.
+  """
+  createArchive(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataRollupArchiveCreateArchiveMethodInput!
+  ): SystemStreamDataRollupArchiveCreateArchiveMethodResult
+
+  """
+  Drops the CrateDB table of the archive (idempotent) and deletes the archive entity. Destructive: the stored history is lost. Allowed from every status; the result is true (mutation streamData.deleteArchive). Named DeleteArchive because Delete is reserved for the generic delete. Calls the CK method 'System.StreamData/Archive.DeleteArchive-1'.
+  """
+  deleteArchive(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveDeleteArchiveMethodResult
+
+  """
+  Transitions the archive to Disabled. Allowed only from Activated; the CrateDB table and its data are kept (mutation streamData.disableArchive). Calls the CK method 'System.StreamData/Archive.Disable-1'.
+  """
+  disable(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveDisableMethodResult
+
+  """
+  Transitions the archive from Disabled back to Activated and re-validates the column paths against the current CK model (mutation streamData.enableArchive). Calls the CK method 'System.StreamData/Archive.Enable-1'.
+  """
+  enable(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveEnableMethodResult
+
+  """
+  Sets FrozenUntil on the rollup: the orchestrator stops producing buckets whose end falls in the frozen range. Monotonic - an earlier value than the current FrozenUntil is refused (use Unfreeze) (mutation streamData.freezeRollupArchive). Calls the CK method 'System.StreamData/RollupArchive.Freeze-1'.
+  """
+  freeze(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataRollupArchiveFreezeMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataRollupArchiveFreezeMethodResult
+
+  """
+  Recomputes the rollup over [from, to) into a staging generation and swaps the generation pointer atomically (AB#4184). Answers the recompute job; a refused precondition (archive missing or not activated) is a job in state Failed, as with the mutation (mutation streamData.recomputeArchive). DEPRECATED (1.30.0): the call blocks until the recompute ended; call Recompute-2, which returns an operation handle at once that runtime.operations follows. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/RollupArchive.Recompute-1'.
+  """
+  recompute(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataRollupArchiveRecomputeMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataRollupArchiveRecomputeMethodResult
+
+  """
+  Starts a recompute of the rollup over [from, to) into a staging generation with the atomic generation-pointer swap (AB#4184) and returns an operation handle at once. The operation (runtime.operations) runs until the recompute ended: Succeeded with the completed job, Failed with STREAMDATA_RECOMPUTE_FAILED (and the job id) when the job ended Failed - a refused precondition (archive missing or not activated) is such a job, as with Recompute-1. The job is also listed in the recompute jobs of the archive. A caller that disconnects does not stop it. Calls the CK method 'System.StreamData/RollupArchive.Recompute-2'.
+  """
+  recompute2(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataRollupArchiveRecompute2MethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataRollupArchiveRecompute2MethodResult
+
+  """
+  Drops every ingested column of the archive that reaches a Hidden attribute under the current CK model: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true; without a Hidden column it changes nothing. DEPRECATED (1.29.0): drops whatever is Hidden at execution time, also columns that became Hidden after the caller read the archive; call RedactHiddenColumns-2, which drops only the columns the caller confirmed. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'.
+  """
+  redactHiddenColumns(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRedactHiddenColumnsMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRedactHiddenColumnsMethodResult
+
+  """
+  Drops the ingested columns of the archive that reach a Hidden attribute under the current CK model, but only when they are exactly the columns the caller confirmed in expectedColumns: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. When the Hidden columns at execution time differ from expectedColumns (a column was added, removed or is unknown), the call is refused with STREAMDATA_REDACTION_COLUMNS_CHANGED and nothing is dropped; read the archive again and confirm the new set. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'.
+  """
+  redactHiddenColumns2(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRedactHiddenColumns2MethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRedactHiddenColumns2MethodResult
+
+  """
+  Removes a computed column from the archive. Refused while another computed column references it. The physical CrateDB column stays as an orphan the read path no longer projects (mutation streamData.removeComputedColumn). Calls the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'.
+  """
+  removeComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRemoveComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRemoveComputedColumnMethodResult
+
+  """
+  Queues a repair of an Active computed column as a background job: re-evaluates the rows in [from, to) whose cell is null although an operand of the formula is not null and writes the results; the column stays Active. Answers the queued job (ComputedColumnName set; an already queued or running repair of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column does not exist or is not Active (mutation streamData.repairComputedColumn). Calls the CK method 'System.StreamData/Archive.RepairComputedColumn-1'.
+  """
+  repairComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRepairComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRepairComputedColumnMethodResult
+
+  """
+  Retries the activation after a failed table provisioning. Allowed only from Failed (mutation streamData.retryArchiveActivation). Calls the CK method 'System.StreamData/Archive.RetryActivation-1'.
+  """
+  retryActivation(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRetryActivationMethodResult
+
+  """
+  Queues the backfill of a computed column again - for a column that ended Failed, or that is stuck in Pending or Backfilling without a running job - and answers the queued job (ComputedColumnName set; an already queued job of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column is Active (mutation streamData.retryComputedColumnBackfill). Calls the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'.
+  """
+  retryComputedColumnBackfill(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRetryComputedColumnBackfillMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRetryComputedColumnBackfillMethodResult
+
+  """
+  Resets the aggregation watermark to an earlier bucket end (aligned down to the bucket grid) so the orchestrator re-aggregates the range, and clears recompute generations at and after it (mutation streamData.rewindRollupWatermark). Calls the CK method 'System.StreamData/RollupArchive.RewindWatermark-1'.
+  """
+  rewindWatermark(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataRollupArchiveRewindWatermarkMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataRollupArchiveRewindWatermarkMethodResult
+
+  """
+  Clears FrozenUntil so the orchestrator produces the frozen buckets again; idempotent on an unfrozen rollup (mutation streamData.unfreezeRollupArchive). Calls the CK method 'System.StreamData/RollupArchive.Unfreeze-1'.
+  """
+  unfreeze(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataRollupArchiveUnfreezeMethodInput
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataRollupArchiveUnfreezeMethodResult
+
   """Updates existing entity of type 'SystemStreamDataRollupArchive'."""
   update(entities: [SystemStreamDataRollupArchiveInputUpdate]!): [SystemStreamDataRollupArchive]
+
+  """
+  Changes the formula of a computed column: readers keep the values of the previous formula while a background job backfills the new one, then switch atomically; a failed job reverts to the previous formula. Answers once the job is queued. Refused while another computed column references this one or while a backfill of the column is queued or running. The result type is unchanged (mutation streamData.updateComputedColumnFormula). Calls the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'.
+  """
+  updateComputedColumnFormula(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResult
+}
+
+"""
+Parameters of the CK method 'System.StreamData/RollupArchive.Recompute-2'.
+"""
+input SystemStreamDataRollupArchiveRecompute2MethodInput {
+  """Inclusive range start (UTC), aligned down to the bucket grid."""
+  from: DateTime!
+
+  """
+  Optional runtime id of a single entity (metering point, stream) the recompute is restricted to.
+  """
+  rtIdScope: String
+
+  """Exclusive range end (UTC), aligned to the bucket grid."""
+  to: DateTime!
+}
+
+"""
+Result of an accepted call of the asynchronous CK method 'System.StreamData/RollupArchive.Recompute-2'. The operation handle is read with runtime.operations(operationId). A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveRecompute2MethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """
+  Handle of the accepted operation; poll runtime.operations(operationId) with it.
+  """
+  operation: CkMethodOperationHandle!
+}
+
+"""
+Parameters of the CK method 'System.StreamData/RollupArchive.Recompute-1'.
+"""
+input SystemStreamDataRollupArchiveRecomputeMethodInput {
+  """Inclusive range start (UTC), aligned down to the bucket grid."""
+  from: DateTime!
+
+  """
+  Optional runtime id of a single entity (metering point, stream) the recompute is restricted to.
+  """
+  rtIdScope: String
+
+  """Exclusive range end (UTC), aligned to the bucket grid."""
+  to: DateTime!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/RollupArchive.Recompute-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveRecomputeMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataRecomputeJobInfo
+}
+
+"""
+Parameters of the CK method 'System.StreamData/RollupArchive.RewindWatermark-1'.
+"""
+input SystemStreamDataRollupArchiveRewindWatermarkMethodInput {
+  """
+  Target bucket end (exclusive, UTC); aligned down to the bucket boundary.
+  """
+  toBucketEnd: DateTime!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/RollupArchive.RewindWatermark-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveRewindWatermarkMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
+}
+
+"""
+Parameters of the CK method 'System.StreamData/RollupArchive.Unfreeze-1'.
+"""
+input SystemStreamDataRollupArchiveUnfreezeMethodInput {
+  """
+  Acknowledge that unfreezing over truncated source data produces gaps. Default false.
+  """
+  acceptGaps: Boolean
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/RollupArchive.Unfreeze-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataRollupArchiveUnfreezeMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: SystemStreamDataArchiveTransitionResult
 }
 
 type SystemStreamDataRollupArchiveUpdate {
@@ -97686,7 +98723,7 @@ type SystemStreamDataRollupArchiveUpdateMessage {
 }
 
 """
-Runtime entities of construction kit type 'System.StreamData-1.17.0/TimeRangeArchive-1'
+Runtime entities of construction kit type 'System.StreamData-1.30.0/TimeRangeArchive-1'
 """
 type SystemStreamDataTimeRangeArchive implements SystemEntityInterface & SystemStreamDataArchiveInterface {
   associations(
@@ -97765,6 +98802,8 @@ type SystemStreamDataTimeRangeArchive implements SystemEntityInterface & SystemS
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKey!]
   constructionKitType: CkType
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindow!]
+  firstActivatedAt: DateTime
+  hiddenColumns: [String!]
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
@@ -97931,9 +98970,11 @@ type SystemStreamDataTimeRangeArchive implements SystemEntityInterface & SystemS
   """
   rtDisplayName: String!
   rtId: OctoObjectId!
+  rtSyncOrigin: SystemSyncOrigin
   rtVersion: ULong
   rtWellKnownName: String
   status: SystemStreamDataCkArchiveStatus!
+  statusReason: String
   taggedBy(
     """Only return edges after the specified cursor."""
     after: String
@@ -97997,6 +99038,45 @@ type SystemStreamDataTimeRangeArchiveConnection {
 }
 
 """
+Parameters of the CK method 'System.StreamData/TimeRangeArchive.CreateArchive-1'.
+"""
+input SystemStreamDataTimeRangeArchiveCreateArchiveMethodInput {
+  """
+  The archive to create: target CK type, columns, optional well-known name and period (the input of createTimeRangeArchive).
+  """
+  archive: SystemStreamDataTimeRangeArchiveCreateInputInput!
+}
+
+"""
+Result of a successful call of the CK method 'System.StreamData/TimeRangeArchive.CreateArchive-1'. A failed call is one GraphQL error.
+"""
+type SystemStreamDataTimeRangeArchiveCreateArchiveMethodResult {
+  """Id of the invocation, for correlation with the handler log."""
+  invocationId: ID!
+
+  """The declared result of the method."""
+  result: String
+}
+
+"""
+Runtime entities of construction kit record 'System.StreamData/TimeRangeArchiveCreateInput'
+"""
+type SystemStreamDataTimeRangeArchiveCreateInput {
+  columns: [SystemStreamDataArchiveColumnSpec!]!
+  constructionKitType: CkType
+  periodMs: Long
+  rtWellKnownName: String
+  targetCkTypeId: String!
+}
+
+input SystemStreamDataTimeRangeArchiveCreateInputInput {
+  columns: [SystemStreamDataArchiveColumnSpecInput]
+  periodMs: Long
+  rtWellKnownName: String
+  targetCkTypeId: String
+}
+
+"""
 An edge in a connection from an object to another object of type `SystemStreamDataTimeRangeArchive`.
 """
 type SystemStreamDataTimeRangeArchiveEdge {
@@ -98012,6 +99092,8 @@ input SystemStreamDataTimeRangeArchiveInput {
   configuredBy: [RtAssociationInput]
   conflictPrecedence: [SystemStreamDataCkArchiveConflictKeyInput]
   dirtyWindows: [SystemStreamDataCkArchiveDirtyWindowInput]
+  firstActivatedAt: DateTime
+  hiddenColumns: [String!]
   lastRecomputeFailureAt: DateTime
   lastRecomputeFailureReason: String
   lastRecomputeStartedAt: DateTime
@@ -98028,8 +99110,10 @@ input SystemStreamDataTimeRangeArchiveInput {
   rtBlueprintAppliedAt: DateTime
   rtBlueprintLocked: Boolean
   rtBlueprintSource: String
+  rtSyncOrigin: SystemSyncOriginInput
   rtWellKnownName: String
   status: SystemStreamDataCkArchiveStatus
+  statusReason: String
   taggedBy: [RtAssociationInput]
   targetCkTypeId: String
 }
@@ -98046,11 +99130,217 @@ input SystemStreamDataTimeRangeArchiveInputUpdate {
 }
 
 type SystemStreamDataTimeRangeArchiveMutations {
+  """
+  Provisions the CrateDB table and transitions the archive to Activated. Allowed from Created, Disabled and Failed; idempotent on Activated (mutation streamData.activateArchive). Calls the CK method 'System.StreamData/Archive.Activate-1'.
+  """
+  activate(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveActivateMethodResult
+
+  """
+  Adds an ingested column for an existing attribute of the target CK type to an Activated raw or time-range archive without recreating it: the table gains a nullable column (existing rows read null), then the archive definition names it. Idempotent: a path the archive already captures changes nothing. Refused on a rollup, for a path that does not resolve and for a path that reaches a Hidden attribute (mutation streamData.addArchiveColumn). Calls the CK method 'System.StreamData/Archive.AddColumn-1'.
+  """
+  addColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveAddColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveAddColumnMethodResult
+
+  """
+  Adds a computed column to an Activated raw or time-range archive and queues its backfill as a background job: answers at once with the column in Backfilling; the job ends it Active (visible atomically) or Failed with the reason on the job. A Failed column is retried with RetryComputedColumnBackfill (mutation streamData.addComputedColumn). Calls the CK method 'System.StreamData/Archive.AddComputedColumn-1'.
+  """
+  addComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveAddComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveAddComputedColumnMethodResult
+
   """Creates new entities of type 'SystemStreamDataTimeRangeArchive'."""
   create(entities: [SystemStreamDataTimeRangeArchiveInput]!): [SystemStreamDataTimeRangeArchive]
 
+  """
+  Creates a time-range archive in status Created from the target CK type, the attribute-path columns and an optional advisory period, and returns its runtime id (mutation streamData.createTimeRangeArchive). Calls the CK method 'System.StreamData/TimeRangeArchive.CreateArchive-1'.
+  """
+  createArchive(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataTimeRangeArchiveCreateArchiveMethodInput!
+  ): SystemStreamDataTimeRangeArchiveCreateArchiveMethodResult
+
+  """
+  Drops the CrateDB table of the archive (idempotent) and deletes the archive entity. Destructive: the stored history is lost. Allowed from every status; the result is true (mutation streamData.deleteArchive). Named DeleteArchive because Delete is reserved for the generic delete. Calls the CK method 'System.StreamData/Archive.DeleteArchive-1'.
+  """
+  deleteArchive(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveDeleteArchiveMethodResult
+
+  """
+  Transitions the archive to Disabled. Allowed only from Activated; the CrateDB table and its data are kept (mutation streamData.disableArchive). Calls the CK method 'System.StreamData/Archive.Disable-1'.
+  """
+  disable(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveDisableMethodResult
+
+  """
+  Transitions the archive from Disabled back to Activated and re-validates the column paths against the current CK model (mutation streamData.enableArchive). Calls the CK method 'System.StreamData/Archive.Enable-1'.
+  """
+  enable(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveEnableMethodResult
+
+  """
+  Drops every ingested column of the archive that reaches a Hidden attribute under the current CK model: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true; without a Hidden column it changes nothing. DEPRECATED (1.29.0): drops whatever is Hidden at execution time, also columns that became Hidden after the caller read the archive; call RedactHiddenColumns-2, which drops only the columns the caller confirmed. Removed in the next major of System.StreamData. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-1'.
+  """
+  redactHiddenColumns(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRedactHiddenColumnsMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRedactHiddenColumnsMethodResult
+
+  """
+  Drops the ingested columns of the archive that reach a Hidden attribute under the current CK model, but only when they are exactly the columns the caller confirmed in expectedColumns: first the CrateDB columns, then the column definitions. DESTRUCTIVE: the values stored in these columns are lost and cannot be restored; every other column and row is kept. The redaction is recorded in the audit trail. When the Hidden columns at execution time differ from expectedColumns (a column was added, removed or is unknown), the call is refused with STREAMDATA_REDACTION_COLUMNS_CHANGED and nothing is dropped; read the archive again and confirm the new set. An archive that the access re-validation set to Failed because of Hidden columns is activated again; any other archive keeps its status. Refused while a rollup archive aggregates one of the columns. Requires confirmDataLoss = true. Calls the CK method 'System.StreamData/Archive.RedactHiddenColumns-2'.
+  """
+  redactHiddenColumns2(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRedactHiddenColumns2MethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRedactHiddenColumns2MethodResult
+
+  """
+  Removes a computed column from the archive. Refused while another computed column references it. The physical CrateDB column stays as an orphan the read path no longer projects (mutation streamData.removeComputedColumn). Calls the CK method 'System.StreamData/Archive.RemoveComputedColumn-1'.
+  """
+  removeComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRemoveComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRemoveComputedColumnMethodResult
+
+  """
+  Queues a repair of an Active computed column as a background job: re-evaluates the rows in [from, to) whose cell is null although an operand of the formula is not null and writes the results; the column stays Active. Answers the queued job (ComputedColumnName set; an already queued or running repair of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column does not exist or is not Active (mutation streamData.repairComputedColumn). Calls the CK method 'System.StreamData/Archive.RepairComputedColumn-1'.
+  """
+  repairComputedColumn(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRepairComputedColumnMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRepairComputedColumnMethodResult
+
+  """
+  Retries the activation after a failed table provisioning. Allowed only from Failed (mutation streamData.retryArchiveActivation). Calls the CK method 'System.StreamData/Archive.RetryActivation-1'.
+  """
+  retryActivation(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRetryActivationMethodResult
+
+  """
+  Queues the backfill of a computed column again - for a column that ended Failed, or that is stuck in Pending or Backfilling without a running job - and answers the queued job (ComputedColumnName set; an already queued job of the column is answered as is). No result (null) when the service has no recompute job store. Refused when the column is Active (mutation streamData.retryComputedColumnBackfill). Calls the CK method 'System.StreamData/Archive.RetryComputedColumnBackfill-1'.
+  """
+  retryComputedColumnBackfill(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveRetryComputedColumnBackfillMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveRetryComputedColumnBackfillMethodResult
+
   """Updates existing entity of type 'SystemStreamDataTimeRangeArchive'."""
   update(entities: [SystemStreamDataTimeRangeArchiveInputUpdate]!): [SystemStreamDataTimeRangeArchive]
+
+  """
+  Changes the formula of a computed column: readers keep the values of the previous formula while a background job backfills the new one, then switch atomically; a failed job reverts to the previous formula. Answers once the job is queued. Refused while another computed column references this one or while a backfill of the column is queued or running. The result type is unchanged (mutation streamData.updateComputedColumnFormula). Calls the CK method 'System.StreamData/Archive.UpdateComputedColumnFormula-1'.
+  """
+  updateComputedColumnFormula(
+    """
+    Optional idempotency key (at most 128 characters). While the key is within its lifetime (24 hours by default, configured by Methods:Idempotency:Ttl), a second call by the same caller with the same key and the same parameters returns the first result instead of running the method again.
+    """
+    idempotencyKey: String
+
+    """The parameters of the method."""
+    input: SystemStreamDataArchiveUpdateComputedColumnFormulaMethodInput!
+
+    """Runtime id of the target entity."""
+    rtId: OctoObjectId!
+  ): SystemStreamDataArchiveUpdateComputedColumnFormulaMethodResult
 }
 
 type SystemStreamDataTimeRangeArchiveUpdate {
@@ -98062,6 +99352,20 @@ type SystemStreamDataTimeRangeArchiveUpdate {
 type SystemStreamDataTimeRangeArchiveUpdateMessage {
   """The corresponding items"""
   items: [SystemStreamDataTimeRangeArchiveUpdate]
+}
+
+"""Runtime entities of construction kit record 'System/SyncOrigin'"""
+type SystemSyncOrigin {
+  constructionKitType: CkType
+  sourceRtId: String!
+  sourceTenantId: String!
+  syncedAt: DateTime!
+}
+
+input SystemSyncOriginInput {
+  sourceRtId: String
+  sourceTenantId: String
+  syncedAt: DateTime
 }
 
 """Runtime entities of construction kit type 'System-2.5.0/Tenant-1'"""

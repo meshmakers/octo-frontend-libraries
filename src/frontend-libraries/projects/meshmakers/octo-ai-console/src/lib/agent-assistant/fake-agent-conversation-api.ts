@@ -5,8 +5,11 @@ import {
   AgentProposalDecisionResponseDto,
   AgentProposalDto,
   AgentProposalRefusalCode,
+  AgentConversationSummaryDto,
+  AgentSessionViewDto,
   AgentStreamEnvelopeDto,
   AgentStreamEventDto,
+  AgentTurnViewDto,
   BUILDER_AGENT_WELL_KNOWN_NAME,
   CancelAgentTurnResponseDto,
   ChatAgentDto,
@@ -38,6 +41,34 @@ export interface FakeAgentConversationOptions {
   eventDelayMs?: number;
   /** The turn's events; default: a short answer, one tool call and one proposal. */
   script?: (prompt: string, context: AgentContextChipDto[]) => AgentStreamEventDto[];
+  /**
+   * After an executed confirm the agent continues on its own, as the AI service does: a new turn
+   * (`continuationRunId`) with {@link continuationScript}, at most this many in a row without a
+   * message of the user (the service's cap is 8). Default 0: no continuation.
+   */
+  continueAfterConfirm?: number;
+  /** Events of a continuation turn; default: a short answer and the next proposal. */
+  continuationScript?: (step: number) => AgentStreamEventDto[];
+}
+
+/** Default continuation turn: says what it does next and proposes the next step. */
+export function defaultFakeContinuationScript(step: number): AgentStreamEventDto[] {
+  return [
+    { type: 'message-delta', messageId: 'm1', text: `Done. Next step ${step}: ` },
+    { type: 'tool-call', call: { callId: 'c1', toolName: 'validate_pipeline', status: 'Pending', startedAt: new Date().toISOString() } },
+    { type: 'tool-call', call: { callId: 'c1', toolName: 'validate_pipeline', status: 'Succeeded', startedAt: new Date().toISOString(), durationMs: 80, result: 'valid' } },
+    { type: 'message-delta', messageId: 'm1', text: 'I propose to deploy the pipeline.' },
+    {
+      type: 'proposal',
+      proposal: {
+        id: `fake-proposal-${Math.random().toString(36).slice(2, 10)}`,
+        title: `Deploy the pipeline (step ${step})`,
+        description: 'Deploys the pipeline the model needs. Nothing changes before you run it.',
+        toolName: 'deploy_pipeline', parameters: [{ name: 'step', value: step }], writes: true, risk: 'Low', status: 'Proposed'
+      }
+    },
+    { type: 'message-end', messageId: 'm1' }
+  ];
 }
 
 export const FAKE_BUILDER_AGENT: ChatAgentDto = {
@@ -92,7 +123,7 @@ function perTurnIds(event: AgentStreamEventDto, runId: string): AgentStreamEvent
 export const FAKE_AGENT_SCENARIOS = [
   'default', 'ai-not-enabled', 'spend-cap', 'not-authorized', 'agent-missing', 'agent-disabled',
   'turn-error', 'runner-unavailable', 'spend-cap-turn', 'high-risk', 'stale', 'expired', 'missing-rights',
-  'execution-failed', 'confirm-timeout'
+  'execution-failed', 'confirm-timeout', 'continuation'
 ] as const;
 
 export type FakeAgentScenario = typeof FAKE_AGENT_SCENARIOS[number];
@@ -128,12 +159,19 @@ export function fakeAgentScenarioOptions(scenario: FakeAgentScenario): FakeAgent
     case 'stale': return { refuseConfirmWith: 'ProposalStale' };
     case 'expired': return { refuseConfirmWith: 'ProposalExpired' };
     case 'missing-rights': return { refuseConfirmWith: 'MissingRights' };
+    case 'continuation': return { continueAfterConfirm: 8, eventDelayMs: 300 };
     default: return {};
   }
 }
 
 interface FakeSession {
   agentRtId: string;
+  createdAt: string;
+  turnViews: AgentTurnViewDto[];
+  /** Cards by proposal id, with the run that proposed them and their decision. */
+  cards: Map<string, { runId: string; proposal: AgentProposalDto; status: 'Proposed' | 'Executed' | 'Refused'; code?: string }>;
+  /** Continuation turns in a row since the user's last message. */
+  continuations: number;
   history: AgentStreamEnvelopeDto[];
   live: Subject<AgentStreamEnvelopeDto>;
   runId: string | null;
@@ -179,7 +217,10 @@ export class FakeAgentConversationApi implements AgentConversationApi {
         throw new AgentApiError('NotAuthorized', 'Only Propose-mode agents in v1', 403);
       }
       const sessionId = `fake-session-${++this.counter}`;
-      const session: FakeSession = { agentRtId: agent.agentRtId, history: [], live: new Subject(), runId: null, turns: 0, timers: [], proposals: new Set() };
+      const session: FakeSession = {
+        agentRtId: agent.agentRtId, createdAt: new Date().toISOString(), turnViews: [], cards: new Map(), continuations: 0,
+        history: [], live: new Subject(), runId: null, turns: 0, timers: [], proposals: new Set()
+      };
       this.sessions.set(sessionId, session);
       const runId = this.startTurn(sessionId, session, request.prompt, request.context ?? []);
       const response: CreateAgentSessionResponseDto = {
@@ -201,7 +242,43 @@ export class FakeAgentConversationApi implements AgentConversationApi {
       if (session.runId) {
         throw new AgentApiError('TurnInProgress', 'A turn is still running', 409);
       }
+      session.continuations = 0;
       return of({ runId: this.startTurn(sessionId, session, request.prompt, request.context ?? []) });
+    });
+  }
+
+  listSessions(): Observable<AgentConversationSummaryDto[]> {
+    return this.call(() => of([...this.sessions.entries()].map(([sessionId, session]) => {
+      const open = [...session.cards.values()].filter(card => card.status === 'Proposed').length;
+      const last = session.turnViews.at(-1);
+      return {
+        sessionId,
+        title: session.turnViews.find(turn => !turn.continuation)?.prompt.slice(0, 120) ?? '',
+        agent: this.agentRef(session.agentRtId),
+        createdAt: session.createdAt,
+        lastActivityAt: last?.endedAt ?? last?.startedAt ?? session.createdAt,
+        state: session.runId ? 'Running' : open > 0 ? 'AwaitingConfirmation' : 'Idle',
+        openProposals: open
+      } as AgentConversationSummaryDto;
+    }).reverse()));
+  }
+
+  getSession(sessionId: string): Observable<AgentSessionViewDto> {
+    return this.call(() => {
+      const session = this.session(sessionId);
+      return of({
+        sessionId,
+        agent: this.agentRef(session.agentRtId),
+        status: session.runId ? 'Running' : 'Idle',
+        createdAt: session.createdAt,
+        lastSequence: session.history.length,
+        turns: session.turnViews.map(turn => ({ ...turn })),
+        proposals: [...session.cards.entries()].map(([proposalId, card]) => ({
+          proposalId, status: card.status, runId: card.runId, proposal: card.proposal,
+          ...(card.code ? { code: card.code } : {}),
+          ...(card.status === 'Executed' ? { actionRecordRtId: `fake-action-record-${proposalId}` } : {})
+        }))
+      } as AgentSessionViewDto);
     });
   }
 
@@ -226,16 +303,45 @@ export class FakeAgentConversationApi implements AgentConversationApi {
         return throwError(() => new AgentApiError(this.options.failConfirmWith!, this.options.failConfirmWith!, 503));
       }
       const code = this.options.refuseConfirmWith;
-      if (code) {
+      // Only a call that ran (executed, or ExecutionFailed) lets the agent go on, as the AI service does.
+      if (code && code !== 'ExecutionFailed') {
         return of({ status: code === 'ProposalExpired' ? 'Expired' : 'Refused', code } as AgentProposalDecisionResponseDto);
       }
-      return of({ status: 'Executed', actionRecordRtId: `fake-action-record-${proposalId}` } as AgentProposalDecisionResponseDto);
+      const session = this.session(sessionId);
+      const card = session.cards.get(proposalId);
+      if (card) {
+        card.status = code ? 'Refused' : 'Executed';
+        if (code) {
+          card.code = code;
+        }
+      }
+      const response: AgentProposalDecisionResponseDto = code
+        ? { status: 'Refused', code }
+        : { status: 'Executed', actionRecordRtId: `fake-action-record-${proposalId}` };
+      const max = this.options.continueAfterConfirm ?? 0;
+      if (max > 0) {
+        if (session.runId) {
+          response.continuationStatus = 'TurnInProgress';
+        } else if (session.continuations >= max) {
+          response.continuationStatus = 'LimitReached';
+        } else {
+          session.continuations += 1;
+          response.continuationStatus = 'Started';
+          response.continuationRunId = this.startTurn(sessionId, session, '', [], session.continuations);
+        }
+      }
+      return of(response);
     });
   }
 
   rejectProposal(sessionId: string, proposalId: string): Observable<AgentProposalDecisionResponseDto> {
     return this.call(() => {
       this.proposal(sessionId, proposalId);
+      const card = this.session(sessionId).cards.get(proposalId);
+      if (card) {
+        card.status = 'Refused';
+        card.code = 'RejectedByUser';
+      }
       return of({ status: 'Refused' } as AgentProposalDecisionResponseDto);
     });
   }
@@ -258,16 +364,24 @@ export class FakeAgentConversationApi implements AgentConversationApi {
     session.live = new Subject();
   }
 
-  private startTurn(sessionId: string, session: FakeSession, prompt: string, context: AgentContextChipDto[]): string {
+  private startTurn(sessionId: string, session: FakeSession, prompt: string, context: AgentContextChipDto[],
+    continuationStep = 0): string {
     session.turns += 1;
     const runId = `${sessionId}-run-${session.turns}`;
     session.runId = runId;
+    session.turnViews.push({
+      runId, prompt: continuationStep ? '(continuation)' : prompt.trim(), status: 'Running', startedAt: new Date().toISOString(),
+      endedAt: null, ...(continuationStep ? { continuation: true } : {})
+    });
     const failure = this.options.failTurnWith;
+    const script = continuationStep
+      ? (this.options.continuationScript ?? defaultFakeContinuationScript)(continuationStep)
+      : (this.options.script ?? defaultFakeAgentScript)(prompt.trim(), context);
     const events: AgentStreamEventDto[] = [
       { type: 'run-start', runId, agentRtId: session.agentRtId },
       ...(failure
         ? [{ type: 'error', code: failure, message: failure } as AgentStreamEventDto, { type: 'run-end', runId, status: 'Failed' } as AgentStreamEventDto]
-        : [...(this.options.script ?? defaultFakeAgentScript)(prompt.trim(), context).map(event => perTurnIds(event, runId)),
+        : [...script.map(event => perTurnIds(event, runId)),
           { type: 'run-end', runId, status: 'Completed', usage: { inputTokens: 100, outputTokens: 50, model: 'fake' } } as AgentStreamEventDto])
     ];
     const delay = this.options.eventDelayMs ?? 0;
@@ -280,11 +394,20 @@ export class FakeAgentConversationApi implements AgentConversationApi {
   }
 
   private emit(sessionId: string, session: FakeSession, runId: string, event: AgentStreamEventDto): void {
+    const turn = session.turnViews.find(view => view.runId === runId);
     if (event.type === 'proposal') {
       session.proposals.add(event.proposal.id);
+      session.cards.set(event.proposal.id, { runId, proposal: event.proposal, status: 'Proposed' });
+    }
+    if (event.type === 'message-delta' && turn) {
+      turn.answer = (turn.answer ?? '') + event.text;
     }
     if (event.type === 'run-end') {
       session.runId = null;
+      if (turn) {
+        turn.status = event.status;
+        turn.endedAt = new Date().toISOString();
+      }
     }
     const envelope: AgentStreamEnvelopeDto = { sessionId, runId, sequence: session.history.length + 1, at: new Date().toISOString(), event };
     session.history.push(envelope);
@@ -310,6 +433,11 @@ export class FakeAgentConversationApi implements AgentConversationApi {
     if (!this.session(sessionId).proposals.has(proposalId)) {
       throw new AgentApiError('SessionNotFound', 'Proposal not found', 404);
     }
+  }
+
+  private agentRef(agentRtId: string): AgentSessionViewDto['agent'] {
+    const agent = this.agents().find(candidate => candidate.agentRtId === agentRtId) ?? FAKE_BUILDER_AGENT;
+    return { agentRtId: agent.agentRtId, wellKnownName: agent.wellKnownName, name: agent.name, version: agent.version, writeMode: agent.writeMode };
   }
 
   private agents(): ChatAgentDto[] {

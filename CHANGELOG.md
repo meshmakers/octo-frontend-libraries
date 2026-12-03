@@ -60,6 +60,37 @@ starts a new empty "Unreleased" section.
   it. The file still holds every row once, in the list's sort order. New public `QUERY_PAGE_LIMIT` (1000),
   `clampPageSize()` and `chunkForQuery()` in `@meshmakers/shared-ui` for every caller that pages runtime entities or
   sends `rtId` blocks. `exportRowLimit` and `pdfExportRowLimit` are unchanged.
+- **Builder chat follows the agent after a confirm, shows its state and survives a reload (AB#10414, AB#10409,
+  AB#10408).** shared-ui/assistant-core: `AssistantProposalOutcome.followUp` (a turn the agent continues with on its
+  own) and the optional transport capability `runningTurn()` are streamed into the thread like a reply, without a user
+  message, after a running turn; Stop and a thread switch drop them. New signal `AssistantService.activity`
+  (`working` with the running tool as `step`, `awaiting-confirmation` with `openProposals`, `done`, `idle`), shown
+  by the panel as one state line above the composer (new messages `activityLabel`, `activityWorking`,
+  `activityWorkingStep`, `activityAwaiting`, `activityDone`, `sessionAwaiting`; `assistantStepText`);
+  `AssistantSessionSummary.state` gives a saved chat a badge. A streamed card that the thread already shows is not
+  added twice. Opening another chat while a turn streams detaches it (optional transport capability `detach()`: the
+  turn goes on on the server) instead of cancelling it; only Stop cancels. A Run that waits for the transport counts as
+  working. octo-ai-console: the agent transport follows the continuation run of a confirm
+  (`continuationStatus`/`continuationRunId`, chained up to the server's cap), each turn with its own sequence tracker;
+  a message answered `TurnInProgress` waits for the running turn and is posted again instead of showing an error;
+  `sessions`/`refreshSessions`/`conversations` (`GET /agent-sessions`), `loadSession` (`GET /agent-sessions/{id}`:
+  messages, answers, cards with their outcome, open cards decidable), `runningTurn`, and
+  `AgentAssistantConfig.storageKey` with `rememberedSessionId()` to reopen the conversation after a reload. New
+  `mm-agent-conversation-list` (own conversations with state, icon action to continue). Contract: new DTOs
+  `AgentSessionViewDto`, `AgentConversationSummaryDto`, error codes `TurnTimeLimitReached`, `TurnLimitReached`; the
+  fake API continues after confirms (`continueAfterConfirm`, scenario `continuation`) and answers both GETs.
+  `AgentConversationApi` has two new members (`listSessions`, `getSession`): an own implementation must add them.
+
+- **octo-services: types of the System.StreamData archive methods (AB#10125).** `globalTypes.ts` regenerated from a
+  schema with System.StreamData 1.30.0 (prefixes `SystemStreamDataArchive`, `…RawArchive`, `…RollupArchive`,
+  `…TimeRangeArchive` merged into `schema.graphql`): the method inputs and results of `Archive.*`, `RollupArchive.*` and
+  `TimeRangeArchive.*` (e.g. `SystemStreamDataRollupArchiveCreateInputInputDto`, `SystemStreamDataArchiveColumnSpecInputDto`,
+  `SystemStreamDataCkComputedColumnResultTypeDto`). Additions only; no export removed. Refinery Studio uses them to call
+  the archive methods instead of the deprecated `streamData` mutations.
+- **octo-services pipeline debug reads can be optional (AB#10271).** `getPipelineExecutions`,
+  `getLatestPipelineExecution`, `getPipelineExecutionDebugPointNodes` and `getDebugPoint` of `CommunicationService` take
+  `options?: PipelineDebugRequestOptions`; `{ optional: true }` sets `MM_OPTIONAL_REQUEST`, so a failed debug read
+  does not raise the host's "backend not reachable" handling. Additive, no change without the option.
 - **demo-app: the data app looks and works like the other OctoMesh apps (AB#10332).** The app frame is the
   `@meshmakers/shared-ui/shell` of the Meshmakers App and the Refinery Studio (top bar, rail, space header) with the
   Deep Sea theme of `@meshmakers/octo-ui` (Kendo Material instead of `kendo-theme-default`, Montserrat/Roboto); the

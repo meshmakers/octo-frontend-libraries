@@ -4,6 +4,8 @@ import {
   AgentErrorCode,
   AgentProposalDecisionResponseDto,
   AgentStreamEnvelopeDto,
+  AgentConversationSummaryDto,
+  AgentSessionViewDto,
   CancelAgentTurnResponseDto,
   ChatAgentDto,
   CreateAgentSessionRequestDto,
@@ -41,6 +43,10 @@ export interface AgentConversationApi {
   listChatAgents(): Observable<ChatAgentDto[]>;
   /** `POST /agent-sessions`. */
   createSession(request: CreateAgentSessionRequestDto): Observable<CreateAgentSessionResponseDto>;
+  /** `GET /agent-sessions`: the caller's own conversations, newest activity first. */
+  listSessions(): Observable<AgentConversationSummaryDto[]>;
+  /** `GET /agent-sessions/{sessionId}`: turns with their answers and proposals with their cards. */
+  getSession(sessionId: string): Observable<AgentSessionViewDto>;
   /** `POST /agent-sessions/{sessionId}/messages`. */
   postMessage(sessionId: string, request: PostAgentMessageRequestDto): Observable<PostAgentMessageResponseDto>;
   /** `POST /agent-sessions/{sessionId}/cancel`. */

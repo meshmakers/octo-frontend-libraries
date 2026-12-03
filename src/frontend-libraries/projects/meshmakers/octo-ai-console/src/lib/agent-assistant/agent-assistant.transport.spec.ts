@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { AssistantContextChip, AssistantStreamEvent } from '@meshmakers/shared-ui/assistant-core';
+import { AssistantContextChip, AssistantProposalOutcome, AssistantStreamEvent, AssistantThreadItem } from '@meshmakers/shared-ui/assistant-core';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentProposalDecisionResponseDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
+import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentConversationSummaryDto, AgentProposalDecisionResponseDto, AgentSessionViewDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
 import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contract.fixture';
 import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport, PROPOSAL_PARAMETER_MAX_LENGTH, mapAgentStreamEvent, proposalParameterText } from './agent-assistant.transport';
 import { AGENT_ASSISTANT_MESSAGES, BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
@@ -36,6 +36,10 @@ class StubApi implements AgentConversationApi {
   });
   confirmProposal = vi.fn(() => of({ status: 'Executed' as const, actionRecordRtId: 'ar-1' }));
   rejectProposal = vi.fn(() => of({ status: 'Refused' as const }));
+  listSessions = vi.fn(() => of([] as AgentConversationSummaryDto[]));
+  getSession = vi.fn((sessionId: string): Observable<AgentSessionViewDto> => of({
+    sessionId, agent: FAKE_BUILDER_AGENT, status: 'Idle' as const, createdAt: '', lastSequence: 0, turns: [], proposals: []
+  }));
   subscribe = vi.fn((sessionId: string, lastSeenSequence: number): Observable<AgentStreamEnvelopeDto> => {
     this.subscriptions.push({ sessionId, lastSeenSequence });
     return this.stream.asObservable();
@@ -284,6 +288,20 @@ describe('AgentAssistantTransport', () => {
 
     expect(api.cancelled).toEqual(['s-1']);
     expect(transport.status()).toBe('ready');
+  });
+
+  it('leaving a running turn for another chat (detach) keeps it running on the server; a later Stop cancels again', () => {
+    const api = new StubApi();
+    const transport = setup(api);
+    const left = transport.send({ text: 'x', context: [] }).subscribe();
+
+    transport.detach();
+    left.unsubscribe();
+    expect(api.cancelled).toEqual([]);
+    expect(transport.status()).toBe('ready');
+
+    transport.send({ text: 'y', context: [] }).subscribe().unsubscribe();
+    expect(api.cancelled).toEqual(['s-1']);
   });
 
   it('is unavailable while the host says so (live)', () => {
@@ -561,4 +579,279 @@ describe('AgentAssistantTransport', () => {
       expect(outcome).toMatchObject({ status: 'refused', ...expected });
     });
   });
+
+  describe('turns the agent continues with after a confirm', () => {
+    type ProposalEvent = Extract<AssistantStreamEvent, { type: 'proposal' }>;
+    const proposalOf = (events: AssistantStreamEvent[]): ProposalEvent['proposal'] =>
+      (events.find(event => event.type === 'proposal') as ProposalEvent).proposal;
+    const run = (transport: AgentAssistantTransport, proposal: ProposalEvent['proposal']): Promise<AssistantProposalOutcome> =>
+      new Promise(resolve => transport.decideProposal({ kind: 'run', proposal }).subscribe(resolve));
+
+    it('the confirm outcome carries the continuation run as follow-up: its text and its card arrive', async () => {
+      const transport = setup(new FakeAgentConversationApi({ continueAfterConfirm: 8 }));
+      const first = collect(transport.send({ text: 'Track my machines', context: [] }));
+
+      const outcome = await run(transport, proposalOf(first.events));
+
+      expect(outcome).toMatchObject({ status: 'executed' });
+      expect(outcome.followUp).toBeDefined();
+      const followUp = collect(outcome.followUp!);
+      const text = followUp.events.filter(event => event.type === 'message-delta').map(event => (event as { text: string }).text).join('');
+      expect(text).toContain('Next step 1');
+      expect(proposalOf(followUp.events).title).toBe('Deploy the pipeline (step 1)');
+      expect(followUp.done()).toBe(true);
+      expect(transport.status()).toBe('ready');
+    });
+
+    it('follows chained continuations up to the cap of the server, each card confirmable', async () => {
+      const transport = setup(new FakeAgentConversationApi({ continueAfterConfirm: 8 }));
+      let proposal = proposalOf(collect(transport.send({ text: 'Track my machines', context: [] })).events);
+      const titles: string[] = [];
+
+      for (let step = 1; step <= 9; step++) {
+        const outcome = await run(transport, proposal);
+        expect(outcome.status).toBe('executed');
+        if (!outcome.followUp) {
+          break;
+        }
+        proposal = proposalOf(collect(outcome.followUp).events);
+        titles.push(proposal.title);
+      }
+
+      expect(titles).toHaveLength(8);
+      expect(titles.at(-1)).toBe('Deploy the pipeline (step 8)');
+    });
+
+    it('subscribes the follow-up from before the confirm, so events of the continuation seen by another stream are not lost', async () => {
+      const api = new StubApi();
+      api.confirmProposal = vi.fn(() => of({ status: 'Executed' as const, actionRecordRtId: 'ar-1', continuationStatus: 'Started', continuationRunId: 'r-9' }));
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      api.stream.next({ sessionId: 's-1', runId: 'r-1', sequence: 1, at: '', event: { type: 'run-start', runId: 'r-1', agentRtId: 'a' } });
+
+      const outcome = await new Promise<AssistantProposalOutcome>(resolve => transport.decideProposal({
+        kind: 'run', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true }
+      }).subscribe(resolve));
+      const followUp = collect(outcome.followUp!);
+      api.stream.next({ sessionId: 's-1', runId: 'r-9', sequence: 2, at: '', event: { type: 'message-delta', messageId: 'm9', text: 'next' } });
+      api.stream.next({ sessionId: 's-1', runId: 'r-9', sequence: 3, at: '', event: { type: 'run-end', runId: 'r-9', status: 'Completed' } });
+
+      expect(api.subscriptions.at(-1)).toEqual({ sessionId: 's-1', lastSeenSequence: 1 });
+      expect(followUp.events).toEqual([{ type: 'message-delta', messageId: 'm9', text: 'next' }]);
+      expect(followUp.done()).toBe(true);
+    });
+
+    it('follows the continuation also after a failed execution, so the agent can fix it and propose again', async () => {
+      const transport = setup(new FakeAgentConversationApi({ continueAfterConfirm: 8, refuseConfirmWith: 'ExecutionFailed' }));
+      const first = collect(transport.send({ text: 'Track my machines', context: [] }));
+
+      const outcome = await run(transport, proposalOf(first.events));
+
+      expect(outcome).toMatchObject({ status: 'refused', code: 'ExecutionFailed', askAgain: true });
+      expect(outcome.followUp).toBeDefined();
+      expect(proposalOf(collect(outcome.followUp!).events).title).toBe('Deploy the pipeline (step 1)');
+    });
+
+    it('has no follow-up when the server did not continue (Off, LimitReached, TurnInProgress)', async () => {
+      for (const continuationStatus of ['Off', 'LimitReached', 'TurnInProgress']) {
+        const api = new StubApi();
+        api.confirmProposal = vi.fn(() => of({ status: 'Executed' as const, actionRecordRtId: 'ar-1', continuationStatus }));
+        const transport = setup(api);
+        collect(transport.send({ text: 'x', context: [] }));
+        const outcome = await new Promise<AssistantProposalOutcome>(resolve => transport.decideProposal({
+          kind: 'run', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true }
+        }).subscribe(resolve));
+        expect(outcome.followUp).toBeUndefined();
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('stopping the follow-up cancels the continuation on the server', async () => {
+      const api = new StubApi();
+      api.confirmProposal = vi.fn(() => of({ status: 'Executed' as const, actionRecordRtId: 'ar-1', continuationStatus: 'Started', continuationRunId: 'r-9' }));
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      const outcome = await new Promise<AssistantProposalOutcome>(resolve => transport.decideProposal({
+        kind: 'run', proposal: { id: 'p', title: 't', toolName: 'x', parameters: [], writes: true }
+      }).subscribe(resolve));
+
+      const subscription = outcome.followUp!.subscribe();
+      expect(transport.status()).toBe('busy');
+      subscription.unsubscribe();
+
+      expect(api.cancelled).toEqual(['s-1']);
+      expect(transport.status()).toBe('ready');
+    });
+  });
+
+  describe('a message while a turn still runs on the server', () => {
+    it('is never refused with TurnInProgress: it waits for the running turn, shows it, then is posted', () => {
+      const api = new StubApi();
+      let refused = false;
+      api.postMessage = vi.fn((_sessionId: string, request: PostAgentMessageRequestDto) => {
+        api.posted.push(request);
+        if (!refused) {
+          refused = true;
+          return throwError(() => new AgentApiError('TurnInProgress', 'busy', 409));
+        }
+        return of({ runId: 'r-3' });
+      });
+      api.getSession = vi.fn((sessionId: string) => of({
+        sessionId, agent: FAKE_BUILDER_AGENT, status: 'Running' as const, createdAt: '', lastSequence: 0, proposals: [],
+        turns: [{ runId: 'r-1', prompt: 'x', status: 'Completed' as const, startedAt: '' }, { runId: 'r-2', prompt: '', status: 'Running' as const, startedAt: '', continuation: true }]
+      }));
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      api.stream.next({ sessionId: 's-1', runId: 'r-1', sequence: 1, at: '', event: { type: 'run-end', runId: 'r-1', status: 'Completed' } });
+
+      const second = collect(transport.send({ text: 'ok, imported', context: [] }));
+      api.stream.next({ sessionId: 's-1', runId: 'r-2', sequence: 2, at: '', event: { type: 'message-delta', messageId: 'm2', text: 'still fixing the pipeline' } });
+      api.stream.next({ sessionId: 's-1', runId: 'r-2', sequence: 3, at: '', event: { type: 'run-end', runId: 'r-2', status: 'Completed' } });
+      api.stream.next({ sessionId: 's-1', runId: 'r-3', sequence: 4, at: '', event: { type: 'message-delta', messageId: 'm3', text: 'got it' } });
+      api.stream.next({ sessionId: 's-1', runId: 'r-3', sequence: 5, at: '', event: { type: 'run-end', runId: 'r-3', status: 'Completed' } });
+
+      expect(api.posted.map(request => request.prompt)).toEqual(['ok, imported', 'ok, imported']);
+      expect(new Set(api.posted.map(request => request.clientRequestId)).size).toBe(1);
+      expect(second.events.some(event => event.type === 'error')).toBe(false);
+      expect(second.events).toEqual([
+        { type: 'message-delta', messageId: 'm2', text: 'still fixing the pipeline' },
+        { type: 'message-delta', messageId: 'm3', text: 'got it' }
+      ]);
+      expect(second.done()).toBe(true);
+    });
+
+    it('with the fake API: a second send while the first still streams waits and is answered', async () => {
+      vi.useFakeTimers();
+      try {
+        const transport = setup(new FakeAgentConversationApi({ eventDelayMs: 10 }));
+        const first = collect(transport.send({ text: 'Track my machines', context: [] }));
+        const second = collect(transport.send({ text: 'and energy', context: [] }));
+
+        await vi.advanceTimersByTimeAsync(500);
+
+        expect(first.done()).toBe(true);
+        expect(second.done()).toBe(true);
+        expect(second.events.some(event => event.type === 'error')).toBe(false);
+        expect(second.events.filter(event => event.type === 'proposal').length).toBeGreaterThanOrEqual(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('saved conversations (reload and the conversation list)', () => {
+    const storage = new Map<string, string>();
+    beforeEach(() => {
+      storage.clear();
+      vi.spyOn(globalThis.localStorage, 'getItem').mockImplementation(key => storage.get(key) ?? null);
+      vi.spyOn(globalThis.localStorage, 'setItem').mockImplementation((key, value) => void storage.set(key, value));
+      vi.spyOn(globalThis.localStorage, 'removeItem').mockImplementation(key => void storage.delete(key));
+    });
+
+    it('remembers the active conversation under the host key and forgets it on a new chat', () => {
+      const transport = setup(new FakeAgentConversationApi(), { storageKey: () => 'chat:t1' });
+      collect(transport.send({ text: 'Track my machines', context: [] }));
+
+      expect(transport.rememberedSessionId()).toBe(transport.activeSessionId());
+      transport.newSession();
+      expect(transport.rememberedSessionId()).toBeNull();
+    });
+
+    it('lists the own conversations with their state for the chat list', async () => {
+      const api = new FakeAgentConversationApi({ continueAfterConfirm: 1 });
+      const transport = setup(api);
+      collect(transport.send({ text: 'Track my machines', context: [] }));
+
+      await new Promise(resolve => transport.refreshSessions().subscribe({ complete: () => resolve(undefined) }));
+
+      expect(transport.sessions()).toEqual([{ id: transport.activeSessionId(), title: 'Track my machines', createdAt: expect.any(String), state: 'awaiting-confirmation' }]);
+    });
+
+    it('rebuilds a conversation: messages, answers, decided cards with their outcome, open cards decidable', async () => {
+      const api = new FakeAgentConversationApi({ continueAfterConfirm: 8 });
+      const writer = setup(api, { auditLink: rtId => `/t1/audit/${rtId}` });
+      const first = collect(writer.send({ text: 'Track my machines', context: [] }));
+      const card1 = (first.events.find(event => event.type === 'proposal') as Extract<AssistantStreamEvent, { type: 'proposal' }>).proposal;
+      const outcome = await new Promise<AssistantProposalOutcome>(resolve => writer.decideProposal({ kind: 'run', proposal: card1 }).subscribe(resolve));
+      collect(outcome.followUp!);
+      const sessionId = writer.activeSessionId()!;
+      TestBed.resetTestingModule();
+
+      const reader = setup(api, { auditLink: rtId => `/t1/audit/${rtId}` });
+      const items = await new Promise<AssistantThreadItem[]>(resolve => reader.loadSession(sessionId).subscribe(resolve));
+
+      expect(items.map(item => item.kind)).toEqual(['user', 'assistant', 'proposal', 'assistant', 'proposal']);
+      expect(items[0]).toMatchObject({ kind: 'user', text: 'Track my machines' });
+      expect(items[2]).toMatchObject({ kind: 'proposal', id: `proposal:${card1.id}`, decision: 'run', outcome: { status: 'executed', auditLink: `/t1/audit/fake-action-record-${card1.id}` } });
+      expect(items[4]).toMatchObject({ kind: 'proposal', decision: null, proposal: { title: 'Deploy the pipeline (step 1)' } });
+      expect(reader.activeSessionId()).toBe(sessionId);
+      expect(reader.agentName()).toBe('System Builder');
+      expect(reader.runningTurn()).toBeNull();
+
+      const open = items[4] as Extract<AssistantThreadItem, { kind: 'proposal' }>;
+      const decided = await new Promise<AssistantProposalOutcome>(resolve => reader.decideProposal({ kind: 'run', proposal: open.proposal }).subscribe(resolve));
+      expect(decided.status).toBe('executed');
+      expect(proposalTitle(collect(decided.followUp!).events)).toBe('Deploy the pipeline (step 2)');
+    });
+
+    it('a discarded card of a reopened conversation shows as discarded', async () => {
+      const api = new FakeAgentConversationApi();
+      const writer = setup(api);
+      const first = collect(writer.send({ text: 'Track my machines', context: [] }));
+      const card = (first.events.find(event => event.type === 'proposal') as Extract<AssistantStreamEvent, { type: 'proposal' }>).proposal;
+      await new Promise(resolve => writer.decideProposal({ kind: 'discard', proposal: card }).subscribe(resolve));
+      const sessionId = writer.activeSessionId()!;
+      TestBed.resetTestingModule();
+
+      const items = await new Promise<AssistantThreadItem[]>(resolve => setup(api).loadSession(sessionId).subscribe(resolve));
+
+      expect(items.find(item => item.kind === 'proposal')).toMatchObject({ decision: 'discard', outcome: { status: 'refused', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.discarded } });
+    });
+
+    it('follows a turn that still runs after the reload, from its first event', async () => {
+      vi.useFakeTimers();
+      try {
+        const api = new FakeAgentConversationApi({ eventDelayMs: 10 });
+        const writer = setup(api);
+        collect(writer.send({ text: 'Track my machines', context: [] }));
+        await vi.advanceTimersByTimeAsync(25);
+        const sessionId = writer.activeSessionId()!;
+        TestBed.resetTestingModule();
+
+        const reader = setup(api);
+        let items: AssistantThreadItem[] = [];
+        reader.loadSession(sessionId).subscribe(loaded => (items = loaded));
+        const running = reader.runningTurn();
+        expect(items.map(item => item.kind)).toEqual(['user', 'assistant']);
+        expect(running).not.toBeNull();
+        const turn = collect(running!);
+        expect(reader.status()).toBe('busy');
+
+        await vi.advanceTimersByTimeAsync(200);
+
+        expect(turn.done()).toBe(true);
+        expect(turn.events.filter(event => event.type === 'proposal')).toHaveLength(1);
+        expect(turn.events.filter(event => event.type === 'message-delta').map(event => (event as { text: string }).text).join(''))
+          .toBe('Let me look at your tenant first. Here is a first proposal.');
+        expect(reader.runningTurn()).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a conversation that cannot be opened fails with SessionNotFound', async () => {
+      const transport = setup(new FakeAgentConversationApi());
+      const error = await new Promise(resolve => transport.loadSession('nope').subscribe({ error: resolve }));
+      expect(error).toMatchObject({ code: 'SessionNotFound' });
+    });
+  });
+
+  it('the continuation scenario continues after every confirm, slowly enough to watch', () => {
+    expect(parseFakeAgentScenario('continuation')).toBe('continuation');
+    expect(fakeAgentScenarioOptions('continuation')).toEqual({ continueAfterConfirm: 8, eventDelayMs: 300 });
+  });
 });
+
+function proposalTitle(events: AssistantStreamEvent[]): string | undefined {
+  return (events.find(event => event.type === 'proposal') as Extract<AssistantStreamEvent, { type: 'proposal' }> | undefined)?.proposal.title;
+}

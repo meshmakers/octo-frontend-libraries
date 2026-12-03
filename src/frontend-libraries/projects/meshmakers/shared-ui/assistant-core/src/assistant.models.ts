@@ -96,6 +96,24 @@ export interface AssistantProposalOutcome {
   auditLink?: string | null;
   /** Offer "Ask again" (a stale or expired proposal): it prefills the composer. */
   askAgain?: boolean;
+  /**
+   * The turn the agent continues with on its own after this decision (e.g. the next step after a
+   * confirmed change). The service streams it into the thread like a reply, without a user message,
+   * and shows the working state until it completes; a running turn is finished first. Never stored
+   * on the thread item.
+   */
+  followUp?: Observable<AssistantStreamEvent>;
+}
+
+/**
+ * What the assistant is doing, for the state line of the panel ({@link AssistantService.activity}).
+ * `working`: a turn streams (`step` = the tool it runs now, when known); `awaiting-confirmation`:
+ * proposals wait for Run or Discard (`openProposals`); `done`: the last turn ended; `idle`: an empty chat.
+ */
+export interface AssistantActivity {
+  state: 'idle' | 'working' | 'awaiting-confirmation' | 'done';
+  step: string | null;
+  openProposals: number;
 }
 
 /**
@@ -253,6 +271,8 @@ export interface AssistantSessionSummary {
   title: string;
   /** ISO 8601 timestamp; shown as a secondary line when present. */
   createdAt?: string;
+  /** What the session is doing, when the transport knows it; the list shows it as a badge. */
+  state?: AssistantActivity['state'];
 }
 
 /** Starter questions as a transport can provide them: synchronously, as a promise or as an observable (first value counts). */
@@ -325,6 +345,18 @@ export interface AssistantTransport {
   refreshSessions?(): AssistantAsyncResult<void>;
   /** Makes a saved session active and returns its thread. */
   loadSession?(id: string): AssistantAsyncResult<AssistantThreadItem[]>;
+  /**
+   * Called before the panel leaves a streaming turn for another chat (open a saved one, new chat):
+   * the next unsubscription of that turn only drops its stream, the server goes on with it. Without
+   * it, leaving a turn is the same as Stop.
+   */
+  detach?(): void;
+  /**
+   * The events of a turn of the active session that still runs on the server (e.g. after
+   * {@link loadSession} on a reload), or `null` when none runs. The service calls it after it opened
+   * a session and streams the turn into the thread with the working state.
+   */
+  runningTurn?(): Observable<AssistantStreamEvent> | null;
   /** Deletes a saved session. Without it the chat list has no delete buttons. */
   deleteSession?(id: string): AssistantAsyncResult<void>;
   /**

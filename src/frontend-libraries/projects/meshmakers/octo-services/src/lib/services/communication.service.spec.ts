@@ -6,6 +6,7 @@ import { CommunicationService } from './communication.service';
 import { CONFIGURATION_SERVICE, IConfigurationService } from './configuration.service';
 import { AddInConfiguration } from '../shared/addInConfiguration';
 import { DeploymentState } from '../shared/communicationDtos';
+import { MM_OPTIONAL_REQUEST } from '@meshmakers/shared-services';
 
 describe('CommunicationService', () => {
   let service: CommunicationService;
@@ -520,6 +521,46 @@ describe('CommunicationService', () => {
       const result = await promise;
       expect(result?.id).toBe('exec-latest');
     });
+  });
+
+  describe('pipeline debug reads as optional requests', () => {
+    const pipelineRtId = 'pipeline-123';
+    const pipelineCkTypeId = 'System.Communication/Pipeline';
+    const debugUrl = `${mockConfig.communicationServices}${tenantId}/v1/pipelineDebug/${encodeURIComponent(`${pipelineCkTypeId}@${pipelineRtId}`)}`;
+
+    const reads: [string, (optional?: { optional?: boolean }) => Promise<unknown>, string, object | null][] = [
+      ['getPipelineExecutions', o => service.getPipelineExecutions(tenantId, pipelineRtId, pipelineCkTypeId, 0, 20, o), debugUrl, []],
+      ['getLatestPipelineExecution', o => service.getLatestPipelineExecution(tenantId, pipelineRtId, pipelineCkTypeId, o), `${debugUrl}/latest`, null],
+      ['getPipelineExecutionDebugPointNodes', o => service.getPipelineExecutionDebugPointNodes(tenantId, pipelineRtId, pipelineCkTypeId, 'exec-1', o), `${debugUrl}/exec-1`, []],
+      ['getDebugPoint', o => service.getDebugPoint(tenantId, pipelineRtId, pipelineCkTypeId, 'exec-1', 'node-1', o), `${debugUrl}/exec-1/node-1`, null]
+    ];
+
+    for (const [name, call, url, body] of reads) {
+      it(`${name} marks the request optional when asked to`, async () => {
+        const promise = call({ optional: true });
+
+        const req = httpMock.expectOne(r => r.url === url);
+        expect(req.request.context.get(MM_OPTIONAL_REQUEST)).toBe(true);
+        req.flush(body);
+        await promise;
+      });
+
+      it(`${name} sends a normal request by default`, async () => {
+        const promise = call();
+
+        const req = httpMock.expectOne(r => r.url === url);
+        expect(req.request.context.get(MM_OPTIONAL_REQUEST)).toBe(false);
+        req.flush(body);
+        await promise;
+      });
+
+      it(`${name} still rejects a failed optional request`, async () => {
+        const promise = call({ optional: true });
+
+        httpMock.expectOne(r => r.url === url).error(new ProgressEvent('error'), { status: 0 });
+        await expect(promise).rejects.toMatchObject({ status: 0 });
+      });
+    }
   });
 
   describe('when communicationServices is not configured', () => {
