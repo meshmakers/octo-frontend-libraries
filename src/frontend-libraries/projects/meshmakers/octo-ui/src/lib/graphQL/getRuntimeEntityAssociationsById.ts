@@ -17,7 +17,7 @@ export type GetRuntimeEntityAssociationsByIdQueryVariablesDto = Exact<{
 }>;
 
 
-export type GetRuntimeEntityAssociationsByIdQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, ckTypeId: any, associations: { definitions: { totalCount: number | null, items: Array<{ targetRtId: any, targetCkTypeId: any, originRtId: any, originCkTypeId: any, ckAssociationRoleId: any } | null> | null } | null } | null } | null> | null } | null } | null };
+export type GetRuntimeEntityAssociationsByIdQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, ckTypeId: any, associations: { definitions: { totalCount: number | null, pageInfo: { hasNextPage: boolean, endCursor: string | null }, items: Array<{ targetRtId: any, targetCkTypeId: any, originRtId: any, originCkTypeId: any, ckAssociationRoleId: any } | null> | null } | null } | null } | null> | null } | null } | null };
 
 export const GetRuntimeEntityAssociationsByIdDocumentDto = gql`
     query getRuntimeEntityAssociationsById($rtId: OctoObjectId!, $ckTypeId: String!, $direction: GraphDirection!, $after: String, $first: Int, $roleId: String, $relatedRtCkId: RtCkTypeId, $relatedRtId: OctoObjectId) {
@@ -38,6 +38,10 @@ export const GetRuntimeEntityAssociationsByIdDocumentDto = gql`
             first: $first
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               targetRtId
               targetCkTypeId

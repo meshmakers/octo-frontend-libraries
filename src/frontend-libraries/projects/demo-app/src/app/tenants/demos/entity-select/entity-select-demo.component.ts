@@ -10,10 +10,10 @@ import {
 } from '@meshmakers/shared-ui';
 import { EntitySelectDataSource, EntitySelectResult } from '@meshmakers/shared-services';
 import { GetSdkCustomersDtoGQL, GetSdkCustomersQueryVariablesDto } from '../../../graphQL/getSdkCustomers';
-import { SearchFilterTypesDto } from '@meshmakers/octo-services';
+import { GraphQL, SearchFilterTypesDto } from '@meshmakers/octo-services';
 import { SdkCustomer } from '../sdk-customer';
 import { firstValueFrom, Observable, from, map } from 'rxjs';
-import { ColumnDefinition } from '@meshmakers/shared-ui';
+import { ColumnDefinition, QUERY_PAGE_LIMIT } from '@meshmakers/shared-ui';
 
 // Mock entity interface
 interface MockEntity {
@@ -123,11 +123,11 @@ class CustomerDialogDataSource implements EntitySelectDialogDataSource<SdkCustom
   }
 
   fetchData(options: DialogFetchOptions): Observable<DialogFetchResult<SdkCustomer>> {
-    // Note: This API uses cursor-based pagination. For demo purposes,
-    // we fetch all items up to skip+take and slice client-side.
-    // In production, implement proper cursor-based pagination.
+    // One page per request: `first` is the page size and `after` the offset cursor of `skip`
+    // (the platform serves at most 1000 entities per request, AB#8913).
     const variables: GetSdkCustomersQueryVariablesDto = {
-      first: options.skip + options.take,
+      first: Math.min(options.take, QUERY_PAGE_LIMIT),
+      after: GraphQL.offsetToCursor(options.skip),
       searchFilter: options.textSearch ? {
         type: SearchFilterTypesDto.AttributeFilterDto,
         attributePaths: ['contact.firstName', 'contact.lastName', 'contact.address.cityTown', 'contact.companyName'],
@@ -137,11 +137,8 @@ class CustomerDialogDataSource implements EntitySelectDialogDataSource<SdkCustom
 
     return from(this.getSdkCustomersDtoGQL.fetch({ variables })).pipe(
       map(result => {
-        const allItems = (result.data?.runtime?.octoSdkDemoCustomer?.items ?? [])
+        const pagedItems = (result.data?.runtime?.octoSdkDemoCustomer?.items ?? [])
           .flatMap((item) => (item !== null ? [item] : []));
-
-        // Client-side pagination slice
-        const pagedItems = allItems.slice(options.skip, options.skip + options.take);
 
         return {
           data: pagedItems,

@@ -45,6 +45,7 @@ describe('getAssociationTargets with a host cache keyed by rtId (AB#7649)', () =
       roleId: 'System/ParentChild',
       direction: 'INBOUND',
       first: 100,
+      after: null,
       attributeNames: []
     };
     // Deliberately not annotated: the cache needs __typename on the wire, which the generated result
@@ -63,6 +64,7 @@ describe('getAssociationTargets with a host cache keyed by rtId (AB#7649)', () =
               targets: {
                 __typename: 'RtEntityGenericDtoConnection',
                 totalCount: 2,
+                pageInfo: { __typename: 'PageInfo' as const, hasNextPage: false, endCursor: '1' },
                 items: ['em-1', 'em-2'].map(rtId => ({
                   __typename: 'RtEntity' as const,
                   rtId,

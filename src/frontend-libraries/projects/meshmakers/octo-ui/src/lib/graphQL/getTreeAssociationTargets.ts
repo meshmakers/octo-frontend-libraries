@@ -11,14 +11,15 @@ export type GetTreeAssociationTargetsQueryVariablesDto = Exact<{
   roleId: string;
   targetCkTypeId: string;
   direction: Types.GraphDirectionDto;
-  first?: number | null | undefined;
+  first: number;
+  after?: string | null | undefined;
 }>;
 
 
-export type GetTreeAssociationTargetsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { targets: { totalCount: number | null, items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, rtWellKnownName: string | null, ckTypeId: any, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
+export type GetTreeAssociationTargetsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { targets: { totalCount: number | null, pageInfo: { hasNextPage: boolean, endCursor: string | null }, items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, rtWellKnownName: string | null, ckTypeId: any, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
 
 export const GetTreeAssociationTargetsDocumentDto = gql`
-    query getTreeAssociationTargets($rtId: OctoObjectId!, $ckTypeId: String!, $roleId: String!, $targetCkTypeId: String!, $direction: GraphDirection!, $first: Int) {
+    query getTreeAssociationTargets($rtId: OctoObjectId!, $ckTypeId: String!, $roleId: String!, $targetCkTypeId: String!, $direction: GraphDirection!, $first: Int!, $after: String) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId, first: 1) {
       items {
@@ -29,8 +30,13 @@ export const GetTreeAssociationTargetsDocumentDto = gql`
             ckId: $targetCkTypeId
             direction: $direction
             first: $first
+            after: $after
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               rtDisplayName

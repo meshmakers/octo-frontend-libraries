@@ -10,6 +10,58 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard, octo-ui, octo-process-diagrams, shared-ui, demo-app: nested associations in bounded pages
+  (AB#9825, Feature AB#8793).** The page-size guard also refuses a nested to-many navigation (`associations {
+  targets / definitions }`, typed `children`) that selects items without `first` or with `first` above 1000. Every
+  such connection in the library `*.graphql` files now asks for at most 1000 per request and reads the rest page by
+  page (`$after`, `pageInfo`): `getDashboardEntity` reads the association definitions of a dashboard entity in pages
+  (one request up to 1000, as before; follow-up pages without attributes) and selects them only with
+  `$withAssociations: true` - the summary card and the entity detail dialog no longer load them;
+  `fetchAssociationTargets` reads up to the requested number of targets in pages; the cockpit completes a data flow
+  with more than 1000 pipelines (new query `cockpitDataFlowPipelines`); a symbol library loads all its symbols; the
+  mapping coverage tree reads all children, edges and node mappings; the runtime browser discovers role groups over
+  all edges (was `first: 2000`) and pages the targets of each role below an entity with a "Load more" entry. A failed
+  page, a later page without a connection or without a new cursor fails the read (dashboard error, retry entry in the
+  trees) instead of a silently partial list. New in
+  `@meshmakers/shared-ui`: `readAllPages()` (moved from entity-forms), `QueryConnectionPage`, `MAX_QUERY_PAGES`, and
+  paging entries on child levels of `mm-tree-view` (was root level only). The unused octo-ui query `getTreeNodes` is
+  deleted. Notification recipients: the grid page size is cut to 1000.
+- **octo-ui entity-forms, demo-app: references of any size and no unbounded demo queries (AB#8913, Feature
+  AB#8793).** An association field read its targets with one nested `first: 1000` request, so a field with more
+  targets was cut without notice; the targets (and the definitions fallback) are now read page by page (≤ 1000,
+  `$after`, `pageInfo`) until all are shown, in the connection's order. The `rtId IN` name lookups of the reference
+  picker (`EntityReferenceDataSource.lookup`) and of the definitions fallback send blocks of at most 1000 ids (one
+  request up to 1000 ids, as before); when a label block of the picker fails, every selected target stays listed with
+  its plain name and the field shows a notice (new optional message `referenceLabelsFailed` in `EntityFormsMessages`).
+  demo-app: the tree demo pages its roots (`getTrees` with `$first`/`$after`) with a "Load more" entry, the
+  entity-select dialog demo requests one page (`first: take`, offset cursor) instead of `skip + take` rows, and the
+  unused `getTenantConfigurationByWellKnownName` query is deleted.
+- **octo-ui, shared-ui: the runtime browser loads its tree roots page by page with "Load more" (AB#8909, Feature
+  AB#8793).** The spatial roots (`getTrees`, all `Basic/Tree` entities) were read without `first`, the roots of a
+  `Type` perspective with `first: 2000`; the page-size guard refuses both once it enforces, and a type with more
+  than 2000 entities was cut without notice. Both now read pages of `RUNTIME_BROWSER_ROOT_PAGE_SIZE` (100, at most
+  `QUERY_PAGE_LIMIT`) with a cursor; a level with more roots ends with a "Load more (loaded of total)" entry that
+  loads the next page on click, Enter or Space, and a failed page shows a retry entry instead of an empty tree.
+  `getTrees` takes `$first`/`$after` and selects `totalCount` and `pageInfo`. New in `@meshmakers/shared-ui`:
+  `TreePagingItem` (with `isTreePagingItem()`, `formatTreeLoadMoreText()`), `HierarchyDataSource.fetchMore()`
+  (default: no entries) and the handling of paging entries in `mm-tree-view` (root level; never selected, clicked or
+  dragged as a node). New messages `treeLoadMore`, `treeLoading`, `treeLoadError` in `RuntimeBrowserMessages`.
+- **octo-meshboard: group-aggregation and widget-group queries page with at most 1000 rows (AB#8907, Feature
+  AB#8793).** `QueryExecutorService.fetchEntityGroups` read the source entities of a group-aggregation line chart in
+  one request with `first: 5000`, which the page-size guard refuses once it enforces. The read now pages with
+  `first` ≤ 1000 (cursor, sorted by rtId) up to the unchanged cap of 5000 entities, and an entity-selector scope of
+  more than 1000 rtIds is sent as `rtId IN` blocks of at most 1000. New `fetchEntityGroupsWithInfo()` returns the
+  groups with `read`, `total` and `truncated`; a capped read shows the board author a warning hint on the chart (new
+  message `groupSourceIncomplete` in `MeshBoardMessages`), besides the console warning - also for the merged series of
+  a chart with excluded series values, and the config dialog says when its list of series values may be incomplete. The widget-group repeater
+  (persisted query and entities by CK type) cuts a persisted `maxItems` above 1000 to 1000; the config dialog keeps
+  its 1–100 range.
+- **shared-ui: list-view export pages with at most 1000 rows (AB#8905, Feature AB#8793).** The asset repository's
+  page-size guard refuses runtime queries with `first` above 1000 once it enforces (AB#8903). The export now requests
+  pages of `DEFAULT_EXPORT_PAGE_SIZE` = 1000 (was 2000); `exportPageSize` defaults to it and a larger value is cut to
+  it. The file still holds every row once, in the list's sort order. New public `QUERY_PAGE_LIMIT` (1000),
+  `clampPageSize()` and `chunkForQuery()` in `@meshmakers/shared-ui` for every caller that pages runtime entities or
+  sends `rtId` blocks. `exportRowLimit` and `pdfExportRowLimit` are unchanged.
 - **Builder chat follows the agent after a confirm, shows its state and survives a reload (AB#10414, AB#10409,
   AB#10408).** shared-ui/assistant-core: `AssistantProposalOutcome.followUp` (a turn the agent continues with on its
   own) and the optional transport capability `runningTurn()` are streamed into the thread like a reply, without a user

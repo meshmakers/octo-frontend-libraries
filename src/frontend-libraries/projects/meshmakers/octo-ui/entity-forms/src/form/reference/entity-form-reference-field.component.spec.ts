@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { EntitySelectInputComponent } from '@meshmakers/shared-ui';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { EntityFormGetReferenceOptionsDtoGQL } from '../../graphQL/getEntityFormReferenceOptions';
 import { EntityFormGetReferenceOptionsWithAttributesDtoGQL } from '../../graphQL/getEntityFormReferenceOptionsWithAttributes';
 import { EntityFormReferenceFieldComponent, EntityFormReferenceValue } from './entity-form-reference-field.component';
@@ -209,6 +209,73 @@ describe('EntityFormReferenceFieldComponent', () => {
       await f.whenStable();
       expect((f.nativeElement as HTMLElement).querySelector('.mm-efref-name')?.textContent?.trim()).toBe('Other · Preview');
       expect(withAttributes.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps every selected target and shows a notice when reading their labels fails (AB#8913)', async () => {
+      const failing = { fetch: vi.fn().mockReturnValue(throwError(() => new Error('refused'))) };
+      await TestBed.configureTestingModule({
+        imports: [EntityFormReferenceFieldComponent],
+        providers: [
+          { provide: EntityFormGetReferenceOptionsDtoGQL, useValue: { fetch: vi.fn().mockReturnValue(of({ data: null })) } },
+          { provide: EntityFormGetReferenceOptionsWithAttributesDtoGQL, useValue: failing }
+        ]
+      })
+        .overrideComponent(EntityFormReferenceFieldComponent, {
+          remove: { imports: [EntitySelectInputComponent] },
+          add: { imports: [EntitySelectInputStubComponent] }
+        })
+        .compileComponents();
+      const f = TestBed.createComponent(EntityFormReferenceFieldComponent);
+      f.componentRef.setInput('targetCkTypeId', 'T/X');
+      f.componentRef.setInput('displayAttributes', ['channel']);
+      const value = Array.from({ length: 1500 }, (_, i) => ({ rtId: `r${i}`, ckTypeId: 'T/X', displayName: `Plain ${i}` }));
+      f.componentInstance.writeValue(value);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelectorAll('.mm-efref-item').length).toBe(1500);
+      expect(el.querySelector('.mm-efref-name')?.textContent?.trim()).toBe('Plain 0');
+      const notice = el.querySelector('.mm-efref-error');
+      expect(notice?.getAttribute('role')).toBe('alert');
+      expect(notice?.textContent?.trim()).toContain('could not be loaded');
+      expect(failing.fetch.mock.calls.every(c => (c[0] as { variables: { first: number } }).variables.first <= 1000)).toBe(true);
+    });
+
+    it('clears the notice when a later label lookup works again (AB#8913)', async () => {
+      const flaky = { fetch: vi.fn().mockReturnValueOnce(throwError(() => new Error('refused')))
+        .mockReturnValue(of({ data: { runtime: { runtimeEntities: { totalCount: 1, items: [helmRow] } } } })) };
+      await TestBed.configureTestingModule({
+        imports: [EntityFormReferenceFieldComponent],
+        providers: [
+          { provide: EntityFormGetReferenceOptionsDtoGQL, useValue: { fetch: vi.fn().mockReturnValue(of({ data: null })) } },
+          { provide: EntityFormGetReferenceOptionsWithAttributesDtoGQL, useValue: flaky }
+        ]
+      })
+        .overrideComponent(EntityFormReferenceFieldComponent, {
+          remove: { imports: [EntitySelectInputComponent] },
+          add: { imports: [EntitySelectInputStubComponent] }
+        })
+        .compileComponents();
+      const f = TestBed.createComponent(EntityFormReferenceFieldComponent);
+      f.componentRef.setInput('targetCkTypeId', 'System.Communication/HelmRepositoryConfiguration');
+      f.componentRef.setInput('displayAttributes', ['channel']);
+      f.componentInstance.writeValue([{ rtId: 'h1', ckTypeId: 'System.Communication/HelmRepositoryConfiguration', displayName: 'Main charts' }]);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('.mm-efref-error')).not.toBeNull();
+
+      // A later change asks again for the targets whose labels are missing.
+      f.componentInstance.writeValue([{ rtId: 'h1', ckTypeId: 'System.Communication/HelmRepositoryConfiguration', displayName: 'Main charts' }]);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+
+      expect(flaky.fetch).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('.mm-efref-error')).toBeNull();
     });
   });
 });

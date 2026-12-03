@@ -1,5 +1,6 @@
 # Current targets of one association role of an entity. Selects only the `name` attribute of the targets
 # (secret-safe); the outer rtId is selected for Apollo cache normalization only.
+# Paged with $first (at most 1000, the platform's page limit) and $after (AB#8913).
 query entityFormGetAssociationTargets(
   $ckTypeId: String!
   $rtId: OctoObjectId!
@@ -7,14 +8,19 @@ query entityFormGetAssociationTargets(
   $targetCkTypeId: String!
   $direction: GraphDirection!
   $first: Int
+  $after: String
 ) {
   runtime {
     runtimeEntities(ckId: $ckTypeId, rtId: $rtId, first: 1) {
       items {
         rtId
         associations {
-          targets(roleId: $roleId, ckId: $targetCkTypeId, direction: $direction, first: $first) {
+          targets(roleId: $roleId, ckId: $targetCkTypeId, direction: $direction, first: $first, after: $after) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               ckTypeId

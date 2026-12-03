@@ -75,6 +75,14 @@ interface SeriesLoadFailure {
 interface FanOutResult {
   rows: QueryResultRow[];
   failures: SeriesLoadFailure[];
+  /** Set when the group-aggregation source read stopped at its cap (AB#8907): some series may be incomplete. */
+  incompleteSource?: IncompleteGroupSource;
+}
+
+/** Source entities read vs. existing when the group-aggregation read was capped (AB#8907). */
+interface IncompleteGroupSource {
+  read: number;
+  total: number;
 }
 
 /**
@@ -161,7 +169,7 @@ interface ValueAxisConfig {
         @if (sourceHints().length > 0) {
           <ul class="source-hints" aria-live="polite">
             @for (hint of sourceHints(); track hint.text) {
-              <li class="source-hint" [class.error]="hint.kind === 'error'" [class.warn]="hint.kind === 'misaligned' || hint.kind === 'dependency'" [attr.title]="hint.title ?? null">
+              <li class="source-hint" [class.error]="hint.kind === 'error'" [class.warn]="hint.kind === 'misaligned' || hint.kind === 'dependency' || hint.kind === 'incomplete'" [attr.title]="hint.title ?? null">
                 @if (hint.kind !== 'noData') {<span aria-hidden="true">⚠ </span>}{{ hint.text }}
               </li>
             }
@@ -901,10 +909,10 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
       if (queryDataSource.resolutionAware && queryDataSource.queryFamily === 'streamData'
           && this.config.valueField && timeArgs?.from && timeArgs?.to) {
         const sourceRtIds = this.stateService.resolveStreamDataRtIds(queryDataSource.entitySelectorId);
-        const { rows, signal, requestedPoints, failures } = await this.loadResolutionAware(
+        const { rows, signal, requestedPoints, failures, incompleteSource } = await this.loadResolutionAware(
           queryDataSource, timeArgs.from, timeArgs.to, sourceRtIds, fieldFilter ?? undefined, generation);
         if (generation !== this.loadGeneration) return;
-        this._sourceHints.set(this.seriesFailureHints(failures));
+        this._sourceHints.set([...this.seriesFailureHints(failures), ...this.incompleteSourceHints(incompleteSource)]);
         this._resolutionSignal.set(signal);
         this._resolutionTarget.set(requestedPoints);
         this.lastRequested = { plain: 0, resolution: requestedPoints };
@@ -975,7 +983,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     sourceRtIds: string[] | undefined,
     fieldFilter: FieldFilterDto[] | undefined,
     generation: number
-  ): Promise<{ rows: QueryResultRow[]; signal: SeriesResolutionResult | null; requestedPoints: number; failures: SeriesLoadFailure[] }> {
+  ): Promise<{ rows: QueryResultRow[]; signal: SeriesResolutionResult | null; requestedPoints: number; failures: SeriesLoadFailure[]; incompleteSource?: IncompleteGroupSource }> {
     const targetPoints = this.resolutionTargetPoints();
     const info = await this.queryExecutor.fetchQueryArchive(ds.queryRtId);
     if (!info) {
@@ -1034,11 +1042,11 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
         fieldFilter
       }, generation).then(seriesRows => seriesRows.map(r => this.reshapeResolutionRow(r, label)));
 
-    const { rows, failures } = ds.aggregateSeriesByGroup && info.ckTypeId
+    const { rows, failures, incompleteSource } = ds.aggregateSeriesByGroup && info.ckTypeId
       ? await this.loadGroupAggregatedRows(info.ckTypeId, scopeRtIds, downsample)
       : await this.loadPerRtIdRows(info.ckTypeId, scopeRtIds, downsample);
 
-    return { rows, signal: resolution, requestedPoints: targetPoints, failures };
+    return { rows, signal: resolution, requestedPoints: targetPoints, failures, incompleteSource };
   }
 
   /**
@@ -1047,20 +1055,30 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
    * the group's members server-side, yielding one aggregate line per distinct group value. Falls
    * back to a single merged series when no group can be resolved. Excluded series group values
    * (AB#8128) are not queried; when they remove every group, nothing is queried and there is no data.
+   * A source read that stopped at its cap is returned as `incompleteSource` and shown to the board
+   * author as a hint (AB#8907).
    */
   private async loadGroupAggregatedRows(
     ckTypeId: string,
     sourceRtIds: string[] | undefined,
     downsample: (rtIds: string[] | undefined, label: string) => Promise<QueryResultRow[]>
   ): Promise<FanOutResult> {
-    const allGroups = await this.queryExecutor.fetchEntityGroups(ckTypeId, this.config.seriesGroupField, sourceRtIds);
-    if (allGroups.size === 0) {
+    const read = await this.queryExecutor.fetchEntityGroupsWithInfo(ckTypeId, this.config.seriesGroupField, sourceRtIds);
+    const incompleteSource = read.truncated ? { read: read.read, total: read.total } : undefined;
+    if (read.groups.size === 0) {
       // No group attribute resolved → a single merged line over the whole (optionally scoped) set.
-      return this.fanOut([{ rtIds: sourceRtIds, label: this.config.seriesGroupField }], downsample);
+      return { ...await this.fanOut([{ rtIds: sourceRtIds, label: this.config.seriesGroupField }], downsample), incompleteSource };
     }
     const excluded = this.excludedSeriesGroups();
-    const groups = Array.from(allGroups.entries()).filter(([groupValue]) => !excluded.has(groupValue));
-    return this.fanOut(groups.map(([groupValue, rtIds]) => ({ rtIds, label: groupValue })), downsample);
+    const groups = Array.from(read.groups.entries()).filter(([groupValue]) => !excluded.has(groupValue));
+    return { ...await this.fanOut(groups.map(([groupValue, rtIds]) => ({ rtIds, label: groupValue })), downsample), incompleteSource };
+  }
+
+  /** The hint of a capped group-aggregation source read (AB#8907); none when the read was complete. */
+  private incompleteSourceHints(incomplete: IncompleteGroupSource | undefined): LineChartSourceHint[] {
+    if (!incomplete) return [];
+    const text = formatMeshBoardMessage(this.texts().groupSourceIncomplete, { read: incomplete.read, total: incomplete.total });
+    return [{ kind: 'incomplete', sourceLabel: this.config.seriesGroupField ?? '', text }];
   }
 
   /**
@@ -1069,9 +1087,10 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
    * scope a single merged series is produced (labeled by the series-group field name); when an
    * excluded series group value (AB#8128) occurs among the source entities, that series covers only
    * the source entities of the other values. Scoped sources whose label is excluded are not queried.
-   * On that unscoped path the merged series is built from the `fetchEntityGroups` read, so entities
+   * On that unscoped path the merged series is built from the `fetchEntityGroupsWithInfo` read, so entities
    * without a group value and entities beyond its 5000 cap are not in it (a full read measured 16-80 s
-   * per load, and the downsampling query fails above ~10 000 rtIds).
+   * per load, and the downsampling query fails above ~10 000 rtIds); a capped read shows the board
+   * author the incomplete hint (AB#8907).
    */
   private async loadPerRtIdRows(
     ckTypeId: string | null,
@@ -1083,12 +1102,16 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
       this.fanOut([{ rtIds, label: this.config.seriesGroupField }], downsample);
     if (!sourceRtIds || sourceRtIds.length === 0) {
       if (excluded.size === 0 || !ckTypeId) return merged(undefined);
-      const groups = await this.queryExecutor.fetchEntityGroups(ckTypeId, this.config.seriesGroupField);
+      // A read that stopped at its cap leaves entities out of the merged series: say so (AB#8907).
+      const read = await this.queryExecutor.fetchEntityGroupsWithInfo(ckTypeId, this.config.seriesGroupField);
+      const groups = read.groups;
+      const incompleteSource = read.truncated ? { read: read.read, total: read.total } : undefined;
       if (!Array.from(groups.keys()).some(groupValue => excluded.has(groupValue))) {
-        return merged(undefined);
+        // A capped read may have missed the excluded value: the merged line may still contain it.
+        return { ...await merged(undefined), incompleteSource };
       }
       const remaining = Array.from(groups.entries()).filter(([groupValue]) => !excluded.has(groupValue)).flatMap(([, rtIds]) => rtIds);
-      return remaining.length > 0 ? merged(remaining) : { rows: [], failures: [] };
+      return { ...(remaining.length > 0 ? await merged(remaining) : { rows: [], failures: [] }), incompleteSource };
     }
     const labels = ckTypeId
       ? await this.queryExecutor.fetchSeriesLabels(ckTypeId, sourceRtIds, this.config.seriesGroupField)
@@ -1300,6 +1323,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
         }
         // Series of the primary's resolution-aware fan-out that failed while others loaded (AB#8994).
         for (const hint of this.seriesFailureHints(f.value.failures ?? [])) pushHint(source.key, hint);
+        for (const hint of this.incompleteSourceHints(f.value.incompleteSource)) pushHint(source.key, hint);
         rowCount += f.value.rows.length;
         const series = source.primary
           ? this.withSeriesLabels(primaryRowsToSeries(f.value.rows, this.config, f.value.downsampled))
@@ -1434,7 +1458,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     prepared: PreparedSource,
     limit: number,
     generation: number
-  ): Promise<{ rows: QueryResultRow[]; downsampled: boolean; failures?: SeriesLoadFailure[] }> {
+  ): Promise<{ rows: QueryResultRow[]; downsampled: boolean; failures?: SeriesLoadFailure[]; incompleteSource?: IncompleteGroupSource }> {
     const ds = source.dataSource;
     // Widget filters belong to the primary query's type; query series run unfiltered.
     const fieldFilter = source.primary ? this.convertFiltersToDto(this.config.filters) ?? undefined : undefined;
@@ -1463,10 +1487,10 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
         // One source = one series: a single call over the whole scope, reduced server-side.
         return { rows: await downsample(ra.scopeRtIds, source.label), downsampled: true };
       }
-      const { rows, failures } = ds.aggregateSeriesByGroup && ra.ckTypeId
+      const { rows, failures, incompleteSource } = ds.aggregateSeriesByGroup && ra.ckTypeId
         ? await this.loadGroupAggregatedRows(ra.ckTypeId, ra.scopeRtIds, downsample)
         : await this.loadPerRtIdRows(ra.ckTypeId, ra.scopeRtIds, downsample);
-      return { rows, downsampled: true, failures };
+      return { rows, downsampled: true, failures, incompleteSource };
     }
 
     const scope = this.stateService.resolveStreamDataScope(ds.entitySelectorId, ds.queryFamily, ds.ignoreTimeFilter);

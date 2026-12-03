@@ -11,15 +11,16 @@ export type GetAssociationTargetsQueryVariablesDto = Exact<{
   targetCkTypeId: string;
   roleId: string;
   direction: Types.GraphDirectionDto;
-  first?: number | null | undefined;
+  first: number;
+  after?: string | null | undefined;
   attributeNames: Array<string> | string;
 }>;
 
 
-export type GetAssociationTargetsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { targets: { totalCount: number | null, items: Array<{ rtId: any, ckTypeId: any, rtWellKnownName: string | null, rtDisplayName: string, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
+export type GetAssociationTargetsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { targets: { totalCount: number | null, pageInfo: { hasNextPage: boolean, endCursor: string | null }, items: Array<{ rtId: any, ckTypeId: any, rtWellKnownName: string | null, rtDisplayName: string, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
 
 export const GetAssociationTargetsDocumentDto = gql`
-    query getAssociationTargets($rtId: OctoObjectId!, $ckTypeId: String!, $targetCkTypeId: String!, $roleId: String!, $direction: GraphDirection!, $first: Int, $attributeNames: [String!]!) {
+    query getAssociationTargets($rtId: OctoObjectId!, $ckTypeId: String!, $targetCkTypeId: String!, $roleId: String!, $direction: GraphDirection!, $first: Int!, $after: String, $attributeNames: [String!]!) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId, first: 1) {
       items {
@@ -30,8 +31,13 @@ export const GetAssociationTargetsDocumentDto = gql`
             roleId: $roleId
             direction: $direction
             first: $first
+            after: $after
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               ckTypeId

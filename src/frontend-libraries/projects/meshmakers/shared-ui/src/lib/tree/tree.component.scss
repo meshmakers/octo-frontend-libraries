@@ -1,0 +1,10 @@
+// Paging entry at the end of a tree level ("Load more", or the retry entry of a failed page, AB#8909).
+.mm-tree-paging-item {
+  font-style: italic;
+  opacity: 0.85;
+}
+
+.mm-tree-paging-item--error {
+  color: var(--kendo-color-error);
+  opacity: 1;
+}

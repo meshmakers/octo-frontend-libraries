@@ -11,10 +11,11 @@ import {
   TreeItemDropEvent,
   TreeViewComponent
 } from '@progress/kendo-angular-treeview';
-import { BehaviorSubject, from, Observable } from 'rxjs';
+import { BehaviorSubject, from, Observable, Subscription } from 'rxjs';
 import { TreeItemData } from '@meshmakers/shared-services';
 import { HierarchyDataSource } from '../data-sources/hierarchy-data-source';
 import { NodeDroppedEvent } from '../models/node-dropped-event';
+import { isTreePagingItem, TreePagingItem } from './tree-paging-item';
 
 @Component({
   selector: 'mm-tree-view',
@@ -76,11 +77,82 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected hasChildren = (item: object) => this.dataSource?.hasChildren(item as TreeItemData) ?? false;
   protected isExpanded = (item: object, _index: string) => this.expandedKeys.includes((item as TreeItemData).id);
-  protected fetchChildren = (item: object) : Observable<object[]> => from(this.dataSource?.fetchChildren(item as TreeItemData) ?? []);
+  /**
+   * The child levels the tree shows (AB#9825): each expansion's children live in a subject, so a
+   * paging entry inside a child level can be replaced by its next page in place. A level leaves the
+   * set when the tree stops listening to it (collapse, destroy) and on {@link refreshTree}.
+   */
+  private readonly childLevels = new Set<BehaviorSubject<TreeItemData[]>>();
+
+  protected fetchChildren = (item: object): Observable<object[]> => new Observable<TreeItemData[]>(subscriber => {
+    let level: BehaviorSubject<TreeItemData[]> | undefined;
+    const subscriptions = new Subscription();
+    subscriptions.add(from(this.dataSource?.fetchChildren(item as TreeItemData) ?? Promise.resolve([])).subscribe({
+      next: children => {
+        level = new BehaviorSubject<TreeItemData[]>(children);
+        this.childLevels.add(level);
+        subscriptions.add(level.subscribe(nodes => subscriber.next(nodes)));
+      },
+      error: error => subscriber.error(error)
+    }));
+    return () => {
+      subscriptions.unsubscribe();
+      if (level) {
+        this.childLevels.delete(level);
+      }
+    };
+  });
 
   protected onNodeSelect(treeItem: TreeItem) {
-
+    if (isTreePagingItem(treeItem.dataItem)) {
+      return;
+    }
     this.nodeSelected.emit(treeItem.dataItem);
+  }
+
+  /** Template helper: true for the paging entry of a level (AB#8909). */
+  protected isPagingItem(node: unknown): boolean {
+    return isTreePagingItem(node);
+  }
+
+  /**
+   * Loads the page a paging entry stands for and replaces the entry with the answer of
+   * {@link HierarchyDataSource.fetchMore}: the next entries, a new paging entry when more exist, or
+   * an error entry to retry. Ignored while that entry is already loading (a click raises both
+   * `nodeClick` and `selectionChange`). Paging works on the root level (AB#8909) and on every
+   * expanded child level (AB#9825).
+   */
+  protected async activatePagingItem(item: TreePagingItem): Promise<void> {
+    if (!this.dataSource || item.loading) {
+      return;
+    }
+    if (this.levelsContaining(item).length === 0) {
+      console.warn('Tree paging entry is not shown on any level:', item.id);
+      return;
+    }
+    item.loading = true;
+    this.cdRef.markForCheck();
+    let replacement: TreeItemData[];
+    try {
+      replacement = await this.dataSource.fetchMore(item);
+    } catch (error) {
+      // fetchMore answers a failed page with an error entry; this guards a data source that throws.
+      console.error('Error loading the next tree page:', error);
+      item.loading = false;
+      this.cdRef.markForCheck();
+      return;
+    }
+    for (const level of this.levelsContaining(item)) {
+      const current = level.value;
+      const index = current.indexOf(item);
+      level.next([...current.slice(0, index), ...replacement, ...current.slice(index + 1)]);
+    }
+    this.cdRef.markForCheck();
+  }
+
+  /** The root level and the child levels that show `item`. */
+  private levelsContaining(item: TreeItemData): BehaviorSubject<TreeItemData[]>[] {
+    return [this._rootNodes, ...this.childLevels].filter(level => level.value.includes(item));
   }
 
   /**
@@ -97,17 +169,26 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
     const item = index != null ? this.treeView?.itemLookup(index)?.item : undefined;
     if (item) {
       event.preventDefault();
+      if (isTreePagingItem(item.dataItem)) {
+        void this.activatePagingItem(item.dataItem);
+        return;
+      }
       this.nodeClick.emit(item.dataItem as TreeItemData);
     }
   }
 
   protected onNodeClick(event: NodeClickEvent) {
-
+    if (isTreePagingItem(event.item?.dataItem)) {
+      void this.activatePagingItem(event.item.dataItem);
+      return;
+    }
     this.nodeClick.emit(event.item?.dataItem);
   }
 
   protected onNodeDoubleClick(event: NodeClickEvent) {
-
+    if (isTreePagingItem(event.item?.dataItem)) {
+      return;
+    }
     this.nodeDoubleClick.emit(event.item?.dataItem);
   }
 
@@ -125,6 +206,7 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.dataSource) {
       console.debug('🔄 Refreshing tree root nodes');
       const rootNodes = await this.dataSource.fetchRootNodes();
+      this.childLevels.clear();
       this._rootNodes.next(rootNodes);
       console.debug('✅ Tree refreshed with', rootNodes.length, 'root nodes');
     }
@@ -135,6 +217,11 @@ export class TreeComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (!event.isValid) {
       console.debug('Drop event is not valid in drag and drop end event', event);
+      return;
+    }
+
+    // A paging entry is no entity: it can neither be moved nor be a drop target (AB#8909).
+    if (isTreePagingItem(event.sourceItem.item.dataItem) || isTreePagingItem(event.destinationItem?.item?.dataItem)) {
       return;
     }
 

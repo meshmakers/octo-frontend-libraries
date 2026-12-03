@@ -141,6 +141,11 @@ export interface EntityFormsMessages {
   emptyList: string;
   emptyRecords: string;
   emptyReferences: string;
+  /**
+   * Notice on a reference field whose labels could not be read (AB#8913); the targets stay listed
+   * with their plain names. Optional for older complete message objects.
+   */
+  referenceLabelsFailed?: string;
   entityNotFound: string;
   formNotFound: string;
   noFieldsToShow: string;
@@ -282,6 +287,7 @@ export const DEFAULT_ENTITY_FORMS_MESSAGES: EntityFormsMessages = {
   emptyList: 'No entries yet.',
   emptyRecords: 'No entries.',
   emptyReferences: 'Nothing selected.',
+  referenceLabelsFailed: 'The labels of some selected entries could not be loaded; their plain names are shown.',
   entityNotFound: 'The entity was not found.',
   formNotFound: 'No form is configured for this type.',
   noFieldsToShow: 'This form has no fields.',

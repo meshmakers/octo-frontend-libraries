@@ -1,10 +1,14 @@
 # SECRET-safe (AB#5542): explicit attribute list — the mapping fields the coverage tree reads.
+# The mappings are read in pages of at most $first (≤ 1000, the platform's page limit) after
+# $after (AB#9825); the coverage tree reads every page.
 query getNodeMappings(
   $rtId: OctoObjectId!
   $ckTypeId: String!
   $mapsToRoleId: String!
   $mapsFromRoleId: String!
   $mappingCkTypeId: String!
+  $first: Int!
+  $after: String
 ) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId) {
@@ -16,8 +20,14 @@ query getNodeMappings(
             roleId: $mapsToRoleId
             ckId: $mappingCkTypeId
             direction: INBOUND
+            first: $first
+            after: $after
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               ckTypeId

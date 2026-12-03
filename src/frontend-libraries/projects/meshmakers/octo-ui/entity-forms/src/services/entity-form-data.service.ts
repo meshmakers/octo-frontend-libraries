@@ -11,6 +11,7 @@ import {
   OCTO_SILENT_ERRORS,
   secretStateFromAttribute,
 } from '@meshmakers/octo-services';
+import { chunkForQuery, QUERY_PAGE_LIMIT, readAllPages } from '@meshmakers/shared-ui';
 import { firstValueFrom } from 'rxjs';
 import { toFormValue } from '../core/entity-form-value-mapper';
 import { ENTITY_FORM_SECRET_PLACEHOLDER_VALUES } from '../core/secret-write-availability';
@@ -361,12 +362,16 @@ export class EntityFormDataService {
     const targetCkTypeId = field.reference.targetCkTypeId;
     if (!NO_COLLECTION_ROOT_TYPES.includes(targetCkTypeId)) {
       try {
-        const result = await firstValueFrom(this.targetsGql.fetch({
-          variables: { ckTypeId, rtId, roleId: role.rtRoleId, targetCkTypeId, direction, first: 1000 },
-          fetchPolicy: 'network-only',
-        }));
-        const items = result.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.targets?.items ?? [];
-        return items.filter((i): i is NonNullable<typeof i> => !!i).map((i) => ({
+        // All targets, page by page (at most QUERY_PAGE_LIMIT per request, AB#8913): a field with more
+        // than one page of targets shows every target once, in the order of the connection.
+        const items = await readAllPages(async (after) => {
+          const result = await firstValueFrom(this.targetsGql.fetch({
+            variables: { ckTypeId, rtId, roleId: role.rtRoleId, targetCkTypeId, direction, first: QUERY_PAGE_LIMIT, after },
+            fetchPolicy: 'network-only',
+          }));
+          return result.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.targets;
+        });
+        return items.map((i) => ({
           rtId: i.rtId as string,
           ckTypeId: i.ckTypeId as string,
           displayName: displayNameOf(i as Parameters<typeof displayNameOf>[0]),
@@ -375,29 +380,39 @@ export class EntityFormDataService {
         // Fall through to the definitions-based read.
       }
     }
-    const defs = await firstValueFrom(this.definitionsGql.fetch({
-      variables: { ckTypeId, rtId, roleId: role.rtRoleId, direction, first: 1000 },
-      fetchPolicy: 'network-only',
-    }));
-    const edges = defs.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.definitions?.items ?? [];
-    const refs = edges.filter((e): e is NonNullable<typeof e> => !!e).map((e) => role.direction === 'out'
+    const edges = await readAllPages(async (after) => {
+      const defs = await firstValueFrom(this.definitionsGql.fetch({
+        variables: { ckTypeId, rtId, roleId: role.rtRoleId, direction, first: QUERY_PAGE_LIMIT, after },
+        fetchPolicy: 'network-only',
+      }));
+      return defs.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.definitions;
+    });
+    const refs = edges.map((e) => role.direction === 'out'
       ? { rtId: e.targetRtId as string, ckTypeId: e.targetCkTypeId as string }
       : { rtId: e.originRtId as string, ckTypeId: e.originCkTypeId as string });
     const named = await this.lookupDisplayNames(refs);
     return refs.map((r) => named.get(r.rtId) ?? { ...r, displayName: r.rtId });
   }
 
-  /** Display names for ids, grouped by type; selects only the `name` attribute (secret-safe). */
+  /**
+   * Display names for ids, grouped by type, in blocks of at most `QUERY_PAGE_LIMIT` ids per request
+   * (AB#8913); selects only the `name` attribute (secret-safe). A block that fails leaves its ids
+   * without a name: the caller shows the rtId, every reference stays in the list.
+   */
   private async lookupDisplayNames(refs: { rtId: string; ckTypeId: string }[]): Promise<Map<string, EntityFormTargetRef>> {
     const byType = new Map<string, string[]>();
     for (const r of refs) {
       if (!r.ckTypeId) {
         continue;
       }
-      byType.set(r.ckTypeId, [...(byType.get(r.ckTypeId) ?? []), r.rtId]);
+      const ids = byType.get(r.ckTypeId) ?? [];
+      ids.push(r.rtId);
+      byType.set(r.ckTypeId, ids);
     }
+    const blocks = [...byType.entries()].flatMap(([ckTypeId, ids]) =>
+      chunkForQuery([...new Set(ids)]).map((block) => [ckTypeId, block] as const));
     const named = new Map<string, EntityFormTargetRef>();
-    await Promise.all([...byType.entries()].map(async ([ckTypeId, ids]) => {
+    await Promise.all(blocks.map(async ([ckTypeId, ids]) => {
       try {
         const result = await firstValueFrom(this.referenceOptionsGql.fetch({
           variables: { ckTypeId, first: ids.length, fieldFilters: [{ attributePath: 'rtId', operator: FieldFilterOperatorsDto.InDto, comparisonValue: ids }] },

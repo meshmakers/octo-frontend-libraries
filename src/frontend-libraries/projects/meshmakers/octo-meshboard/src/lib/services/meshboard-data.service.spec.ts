@@ -155,7 +155,7 @@ describe('MeshBoardDataService', () => {
                 rtCreationDateTime: null,
                 rtChangedDateTime: null,
                 attributes: { items: [] },
-                associations: { definitions: { totalCount: null, items: [] } }
+                associations: { definitions: { totalCount: null, pageInfo: { hasNextPage: false, endCursor: null }, items: [] } }
               }]
             }
           }
@@ -256,6 +256,7 @@ describe('MeshBoardDataService', () => {
                 },
                 associations: {
                   definitions: {
+                    pageInfo: { hasNextPage: false, endCursor: null },
                     totalCount: 1,
                     items: [{
                       targetRtId: 'target-1',
@@ -287,6 +288,97 @@ describe('MeshBoardDataService', () => {
       });
     }));
 
+    describe('association paging (AB#9825)', () => {
+      const dataSource: RuntimeEntityDataSource = { type: 'runtimeEntity', rtId: 'ctx', ckTypeId: 'TestType' };
+
+      /** The server's answer for `total` association definitions, served in offset pages. */
+      function serveDefinitions(total: number): void {
+        getDashboardEntityGQLSpy.fetch.mockImplementation(((options: { variables: Record<string, unknown> }) => {
+          const v = options.variables;
+          const first = v['associationsFirst'] as number;
+          const after = v['associationsAfter'] as string | null | undefined;
+          const start = after == null ? 0 : Number(after) + 1;
+          const end = Math.min(start + first, total);
+          const items = Array.from({ length: end - start }, (_, i) => ({
+            targetRtId: `t-${start + i}`,
+            targetCkTypeId: 'TargetType',
+            originRtId: 'ctx',
+            originCkTypeId: 'TestType',
+            ckAssociationRoleId: 'System/RelatedTo'
+          }));
+          return of({
+            data: {
+              runtime: {
+                runtimeEntities: {
+                  items: [{
+                    rtId: 'ctx',
+                    ckTypeId: 'TestType',
+                    rtWellKnownName: null,
+                    rtDisplayName: 'Context',
+                    rtCreationDateTime: null,
+                    rtChangedDateTime: null,
+                    attributes: { items: after == null ? [{ attributeName: 'name', value: 'Context' }] : [] },
+                    associations: {
+                      definitions: {
+                        totalCount: total,
+                        pageInfo: { hasNextPage: end < total, endCursor: String(end - 1) },
+                        items
+                      }
+                    }
+                  }]
+                }
+              }
+            },
+            loading: false,
+            networkStatus: 7
+          });
+        }) as never);
+      }
+
+      function requestedVariables(): Record<string, unknown>[] {
+        return getDashboardEntityGQLSpy.fetch.mock.calls.map(c => (c[0] as { variables: Record<string, unknown> }).variables);
+      }
+
+      it('reads 2500 associations in pages of at most 1000, each exactly once', async () => {
+        serveDefinitions(2500);
+
+        const entity = await firstValueFrom(service.fetchRuntimeEntity(dataSource));
+
+        const calls = requestedVariables();
+        expect(calls.length).toBe(3);
+        for (const v of calls) {
+          expect(v['withAssociations']).toBe(true);
+          expect(v['associationsFirst']).toBeLessThanOrEqual(1000);
+        }
+        expect(calls.map(v => v['associationsAfter'] ?? null)).toEqual([null, '999', '1999']);
+        // Follow-up pages read no attributes; the entity's attributes come from the first page.
+        expect((calls[1]['attributeNames'] as string[]).length).toBe(0);
+        expect(entity?.attributes).toEqual([{ attributeName: 'name', value: 'Context' }]);
+        expect(entity?.associations.length).toBe(2500);
+        expect(new Set(entity?.associations.map(a => a.targetRtId)).size).toBe(2500);
+      });
+
+      it('sends exactly one request for 1000 associations or fewer', async () => {
+        serveDefinitions(1000);
+
+        const entity = await firstValueFrom(service.fetchEntityWithAssociations('ctx', 'TestType'));
+
+        expect(getDashboardEntityGQLSpy.fetch).toHaveBeenCalledTimes(1);
+        expect(entity?.associations.length).toBe(1000);
+      });
+
+      it('fails the read when a follow-up page fails - no partial association list', async () => {
+        serveDefinitions(2500);
+        const served = getDashboardEntityGQLSpy.fetch.getMockImplementation()!;
+        getDashboardEntityGQLSpy.fetch.mockImplementation(((options: { variables: Record<string, unknown> }) =>
+          options.variables['associationsAfter'] == null
+            ? served(options as never)
+            : throwError(() => new Error('page refused'))) as never);
+
+        await expect(firstValueFrom(service.fetchRuntimeEntity(dataSource))).rejects.toThrow('page refused');
+      });
+    });
+
     it('should handle null attributes gracefully', () => new Promise<void>((done) => {
       const dataSource: RuntimeEntityDataSource = {
         type: 'runtimeEntity',
@@ -312,7 +404,7 @@ describe('MeshBoardDataService', () => {
                     { attributeName: 'valid', value: 'keep' }
                   ]
                 },
-                associations: { definitions: { totalCount: null, items: [] } }
+                associations: { definitions: { totalCount: null, pageInfo: { hasNextPage: false, endCursor: null }, items: [] } }
               }]
             }
           }
@@ -349,6 +441,7 @@ describe('MeshBoardDataService', () => {
                 attributes: { items: [] },
                 associations: {
                   definitions: {
+                    pageInfo: { hasNextPage: false, endCursor: null },
                     totalCount: null,
                     items: [
                       null,
@@ -390,6 +483,65 @@ describe('MeshBoardDataService', () => {
       await firstValueFrom(service.fetchAssociationTargets('r1', 'Src/Type', 'Tgt/Type', 'Role', 'out', ['name', 'password']));
 
       expect(fetch.mock.lastCall![0]!.variables!.attributeNames).toEqual(['name']);
+    });
+
+    it('reads a group of 2500 targets in pages of at most 1000 (AB#9825)', async () => {
+      const gql = TestBed.inject(GetAssociationTargetsDtoGQL);
+      const fetch = vi.spyOn(gql, 'fetch').mockImplementation(((options: { variables: { first: number; after?: string | null } }) => {
+        const start = options.variables.after == null ? 0 : Number(options.variables.after) + 1;
+        const end = Math.min(start + options.variables.first, 2500);
+        return of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
+          totalCount: 2500,
+          pageInfo: { hasNextPage: end < 2500, endCursor: String(end - 1) },
+          items: Array.from({ length: end - start }, (_, i) => ({ rtId: `t${start + i}`, ckTypeId: 'TestModel/Target', attributes: { items: [] } }))
+        } } }] } } } });
+      }) as never);
+
+      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'TestModel/Source', 'TestModel/Target', 'Role', 'out', [], 2500));
+
+      expect(targets.length).toBe(2500);
+      expect(new Set(targets.map(t => t.rtId)).size).toBe(2500);
+      const variables = fetch.mock.calls.map(c => (c[0] as { variables: { first: number; after?: string | null } }).variables);
+      expect(variables.map(v => v.first)).toEqual([1000, 1000, 1000]);
+      expect(variables.map(v => v.after ?? null)).toEqual([null, '999', '1999']);
+    });
+
+    it('fails instead of returning a cut list when a page gives no new cursor (AB#9825)', async () => {
+      const gql = TestBed.inject(GetAssociationTargetsDtoGQL);
+      vi.spyOn(gql, 'fetch').mockReturnValue(of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
+        totalCount: 2500, pageInfo: { hasNextPage: true, endCursor: '999' },
+        items: Array.from({ length: 1000 }, (_, i) => ({ rtId: `t${i}`, ckTypeId: 'TestModel/Target', attributes: { items: [] } }))
+      } } }] } } } }) as never);
+
+      await expect(firstValueFrom(service.fetchAssociationTargets('r1', 'TestModel/Source', 'TestModel/Target', 'Role', 'out', [], 2500)))
+        .rejects.toThrow('incomplete');
+    });
+
+    it('returns the wanted targets of a full page even when that page gives no cursor (AB#9825)', async () => {
+      const gql = TestBed.inject(GetAssociationTargetsDtoGQL);
+      const fetch = vi.spyOn(gql, 'fetch').mockReturnValue(of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
+        totalCount: 5000, pageInfo: { hasNextPage: true, endCursor: null },
+        items: Array.from({ length: 100 }, (_, i) => ({ rtId: `t${i}`, ckTypeId: 'TestModel/Target', attributes: { items: [] } }))
+      } } }] } } } }) as never);
+
+      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'TestModel/Source', 'TestModel/Target', 'Role', 'out'));
+
+      expect(targets.length).toBe(100);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends one request for the default 100 targets (AB#9825)', async () => {
+      const gql = TestBed.inject(GetAssociationTargetsDtoGQL);
+      const fetch = vi.spyOn(gql, 'fetch').mockReturnValue(of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
+        totalCount: 5000, pageInfo: { hasNextPage: true, endCursor: '99' },
+        items: Array.from({ length: 100 }, (_, i) => ({ rtId: `t${i}`, ckTypeId: 'TestModel/Target', attributes: { items: [] } }))
+      } } }] } } } }) as never);
+
+      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'TestModel/Source', 'TestModel/Target', 'Role', 'out'));
+
+      expect(targets.length).toBe(100);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect((fetch.mock.calls[0][0] as { variables: { first: number } }).variables.first).toBe(100);
     });
   });
 
@@ -482,7 +634,7 @@ describe('MeshBoardDataService', () => {
       await firstValueFrom(service.fetchEntityWithAssociations('entity-1', 'EntityType'));
 
       expect(getDashboardEntityGQLSpy.fetch).toHaveBeenCalledWith({
-        variables: { rtId: 'entity-1', ckTypeId: 'EntityType', attributeNames: ['name', 'value', 'groupKey'] }
+        variables: expect.objectContaining({ rtId: 'entity-1', ckTypeId: 'EntityType', attributeNames: ['name', 'value', 'groupKey'] })
       });
     });
 
@@ -499,7 +651,7 @@ describe('MeshBoardDataService', () => {
                 rtCreationDateTime: null,
                 rtChangedDateTime: null,
                 attributes: { items: [] },
-                associations: { definitions: { totalCount: null, items: [] } }
+                associations: { definitions: { totalCount: null, pageInfo: { hasNextPage: false, endCursor: null }, items: [] } }
               }]
             }
           }
@@ -1109,6 +1261,14 @@ describe('MeshBoardDataService', () => {
         });
       });
 
+      it('caps a persisted maxItems above the page limit at 1000 (AB#8907)', async () => {
+        queryExecutorSpy.execute.mockReturnValue(of(runtimeResult([])));
+
+        await service.fetchRepeaterData({ type: 'repeaterQuery', queryRtId: 'query-123', queryFamily: 'runtime', maxItems: 5000 });
+
+        expect(queryExecutorSpy.execute).toHaveBeenCalledWith('runtime', 'query-123', { first: 1000, streamDataArgs: undefined });
+      });
+
       it('should route stream-data queries with the time-range from state', async () => {
         const dataSource: RepeaterQueryDataSource = {
           type: 'repeaterQuery',
@@ -1185,6 +1345,32 @@ describe('MeshBoardDataService', () => {
     });
 
     describe('Entity Mode', () => {
+      it('caps a persisted maxItems above the page limit at 1000 (AB#8907)', async () => {
+        getEntitiesByCkTypeGQLSpy.fetch.mockReturnValue(of({
+          data: { runtime: { runtimeEntities: { totalCount: 0, items: [] } } },
+          loading: false,
+          networkStatus: 7
+        } as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'TestModel/Machine', maxItems: 2500 });
+
+        const variables = (getEntitiesByCkTypeGQLSpy.fetch.mock.calls[0][0] as { variables: { first: number } }).variables;
+        expect(variables.first).toBe(1000);
+      });
+
+      it('keeps a maxItems within the page limit unchanged', async () => {
+        getEntitiesByCkTypeGQLSpy.fetch.mockReturnValue(of({
+          data: { runtime: { runtimeEntities: { totalCount: 0, items: [] } } },
+          loading: false,
+          networkStatus: 7
+        } as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'TestModel/Machine', maxItems: 100 });
+
+        const variables = (getEntitiesByCkTypeGQLSpy.fetch.mock.calls[0][0] as { variables: { first: number } }).variables;
+        expect(variables.first).toBe(100);
+      });
+
       it('should fetch entities by CK type', async () => {
         const dataSource: RepeaterQueryDataSource = {
           type: 'repeaterQuery',
@@ -1428,7 +1614,7 @@ describe('MeshBoardDataService', () => {
                 rtCreationDateTime: null,
                 rtChangedDateTime: null,
                 attributes: { items: [] },
-                associations: { definitions: { totalCount: null, items: [] } }
+                associations: { definitions: { totalCount: null, pageInfo: { hasNextPage: false, endCursor: null }, items: [] } }
               }]
             }
           }
@@ -1456,7 +1642,7 @@ describe('MeshBoardDataService', () => {
                 rtCreationDateTime: null,
                 rtChangedDateTime: null,
                 attributes: { items: [] },
-                associations: { definitions: { totalCount: null, items: [] } }
+                associations: { definitions: { totalCount: null, pageInfo: { hasNextPage: false, endCursor: null }, items: [] } }
               }]
             }
           }

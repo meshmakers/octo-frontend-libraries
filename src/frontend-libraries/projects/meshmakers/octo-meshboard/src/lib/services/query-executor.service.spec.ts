@@ -787,17 +787,111 @@ describe('QueryExecutorService', () => {
       }
     });
 
-    it('warns when the population exceeds the fetched page', async () => {
+    // AB#8907: a server fake that pages like the asset repository — `first` rows after the
+    // `arrayconnection:<n>` cursor, `rtId IN` scope applied, and the page-size guard's refusal of
+    // `first` above 1000 or an `rtId IN` request above 1000 ids.
+    const pagingServer = (population: { rtId: string; group: string }[]) => {
+      const requests: { first: number; after?: string; scope?: string[] }[] = [];
+      entitiesGqlSpy.fetch.mockImplementation(((options: { variables: Record<string, unknown> }) => {
+        const v = options.variables;
+        const first = v['first'] as number;
+        const after = v['after'] as string | undefined;
+        const filters = v['fieldFilters'] as { comparisonValue: string[] }[] | undefined;
+        const scope = filters?.[0]?.comparisonValue;
+        requests.push({ first, after, scope });
+        if (first > 1000 || (scope && scope.length > 1000)) {
+          throw new Error('ASSET1007: the page-size guard refused the request');
+        }
+        const scoped = scope ? population.filter(p => scope.includes(p.rtId)) : population;
+        const sorted = [...scoped].sort((a, b) => a.rtId.localeCompare(b.rtId));
+        const start = after ? Number(atob(after).split(':')[1]) + 1 : 0;
+        const items = sorted.slice(start, start + first).map(p => ({
+          rtId: p.rtId, attributes: { items: [{ attributeName: 'category', value: p.group }] }
+        }));
+        return of(makeApolloResult({ runtime: { runtimeEntities: { totalCount: scoped.length, items } } }));
+      }) as unknown as typeof entitiesGqlSpy.fetch);
+      return requests;
+    };
+    const population = (n: number) => Array.from({ length: n }, (_, i) => ({
+      rtId: `e${String(i).padStart(5, '0')}`,
+      group: `G${i % 7}`
+    }));
+    const singleReadGroups = (rows: { rtId: string; group: string }[]) => {
+      const map = new Map<string, string[]>();
+      for (const r of [...rows].sort((a, b) => a.rtId.localeCompare(b.rtId))) {
+        map.set(r.group, [...(map.get(r.group) ?? []), r.rtId]);
+      }
+      return map;
+    };
+    const sortedGroups = (groups: Map<string, string[]>) =>
+      new Map([...groups.entries()].map(([k, ids]) => [k, [...ids].sort()]));
+
+    it('reads 2500 entities in pages of at most 1000 and builds the same map as one unbounded read', async () => {
+      const rows = population(2500);
+      const requests = pagingServer(rows);
+
+      const result = await service.fetchEntityGroupsWithInfo('Test/Type', 'category');
+
+      expect(requests.map(r => r.first)).toEqual([1000, 1000, 1000]);
+      expect(requests.every(r => r.first <= 1000)).toBe(true);
+      expect(sortedGroups(result.groups)).toEqual(sortedGroups(singleReadGroups(rows)));
+      const all = [...result.groups.values()].flat();
+      expect(all.length).toBe(2500);
+      expect(new Set(all).size).toBe(2500);
+      expect(result).toMatchObject({ read: 2500, total: 2500, truncated: false });
+    });
+
+    it('needs one request below the page limit', async () => {
+      const requests = pagingServer(population(300));
+
+      const result = await service.fetchEntityGroupsWithInfo('Test/Type', 'category');
+
+      expect(requests.length).toBe(1);
+      expect(result.truncated).toBe(false);
+    });
+
+    it('stops at the cap of 5000 and reports the read as truncated', async () => {
       const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
-      entitiesGqlSpy.fetch.mockReturnValue(of(makeApolloResult({
-        runtime: { runtimeEntities: { totalCount: 9000, items: [{ rtId: 's1', attributes: { items: [
-          { attributeName: 'category', value: 'A' }
-        ] } }] } }
-      })) as ReturnType<typeof entitiesGqlSpy.fetch>);
+      const requests = pagingServer(population(6200));
 
-      await service.fetchEntityGroups('Test/Type', 'category');
+      const result = await service.fetchEntityGroupsWithInfo('Test/Type', 'category');
 
+      expect(requests.length).toBe(5);
+      expect(requests.every(r => r.first <= 1000)).toBe(true);
+      expect(result).toMatchObject({ read: 5000, total: 6200, truncated: true });
       expect(warn).toHaveBeenCalled();
+    });
+
+    it('sends a scope of more than 1000 rtIds in blocks of at most 1000 with the same result as one scope', async () => {
+      const rows = population(3000);
+      const scope = rows.filter((_, i) => i % 2 === 0).map(r => r.rtId); // 1500 ids
+      const requests = pagingServer(rows);
+
+      const result = await service.fetchEntityGroupsWithInfo('Test/Type', 'category', scope);
+
+      expect(requests.map(r => r.scope?.length)).toEqual([1000, 500]);
+      const expected = singleReadGroups(rows.filter(r => scope.includes(r.rtId)));
+      expect(sortedGroups(result.groups)).toEqual(sortedGroups(expected));
+      expect(result).toMatchObject({ read: 1500, total: 1500, truncated: false });
+    });
+
+    it('counts a scope block the cap left unread towards the total', async () => {
+      vi.spyOn(console, 'warn').mockReturnValue(undefined);
+      const rows = population(6000);
+      const requests = pagingServer(rows);
+
+      const result = await service.fetchEntityGroupsWithInfo('Test/Type', 'category', rows.map(r => r.rtId));
+
+      expect(requests.every(r => r.first <= 1000 && (r.scope?.length ?? 0) <= 1000)).toBe(true);
+      expect(result).toMatchObject({ read: 5000, total: 6000, truncated: true });
+    });
+
+    it('fetchEntityGroups returns the groups of the paged read', async () => {
+      pagingServer(population(1200));
+
+      const groups = await service.fetchEntityGroups('Test/Type', 'category');
+
+      expect([...groups.values()].flat().length).toBe(1200);
     });
   });
 });

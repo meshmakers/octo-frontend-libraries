@@ -55,7 +55,7 @@ import {asyncScheduler, Subject, Subscription} from 'rxjs';
 import {debounceTime, distinctUntilChanged, observeOn, takeUntil} from 'rxjs/operators';
 import {CronHumanizerService} from '../cron-builder/services/cron-humanizer.service';
 import {EmptyStateComponent} from '../empty-state/empty-state.component';
-import {ExportFetchProgress, ExportFetchResult, formatExportMessage} from './list-view-export';
+import {DEFAULT_EXPORT_PAGE_SIZE, ExportFetchProgress, ExportFetchResult, formatExportMessage} from './list-view-export';
 import {buildCsv, CsvColumn, downloadCsv} from './list-view-csv';
 import {applyExcelDisplayValues, ExcelColumn} from './list-view-excel';
 import {ListViewDateFormatter} from './list-view-date';
@@ -321,8 +321,9 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
   /**
    * Rows per request when an export fetches all rows of the current filter, search and sort
    * through the data source (AB#8122). Requests run one after the other, never in parallel.
+   * At most the platform's page limit of 1000 (`QUERY_PAGE_LIMIT`, AB#8905); a larger value is cut to it.
    */
-  @Input() public exportPageSize = 2000;
+  @Input() public exportPageSize = DEFAULT_EXPORT_PAGE_SIZE;
 
   /**
    * Maximum number of rows an export contains (AB#8122). A larger result is cut to the first

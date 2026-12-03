@@ -1,7 +1,17 @@
 # Generic runtime selection — SECRET-safe (AB#5542): `$attributeNames` is required and
 # non-nullable — `[]` for rt* fields only, a fixed camelCase list, or
 # `SecretSafeAttributeNamesService.forCkType()` (octo-ui) for "all non-secret attributes".
-query getDashboardEntity($rtId: OctoObjectId!, $ckTypeId: String!, $attributeNames: [String!]!) {
+# Association definitions (AB#9825): only with `$withAssociations: true`, one page of at most
+# `$associationsFirst` (≤ 1000, QUERY_PAGE_LIMIT) after `$associationsAfter`; the platform refuses
+# a nested to-many navigation without `first`. MeshBoardDataService reads all pages.
+query getDashboardEntity(
+  $rtId: OctoObjectId!
+  $ckTypeId: String!
+  $attributeNames: [String!]!
+  $withAssociations: Boolean! = false
+  $associationsFirst: Int = 1000
+  $associationsAfter: String
+) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId, first: 1) {
       items {
@@ -17,9 +27,13 @@ query getDashboardEntity($rtId: OctoObjectId!, $ckTypeId: String!, $attributeNam
             value
           }
         }
-        associations {
-          definitions(direction: ANY) {
+        associations @include(if: $withAssociations) {
+          definitions(direction: ANY, first: $associationsFirst, after: $associationsAfter) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               targetRtId
               targetCkTypeId

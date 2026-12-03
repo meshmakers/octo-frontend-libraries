@@ -231,6 +231,15 @@ export interface RuntimeBrowserMessages {
   noEntitiesOfTypeText?: string;
   /** Text of the root node of the models in the tree. Default: "CK Models" */
   ckModelsRoot?: string;
+  /**
+   * Entry at the end of the tree roots when more exist (AB#8909); `{loaded}` and `{total}` are
+   * replaced by the counts. Default: "Load more ({loaded} of {total})"
+   */
+  treeLoadMore?: string;
+  /** Text of that entry while the next page loads. Default: "Loading…" */
+  treeLoading?: string;
+  /** Entry that replaces tree roots that failed to load; selecting it retries. Default: "Could not load the entries. Select to retry." */
+  treeLoadError?: string;
 }
 
 /**
@@ -366,4 +375,7 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   noEntitiesOfType: 'No entities of this type yet',
   noEntitiesOfTypeText: 'Entities of this type appear here once they are created.',
   ckModelsRoot: 'CK Models',
+  treeLoadMore: 'Load more ({loaded} of {total})',
+  treeLoading: 'Loading…',
+  treeLoadError: 'Could not load the entries. Select to retry.',
 };

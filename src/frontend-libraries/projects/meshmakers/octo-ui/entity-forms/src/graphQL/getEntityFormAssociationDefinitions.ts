@@ -11,20 +11,30 @@ export type EntityFormGetAssociationDefinitionsQueryVariablesDto = Exact<{
   roleId: string;
   direction: Types.GraphDirectionDto;
   first?: number | null | undefined;
+  after?: string | null | undefined;
 }>;
 
 
-export type EntityFormGetAssociationDefinitionsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { definitions: { totalCount: number | null, items: Array<{ originRtId: any, originCkTypeId: any, targetRtId: any, targetCkTypeId: any, ckAssociationRoleId: any } | null> | null } | null } | null } | null> | null } | null } | null };
+export type EntityFormGetAssociationDefinitionsQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, associations: { definitions: { totalCount: number | null, pageInfo: { hasNextPage: boolean, endCursor: string | null }, items: Array<{ originRtId: any, originCkTypeId: any, targetRtId: any, targetCkTypeId: any, ckAssociationRoleId: any } | null> | null } | null } | null } | null> | null } | null } | null };
 
 export const EntityFormGetAssociationDefinitionsDocumentDto = gql`
-    query entityFormGetAssociationDefinitions($ckTypeId: String!, $rtId: OctoObjectId!, $roleId: String!, $direction: GraphDirection!, $first: Int) {
+    query entityFormGetAssociationDefinitions($ckTypeId: String!, $rtId: OctoObjectId!, $roleId: String!, $direction: GraphDirection!, $first: Int, $after: String) {
   runtime {
     runtimeEntities(ckId: $ckTypeId, rtId: $rtId, first: 1) {
       items {
         rtId
         associations {
-          definitions(direction: $direction, roleId: $roleId, first: $first) {
+          definitions(
+            direction: $direction
+            roleId: $roleId
+            first: $first
+            after: $after
+          ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               originRtId
               originCkTypeId

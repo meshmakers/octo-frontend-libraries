@@ -2,7 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, firstValueFrom, from } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
-import { AggregationTypeDto, CkRollupFunctionDto, FieldFilterDto, FieldFilterOperatorsDto, OCTO_HANDLES_PAGE_OUT_OF_RANGE, OCTO_SILENT_ERRORS, QueryModeDto, ResolveSeriesQueryInputDto, SeriesResolutionSignalDto, SortDto, StreamDataArgumentsDto } from '@meshmakers/octo-services';
+import { AggregationTypeDto, CkRollupFunctionDto, FieldFilterDto, FieldFilterOperatorsDto, OCTO_HANDLES_PAGE_OUT_OF_RANGE, OCTO_SILENT_ERRORS, QueryModeDto, ResolveSeriesQueryInputDto, SeriesResolutionSignalDto, SortDto, SortOrdersDto, StreamDataArgumentsDto } from '@meshmakers/octo-services';
+import { chunkForQuery, QUERY_PAGE_LIMIT } from '@meshmakers/shared-ui';
 import { ExecuteRuntimeQueryDtoGQL } from '../graphQL/executeRuntimeQuery';
 import { ExecuteStreamDataQueryDtoGQL } from '../graphQL/executeStreamDataQuery';
 import { GetEntitiesByCkTypeDtoGQL } from '../graphQL/getEntitiesByCkType';
@@ -11,6 +12,24 @@ import { GetSystemPersistentQueriesDtoGQL } from '../graphQL/getSystemPersistent
 import { ResolveSeriesQueryDtoGQL } from '../graphQL/resolveSeriesQuery';
 import { TransientDownsamplingDtoGQL } from '../graphQL/transientDownsampling';
 import { QueryFamily, queryFamily } from '../utils/query-family';
+
+/**
+ * Result of the group-aggregation source read (AB#4714, AB#8907): `groupValue → rtIds`, how many
+ * source entities were read and how many exist. `truncated` is true when the read stopped at
+ * {@link QueryExecutorService.ENTITY_GROUP_FETCH_CAP}, so some series may be incomplete.
+ */
+export interface EntityGroupsResult {
+  groups: Map<string, string[]>;
+  read: number;
+  total: number;
+  truncated: boolean;
+}
+
+/** One source entity of the group-aggregation read, as the generated query returns it. */
+type EntityGroupItem = {
+  rtId?: unknown;
+  attributes?: { items?: ({ attributeName?: string | null; value?: unknown } | null)[] | null } | null;
+} | null;
 
 /**
  * Result of resolution-aware series routing (AB#4290). The caller runs the existing
@@ -487,46 +506,82 @@ export class QueryExecutorService {
   }
 
   /** Cap on the source-entity population read for group-aggregation (AB#4714). A truncated read is
-   *  logged, never silent. */
-  private static readonly ENTITY_GROUP_FETCH_CAP = 5000;
+   *  logged and reported to the widget ({@link EntityGroupsResult.truncated}), never silent. */
+  static readonly ENTITY_GROUP_FETCH_CAP = 5000;
 
   /**
-   * Group-aggregation source resolution (AB#4714): fetches the source entities of `ckTypeId` in a
-   * single bulk read and buckets their rtIds by the value of `groupField` (canonical match — case
-   * and non-alphanumerics are ignored, so an archive column name maps to its CK attribute). Returns
-   * `groupValue → rtIds`. Optionally restricted to `restrictRtIds` (an entity-selector scope): the
-   * restriction is applied server-side as an `rtId IN` field filter of the same request (so the
-   * {@link ENTITY_GROUP_FETCH_CAP} counts scoped entities only), and entities outside the set are
-   * dropped again on the client as a guard. Entities whose group attribute is missing/null are
-   * omitted (they cannot be attributed to a line). The population is bounded to
-   * {@link ENTITY_GROUP_FETCH_CAP}; a truncated read is logged (never silently capped).
+   * Group-aggregation source resolution (AB#4714): the `groupValue → rtIds` map of
+   * {@link fetchEntityGroupsWithInfo}, for callers that need no truncation info.
    */
   async fetchEntityGroups(
     ckTypeId: string,
     groupField: string,
     restrictRtIds?: string[]
   ): Promise<Map<string, string[]>> {
+    return (await this.fetchEntityGroupsWithInfo(ckTypeId, groupField, restrictRtIds)).groups;
+  }
+
+  /**
+   * Group-aggregation source resolution (AB#4714): reads the source entities of `ckTypeId` and
+   * buckets their rtIds by the value of `groupField` (canonical match — case and non-alphanumerics
+   * are ignored, so an archive column name maps to its CK attribute). Optionally restricted to
+   * `restrictRtIds` (an entity-selector scope): the restriction is applied server-side as an
+   * `rtId IN` field filter (so the {@link ENTITY_GROUP_FETCH_CAP} counts scoped entities only), and
+   * entities outside the set are dropped again on the client as a guard. Entities whose group
+   * attribute is missing/null are omitted (they cannot be attributed to a line).
+   *
+   * The platform serves at most {@link QUERY_PAGE_LIMIT} entities per request and refuses an
+   * `rtId IN` filter request above it (AB#8907): the read pages with `first` ≤ 1000 (cursor `after`,
+   * sorted by rtId so pages neither overlap nor leave gaps), a scope of more than 1000 rtIds is sent
+   * in blocks of at most 1000, and the read stops at {@link ENTITY_GROUP_FETCH_CAP} entities over all
+   * blocks. A truncated read is logged and returned as `truncated` (never silently capped).
+   */
+  async fetchEntityGroupsWithInfo(
+    ckTypeId: string,
+    groupField: string,
+    restrictRtIds?: string[]
+  ): Promise<EntityGroupsResult> {
     const groups = new Map<string, string[]>();
     const canon = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
     const wanted = canon(groupField);
     const restrict = restrictRtIds && restrictRtIds.length > 0 ? new Set(restrictRtIds) : null;
+    const cap = QueryExecutorService.ENTITY_GROUP_FETCH_CAP;
 
     const attributeNames = await this.matchingAttributeNames(ckTypeId, wanted, canon);
-    const res = await firstValueFrom(
-      this.entitiesGql.fetch({ variables: {
-        ckTypeId,
-        attributeNames,
-        first: QueryExecutorService.ENTITY_GROUP_FETCH_CAP,
-        fieldFilters: QueryExecutorService.withRtIdScope(undefined, restrictRtIds)
-      } })
-    );
-    const connection = res.data?.runtime?.runtimeEntities;
-    const items = connection?.items ?? [];
-    const total = connection?.totalCount ?? items.length;
-    if (total > items.length) {
+    // One unscoped read, or one read per block of at most QUERY_PAGE_LIMIT scope rtIds.
+    const scopes: (string[] | undefined)[] = restrict ? chunkForQuery([...restrict]) : [undefined];
+    const items: EntityGroupItem[] = [];
+    let total = 0;
+    for (const scope of scopes) {
+      let offset = 0;
+      let scopeTotal: number | null = null;
+      while (items.length < cap) {
+        const res = await firstValueFrom(
+          this.entitiesGql.fetch({ variables: {
+            ckTypeId,
+            attributeNames,
+            first: Math.min(QUERY_PAGE_LIMIT, cap - items.length),
+            after: offset > 0 ? btoa(`arrayconnection:${offset - 1}`) : undefined,
+            sort: [{ attributePath: 'rtId', sortOrder: SortOrdersDto.AscendingDto }],
+            fieldFilters: QueryExecutorService.withRtIdScope(undefined, scope)
+          } })
+        );
+        const connection = res.data?.runtime?.runtimeEntities;
+        const page = connection?.items ?? [];
+        scopeTotal ??= connection?.totalCount ?? page.length;
+        items.push(...page);
+        offset += page.length;
+        if (page.length === 0 || offset >= scopeTotal) break;
+      }
+      // A block not read (cap reached before it) still counts towards the total: one count request.
+      total += scopeTotal ?? await this.countEntities(ckTypeId, scope);
+    }
+
+    const truncated = total > items.length;
+    if (truncated) {
       console.warn(
         `Group-aggregation: ${ckTypeId} has ${total} entities but only ${items.length} were read `
-        + `(cap ${QueryExecutorService.ENTITY_GROUP_FETCH_CAP}); some series may be incomplete.`
+        + `(cap ${cap}); some series may be incomplete.`
       );
     }
 
@@ -543,7 +598,20 @@ export class QueryExecutorService {
         groups.set(groupValue, [rtId]);
       }
     }
-    return groups;
+    return { groups, read: items.length, total, truncated };
+  }
+
+  /** Number of entities of `ckTypeId` (optionally within one scope block), read with a one-row page. */
+  private async countEntities(ckTypeId: string, scope: string[] | undefined): Promise<number> {
+    const res = await firstValueFrom(
+      this.entitiesGql.fetch({ variables: {
+        ckTypeId,
+        attributeNames: [],
+        first: 1,
+        fieldFilters: QueryExecutorService.withRtIdScope(undefined, scope)
+      } })
+    );
+    return res.data?.runtime?.runtimeEntities?.totalCount ?? 0;
   }
 
   /**

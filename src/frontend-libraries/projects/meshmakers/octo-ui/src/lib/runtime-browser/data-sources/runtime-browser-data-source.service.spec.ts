@@ -6,7 +6,8 @@ import type {
   SelectionSetNode,
 } from 'graphql';
 import { TestBed } from '@angular/core/testing';
-import { TreeItemDataTyped } from '@meshmakers/shared-services';
+import { TreeItemData, TreeItemDataTyped } from '@meshmakers/shared-services';
+import { isTreePagingItem, QUERY_PAGE_LIMIT, TreePagingItem } from '@meshmakers/shared-ui';
 import { fileIcon } from '@progress/kendo-svg-icons';
 import { ApolloTestingController, ApolloTestingModule, } from 'apollo-angular/testing';
 import { of, throwError } from 'rxjs';
@@ -27,7 +28,7 @@ import { UpdateRuntimeEntitiesDtoGQL } from '../../graphQL/updateRuntimeEntities
 import { UpdateTreeNodesDtoGQL } from '../../graphQL/updateTreeNodes';
 import { TreeNavigationConfigService } from '../services/tree-navigation-config.service';
 import { TypeHelperService } from '../services/type-helper.service';
-import { RuntimeBrowserDataSource } from './runtime-browser-data-source.service';
+import { RUNTIME_BROWSER_ROOT_PAGE_SIZE, RuntimeBrowserDataSource } from './runtime-browser-data-source.service';
 
 describe('RuntimeBrowserDataSource', () => {
   type BrowserItem = RtEntityDto | CkModelDto | CkTypeDto | {
@@ -499,13 +500,17 @@ describe('RuntimeBrowserDataSource', () => {
       expect(nodes.length).toBe(1);
     });
 
-    it('should handle fetch root nodes error gracefully', async () => {
+    it('shows a retry entry instead of an empty tree when the roots fail to load (AB#8909)', async () => {
       mockGetCkModelByIdGQL.fetch.mockReturnValue(of(mockBasicCkResponse));
       mockGetTreesGQL.fetch.mockReturnValue(throwError(() => new Error('Fetch error')));
 
       const nodes = await service.fetchRootNodes();
 
-      expect(nodes).toEqual([]);
+      expect(nodes.length).toBe(2);
+      expect(nodes[0].text).toBe('CK Models');
+      expect(isTreePagingItem(nodes[1])).toBe(true);
+      expect((nodes[1] as TreePagingItem).kind).toBe('error');
+      expect(nodes[1].text).toBe(service.loadErrorText);
     });
 
     it('should set expandable based on associations count', async () => {
@@ -1107,6 +1112,222 @@ describe('RuntimeBrowserDataSource', () => {
     });
   });
 
+  describe('root paging (AB#8909)', () => {
+    /** The root type of the spatial perspective (the fixture's tree type). */
+    const spatialRootType = mockTreeEntity.ckTypeId;
+
+    /** Tree entity i of a paged spatial root list. */
+    const tree = (i: number) => ({
+      ...mockTreeEntity,
+      rtId: `tree-${i}`,
+      rtDisplayName: `Tree ${i}`,
+      attributes: { items: [] },
+    });
+
+    /** One page of root entities as the paged root queries answer it. */
+    const page = (
+      items: unknown[],
+      totalCount: number,
+      hasNextPage: boolean,
+      endCursor: string | null,
+    ) => ({
+      data: {
+        runtime: {
+          runtimeEntities: {
+            totalCount,
+            pageInfo: { hasNextPage, endCursor },
+            items,
+          },
+        },
+      },
+    });
+
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, k) => tree(from + k));
+
+    const variablesOf = (call: number) =>
+      (mockGetTreesGQL.fetch.mock.calls[call][0] as {
+        variables: { ckTypeId: string; first: number; after?: string | null };
+      }).variables;
+
+    it('loads the first page with first <= 1000 and no cursor', async () => {
+      await service.fetchRootNodes();
+
+      const variables = variablesOf(0);
+      expect(variables.ckTypeId).toBe(spatialRootType);
+      expect(variables.first).toBe(RUNTIME_BROWSER_ROOT_PAGE_SIZE);
+      expect(variables.first).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
+      expect(variables.after ?? null).toBeNull();
+    });
+
+    it('ends the roots with a "Load more" entry showing loaded/total when more exist', async () => {
+      mockGetTreesGQL.fetch.mockReturnValue(of(page(range(0, 100), 250, true, 'c-100')));
+
+      const nodes = await service.fetchRootNodes();
+
+      expect(nodes.length).toBe(1 + 100 + 1);
+      const more = nodes[nodes.length - 1];
+      expect(isTreePagingItem(more)).toBe(true);
+      expect((more as TreePagingItem).kind).toBe('loadMore');
+      expect(more.text).toBe('Load more (100 of 250)');
+      expect(more.expandable).toBe(false);
+    });
+
+    it('appends the next pages in order without duplicates until all roots are shown', async () => {
+      mockGetTreesGQL.fetch
+        .mockReturnValueOnce(of(page(range(0, 100), 250, true, 'c-100')))
+        .mockReturnValueOnce(of(page(range(100, 200), 250, true, 'c-200')))
+        .mockReturnValueOnce(of(page(range(200, 250), 250, false, 'c-250')));
+
+      const shown: TreeItemData[] = (await service.fetchRootNodes()).slice(1);
+      let more = shown.pop() as TreePagingItem;
+      shown.push(...(await service.fetchMore(more)));
+      expect(variablesOf(1).after).toBe('c-100');
+      more = shown.pop() as TreePagingItem;
+      expect(more.text).toBe('Load more (200 of 250)');
+      shown.push(...(await service.fetchMore(more)));
+      expect(variablesOf(2).after).toBe('c-200');
+
+      expect(shown.some((n) => isTreePagingItem(n))).toBe(false);
+      const ids = shown.map((n) => n.id);
+      expect(ids).toEqual(range(0, 250).map((t) => `${spatialRootType}@${t.rtId}`));
+      expect(new Set(ids).size).toBe(250);
+      for (let call = 0; call < 3; call++) {
+        expect(variablesOf(call).first).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
+      }
+    });
+
+    it('shows no "Load more" entry when all roots fit on the first page', async () => {
+      mockGetTreesGQL.fetch.mockReturnValue(of(page(range(0, 3), 3, false, 'c-3')));
+
+      const nodes = await service.fetchRootNodes();
+
+      expect(nodes.length).toBe(4);
+      expect(nodes.some((n) => isTreePagingItem(n))).toBe(false);
+    });
+
+    it('replaces a failed page with a retry entry that loads the same page again', async () => {
+      mockGetTreesGQL.fetch
+        .mockReturnValueOnce(of(page(range(0, 100), 150, true, 'c-100')))
+        .mockReturnValueOnce(throwError(() => new Error('refused')))
+        .mockReturnValueOnce(of(page(range(100, 150), 150, false, null)));
+
+      const nodes = await service.fetchRootNodes();
+      const more = nodes[nodes.length - 1] as TreePagingItem;
+
+      const failed = await service.fetchMore(more);
+      expect(failed.length).toBe(1);
+      const retry = failed[0] as TreePagingItem;
+      expect(retry.kind).toBe('error');
+      expect(retry.text).toBe(service.loadErrorText);
+
+      const next = await service.fetchMore(retry);
+      expect(variablesOf(2).after).toBe('c-100');
+      expect(next.length).toBe(50);
+      expect(next[0].id).toBe(`${spatialRootType}@tree-100`);
+    });
+
+    it('takes the entry texts from the Runtime Browser messages', async () => {
+      service.loadMoreText = 'Weitere laden ({loaded} von {total})';
+      mockGetTreesGQL.fetch.mockReturnValue(of(page(range(0, 100), 2500, true, 'c-100')));
+
+      const nodes = await service.fetchRootNodes();
+
+      expect(nodes[nodes.length - 1].text).toBe('Weitere laden (100 von 2500)');
+      service.loadMoreText = 'Load more ({loaded} of {total})';
+    });
+
+    it('answers fetchMore of an entry that is no paging entry with nothing', async () => {
+      const entity = new TreeItemDataTyped('x', 'x', '', { rtId: 'x', ckTypeId: 'TestModel/Tree' } as RtEntityDto, fileIcon);
+
+      expect(await service.fetchMore(entity)).toEqual([]);
+      expect(mockGetTreesGQL.fetch).not.toHaveBeenCalled();
+    });
+
+    describe('type perspective', () => {
+      const typePerspective = {
+        key: 'Systems',
+        displayName: 'Systems',
+        sortIndex: 1,
+        rootMode: 'Type' as const,
+        rootCkTypeId: 'TestModel/System',
+      };
+
+      const system = (i: number) => ({
+        rtId: `ds-${i}`,
+        ckTypeId: 'TestModel/System',
+        rtDisplayName: `System ${i}`,
+        rtDisplayDescription: null,
+        rtWellKnownName: null,
+        attributes: { items: [] },
+      });
+
+      /** Flushes the next root-entities-by-type request and returns its variables. */
+      async function flushTypePage(response: unknown): Promise<Record<string, unknown>> {
+        for (let i = 0; i < 20; i++) {
+          const matches = controller.match((op) => op.operationName === 'getRuntimeEntitiesByCkType');
+          if (matches.length > 0) {
+            const variables = matches[0].operation.variables;
+            matches[0].flush(response as { data: Record<string, unknown> });
+            return variables;
+          }
+          await Promise.resolve();
+        }
+        throw new Error('getRuntimeEntitiesByCkType not issued');
+      }
+
+      it('pages the roots of a Type perspective with first <= 1000 and loads more on demand', async () => {
+        mockTreeNavConfig.perspectives.mockResolvedValue([typePerspective]);
+        service.setActivePerspective('Systems');
+
+        const rootsPromise = service.fetchRootNodes();
+        const first = await flushTypePage(
+          page(Array.from({ length: 100 }, (_, k) => system(k)), 2500, true, 'c-100'),
+        );
+        const roots = await rootsPromise;
+
+        expect(first['first']).toBe(RUNTIME_BROWSER_ROOT_PAGE_SIZE);
+        expect(first['first'] as number).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
+        expect(first['after'] ?? null).toBeNull();
+        expect(mockGetTreesGQL.fetch).not.toHaveBeenCalled();
+        expect(roots.length).toBe(1 + 100 + 1);
+        expect(roots[1].id).toBe('perspective-root:TestModel/System@ds-0');
+        const more = roots[roots.length - 1] as TreePagingItem;
+        expect(more.text).toBe('Load more (100 of 2500)');
+
+        const nextPromise = service.fetchMore(more);
+        const second = await flushTypePage(page([system(100)], 2500, true, 'c-101'));
+        const next = await nextPromise;
+
+        expect(second['after']).toBe('c-100');
+        expect(second['first'] as number).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
+        expect(next[0].id).toBe('perspective-root:TestModel/System@ds-100');
+        expect(next[1].text).toBe('Load more (101 of 2500)');
+        service.setActivePerspective('Spatial');
+      });
+
+      it('shows a retry entry when the Type perspective roots fail to load', async () => {
+        mockTreeNavConfig.perspectives.mockResolvedValue([typePerspective]);
+        service.setActivePerspective('Systems');
+
+        const rootsPromise = service.fetchRootNodes();
+        for (let i = 0; i < 20; i++) {
+          const matches = controller.match((op) => op.operationName === 'getRuntimeEntitiesByCkType');
+          if (matches.length > 0) {
+            matches[0].networkError(new Error('refused'));
+            break;
+          }
+          await Promise.resolve();
+        }
+        const roots = await rootsPromise;
+
+        expect(roots.length).toBe(2);
+        expect((roots[1] as TreePagingItem).kind).toBe('error');
+        service.setActivePerspective('Spatial');
+      });
+    });
+  });
+
   describe('fetchChildren', () => {
     it('should fetch CK models when expanding CK Models root', async () => {
       const ckModelsRoot = new TreeItemDataTyped<BrowserItem>('ck-models-root', 'CK Models', '', { isCkModelsRoot: true }, fileIcon, true);
@@ -1298,6 +1519,72 @@ describe('RuntimeBrowserDataSource', () => {
       const groupChildren = await service.fetchChildren(group as TreeItemDataTyped<BrowserItem>);
 
       expect(groupChildren.find((c) => c.text === 'Asset 1')).toBeTruthy();
+    });
+
+    it('pages the targets of a group with more than 1000 targets with "Load more" (AB#9825)', async () => {
+      const children = await service.fetchChildren(makeTreeEntityNode());
+      const group = children.find((c) => c.text === 'RelatedClassifications (1)')!;
+      const total = 2500;
+      mockGetTreeAssociationTargetsGQL.fetch.mockClear();
+      mockGetTreeAssociationTargetsGQL.fetch.mockImplementation(
+        ((options: { variables: { first: number; after?: string | null } }) => {
+          const start = options.variables.after == null ? 0 : Number(options.variables.after) + 1;
+          const end = Math.min(start + options.variables.first, total);
+          const page = targetsResponse(
+            Array.from({ length: end - start }, (_, i) => ({ rtId: `a-${start + i}`, ckTypeId: 'TestModel/Asset', name: `A ${start + i}` })),
+            total,
+          );
+          (page.data.runtime.runtimeEntities.items[0].associations.targets as Record<string, unknown>)['pageInfo'] =
+            { hasNextPage: end < total, endCursor: String(end - 1) };
+          return of(page);
+        }) as never,
+      );
+
+      const ids: string[] = [];
+      let level: TreeItemData[] = await service.fetchChildren(group as TreeItemDataTyped<BrowserItem>);
+      for (let round = 0; round < 5; round++) {
+        const more = level.find((c) => isTreePagingItem(c));
+        ids.push(...level.filter((c) => !isTreePagingItem(c)).map((c) => c.id));
+        if (!more) {
+          break;
+        }
+        expect(more.text).toBe(`Load more (${ids.length} of ${total})`);
+        level = await service.fetchMore(more);
+      }
+
+      expect(ids.length).toBe(total);
+      expect(new Set(ids).size).toBe(total);
+      const variables = mockGetTreeAssociationTargetsGQL.fetch.mock.calls.map(
+        (c) => (c[0] as { variables: { first: number; after?: string | null } }).variables,
+      );
+      expect(variables.every((v) => v.first <= 1000)).toBe(true);
+      expect(variables.map((v) => v.after ?? null)).toEqual([null, '999', '1999']);
+    });
+
+    it('shows a retry entry when a target page fails, and the retry loads it (AB#9825)', async () => {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const children = await service.fetchChildren(makeTreeEntityNode());
+      const group = children.find((c) => c.text === 'RelatedClassifications (1)')!;
+      mockGetTreeAssociationTargetsGQL.fetch.mockReturnValueOnce(throwError(() => new Error('refused')));
+
+      const failed = await service.fetchChildren(group as TreeItemDataTyped<BrowserItem>);
+
+      expect(failed.length).toBe(1);
+      expect(isTreePagingItem(failed[0])).toBe(true);
+      const retried = await service.fetchMore(failed[0]);
+      expect(retried.find((c) => c.text === 'Asset 1')).toBeTruthy();
+    });
+
+    it('shows a retry entry instead of an empty level when the edge discovery fails (AB#9825)', async () => {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      mockGetRuntimeEntityAssociationsByIdDtoGQL.fetch.mockReturnValueOnce(throwError(() => new Error('refused')));
+
+      const failed = await service.fetchChildren(makeTreeEntityNode());
+
+      expect(failed.length).toBe(1);
+      expect(isTreePagingItem(failed[0])).toBe(true);
+      const retried = await service.fetchMore(failed[0]);
+      expect(retried.find((c) => c.text === 'RelatedClassifications (1)')).toBeTruthy();
     });
 
     it('hides a role when the tenant config sets visible=false', async () => {

@@ -16,13 +16,15 @@ export type GetMappingCoverageNodeQueryVariablesDto = Exact<{
   grandChildDirection: Types.GraphDirectionDto;
   mappingRoleId: string;
   mappingCkTypeId: string;
+  childrenFirst: number;
+  childrenAfter?: string | null | undefined;
 }>;
 
 
-export type GetMappingCoverageNodeQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, ckTypeId: any, rtWellKnownName: string | null, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null, associations: { ownMappings: { totalCount: number | null } | null, children: { totalCount: number | null, items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, ckTypeId: any, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null, associations: { grandChildren: { totalCount: number | null } | null, mappings: { totalCount: number | null } | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
+export type GetMappingCoverageNodeQueryDto = { runtime: { runtimeEntities: { items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, ckTypeId: any, rtWellKnownName: string | null, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null, associations: { ownMappings: { totalCount: number | null } | null, children: { totalCount: number | null, pageInfo: { hasNextPage: boolean, endCursor: string | null }, items: Array<{ rtId: any, rtDisplayName: string, rtDisplayDescription: string | null, ckTypeId: any, attributes: { items: Array<{ attributeName: string | null, value: any } | null> | null } | null, associations: { grandChildren: { totalCount: number | null } | null, mappings: { totalCount: number | null } | null } | null } | null> | null } | null } | null } | null> | null } | null } | null };
 
 export const GetMappingCoverageNodeDocumentDto = gql`
-    query getMappingCoverageNode($rtId: OctoObjectId!, $ckTypeId: String!, $childRoleId: String!, $childCkTypeId: String!, $childDirection: GraphDirection!, $grandChildRoleId: String!, $grandChildCkTypeId: String!, $grandChildDirection: GraphDirection!, $mappingRoleId: String!, $mappingCkTypeId: String!) {
+    query getMappingCoverageNode($rtId: OctoObjectId!, $ckTypeId: String!, $childRoleId: String!, $childCkTypeId: String!, $childDirection: GraphDirection!, $grandChildRoleId: String!, $grandChildCkTypeId: String!, $grandChildDirection: GraphDirection!, $mappingRoleId: String!, $mappingCkTypeId: String!, $childrenFirst: Int!, $childrenAfter: String) {
   runtime {
     runtimeEntities(rtId: $rtId, ckId: $ckTypeId) {
       items {
@@ -49,8 +51,14 @@ export const GetMappingCoverageNodeDocumentDto = gql`
             roleId: $childRoleId
             ckId: $childCkTypeId
             direction: $childDirection
+            first: $childrenFirst
+            after: $childrenAfter
           ) {
             totalCount
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
             items {
               rtId
               rtDisplayName

@@ -82,6 +82,9 @@ function setup(config: LineChartWidgetConfig, rowsByQuery: Record<string, QueryR
     fetchSeriesLabels: vi.fn().mockResolvedValue(new Map()),
     fetchEntityGroups: vi.fn().mockResolvedValue(new Map())
   };
+  // The widget reads groups with their truncation info (AB#8907); delegate to the groups mock above.
+  Object.assign(queryExecutor, { fetchEntityGroupsWithInfo: vi.fn(async (ck: string, field: string, restrict?: string[]) =>
+    ({ groups: await (queryExecutor.fetchEntityGroups as (c: string, f: string, r?: string[]) => Promise<Map<string, string[]>>)(ck, field, restrict), read: 0, total: 0, truncated: false })) });
   const stateService = {
     resolveStreamDataScope: vi.fn((id?: string) => (id ? state.scopes[id] : undefined) ?? { kind: 'unscoped' }),
     resolveStreamDataRtIds: vi.fn((id?: string) => {

@@ -1,4 +1,4 @@
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { FieldNode, Kind, OperationDefinitionNode, SelectionSetNode, visit } from 'graphql';
 import { SearchFilterTypesDto } from '@meshmakers/octo-services';
 import {
@@ -111,6 +111,44 @@ describe('EntityReferenceDataSource (secret-safe reference picker)', () => {
       const variables = new EntityReferenceDataSource(gql, 'Basic/Tree').buildVariables('', 25, 0);
       expect(variables.searchFilter).toBeUndefined();
       expect(variables.after).toBeUndefined();
+    });
+  });
+
+  describe('lookup in blocks (AB#8913)', () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `id-${i}`);
+    /** Answers every block with one row per requested id. */
+    function echoGql(failOnCall?: number): { gql: EntityFormGetReferenceOptionsDtoGQL; fetch: ReturnType<typeof vi.fn> } {
+      let call = 0;
+      const fetch = vi.fn().mockImplementation(({ variables }: { variables: { fieldFilters: { comparisonValue: string[] }[] } }) =>
+        call++ === failOnCall
+          ? throwError(() => new Error('refused'))
+          : of(response(variables.fieldFilters[0].comparisonValue.map(id => ({ rtId: id, ckTypeId: 'TestModel/Tree', rtWellKnownName: null, rtDisplayName: `Name ${id}` })))));
+      return { gql: { fetch, document: EntityFormGetReferenceOptionsDocumentDto } as unknown as EntityFormGetReferenceOptionsDtoGQL, fetch };
+    }
+    const blocksOf = (fetch: ReturnType<typeof vi.fn>) =>
+      fetch.mock.calls.map(c => (c[0] as { variables: { first: number; fieldFilters: { comparisonValue: string[] }[] } }).variables);
+
+    it('reads 2500 ids in blocks of at most 1000 ids with first equal to the block size', async () => {
+      const { gql, fetch } = echoGql();
+      const found = await new EntityReferenceDataSource(gql, 'TestModel/Tree').lookup(ids(2500));
+
+      const blocks = blocksOf(fetch);
+      expect(blocks.map(v => v.fieldFilters[0].comparisonValue.length)).toEqual([1000, 1000, 500]);
+      expect(blocks.every(v => v.first === v.fieldFilters[0].comparisonValue.length && v.first <= 1000)).toBe(true);
+      expect(blocks.flatMap(v => v.fieldFilters[0].comparisonValue)).toEqual(ids(2500));
+      expect(found.size).toBe(2500);
+      expect(found.get('id-2499')?.displayName).toBe('Name id-2499');
+    });
+
+    it('sends exactly one request for up to 1000 ids', async () => {
+      const { gql, fetch } = echoGql();
+      await new EntityReferenceDataSource(gql, 'TestModel/Tree').lookup(ids(1000));
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects when one block fails instead of answering a partial map', async () => {
+      const { gql } = echoGql(1);
+      await expect(new EntityReferenceDataSource(gql, 'TestModel/Tree').lookup(ids(2500))).rejects.toThrow('refused');
     });
   });
 

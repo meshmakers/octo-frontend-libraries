@@ -1,6 +1,13 @@
-query getTrees($ckTypeId: String!) {
+# Paged: the platform serves at most 1000 entities per request (AB#8793). The tree demo loads one
+# page and ends the level with a "Load more" entry (TreePagingItem of @meshmakers/shared-ui, AB#8913).
+query getTrees($ckTypeId: String!, $first: Int!, $after: String) {
   runtime {
-    runtimeEntities(ckId: $ckTypeId) {
+    runtimeEntities(ckId: $ckTypeId, first: $first, after: $after) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       items {
         rtId
         ckTypeId
