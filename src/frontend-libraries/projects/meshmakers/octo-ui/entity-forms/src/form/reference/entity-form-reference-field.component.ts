@@ -119,6 +119,8 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
   private readonly requested = new Set<string>();
   /** Set when reading the labels of the current value failed (AB#8913); the plain names stay. */
   protected readonly labelsFailed = signal(false);
+  /** Targets whose label lookup failed and has not worked since; the notice stays while any is left. */
+  private readonly failedLabelIds = new Set<string>();
 
   /** One data source per target type. */
   readonly dataSource = computed(() => {
@@ -237,15 +239,19 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
     }
     missing.forEach(id => this.requested.add(id));
     ds.lookup(missing).then(found => {
-      // A lookup that works again clears the notice of an earlier failure.
-      this.labelsFailed.set(false);
+      // A lookup that works again clears the notice - once no earlier failed target is left.
+      missing.forEach(id => this.failedLabelIds.delete(id));
+      this.labelsFailed.set(this.failedLabelIds.size > 0);
       if (found.size) {
         this.labels.update(current => new Map([...current, ...[...found.values()].map(i => [i.rtId, i.displayName] as const)]));
       }
     }).catch(() => {
       // Every selected target stays in the list with its plain display name; the field says that
       // the labels (with display attributes) could not be read, and a later change asks again.
-      missing.forEach(id => this.requested.delete(id));
+      missing.forEach(id => {
+        this.requested.delete(id);
+        this.failedLabelIds.add(id);
+      });
       this.labelsFailed.set(true);
     });
   }

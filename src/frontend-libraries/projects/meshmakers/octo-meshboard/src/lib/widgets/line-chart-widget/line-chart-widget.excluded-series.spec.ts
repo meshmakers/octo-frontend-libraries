@@ -279,6 +279,18 @@ describe('LineChartWidgetComponent excluded series group values (AB#8128)', () =
       expect(hints[0].text).toContain('7300');
     });
 
+    it('without a scope: a capped read that did not reach the excluded value still shows the hint (AB#8907)', async () => {
+      const s = setup(config({}, { excludedSeriesGroupValues: [G03R] }));
+      (s.qe as unknown as { fetchEntityGroupsWithInfo: ReturnType<typeof vi.fn> }).fetchEntityGroupsWithInfo.mockResolvedValue({
+        groups: new Map([[G01, ['mp-g01']]]), read: 5000, total: 7300, truncated: true
+      });
+
+      await s.load();
+
+      expect(s.scopes()).toEqual([undefined]);
+      expect(s.cmp.sourceHints().filter(h => h.kind === 'incomplete')).toHaveLength(1);
+    });
+
     it('without a scope: no incomplete hint when the entity read was complete', async () => {
       const s = await loaded(config({}, { excludedSeriesGroupValues: [G03R] }));
 

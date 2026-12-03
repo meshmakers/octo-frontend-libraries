@@ -1087,9 +1087,10 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
    * scope a single merged series is produced (labeled by the series-group field name); when an
    * excluded series group value (AB#8128) occurs among the source entities, that series covers only
    * the source entities of the other values. Scoped sources whose label is excluded are not queried.
-   * On that unscoped path the merged series is built from the `fetchEntityGroups` read, so entities
+   * On that unscoped path the merged series is built from the `fetchEntityGroupsWithInfo` read, so entities
    * without a group value and entities beyond its 5000 cap are not in it (a full read measured 16-80 s
-   * per load, and the downsampling query fails above ~10 000 rtIds).
+   * per load, and the downsampling query fails above ~10 000 rtIds); a capped read shows the board
+   * author the incomplete hint (AB#8907).
    */
   private async loadPerRtIdRows(
     ckTypeId: string | null,
@@ -1104,10 +1105,11 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
       // A read that stopped at its cap leaves entities out of the merged series: say so (AB#8907).
       const read = await this.queryExecutor.fetchEntityGroupsWithInfo(ckTypeId, this.config.seriesGroupField);
       const groups = read.groups;
-      if (!Array.from(groups.keys()).some(groupValue => excluded.has(groupValue))) {
-        return merged(undefined);
-      }
       const incompleteSource = read.truncated ? { read: read.read, total: read.total } : undefined;
+      if (!Array.from(groups.keys()).some(groupValue => excluded.has(groupValue))) {
+        // A capped read may have missed the excluded value: the merged line may still contain it.
+        return { ...await merged(undefined), incompleteSource };
+      }
       const remaining = Array.from(groups.entries()).filter(([groupValue]) => !excluded.has(groupValue)).flatMap(([, rtIds]) => rtIds);
       return { ...(remaining.length > 0 ? await merged(remaining) : { rows: [], failures: [] }), incompleteSource };
     }
