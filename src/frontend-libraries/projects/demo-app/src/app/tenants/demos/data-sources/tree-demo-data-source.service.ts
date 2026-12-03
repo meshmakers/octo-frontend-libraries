@@ -163,7 +163,7 @@ export class TreeDemoDataSource extends OctoGraphQlHierarchyDataSource<DemoTreeI
   }
 
   /**
-   * One page of Basic/Tree roots (first <= 1000, cursor `after`), followed by a "Load more" entry when
+   * One page of tree roots (first <= 1000, cursor `after`), followed by a "Load more" entry when
    * more exist. This is the paging pattern to copy: never read a whole type in one request.
    */
   private async fetchRootPage(after: string | null, loaded: number): Promise<TreeItemDataTyped<DemoTreeItem>[]> {

@@ -493,11 +493,11 @@ describe('MeshBoardDataService', () => {
         return of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
           totalCount: 2500,
           pageInfo: { hasNextPage: end < 2500, endCursor: String(end - 1) },
-          items: Array.from({ length: end - start }, (_, i) => ({ rtId: `t${start + i}`, ckTypeId: 'Tgt/Type', attributes: { items: [] } }))
+          items: Array.from({ length: end - start }, (_, i) => ({ rtId: `t${start + i}`, ckTypeId: 'TestModel/Target', attributes: { items: [] } }))
         } } }] } } } });
       }) as never);
 
-      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'Src/Type', 'Tgt/Type', 'Role', 'out', [], 2500));
+      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'TestModel/Source', 'TestModel/Target', 'Role', 'out', [], 2500));
 
       expect(targets.length).toBe(2500);
       expect(new Set(targets.map(t => t.rtId)).size).toBe(2500);
@@ -510,10 +510,10 @@ describe('MeshBoardDataService', () => {
       const gql = TestBed.inject(GetAssociationTargetsDtoGQL);
       const fetch = vi.spyOn(gql, 'fetch').mockReturnValue(of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
         totalCount: 5000, pageInfo: { hasNextPage: true, endCursor: '99' },
-        items: Array.from({ length: 100 }, (_, i) => ({ rtId: `t${i}`, ckTypeId: 'Tgt/Type', attributes: { items: [] } }))
+        items: Array.from({ length: 100 }, (_, i) => ({ rtId: `t${i}`, ckTypeId: 'TestModel/Target', attributes: { items: [] } }))
       } } }] } } } }) as never);
 
-      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'Src/Type', 'Tgt/Type', 'Role', 'out'));
+      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'TestModel/Source', 'TestModel/Target', 'Role', 'out'));
 
       expect(targets.length).toBe(100);
       expect(fetch).toHaveBeenCalledTimes(1);
@@ -1328,7 +1328,7 @@ describe('MeshBoardDataService', () => {
           networkStatus: 7
         } as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'OctoSdk/Machine', maxItems: 2500 });
+        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'TestModel/Machine', maxItems: 2500 });
 
         const variables = (getEntitiesByCkTypeGQLSpy.fetch.mock.calls[0][0] as { variables: { first: number } }).variables;
         expect(variables.first).toBe(1000);
@@ -1341,7 +1341,7 @@ describe('MeshBoardDataService', () => {
           networkStatus: 7
         } as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'OctoSdk/Machine', maxItems: 100 });
+        await service.fetchRepeaterData({ type: 'repeaterQuery', ckTypeId: 'TestModel/Machine', maxItems: 100 });
 
         const variables = (getEntitiesByCkTypeGQLSpy.fetch.mock.calls[0][0] as { variables: { first: number } }).variables;
         expect(variables.first).toBe(100);

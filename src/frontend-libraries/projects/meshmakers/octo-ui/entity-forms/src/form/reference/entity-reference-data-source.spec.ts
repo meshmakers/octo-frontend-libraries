@@ -122,7 +122,7 @@ describe('EntityReferenceDataSource (secret-safe reference picker)', () => {
       const fetch = vi.fn().mockImplementation(({ variables }: { variables: { fieldFilters: { comparisonValue: string[] }[] } }) =>
         call++ === failOnCall
           ? throwError(() => new Error('refused'))
-          : of(response(variables.fieldFilters[0].comparisonValue.map(id => ({ rtId: id, ckTypeId: 'Basic/Tree', rtWellKnownName: null, rtDisplayName: `Name ${id}` })))));
+          : of(response(variables.fieldFilters[0].comparisonValue.map(id => ({ rtId: id, ckTypeId: 'TestModel/Tree', rtWellKnownName: null, rtDisplayName: `Name ${id}` })))));
       return { gql: { fetch, document: EntityFormGetReferenceOptionsDocumentDto } as unknown as EntityFormGetReferenceOptionsDtoGQL, fetch };
     }
     const blocksOf = (fetch: ReturnType<typeof vi.fn>) =>
@@ -130,7 +130,7 @@ describe('EntityReferenceDataSource (secret-safe reference picker)', () => {
 
     it('reads 2500 ids in blocks of at most 1000 ids with first equal to the block size', async () => {
       const { gql, fetch } = echoGql();
-      const found = await new EntityReferenceDataSource(gql, 'Basic/Tree').lookup(ids(2500));
+      const found = await new EntityReferenceDataSource(gql, 'TestModel/Tree').lookup(ids(2500));
 
       const blocks = blocksOf(fetch);
       expect(blocks.map(v => v.fieldFilters[0].comparisonValue.length)).toEqual([1000, 1000, 500]);
@@ -142,13 +142,13 @@ describe('EntityReferenceDataSource (secret-safe reference picker)', () => {
 
     it('sends exactly one request for up to 1000 ids', async () => {
       const { gql, fetch } = echoGql();
-      await new EntityReferenceDataSource(gql, 'Basic/Tree').lookup(ids(1000));
+      await new EntityReferenceDataSource(gql, 'TestModel/Tree').lookup(ids(1000));
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
     it('rejects when one block fails instead of answering a partial map', async () => {
       const { gql } = echoGql(1);
-      await expect(new EntityReferenceDataSource(gql, 'Basic/Tree').lookup(ids(2500))).rejects.toThrow('refused');
+      await expect(new EntityReferenceDataSource(gql, 'TestModel/Tree').lookup(ids(2500))).rejects.toThrow('refused');
     });
   });
 

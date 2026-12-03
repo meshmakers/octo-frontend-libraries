@@ -1279,7 +1279,7 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
     };
   }
 
-  /** One page of the `Basic/Tree` roots of the spatial perspective. */
+  /** One page of the tree roots of the spatial perspective. */
   private async loadSpatialRootPage(cursor: RootPageCursor): Promise<RootPage> {
     const r = await firstValueFrom(
       this.getTreesDtoGQL.fetch({

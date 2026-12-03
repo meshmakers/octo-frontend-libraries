@@ -1113,7 +1113,10 @@ describe('RuntimeBrowserDataSource', () => {
   });
 
   describe('root paging (AB#8909)', () => {
-    /** Basic/Tree entity i of a paged spatial root list. */
+    /** The root type of the spatial perspective (the fixture's tree type). */
+    const spatialRootType = mockTreeEntity.ckTypeId;
+
+    /** Tree entity i of a paged spatial root list. */
     const tree = (i: number) => ({
       ...mockTreeEntity,
       rtId: `tree-${i}`,
@@ -1151,7 +1154,7 @@ describe('RuntimeBrowserDataSource', () => {
       await service.fetchRootNodes();
 
       const variables = variablesOf(0);
-      expect(variables.ckTypeId).toBe('Basic/Tree');
+      expect(variables.ckTypeId).toBe(spatialRootType);
       expect(variables.first).toBe(RUNTIME_BROWSER_ROOT_PAGE_SIZE);
       expect(variables.first).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
       expect(variables.after ?? null).toBeNull();
@@ -1187,7 +1190,7 @@ describe('RuntimeBrowserDataSource', () => {
 
       expect(shown.some((n) => isTreePagingItem(n))).toBe(false);
       const ids = shown.map((n) => n.id);
-      expect(ids).toEqual(range(0, 250).map((t) => `Basic/Tree@${t.rtId}`));
+      expect(ids).toEqual(range(0, 250).map((t) => `${spatialRootType}@${t.rtId}`));
       expect(new Set(ids).size).toBe(250);
       for (let call = 0; call < 3; call++) {
         expect(variablesOf(call).first).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
@@ -1221,7 +1224,7 @@ describe('RuntimeBrowserDataSource', () => {
       const next = await service.fetchMore(retry);
       expect(variablesOf(2).after).toBe('c-100');
       expect(next.length).toBe(50);
-      expect(next[0].id).toBe('Basic/Tree@tree-100');
+      expect(next[0].id).toBe(`${spatialRootType}@tree-100`);
     });
 
     it('takes the entry texts from the Runtime Browser messages', async () => {
@@ -1235,7 +1238,7 @@ describe('RuntimeBrowserDataSource', () => {
     });
 
     it('answers fetchMore of an entry that is no paging entry with nothing', async () => {
-      const entity = new TreeItemDataTyped('x', 'x', '', { rtId: 'x', ckTypeId: 'Basic/Tree' } as RtEntityDto, fileIcon);
+      const entity = new TreeItemDataTyped('x', 'x', '', { rtId: 'x', ckTypeId: 'TestModel/Tree' } as RtEntityDto, fileIcon);
 
       expect(await service.fetchMore(entity)).toEqual([]);
       expect(mockGetTreesGQL.fetch).not.toHaveBeenCalled();
@@ -1247,12 +1250,12 @@ describe('RuntimeBrowserDataSource', () => {
         displayName: 'Systems',
         sortIndex: 1,
         rootMode: 'Type' as const,
-        rootCkTypeId: 'EnergyIQ/DistributionSystem',
+        rootCkTypeId: 'TestModel/System',
       };
 
       const system = (i: number) => ({
         rtId: `ds-${i}`,
-        ckTypeId: 'EnergyIQ/DistributionSystem',
+        ckTypeId: 'TestModel/System',
         rtDisplayName: `System ${i}`,
         rtDisplayDescription: null,
         rtWellKnownName: null,
@@ -1288,7 +1291,7 @@ describe('RuntimeBrowserDataSource', () => {
         expect(first['after'] ?? null).toBeNull();
         expect(mockGetTreesGQL.fetch).not.toHaveBeenCalled();
         expect(roots.length).toBe(1 + 100 + 1);
-        expect(roots[1].id).toBe('perspective-root:EnergyIQ/DistributionSystem@ds-0');
+        expect(roots[1].id).toBe('perspective-root:TestModel/System@ds-0');
         const more = roots[roots.length - 1] as TreePagingItem;
         expect(more.text).toBe('Load more (100 of 2500)');
 
@@ -1298,7 +1301,7 @@ describe('RuntimeBrowserDataSource', () => {
 
         expect(second['after']).toBe('c-100');
         expect(second['first'] as number).toBeLessThanOrEqual(QUERY_PAGE_LIMIT);
-        expect(next[0].id).toBe('perspective-root:EnergyIQ/DistributionSystem@ds-100');
+        expect(next[0].id).toBe('perspective-root:TestModel/System@ds-100');
         expect(next[1].text).toBe('Load more (101 of 2500)');
         service.setActivePerspective('Spatial');
       });
@@ -1528,7 +1531,7 @@ describe('RuntimeBrowserDataSource', () => {
           const start = options.variables.after == null ? 0 : Number(options.variables.after) + 1;
           const end = Math.min(start + options.variables.first, total);
           const page = targetsResponse(
-            Array.from({ length: end - start }, (_, i) => ({ rtId: `a-${start + i}`, ckTypeId: 'Basic/Asset', name: `A ${start + i}` })),
+            Array.from({ length: end - start }, (_, i) => ({ rtId: `a-${start + i}`, ckTypeId: 'TestModel/Asset', name: `A ${start + i}` })),
             total,
           );
           (page.data.runtime.runtimeEntities.items[0].associations.targets as Record<string, unknown>)['pageInfo'] =
