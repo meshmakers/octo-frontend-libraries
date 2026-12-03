@@ -555,7 +555,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     // The root list changes with the perspective — reset the selection.
     this.selectedRoot.set(null);
     this.selectedNode.set(null);
-    this.mappings.set([]);
+    this.clearMappings();
     this.dataSource.setRoot(null);
     await this.loadRootCandidates();
   }
@@ -1276,7 +1276,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
   protected async selectRoot(root: RootCandidate): Promise<void> {
     this.selectedRoot.set(root);
     this.selectedNode.set(null);
-    this.mappings.set([]);
+    this.clearMappings();
     this.dataSource.setRoot({
       rtId: root.rtId,
       ckTypeId: root.ckTypeId,
@@ -1301,7 +1301,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       // Association group nodes (AB#4262 port) are synthetic, not runtime
       // entities — no mappings to show or edit. Reset the detail pane.
       this.selectedNode.set(null);
-      this.mappings.set([]);
+      this.clearMappings();
       return;
     }
     this.selectedNode.set(payload);
@@ -1567,6 +1567,13 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       console.error('Failed to load root candidates:', error);
       this.rootCandidates.set([]);
     }
+  }
+
+  /** Empties the mapping list and makes a read still running for the old selection publish nothing (AB#9825). */
+  private clearMappings(): void {
+    this.mappingsRequest++;
+    this.mappings.set([]);
+    this.mappingsLoading.set(false);
   }
 
   private async loadMappingsForSelected(): Promise<void> {

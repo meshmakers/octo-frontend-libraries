@@ -73,17 +73,25 @@ export class CockpitDataFlowExecutionsService {
     const flows: CockpitDataFlowRow[] = [];
     for (const row of rows) {
       const children = row.children;
-      if (!children?.pageInfo?.hasNextPage || !children.pageInfo.endCursor) {
+      if (!children?.pageInfo?.hasNextPage) {
         flows.push(row as CockpitDataFlowRow);
         continue;
       }
       const firstPageAfter = children.pageInfo.endCursor;
+      if (!firstPageAfter) {
+        throw new Error('Cockpit data flows: a flow announced more pipelines but sent no cursor; the count would be incomplete.');
+      }
       const rest = await readAllPages(async after => {
         const page = await firstValueFrom(this.pipelinesGql.fetch({
           variables: { rtId: row.rtId, first: QUERY_PAGE_LIMIT, after: after ?? firstPageAfter },
           fetchPolicy: 'network-only'
         }));
-        return page.data?.runtime?.systemCommunicationDataFlow?.items?.[0]?.children;
+        const next = page.data?.runtime?.systemCommunicationDataFlow?.items?.[0]?.children;
+        if (!next) {
+          // readAllPages reads a missing first connection as empty; here its first page is the flow's second page.
+          throw new Error('Cockpit data flows: a follow-up page of pipelines has no connection; the count would be incomplete.');
+        }
+        return next;
       });
       flows.push({ ...row, children: { ...children, items: [...(children.items ?? []), ...rest] } } as CockpitDataFlowRow);
     }

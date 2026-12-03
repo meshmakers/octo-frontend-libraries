@@ -97,6 +97,24 @@ describe('cockpit data services', () => {
     await expect(firstValueFrom(TestBed.inject(CockpitDataFlowExecutionsService).executions('failing', 1000))).rejects.toThrow('page refused');
   });
 
+  it('fails the data flow read when the flow is gone on a follow-up page - no partial count (AB#9825)', async () => {
+    dataFlows.fetch.mockReturnValueOnce(of({ data: { runtime: { systemCommunicationDataFlow: { totalCount: 1, items: [
+      { rtId: 'gone', children: { totalCount: 1500, pageInfo: { hasNextPage: true, endCursor: '999' }, items: [] } }
+    ] } } } }));
+    flowPipelines.fetch.mockReturnValue(of({ data: { runtime: { systemCommunicationDataFlow: { items: [] } } } }));
+
+    await expect(firstValueFrom(TestBed.inject(CockpitDataFlowExecutionsService).executions('gone', 1000))).rejects.toThrow('incomplete');
+  });
+
+  it('fails the data flow read when a flow announces more pipelines without a cursor (AB#9825)', async () => {
+    dataFlows.fetch.mockReturnValueOnce(of({ data: { runtime: { systemCommunicationDataFlow: { totalCount: 1, items: [
+      { rtId: 'big', children: { totalCount: 1500, pageInfo: { hasNextPage: true, endCursor: null }, items: [] } }
+    ] } } } }));
+
+    await expect(firstValueFrom(TestBed.inject(CockpitDataFlowExecutionsService).executions('nocursor', 1000))).rejects.toThrow('incomplete');
+    expect(flowPipelines.fetch).not.toHaveBeenCalled();
+  });
+
   it('does not keep a failed data flow request', async () => {
     const service = TestBed.inject(CockpitDataFlowExecutionsService);
     dataFlows.fetch.mockReturnValueOnce(throwError(() => new Error('boom')));

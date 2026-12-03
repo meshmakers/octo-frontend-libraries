@@ -615,7 +615,7 @@ export class MeshBoardDataService {
         throw new Error(`Association targets: the read lost its connection after ${targets.length} of ${wanted} targets; the list would be incomplete.`);
       }
       targets.push(...(connection?.items ?? []).filter((t): t is AssociationTargetItem => t !== null && t !== undefined));
-      if (!connection?.pageInfo?.hasNextPage) {
+      if (!connection?.pageInfo?.hasNextPage || targets.length >= wanted) {
         break;
       }
       const next: string | null = connection.pageInfo.endCursor ?? null;

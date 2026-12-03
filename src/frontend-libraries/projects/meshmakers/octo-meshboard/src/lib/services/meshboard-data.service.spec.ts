@@ -517,6 +517,19 @@ describe('MeshBoardDataService', () => {
         .rejects.toThrow('incomplete');
     });
 
+    it('returns the wanted targets of a full page even when that page gives no cursor (AB#9825)', async () => {
+      const gql = TestBed.inject(GetAssociationTargetsDtoGQL);
+      const fetch = vi.spyOn(gql, 'fetch').mockReturnValue(of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
+        totalCount: 5000, pageInfo: { hasNextPage: true, endCursor: null },
+        items: Array.from({ length: 100 }, (_, i) => ({ rtId: `t${i}`, ckTypeId: 'TestModel/Target', attributes: { items: [] } }))
+      } } }] } } } }) as never);
+
+      const targets = await firstValueFrom(service.fetchAssociationTargets('r1', 'TestModel/Source', 'TestModel/Target', 'Role', 'out'));
+
+      expect(targets.length).toBe(100);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
     it('sends one request for the default 100 targets (AB#9825)', async () => {
       const gql = TestBed.inject(GetAssociationTargetsDtoGQL);
       const fetch = vi.spyOn(gql, 'fetch').mockReturnValue(of({ data: { runtime: { runtimeEntities: { items: [{ rtId: 'r1', associations: { targets: {
