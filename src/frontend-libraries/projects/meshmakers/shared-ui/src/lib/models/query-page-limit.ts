@@ -44,7 +44,9 @@ export const MAX_QUERY_PAGES = 1000;
  * Reads every page of a connection: `fetchPage(after)` returns one page (request it with
  * `first` at most {@link QUERY_PAGE_LIMIT}); the next page starts after its `endCursor` while
  * `hasNextPage` is true (AB#8913, AB#9825). A failing page rejects - never a partial list.
- * More than {@link MAX_QUERY_PAGES} pages reject as well.
+ * A missing first connection is an empty list; a missing connection on a later page, a page
+ * that says there is more without a cursor or with the cursor it was asked after, and more than
+ * {@link MAX_QUERY_PAGES} pages reject as well.
  */
 export async function readAllPages<T>(
   fetchPage: (after: string | null) => Promise<QueryConnectionPage<T> | null | undefined>,
@@ -53,11 +55,18 @@ export async function readAllPages<T>(
   let after: string | null = null;
   for (let page = 0; page < MAX_QUERY_PAGES; page++) {
     const connection = await fetchPage(after);
-    items.push(...(connection?.items ?? []).filter((i): i is T => i !== null && i !== undefined));
-    const next = connection?.pageInfo?.endCursor ?? null;
-    if (!connection?.pageInfo?.hasNextPage || !next || next === after) {
+    if (!connection && page > 0) {
+      throw new Error(`Paged read lost its connection after ${items.length} rows; the list would be incomplete.`);
+    }
+    if (!connection?.pageInfo?.hasNextPage) {
+      items.push(...(connection?.items ?? []).filter((i): i is T => i !== null && i !== undefined));
       return items;
     }
+    const next = connection.pageInfo.endCursor ?? null;
+    if (!next || next === after) {
+      throw new Error(`Paged read got no new cursor after ${items.length} rows; the list would be incomplete.`);
+    }
+    items.push(...(connection.items ?? []).filter((i): i is T => i !== null && i !== undefined));
     after = next;
   }
   throw new Error(`Paged read stopped after ${MAX_QUERY_PAGES} pages (${items.length} rows); the list would be incomplete.`);

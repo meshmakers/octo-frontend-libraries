@@ -611,10 +611,17 @@ export class MeshBoardDataService {
     while (targets.length < wanted) {
       const result: { data?: GetAssociationTargetsQueryDto | null } = await firstValueFrom(fetchPage(after));
       const connection = result.data?.runtime?.runtimeEntities?.items?.[0]?.associations?.targets;
+      if (!connection && after !== null) {
+        throw new Error(`Association targets: the read lost its connection after ${targets.length} of ${wanted} targets; the list would be incomplete.`);
+      }
       targets.push(...(connection?.items ?? []).filter((t): t is AssociationTargetItem => t !== null && t !== undefined));
-      const next: string | null = connection?.pageInfo?.endCursor ?? null;
-      if (!connection?.pageInfo?.hasNextPage || !next || next === after) {
+      if (!connection?.pageInfo?.hasNextPage) {
         break;
+      }
+      const next: string | null = connection.pageInfo.endCursor ?? null;
+      if (!next || next === after) {
+        // A page that says there is more but gives no new cursor: fail instead of a cut list.
+        throw new Error(`Association targets: no new cursor after ${targets.length} of ${wanted} targets; the list would be incomplete.`);
       }
       after = next;
     }

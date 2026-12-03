@@ -82,20 +82,33 @@ describe('readAllPages (AB#9825)', () => {
     expect(source.calls).toEqual([null, '999', '1999']);
   });
 
-  it('drops null rows and stops on a missing page', async () => {
+  it('drops null rows and reads a missing first connection as an empty list', async () => {
     const rows = await readAllPages<number>(async () => ({ items: [1, null, 2, undefined] }));
     expect(rows).toEqual([1, 2]);
     expect(await readAllPages<number>(async () => null)).toEqual([]);
   });
 
-  it('stops when the cursor does not move', async () => {
+  it('rejects when a later page has no connection - no partial list', async () => {
     let calls = 0;
-    const rows = await readAllPages<number>(async () => {
+    await expect(readAllPages<number>(async () => {
+      calls++;
+      return calls === 1 ? { items: [1], pageInfo: { hasNextPage: true, endCursor: 'c1' } } : undefined;
+    })).rejects.toThrow('incomplete');
+    expect(calls).toBe(2);
+  });
+
+  it('rejects when the cursor does not move - no partial list', async () => {
+    let calls = 0;
+    await expect(readAllPages<number>(async () => {
       calls++;
       return { items: [calls], pageInfo: { hasNextPage: true, endCursor: 'same' } };
-    });
-    expect(rows).toEqual([1, 2]);
+    })).rejects.toThrow('incomplete');
     expect(calls).toBe(2);
+  });
+
+  it('rejects when a page says there is more but sends no cursor', async () => {
+    await expect(readAllPages<number>(async () => ({ items: [1], pageInfo: { hasNextPage: true, endCursor: null } })))
+      .rejects.toThrow('incomplete');
   });
 
   it('rejects when a page fails - no partial list', async () => {

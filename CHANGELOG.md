@@ -21,7 +21,8 @@ starts a new empty "Unreleased" section.
   with more than 1000 pipelines (new query `cockpitDataFlowPipelines`); a symbol library loads all its symbols; the
   mapping coverage tree reads all children, edges and node mappings; the runtime browser discovers role groups over
   all edges (was `first: 2000`) and pages the targets of each role below an entity with a "Load more" entry. A failed
-  page fails the read (dashboard error, retry entry in the trees) instead of a silently partial list. New in
+  page, a later page without a connection or without a new cursor fails the read (dashboard error, retry entry in the
+  trees) instead of a silently partial list. New in
   `@meshmakers/shared-ui`: `readAllPages()` (moved from entity-forms), `QueryConnectionPage`, `MAX_QUERY_PAGES`, and
   paging entries on child levels of `mm-tree-view` (was root level only). The unused octo-ui query `getTreeNodes` is
   deleted. Notification recipients: the grid page size is cut to 1000.

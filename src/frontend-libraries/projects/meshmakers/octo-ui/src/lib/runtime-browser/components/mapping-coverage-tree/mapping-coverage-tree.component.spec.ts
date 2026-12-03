@@ -1,7 +1,7 @@
 import type { MockedObject } from 'vitest';
 import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { ConfirmationService } from '@meshmakers/shared-ui';
 import { CommunicationService, GetEntitiesByCkTypeDtoGQL, GraphDirectionDto, } from '@meshmakers/octo-services';
 import { CreateEntitiesDtoGQL } from '../../../graphQL/createEntities';
@@ -151,6 +151,40 @@ describe('MappingCoverageTreeComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('mappings of the selected node (AB#9825)', () => {
+    const mapping = (rtId: string) => ({ rtId, ckTypeId: 'TestModel/Mapping', attributes: { items: [] }, associations: { sources: { items: [] } } });
+    const response = (items: unknown[], hasNextPage: boolean, endCursor: string | null) => ({
+      data: { runtime: { runtimeEntities: { items: [{ associations: { mappings: { items, pageInfo: { hasNextPage, endCursor } } } }] } } },
+    });
+
+    it('keeps the mappings of the node selected last when an older read ends later', async () => {
+      const laterPageOfA = new Subject<unknown>();
+      const fetch = vi.fn((options: { variables: { rtId: string; after?: string | null } }) => {
+        if (options.variables.rtId === 'a') {
+          return options.variables.after ? laterPageOfA : of(response([mapping('a-1')], true, 'c1'));
+        }
+        return of(response([mapping('b-1')], false, null));
+      });
+      (TestBed.inject(GetNodeMappingsDtoGQL) as unknown as { fetch: unknown }).fetch = fetch;
+
+      component['selectedNode'].set({ rtId: 'a', ckTypeId: 'TestModel/Node' } as never);
+      const readA = component['loadMappingsForSelected']();
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+
+      component['selectedNode'].set({ rtId: 'b', ckTypeId: 'TestModel/Node' } as never);
+      await component['loadMappingsForSelected']();
+      expect(component['mappings']().map(m => m.rtId)).toEqual(['b-1']);
+
+      laterPageOfA.next(response([mapping('a-2')], false, null));
+      laterPageOfA.complete();
+      await readA;
+
+      expect(component['mappings']().map(m => m.rtId)).toEqual(['b-1']);
+      expect(component['mappingsLoading']()).toBe(false);
+      expect(component['mappingsError']()).toBeNull();
+    });
   });
 
   describe('delete mapping (AB#5579 danger confirmation)', () => {

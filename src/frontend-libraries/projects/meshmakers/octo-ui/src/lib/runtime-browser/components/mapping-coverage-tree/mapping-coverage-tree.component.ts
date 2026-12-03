@@ -271,6 +271,8 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
   protected readonly mappings = signal<CoverageMappingItem[]>([]);
   protected readonly mappingsLoading = signal<boolean>(false);
   protected readonly mappingsError = signal<string | null>(null);
+  /** Number of the latest mapping read; an older read that ends later publishes nothing (AB#9825). */
+  private mappingsRequest = 0;
 
   protected readonly validationPipelines = signal<PipelineCandidate[]>([]);
   protected readonly selectedPipeline = signal<PipelineCandidate | null>(null);
@@ -1568,11 +1570,14 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
   }
 
   private async loadMappingsForSelected(): Promise<void> {
+    const request = ++this.mappingsRequest;
     const node = this.selectedNode();
     if (!node) {
       this.mappings.set([]);
+      this.mappingsLoading.set(false);
       return;
     }
+    const isCurrent = () => request === this.mappingsRequest;
 
     this.mappingsLoading.set(true);
     this.mappingsError.set(null);
@@ -1620,16 +1625,24 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
             sourceName: undefined,
           };
         });
+      if (!isCurrent()) {
+        return; // the selection changed while the pages were read
+      }
       this.mappings.set(mapped);
       // Fire-and-forget the source-name resolution in parallel; the list renders
       // immediately and names patch in as they arrive.
       void this.resolveSourceNames(mapped);
     } catch (error) {
+      if (!isCurrent()) {
+        return;
+      }
       console.error('Failed to load mappings:', error);
       this.mappingsError.set('Failed to load mappings.');
       this.mappings.set([]);
     } finally {
-      this.mappingsLoading.set(false);
+      if (isCurrent()) {
+        this.mappingsLoading.set(false);
+      }
     }
   }
 
