@@ -44,7 +44,7 @@ export const MAX_QUERY_PAGES = 1000;
  * Reads every page of a connection: `fetchPage(after)` returns one page (request it with
  * `first` at most {@link QUERY_PAGE_LIMIT}); the next page starts after its `endCursor` while
  * `hasNextPage` is true (AB#8913, AB#9825). A failing page rejects - never a partial list.
- * Stops after {@link MAX_QUERY_PAGES} pages with a warning.
+ * More than {@link MAX_QUERY_PAGES} pages reject as well.
  */
 export async function readAllPages<T>(
   fetchPage: (after: string | null) => Promise<QueryConnectionPage<T> | null | undefined>,
@@ -60,6 +60,5 @@ export async function readAllPages<T>(
     }
     after = next;
   }
-  console.warn(`Paged read stopped after ${MAX_QUERY_PAGES} pages (${items.length} rows).`);
-  return items;
+  throw new Error(`Paged read stopped after ${MAX_QUERY_PAGES} pages (${items.length} rows); the list would be incomplete.`);
 }

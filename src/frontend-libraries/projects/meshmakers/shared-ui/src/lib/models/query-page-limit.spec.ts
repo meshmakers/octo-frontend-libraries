@@ -110,15 +110,12 @@ describe('readAllPages (AB#9825)', () => {
     await expect(readAllPages(failing)).rejects.toThrow('page 2 failed');
   });
 
-  it('stops after MAX_QUERY_PAGES pages', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('rejects after MAX_QUERY_PAGES pages instead of returning a partial list', async () => {
     let calls = 0;
-    await readAllPages<number>(async () => {
+    await expect(readAllPages<number>(async () => {
       calls++;
       return { items: [calls], pageInfo: { hasNextPage: true, endCursor: String(calls) } };
-    });
+    })).rejects.toThrow(`after ${MAX_QUERY_PAGES} pages`);
     expect(calls).toBe(MAX_QUERY_PAGES);
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
   });
 });

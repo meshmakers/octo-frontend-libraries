@@ -237,6 +237,8 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
     }
     missing.forEach(id => this.requested.add(id));
     ds.lookup(missing).then(found => {
+      // A lookup that works again clears the notice of an earlier failure.
+      this.labelsFailed.set(false);
       if (found.size) {
         this.labels.update(current => new Map([...current, ...[...found.values()].map(i => [i.rtId, i.displayName] as const)]));
       }

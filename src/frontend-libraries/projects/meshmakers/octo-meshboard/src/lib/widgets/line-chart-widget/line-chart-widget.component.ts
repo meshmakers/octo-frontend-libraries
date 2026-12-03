@@ -1101,12 +1101,15 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
       this.fanOut([{ rtIds, label: this.config.seriesGroupField }], downsample);
     if (!sourceRtIds || sourceRtIds.length === 0) {
       if (excluded.size === 0 || !ckTypeId) return merged(undefined);
-      const groups = await this.queryExecutor.fetchEntityGroups(ckTypeId, this.config.seriesGroupField);
+      // A read that stopped at its cap leaves entities out of the merged series: say so (AB#8907).
+      const read = await this.queryExecutor.fetchEntityGroupsWithInfo(ckTypeId, this.config.seriesGroupField);
+      const groups = read.groups;
       if (!Array.from(groups.keys()).some(groupValue => excluded.has(groupValue))) {
         return merged(undefined);
       }
+      const incompleteSource = read.truncated ? { read: read.read, total: read.total } : undefined;
       const remaining = Array.from(groups.entries()).filter(([groupValue]) => !excluded.has(groupValue)).flatMap(([, rtIds]) => rtIds);
-      return remaining.length > 0 ? merged(remaining) : { rows: [], failures: [] };
+      return { ...(remaining.length > 0 ? await merged(remaining) : { rows: [], failures: [] }), incompleteSource };
     }
     const labels = ckTypeId
       ? await this.queryExecutor.fetchSeriesLabels(ckTypeId, sourceRtIds, this.config.seriesGroupField)

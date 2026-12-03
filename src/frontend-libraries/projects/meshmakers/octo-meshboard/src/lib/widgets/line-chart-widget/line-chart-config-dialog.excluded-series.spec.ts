@@ -107,6 +107,12 @@ describe('LineChartConfigDialogComponent — excluded series (AB#8128)', () => {
       fetchEntityGroups: vi.fn().mockResolvedValue(new Map([[G03R, ['mp-g03r']], [G01, ['mp-g01']], [G03, ['mp-g03']]])),
       execute: vi.fn()
     };
+    // The dialog reads the values with the truncation info; it answers with the plain group read (AB#8907).
+    qe['fetchEntityGroupsWithInfo'] = vi.fn(async (...args: unknown[]) =>
+      ({
+        groups: await (qe['fetchEntityGroups'] as unknown as (...a: unknown[]) => Promise<Map<string, string[]>>)(...args),
+        read: 0, total: 0, truncated: false
+      }));
     TestBed.configureTestingModule({
       imports: [LineChartConfigDialogComponent],
       providers: [
@@ -215,6 +221,24 @@ describe('LineChartConfigDialogComponent — excluded series (AB#8128)', () => {
     cmp.onSave();
 
     expect(windowRef.close.mock.lastCall![0].excludedSeriesGroupValues).toBeUndefined();
+  });
+
+  it('says the offered values may be incomplete when the source read stopped at its cap (AB#8907)', async () => {
+    qe['fetchEntityGroupsWithInfo'].mockResolvedValue({ groups: new Map([[G01, ['mp-g01']]]), read: 5000, total: 8100, truncated: true });
+
+    await open({});
+
+    expect(cmp.seriesGroupValues).toEqual([G01]);
+    expect(el().querySelector('[data-hint="series-group-values-incomplete"]')?.textContent)
+      .toContain('Only 5000 of 8100 source entities were read');
+    expect(failureHint()).toBeNull();
+  });
+
+  it('shows no incomplete hint when the source read was complete', async () => {
+    await open({});
+
+    expect(cmp.seriesGroupValuesIncomplete).toBeNull();
+    expect(el().querySelector('[data-hint="series-group-values-incomplete"]')).toBeNull();
   });
 
   it('when the values cannot be loaded the field still accepts typed values and says so', async () => {

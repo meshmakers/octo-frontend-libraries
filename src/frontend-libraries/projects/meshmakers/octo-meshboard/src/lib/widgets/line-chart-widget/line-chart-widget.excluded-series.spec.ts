@@ -264,6 +264,27 @@ describe('LineChartWidgetComponent excluded series group values (AB#8128)', () =
       expect(s.series()).toEqual({ obisCode: [24.75, 28, 20] });
     });
 
+    it('without a scope: a capped entity read shows the board author the incomplete hint (AB#8907)', async () => {
+      const s = setup(config({}, { excludedSeriesGroupValues: [G03R] }));
+      (s.qe as unknown as { fetchEntityGroupsWithInfo: ReturnType<typeof vi.fn> }).fetchEntityGroupsWithInfo.mockResolvedValue({
+        groups: new Map([[G01, ['mp-g01']], [G03R, ['mp-g03r']]]), read: 5000, total: 7300, truncated: true
+      });
+
+      await s.load();
+
+      expect(s.scopes()).toEqual([['mp-g01']]);
+      const hints = s.cmp.sourceHints().filter(h => h.kind === 'incomplete');
+      expect(hints).toHaveLength(1);
+      expect(hints[0].text).toContain('5000');
+      expect(hints[0].text).toContain('7300');
+    });
+
+    it('without a scope: no incomplete hint when the entity read was complete', async () => {
+      const s = await loaded(config({}, { excludedSeriesGroupValues: [G03R] }));
+
+      expect(s.cmp.sourceHints().filter(h => h.kind === 'incomplete')).toEqual([]);
+    });
+
     it('without a scope and an excluded value that does not occur: one merged call over the whole archive', async () => {
       const s = await loaded(config({}, { excludedSeriesGroupValues: ['1-1:9.9.9 G.99'] }));
 

@@ -242,5 +242,40 @@ describe('EntityFormReferenceFieldComponent', () => {
       expect(notice?.textContent?.trim()).toContain('could not be loaded');
       expect(failing.fetch.mock.calls.every(c => (c[0] as { variables: { first: number } }).variables.first <= 1000)).toBe(true);
     });
+
+    it('clears the notice when a later label lookup works again (AB#8913)', async () => {
+      const flaky = { fetch: vi.fn().mockReturnValueOnce(throwError(() => new Error('refused')))
+        .mockReturnValue(of({ data: { runtime: { runtimeEntities: { totalCount: 1, items: [helmRow] } } } })) };
+      await TestBed.configureTestingModule({
+        imports: [EntityFormReferenceFieldComponent],
+        providers: [
+          { provide: EntityFormGetReferenceOptionsDtoGQL, useValue: { fetch: vi.fn().mockReturnValue(of({ data: null })) } },
+          { provide: EntityFormGetReferenceOptionsWithAttributesDtoGQL, useValue: flaky }
+        ]
+      })
+        .overrideComponent(EntityFormReferenceFieldComponent, {
+          remove: { imports: [EntitySelectInputComponent] },
+          add: { imports: [EntitySelectInputStubComponent] }
+        })
+        .compileComponents();
+      const f = TestBed.createComponent(EntityFormReferenceFieldComponent);
+      f.componentRef.setInput('targetCkTypeId', 'System.Communication/HelmRepositoryConfiguration');
+      f.componentRef.setInput('displayAttributes', ['channel']);
+      f.componentInstance.writeValue([{ rtId: 'h1', ckTypeId: 'System.Communication/HelmRepositoryConfiguration', displayName: 'Main charts' }]);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('.mm-efref-error')).not.toBeNull();
+
+      // A later change asks again for the targets whose labels are missing.
+      f.componentInstance.writeValue([{ rtId: 'h1', ckTypeId: 'System.Communication/HelmRepositoryConfiguration', displayName: 'Main charts' }]);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+
+      expect(flaky.fetch).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('.mm-efref-error')).toBeNull();
+    });
   });
 });

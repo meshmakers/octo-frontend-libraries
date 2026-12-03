@@ -51,7 +51,8 @@ starts a new empty "Unreleased" section.
   `first` ≤ 1000 (cursor, sorted by rtId) up to the unchanged cap of 5000 entities, and an entity-selector scope of
   more than 1000 rtIds is sent as `rtId IN` blocks of at most 1000. New `fetchEntityGroupsWithInfo()` returns the
   groups with `read`, `total` and `truncated`; a capped read shows the board author a warning hint on the chart (new
-  message `groupSourceIncomplete` in `MeshBoardMessages`), besides the console warning. The widget-group repeater
+  message `groupSourceIncomplete` in `MeshBoardMessages`), besides the console warning - also for the merged series of
+  a chart with excluded series values, and the config dialog says when its list of series values may be incomplete. The widget-group repeater
   (persisted query and entities by CK type) cuts a persisted `maxItems` above 1000 to 1000; the config dialog keeps
   its 1–100 range.
 - **shared-ui: list-view export pages with at most 1000 rows (AB#8905, Feature AB#8793).** The asset repository's

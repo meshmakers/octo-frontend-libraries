@@ -216,6 +216,8 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                 </kendo-multiselect>
                 @if (seriesGroupValuesFailed) {
                   <p class="field-hint" data-hint="series-group-values-failed">Could not load the values of {{ form.seriesGroupField }} - type a value and press Enter.</p>
+                } @else if (seriesGroupValuesIncomplete; as incomplete) {
+                  <p class="field-hint" data-hint="series-group-values-incomplete">Only {{ incomplete.read }} of {{ incomplete.total }} source entities were read, so the list may miss values of {{ form.seriesGroupField }} - type a missing value and press Enter.</p>
                 } @else {
                   <p class="field-hint">Values of {{ form.seriesGroupField }} whose line is left out. Exact match on the stored value.</p>
                 }
@@ -608,6 +610,8 @@ export class LineChartConfigDialogComponent implements OnInit {
   isLoadingSeriesGroupValues = false;
   /** The offered values could not be loaded; typed values still work. */
   seriesGroupValuesFailed = false;
+  /** The source read behind the offered values stopped at its cap (AB#8907): some values may be missing. */
+  seriesGroupValuesIncomplete: { read: number; total: number } | null = null;
   private seriesGroupValuesLoadToken = 0;
   /** Text typed into the Excluded series field; narrows the offered values. */
   seriesGroupValueFilter = '';
@@ -772,6 +776,7 @@ export class LineChartConfigDialogComponent implements OnInit {
     this.excludedSeriesGroupValues = [];
     this.seriesGroupValues = [];
     this.seriesGroupValuesFailed = false;
+    this.seriesGroupValuesIncomplete = null;
     this.isLoadingSeriesGroupValues = false;
     this.seriesGroupValuesLoadToken++;
 
@@ -852,6 +857,7 @@ export class LineChartConfigDialogComponent implements OnInit {
     const token = ++this.seriesGroupValuesLoadToken;
     this.seriesGroupValues = [];
     this.seriesGroupValuesFailed = false;
+    this.seriesGroupValuesIncomplete = null;
     if (!query || !field) {
       this.isLoadingSeriesGroupValues = false;
       return;
@@ -861,15 +867,21 @@ export class LineChartConfigDialogComponent implements OnInit {
     try {
       const family = queryFamily(query.ckTypeId) ?? this.initialQueryFamily ?? await this.queryExecutor.resolveFamily(query.rtId);
       let values: string[];
+      let incomplete: { read: number; total: number } | null = null;
       if (family === 'streamData') {
         const ckTypeId = (await this.queryExecutor.fetchQueryArchive(query.rtId))?.ckTypeId;
         if (!ckTypeId) throw new Error('The query archive has no CK type.');
-        values = [...(await this.queryExecutor.fetchEntityGroups(ckTypeId, field)).keys()].sort();
+        const read = await this.queryExecutor.fetchEntityGroupsWithInfo(ckTypeId, field);
+        values = [...read.groups.keys()].sort();
+        incomplete = read.truncated ? { read: read.read, total: read.total } : null;
       } else {
         const result = await firstValueFrom(this.queryExecutor.execute(family, query.rtId));
         values = distinctSeriesGroupValues(result.rows, field);
       }
-      if (isCurrent()) this.seriesGroupValues = values;
+      if (isCurrent()) {
+        this.seriesGroupValues = values;
+        this.seriesGroupValuesIncomplete = incomplete;
+      }
     } catch (error) {
       console.error('Error loading series group values:', error);
       if (isCurrent()) this.seriesGroupValuesFailed = true;
