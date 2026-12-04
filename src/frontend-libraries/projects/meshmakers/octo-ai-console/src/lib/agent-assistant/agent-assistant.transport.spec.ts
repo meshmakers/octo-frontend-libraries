@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AssistantContextChip, AssistantProposalOutcome, AssistantStreamEvent, AssistantThreadItem } from '@meshmakers/shared-ui/assistant-core';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { Observable, Subject, defer, of, throwError } from 'rxjs';
 import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentConversationSummaryDto, AgentProposalDecisionResponseDto, AgentSessionViewDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
 import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contract.fixture';
 import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport, PROPOSAL_PARAMETER_MAX_LENGTH, mapAgentStreamEvent, proposalParameterText } from './agent-assistant.transport';
@@ -266,17 +266,130 @@ describe('AgentAssistantTransport', () => {
     });
   });
 
-  it('a hub disconnect mid-turn ends the turn with a retryable error, no endless spinner', () => {
-    const api = new StubApi();
-    const transport = setup(api);
-    const turn = collect(transport.send({ text: 'x', context: [] }));
-    api.stream.next(AGENT_STREAM_FIXTURE[1]);
+  describe('a lost connection during a turn (AB#10472: the AI service restarts)', () => {
+    const view = (status: 'Running' | 'Completed'): AgentSessionViewDto => ({
+      sessionId: 's-1', agent: FAKE_BUILDER_AGENT, status: status === 'Running' ? 'Running' : 'Idle', createdAt: '', lastSequence: 2,
+      turns: [{ runId: 'r-1', prompt: 'x', status, startedAt: '' }], proposals: []
+    });
 
-    api.stream.error(new AgentApiError('Disconnected', 'socket closed'));
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
 
-    expect(turn.events.at(-1)).toEqual({ type: 'error', code: 'Disconnected', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.Disconnected, retryable: true });
-    expect(turn.done()).toBe(true);
-    expect(transport.status()).toBe('ready');
+    it('follows the turn again from the last seen event when it still runs, and it ends normally', () => {
+      const api = new StubApi();
+      api.getSession.mockReturnValue(of(view('Running')));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      api.stream.next(AGENT_STREAM_FIXTURE[0]);
+      api.stream.next(AGENT_STREAM_FIXTURE[1]);
+      const seen = AGENT_STREAM_FIXTURE[1].sequence;
+
+      api.stream.error(new AgentApiError('Disconnected', 'socket closed'));
+      expect(turn.done()).toBe(false);
+      api.stream = new Subject<AgentStreamEnvelopeDto>();
+      vi.advanceTimersByTime(1000);
+
+      expect(api.subscriptions.at(-1)).toEqual({ sessionId: 's-1', lastSeenSequence: seen });
+      api.stream.next(AGENT_STREAM_FIXTURE.at(-1)!);
+      expect(turn.done()).toBe(true);
+      expect(turn.events.some(event => event.type === 'error')).toBe(false);
+    });
+
+    it('asks the host to reload the conversation when the turn ended where this page could not follow it', () => {
+      const api = new StubApi();
+      api.getSession.mockReturnValue(of(view('Completed')));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+
+      api.stream.complete();
+      vi.advanceTimersByTime(1000);
+
+      expect(turn.events.at(-1)).toEqual({ type: 'resync' });
+      expect(turn.done()).toBe(true);
+      expect(turn.events.some(event => event.type === 'error')).toBe(false);
+    });
+
+    it('reads the state of a turn another replica runs until it ended, then reloads', () => {
+      const api = new StubApi();
+      api.getSession.mockReturnValue(of(view('Running')));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      api.stream.error(new AgentApiError('Disconnected', 'socket closed'));
+      api.stream = new Subject<AgentStreamEnvelopeDto>();
+      vi.advanceTimersByTime(1000);
+      expect(turn.done()).toBe(false);
+
+      api.getSession.mockReturnValue(of(view('Completed')));
+      vi.advanceTimersByTime(5000);
+
+      expect(turn.events.at(-1)).toEqual({ type: 'resync' });
+      expect(turn.done()).toBe(true);
+    });
+
+    it('ends with the retryable error only after the service stayed unreachable for about half a minute', () => {
+      const api = new StubApi();
+      api.getSession.mockReturnValue(throwError(() => new AgentApiError('Unknown', 'no endpoints', 503)));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      api.stream.next(AGENT_STREAM_FIXTURE[1]);
+
+      api.stream.error(new AgentApiError('Disconnected', 'socket closed'));
+      vi.advanceTimersByTime(29000);
+      expect(turn.done()).toBe(false);
+      vi.advanceTimersByTime(1000);
+
+      expect(api.getSession).toHaveBeenCalledTimes(5);
+      expect(turn.events.at(-1)).toEqual({ type: 'error', code: 'Disconnected', message: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.Disconnected, retryable: true });
+      expect(turn.done()).toBe(true);
+      expect(transport.status()).toBe('ready');
+    });
+
+    it('a refusal of the stream (not a lost connection) ends the turn at once', () => {
+      const api = new StubApi();
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+
+      api.stream.error(new AgentApiError('SessionNotFound', 'gone'));
+
+      expect(turn.done()).toBe(true);
+      expect(api.getSession).not.toHaveBeenCalled();
+    });
+
+    it('sends a message refused with 503 again with the same request id, once the service answers', () => {
+      const api = new StubApi();
+      let calls = 0;
+      // Cold like HttpClient: every subscription sends the request again.
+      api.createSession.mockImplementation((request: CreateAgentSessionRequestDto) => defer(() => {
+        api.created.push(request);
+        calls += 1;
+        return calls === 1
+          ? throwError(() => new AgentApiError('Unknown', 'no endpoints', 503))
+          : of({ sessionId: 's-1', runId: 'r-1', agent: FAKE_BUILDER_AGENT, status: 'Running' as const, createdAt: '', lastSequence: 0 });
+      }));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+
+      vi.advanceTimersByTime(1000);
+
+      expect(api.created).toHaveLength(2);
+      expect(api.created[1].clientRequestId).toBe(api.created[0].clientRequestId);
+      expect(turn.events.some(event => event.type === 'error')).toBe(false);
+    });
+
+    it('does not send again on a refusal (e.g. 403)', () => {
+      const api = new StubApi();
+      let sent = 0;
+      api.createSession.mockImplementation(() => defer(() => {
+        sent += 1;
+        return throwError(() => new AgentApiError('NotAuthorized', 'no', 403));
+      }));
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+
+      vi.advanceTimersByTime(20000);
+
+      expect(sent).toBe(1);
+    });
   });
 
   it('stopping a running turn cancels it on the server', () => {

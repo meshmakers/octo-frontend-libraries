@@ -10,7 +10,7 @@ import {
   AssistantTransport,
   AssistantTransportStatus
 } from '@meshmakers/shared-ui/assistant-core';
-import { Observable, Subscription, catchError, concat, defer, ignoreElements, map, of, switchMap, tap, throwError, timer } from 'rxjs';
+import { MonoTypeOperatorFunction, Observable, Subscription, catchError, concat, defer, ignoreElements, map, of, retry, switchMap, tap, throwError, timer } from 'rxjs';
 import {
   AgentContextChipDto,
   AgentConversationSummaryDto,
@@ -394,7 +394,7 @@ export class AgentAssistantTransport implements AssistantTransport {
       const from = this.sequences.watermark;
       if (!this.sessionId) {
         return this.resolveAgentId().pipe(
-          switchMap(agentRtId => this.api.createSession({ agentRtId, prompt, context, clientRequestId })),
+          switchMap(agentRtId => this.api.createSession({ agentRtId, prompt, context, clientRequestId }).pipe(retryTransient())),
           switchMap(response => {
             this.sessionId = response.sessionId;
             this._activeSessionId.set(response.sessionId);
@@ -406,6 +406,7 @@ export class AgentAssistantTransport implements AssistantTransport {
       }
       const sessionId = this.sessionId;
       return this.api.postMessage(sessionId, { prompt, context, clientRequestId }).pipe(
+        retryTransient(),
         switchMap(response => this.runEvents(sessionId, response.runId, from)),
         catchError((error: unknown) => retries > 0 && this.codeOf(error, 'Unknown') === 'TurnInProgress'
           ? concat(this.runningTurnOf(sessionId, TURN_IN_PROGRESS_RETRIES - retries + 1),
@@ -460,41 +461,99 @@ export class AgentAssistantTransport implements AssistantTransport {
         this.settleStatus(error);
         subscriber.complete();
       };
-      stream.add(this.api.subscribe(sessionId, fromSequence).subscribe({
-        next: envelope => {
-          if (finished || !seen.accept(envelope.sequence)) {
-            return; // a duplicate at the replay seam; a replayed event below a live one still counts
-          }
-          if (this.sessionId === sessionId) {
-            this.sequences.accept(envelope.sequence);
-          }
-          if (envelope.runId !== runId) {
-            return;
-          }
-          const event = envelope.event;
-          if (event.type === 'run-end') {
-            finish();
-            return;
-          }
-          if (silent) {
-            return;
-          }
-          if (event.type === 'error') {
-            subscriber.next(agentErrorEvent(event.code, this.messages));
-            this.settleStatus(event.code);
-            if (this._status() !== 'error') {
-              this._status.set('busy');
+      // AB#10472: a lost connection or a 503 is followed again (another replica of the service may run
+      // or have finished the turn), up to STREAM_RECOVERY_DELAYS_MS; only then does the turn end with
+      // the retryable error.
+      let recoveries = 0;
+      let pause: ReturnType<typeof setTimeout> | null = null;
+      let poll: ReturnType<typeof setInterval> | null = null;
+      stream.add(() => {
+        if (pause) {
+          clearTimeout(pause);
+        }
+        if (poll) {
+          clearInterval(poll);
+        }
+      });
+      const lost = (code: AgentAssistantErrorCode, error?: unknown): void => {
+        if (finished) {
+          return;
+        }
+        const transient = error === undefined ? code === 'Disconnected' || code === 'RunnerUnavailable' : isTransientAgentError(error);
+        if (silent || !transient || recoveries >= STREAM_RECOVERY_DELAYS_MS.length) {
+          finish(code);
+          return;
+        }
+        const delay = STREAM_RECOVERY_DELAYS_MS[recoveries++];
+        pause = setTimeout(() => {
+          pause = null;
+          check(true);
+        }, delay);
+      };
+      // Reads the turn: still running -> follow its stream again (and keep reading its state, in case
+      // another replica runs it); ended -> the page missed its end, the host reloads the conversation.
+      const check = (resubscribe: boolean): void => {
+        if (finished) {
+          return;
+        }
+        stream.add(this.api.getSession(sessionId).subscribe({
+          next: view => {
+            const turn = view.turns.find(candidate => candidate.runId === runId);
+            if (turn && (turn.status === 'Running' || turn.status === 'Queued')) {
+              if (resubscribe) {
+                listen(seen.watermark);
+                poll ??= setInterval(() => check(false), STREAM_RECOVERY_POLL_MS);
+              }
+              return;
             }
-            return;
+            subscriber.next({ type: 'resync' });
+            finish();
+          },
+          error: (error: unknown) => {
+            if (resubscribe) {
+              lost(this.codeOf(error, 'Disconnected'), error);
+            }
           }
-          const mapped = mapAgentStreamEvent(event, this.messages);
-          if (mapped) {
-            subscriber.next(mapped);
-          }
-        },
-        error: (error: unknown) => finish(this.codeOf(error, 'Disconnected')),
-        complete: () => finish('Disconnected')
-      }));
+        }));
+      };
+      const listen = (from: number): void => {
+        stream.add(this.api.subscribe(sessionId, from).subscribe({
+          next: envelope => {
+            if (finished || !seen.accept(envelope.sequence)) {
+              return; // a duplicate at the replay seam; a replayed event below a live one still counts
+            }
+            if (this.sessionId === sessionId) {
+              this.sequences.accept(envelope.sequence);
+            }
+            if (envelope.runId !== runId) {
+              return;
+            }
+            const event = envelope.event;
+            if (event.type === 'run-end') {
+              finish();
+              return;
+            }
+            if (silent) {
+              return;
+            }
+            if (event.type === 'error') {
+              subscriber.next(agentErrorEvent(event.code, this.messages));
+              this.settleStatus(event.code);
+              if (this._status() !== 'error') {
+                this._status.set('busy');
+              }
+              return;
+            }
+            const mapped = mapAgentStreamEvent(event, this.messages);
+            if (mapped) {
+              subscriber.next(mapped);
+            }
+          },
+          error: (error: unknown) => lost(this.codeOf(error, 'Disconnected'), error),
+          complete: () => lost('Disconnected')
+        }));
+      };
+      listen(fromSequence);
       return () => {
         if (!finished) {
           // Stopped by the person: cancel the running turn on the server, then drop the stream.
@@ -632,6 +691,47 @@ export class AgentAssistantTransport implements AssistantTransport {
 
 /** How often a message refused with `TurnInProgress` waits for the running turn and is posted again. */
 const TURN_IN_PROGRESS_RETRIES = 3;
+
+/**
+ * Pauses before the stream of a running turn is followed again after its connection was lost or
+ * the service answered 503 (AB#10472): about half a minute in all, long enough for a rollout to
+ * hand over to the next replica of the AI service.
+ */
+export const STREAM_RECOVERY_DELAYS_MS: readonly number[] = [1000, 2000, 4000, 8000, 15000];
+
+/** While a followed turn runs where this page gets no events (another replica), its state is read this often. */
+export const STREAM_RECOVERY_POLL_MS = 5000;
+
+/** Pauses before a start or a message refused for a moment (503, 502, 504, no connection) is sent again. */
+export const TRANSIENT_SEND_DELAYS_MS: readonly number[] = [1000, 3000, 6000];
+
+/**
+ * True for a failure a moment later can heal (AB#10472): the service is restarting or not reachable
+ * (`RunnerUnavailable`, `Disconnected`, HTTP 0, 502, 503, 504). Never for a refusal of the request.
+ */
+export function isTransientAgentError(error: unknown): boolean {
+  if (!(error instanceof AgentApiError)) {
+    return false;
+  }
+  if (error.code === 'RunnerUnavailable' || error.code === 'Disconnected') {
+    return true;
+  }
+  return error.code === 'Unknown' && error.status !== undefined && [0, 502, 503, 504].includes(error.status);
+}
+
+/**
+ * Sends a start or a message again after a transient failure ({@link isTransientAgentError}). The
+ * request keeps its `clientRequestId`, so a request that reached the service before the failure is
+ * answered with the same turn, never a second one.
+ */
+function retryTransient<T>(): MonoTypeOperatorFunction<T> {
+  return retry<T>({
+    count: TRANSIENT_SEND_DELAYS_MS.length,
+    delay: (error: unknown, attempt: number) => isTransientAgentError(error)
+      ? timer(TRANSIENT_SEND_DELAYS_MS[attempt - 1])
+      : throwError(() => error)
+  });
+}
 
 /** Pause before posting again when no running turn was found yet, times the attempt. */
 const TURN_IN_PROGRESS_PAUSE_MS = 1000;

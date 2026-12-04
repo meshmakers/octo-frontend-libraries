@@ -90,6 +90,10 @@ export class AssistantService {
   private readonly decidingProposals = new Set<string>();
   /** Number of Run / Discard requests that wait for the transport. */
   private readonly _deciding = signal(0);
+  /** Number of high-risk Runs whose host confirmation (e.g. the typed-name dialog) waits for the person. */
+  private readonly _confirming = signal(0);
+  /** The streaming turn asked for a reload of the active session when it ends (`resync` event). */
+  private resyncAfterTurn = false;
   /** Text of the turn that runs now; offered as Retry when the turn fails retryably. */
   private currentTurnText: string | null = null;
 
@@ -167,11 +171,15 @@ export class AssistantService {
   /**
    * What the assistant does now, for one state line in the panel: `working` while a turn streams
    * (with the tool it runs, when one is pending), `awaiting-confirmation` while proposals wait for a
-   * decision, `done` after a turn ended, `idle` in an empty chat.
+   * decision (also while the host's confirmation dialog of a high-risk Run waits for the person: nothing runs
+   * then), `done` after a turn ended, `idle` in an empty chat.
    */
   readonly activity: Signal<AssistantActivity> = computed(() => {
     const items = this._thread();
     const openProposals = items.filter(item => item.kind === 'proposal' && item.decision === null).length;
+    if (this._confirming() > 0 && !this._sending() && this._deciding() === 0) {
+      return { state: 'awaiting-confirmation', step: null, openProposals: Math.max(openProposals, 1) };
+    }
     if (this._sending() || this._deciding() > 0) {
       let step: string | null = null;
       for (let index = items.length - 1; index >= 0; index--) {
@@ -588,19 +596,25 @@ export class AssistantService {
       return;
     }
     this.decidingProposals.add(proposal.id);
-    this._deciding.update(count => count + 1);
+    let counted = false;
     try {
       if (kind === 'run' && proposal.risk === 'High' && this.proposalConfirmation) {
+        // The dialog waits for the person, not for the agent: the state line says so (AB#10424).
         let confirmed = false;
+        this._confirming.update(count => count + 1);
         try {
           confirmed = await this.proposalConfirmation(proposal);
         } catch {
           confirmed = false;
+        } finally {
+          this._confirming.update(count => count - 1);
         }
         if (!confirmed) {
           return;
         }
       }
+      this._deciding.update(count => count + 1);
+      counted = true;
       const decide = this.transport.decideProposal;
       this.updateProposal(proposal.id, kind, typeof decide === 'function' ? { status: 'executing' } : undefined);
       this.decisions.next({ kind, proposal });
@@ -622,7 +636,9 @@ export class AssistantService {
       }
     } finally {
       this.decidingProposals.delete(proposal.id);
-      this._deciding.update(count => count - 1);
+      if (counted) {
+        this._deciding.update(count => count - 1);
+      }
     }
   }
 
@@ -699,6 +715,16 @@ export class AssistantService {
   /** A turn ended by itself: settle it, then stream the next turn the agent began meanwhile. */
   private turnEnded(): void {
     this.finishTurn();
+    if (this.resyncAfterTurn) {
+      // The transport missed part of the turn (AB#10472): show the conversation as the server has it.
+      this.resyncAfterTurn = false;
+      const id = this.activeSessionId();
+      if (id && this.sessionsSupported) {
+        this.queuedTurns.length = 0;
+        void this.openSession(id);
+        return;
+      }
+    }
     const next = this.queuedTurns.shift();
     if (next) {
       this.followTurn(next);
@@ -738,6 +764,9 @@ export class AssistantService {
         }
         break;
       }
+      case 'resync':
+        this.resyncAfterTurn = true;
+        break;
       case 'error': {
         const item: AssistantThreadItem = { kind: 'error', id: this.nextId('error'), text: event.message };
         if (event.retryable && this.currentTurnText) {

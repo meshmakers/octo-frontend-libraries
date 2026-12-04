@@ -290,6 +290,11 @@ export type AssistantStreamEvent =
   | { type: 'message-end'; messageId: string }
   | { type: 'tool-call'; call: AssistantToolCall }
   | { type: 'proposal'; proposal: AssistantProposal }
+  /**
+   * The transport missed part of the turn (e.g. the service restarted and another replica ended it,
+   * AB#10472): when the turn ends, the service reloads the active session from the transport.
+   */
+  | { type: 'resync' }
   | {
     type: 'error';
     /** User words; the panel shows them as they are. */
