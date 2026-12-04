@@ -386,9 +386,9 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
  * linked to it through the "parent" association).
  */
 export interface RuntimeBrowserCreateBaseTypes {
-  /** Base type of entities created at root level, e.g. 'Basic/Tree'. */
+  /** Base type of entities created at root level, e.g. the Basic model's Tree type. */
   root: string;
-  /** Base type of entities created below the selected node, e.g. 'Basic/TreeNode'. */
+  /** Base type of entities created below the selected node, e.g. the Basic model's TreeNode type. */
   child: string;
 }
 

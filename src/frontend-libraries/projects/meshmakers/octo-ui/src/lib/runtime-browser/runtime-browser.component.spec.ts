@@ -35,7 +35,7 @@ function stubDetailsPanel(access: CreateAccess) {
 
 const treeNode = {
   text: 'Pump 1',
-  item: { rtId: '65a1', ckTypeId: 'Basic/TreeNode' },
+  item: { rtId: '65a1', ckTypeId: 'TestModel/Pump' },
 } as unknown as TreeItemDataTyped<unknown>;
 
 const serviceStubs = [
@@ -66,21 +66,22 @@ describe('RuntimeBrowserComponent create action (AB#10542)', () => {
   });
 
   describe('default filter (Basic tree types, the existing tree behaviour)', () => {
-    it('restricts root-level creation to Basic/Tree', () => {
+    // The Basic type ids live in DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES only (System CK guard, AB#6203).
+    it('restricts root-level creation to the default root type (the Basic tree root)', () => {
       const enterCreateMode = stubDetailsPanel(access);
 
       access.onCreate();
 
-      expect(enterCreateMode).toHaveBeenCalledWith(null, 'Basic/Tree');
+      expect(enterCreateMode).toHaveBeenCalledWith(null, DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES.root);
     });
 
-    it('restricts creation below the selected node to Basic/TreeNode and keeps the parent', () => {
+    it('restricts creation below the selected node to the default child type and keeps the parent', () => {
       const enterCreateMode = stubDetailsPanel(access);
       access.selectedItem = treeNode;
 
       access.onCreate();
 
-      expect(enterCreateMode).toHaveBeenCalledWith(treeNode, 'Basic/TreeNode');
+      expect(enterCreateMode).toHaveBeenCalledWith(treeNode, DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES.child);
     });
   });
 
@@ -107,15 +108,15 @@ describe('RuntimeBrowserComponent create action (AB#10542)', () => {
 
   it('uses custom base types', () => {
     fixture.componentRef.setInput('createBaseTypes', {
-      root: 'Physio/Ordination',
-      child: 'Physio/Room',
+      root: 'TestModel/Site',
+      child: 'TestModel/Area',
     } satisfies RuntimeBrowserCreateBaseTypes);
     const enterCreateMode = stubDetailsPanel(access);
     access.selectedItem = treeNode;
 
     access.onCreate();
 
-    expect(enterCreateMode).toHaveBeenCalledWith(treeNode, 'Physio/Room');
+    expect(enterCreateMode).toHaveBeenCalledWith(treeNode, 'TestModel/Area');
   });
 });
 

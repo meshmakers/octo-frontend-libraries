@@ -31,8 +31,8 @@ root level without a parent association.
 <!-- Tenant without the Basic model -->
 <mm-runtime-browser [createBaseTypes]="null" />
 
-<!-- Own tree types -->
-<mm-runtime-browser [createBaseTypes]="{ root: 'MyModel/Site', child: 'MyModel/Area' }" />
+<!-- Own tree types (CK type ids of your model) -->
+<mm-runtime-browser [createBaseTypes]="{ root: '<Model>/Site', child: '<Model>/Area' }" />
 ```
 
 Routed pages (`RuntimeBrowserPageComponent`) read the value from the token
