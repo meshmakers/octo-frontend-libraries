@@ -502,12 +502,17 @@ export class AgentAssistantTransport implements AssistantTransport {
             const turn = view.turns.find(candidate => candidate.runId === runId);
             if (turn && (turn.status === 'Running' || turn.status === 'Queued')) {
               if (resubscribe) {
+                // Followed again: a later loss (a second rollout) gets the whole recovery budget again.
+                recoveries = 0;
                 listen(seen.watermark);
                 poll ??= setInterval(() => check(false), STREAM_RECOVERY_POLL_MS);
               }
               return;
             }
-            subscriber.next({ type: 'resync' });
+            if (!silent) {
+              // A silent wait (TurnInProgress) only waits for the end; the turn it waits for is not this page's.
+              subscriber.next({ type: 'resync' });
+            }
             finish();
           },
           error: (error: unknown) => {
@@ -596,6 +601,8 @@ export class AgentAssistantTransport implements AssistantTransport {
         items.push(this.cardOf(entry));
       }
     };
+    // The last turn the person typed: a retryable failure there offers Retry with its prompt (AB#10472).
+    const lastTyped = [...view.turns].reverse().find(turn => !turn.continuation && turn.prompt);
     for (const turn of view.turns) {
       if (!turn.continuation && turn.prompt) {
         items.push({ kind: 'user', id: `user:${turn.runId}`, text: turn.prompt });
@@ -606,7 +613,13 @@ export class AgentAssistantTransport implements AssistantTransport {
         ? AGENT_ERROR_CODES.find(code => code === turn.answer?.trim())
         : undefined;
       if (failedWith) {
-        items.push({ kind: 'error', id: `error:${turn.runId}`, text: this.messages.errors[failedWith] ?? this.messages.errors.Unknown });
+        const retry = turn === lastTyped && turn === view.turns.at(-1) && RETRYABLE_AGENT_ERROR_CODES.includes(failedWith)
+          ? turn.prompt
+          : undefined;
+        items.push({
+          kind: 'error', id: `error:${turn.runId}`, text: this.messages.errors[failedWith] ?? this.messages.errors.Unknown,
+          ...(retry ? { retry } : {})
+        });
       } else if (turn.answer) {
         items.push({ kind: 'assistant', id: `answer:${turn.runId}`, markdown: turn.answer, streaming: false });
       }
@@ -719,7 +732,7 @@ export const STREAM_RECOVERY_DELAYS_MS: readonly number[] = [1000, 2000, 4000, 8
 /** While a followed turn runs where this page gets no events (another replica), its state is read this often. */
 export const STREAM_RECOVERY_POLL_MS = 5000;
 
-/** Pauses before a start or a message refused for a moment (503, 502, 504, no connection) is sent again. */
+/** Pauses before a start or a message refused before any turn started (503, RunnerUnavailable) is sent again. */
 export const TRANSIENT_SEND_DELAYS_MS: readonly number[] = [1000, 3000, 6000];
 
 /**
@@ -737,14 +750,25 @@ export function isTransientAgentError(error: unknown): boolean {
 }
 
 /**
- * Sends a start or a message again after a transient failure ({@link isTransientAgentError}). The
- * request keeps its `clientRequestId`, so a request that reached the service before the failure is
- * answered with the same turn, never a second one.
+ * True for a refusal that guarantees no turn started: the service said `RunnerUnavailable` (it drains
+ * or cannot reach its runner), or the proxy answered 503 because no replica was ready. A lost answer
+ * (HTTP 0, `Disconnected`) or a proxy timeout (502, 504) is not one of them: the request may have
+ * started a turn on a replica, and the idempotency of `clientRequestId` holds only within that replica
+ * (Kassandra AB#8452 round 1), so such a failure is shown with Retry instead of being sent again.
+ */
+export function isRefusedBeforeAnyTurn(error: unknown): boolean {
+  return error instanceof AgentApiError &&
+    (error.code === 'RunnerUnavailable' || (error.code === 'Unknown' && error.status === 503));
+}
+
+/**
+ * Sends a start or a message again after a refusal that started no turn ({@link isRefusedBeforeAnyTurn}),
+ * with the same `clientRequestId`.
  */
 function retryTransient<T>(): MonoTypeOperatorFunction<T> {
   return retry<T>({
     count: TRANSIENT_SEND_DELAYS_MS.length,
-    delay: (error: unknown, attempt: number) => isTransientAgentError(error)
+    delay: (error: unknown, attempt: number) => isRefusedBeforeAnyTurn(error)
       ? timer(TRANSIENT_SEND_DELAYS_MS[attempt - 1])
       : throwError(() => error)
   });

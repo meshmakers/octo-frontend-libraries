@@ -433,6 +433,45 @@ describe('AgentAssistantTransport', () => {
 
       expect(sent).toBe(1);
     });
+
+    it.each([
+      ['no answer (status 0)', new AgentApiError('Unknown', 'socket hang up', 0)],
+      ['a proxy timeout (504)', new AgentApiError('Unknown', 'gateway timeout', 504)],
+      ['a bad gateway (502)', new AgentApiError('Unknown', 'bad gateway', 502)],
+      ['a lost connection', new AgentApiError('Disconnected', 'reset')]
+    ])('never sends a start again after %s: the turn may run on another replica', (_case, error) => {
+      const api = new StubApi();
+      let sent = 0;
+      api.createSession.mockImplementation(() => defer(() => {
+        sent += 1;
+        return throwError(() => error);
+      }));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+
+      vi.advanceTimersByTime(20000);
+
+      expect(sent).toBe(1);
+      expect(turn.events.at(-1)).toMatchObject({ type: 'error', retryable: true });
+    });
+
+    it('a turn followed again after one loss gets the whole recovery budget for the next loss', () => {
+      const api = new StubApi();
+      api.getSession.mockReturnValue(of(view('Running')));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      api.stream.error(new AgentApiError('Disconnected', 'first rollout'));
+      api.stream = new Subject<AgentStreamEnvelopeDto>();
+      vi.advanceTimersByTime(1000);
+      expect(api.subscriptions).toHaveLength(2);
+
+      // The second loss: the service stays away for 29 s; with the budget used up it would end at once.
+      api.getSession.mockReturnValue(throwError(() => new AgentApiError('Unknown', 'no endpoints', 503)));
+      api.stream.error(new AgentApiError('Disconnected', 'second rollout'));
+      vi.advanceTimersByTime(29000);
+
+      expect(turn.done()).toBe(false);
+    });
   });
 
   it('stopping a running turn cancels it on the server', () => {
@@ -876,6 +915,33 @@ describe('AgentAssistantTransport', () => {
       expect(second.done()).toBe(true);
     });
 
+    it('a silent wait for a turn this page already follows never asks for a reload after a reconnect', () => {
+      const api = new StubApi();
+      let refused = false;
+      api.postMessage = vi.fn((_sessionId: string, request: PostAgentMessageRequestDto) => {
+        api.posted.push(request);
+        if (!refused) {
+          refused = true;
+          return throwError(() => new AgentApiError('TurnInProgress', 'busy', 409));
+        }
+        return of({ runId: 'r-2' });
+      });
+      const session = (status: 'Running' | 'Completed'): AgentSessionViewDto => ({
+        sessionId: 's-1', agent: FAKE_BUILDER_AGENT, status: status === 'Running' ? 'Running' : 'Idle', createdAt: '', lastSequence: 0,
+        proposals: [], turns: [{ runId: 'r-1', prompt: 'x', status, startedAt: '' }]
+      });
+      api.getSession = vi.fn(() => of(session('Running')));
+      const transport = setup(api);
+      collect(transport.send({ text: 'x', context: [] }));
+      const second = collect(transport.send({ text: 'y', context: [] }));
+      expect(api.subscriptions.length).toBeGreaterThan(1);
+
+      api.getSession = vi.fn(() => of(session('Completed')));
+      api.reconnected!();
+
+      expect(second.events.some(event => event.type === 'resync')).toBe(false);
+    });
+
     it('with the fake API: a second send while the first still streams waits and is answered', async () => {
       vi.useFakeTimers();
       try {
@@ -965,7 +1031,28 @@ describe('AgentAssistantTransport', () => {
 
       expect(items.map(item => item.kind)).toEqual(['user', 'assistant', 'user', 'error', 'user', 'assistant']);
       expect(items[3]).toEqual({ kind: 'error', id: 'error:r-2', text: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.RunnerUnavailable });
+      expect(items[3]).not.toHaveProperty('retry');
       expect(items[5]).toMatchObject({ kind: 'assistant', markdown: 'The import failed: RunnerUnavailable' });
+    });
+
+    it('the last typed turn cut by a restart offers Retry with its prompt; a continuation cut by it does not', async () => {
+      const api = new StubApi();
+      const turns = (last: { continuation?: boolean }) => [
+        { runId: 'r-1', prompt: 'first', status: 'Completed' as const, startedAt: '', answer: 'ok' },
+        { runId: 'r-2', prompt: last.continuation ? '⟦proposal-confirmed⟧ …' : 'Track my pumps', status: 'Failed' as const, startedAt: '',
+          answer: 'RunnerUnavailable', ...last }
+      ];
+      api.getSession.mockReturnValue(of({ sessionId: 's-9', agent: FAKE_BUILDER_AGENT, status: 'Idle' as const, createdAt: '', lastSequence: 4, proposals: [], turns: turns({}) }));
+      const typed = await new Promise<AssistantThreadItem[]>(resolve => setup(api).loadSession('s-9').subscribe(resolve));
+      expect(typed.at(-1)).toEqual({
+        kind: 'error', id: 'error:r-2', text: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.RunnerUnavailable, retry: 'Track my pumps'
+      });
+
+      TestBed.resetTestingModule();
+      api.getSession.mockReturnValue(of({ sessionId: 's-9', agent: FAKE_BUILDER_AGENT, status: 'Idle' as const, createdAt: '', lastSequence: 4, proposals: [], turns: turns({ continuation: true }) }));
+      const continued = await new Promise<AssistantThreadItem[]>(resolve => setup(api).loadSession('s-9').subscribe(resolve));
+      expect(continued.at(-1)).toMatchObject({ kind: 'error', id: 'error:r-2' });
+      expect(continued.at(-1)).not.toHaveProperty('retry');
     });
 
     it('a discarded card of a reopened conversation shows as discarded', async () => {
