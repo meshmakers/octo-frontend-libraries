@@ -93,7 +93,7 @@ export class HttpAgentConversationApi implements AgentConversationApi {
       .pipe(catchError(e => this.refusalOrError(e)));
   }
 
-  subscribe(sessionId: string, lastSeenSequence: number): Observable<AgentStreamEnvelopeDto> {
+  subscribe(sessionId: string, lastSeenSequence: number, onReconnected?: () => void): Observable<AgentStreamEnvelopeDto> {
     return new Observable<AgentStreamEnvelopeDto>(subscriber => {
       const connection: AiHubConnectionLike | null = this.connectionFactory ? this.connectionFactory(this.hubUrl()) : null;
       if (!connection) {
@@ -138,8 +138,14 @@ export class HttpAgentConversationApi implements AgentConversationApi {
             throw error;
           });
       };
+      // An automatic reconnect may reach a new process of the service (a restart, AB#10472) that no longer runs the
+      // turn and has none of its events: after the re-join the caller reads the turn's state itself.
       connection.onreconnected(() => {
-        join().catch((error: unknown) => subscriber.error(this.hubError(error)));
+        join().then(() => {
+          if (!closedByUs) {
+            onReconnected?.();
+          }
+        }, (error: unknown) => subscriber.error(this.hubError(error)));
       });
       connection.onclose?.(() => {
         if (!closedByUs) {

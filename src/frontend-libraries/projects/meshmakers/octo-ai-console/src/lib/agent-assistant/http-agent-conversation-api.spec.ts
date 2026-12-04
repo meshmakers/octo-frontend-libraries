@@ -157,6 +157,28 @@ describe('HttpAgentConversationApi', () => {
     expect(hub.stopped).toBe(true);
   });
 
+  it('tells the caller after the re-join of an automatic reconnect, never before it and never after unsubscribing (AB#10472)', async () => {
+    let reconnects = 0;
+    const subscription = api.subscribe('s-1', 0, () => reconnects++).subscribe();
+    await settle();
+    expect(reconnects).toBe(0);
+
+    hub.holdJoins = true;
+    hub.reconnected?.();
+    await settle();
+    expect(hub.invocations[1]).toEqual(['SubscribeToAgentSessionAsync', 's-1', 0]);
+    expect(reconnects).toBe(0);
+    hub.finishJoin();
+    await settle();
+    expect(reconnects).toBe(1);
+
+    hub.holdJoins = false;
+    subscription.unsubscribe();
+    hub.reconnected?.();
+    await settle();
+    expect(reconnects).toBe(1);
+  });
+
   it('emits replayed events that a live event overtook, in sequence order and each once', async () => {
     hub.holdJoins = true;
     const received: number[] = [];

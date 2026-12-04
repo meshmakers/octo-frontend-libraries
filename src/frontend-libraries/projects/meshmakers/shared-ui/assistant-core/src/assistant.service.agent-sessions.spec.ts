@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BreadCrumbService } from '@meshmakers/shared-services';
@@ -10,7 +11,9 @@ import {
   AssistantProposal,
   AssistantProposalConfirmation,
   AssistantProposalDecision,
-  AssistantProposalOutcome
+  AssistantProposalOutcome,
+  AssistantSessionSummary,
+  AssistantThreadItem
 } from './assistant.models';
 import { AssistantService } from './assistant.service';
 import { FakeAssistantTransport } from './testing/fake-assistant-transport';
@@ -37,6 +40,17 @@ class DecidingTransport extends FakeAssistantTransport {
   decideProposal(decision: { kind: 'run' | 'discard'; proposal: AssistantProposal }): Observable<AssistantProposalOutcome> {
     this.decided.push(decision);
     return this.outcome$;
+  }
+}
+
+/** A transport with sessions whose stored thread differs from what was streamed. */
+class SessionTransport extends FakeAssistantTransport {
+  readonly activeSessionId = signal<string | null>('s-1');
+  readonly sessions = signal<AssistantSessionSummary[]>([]);
+  loads = 0;
+  loadSession(): Observable<AssistantThreadItem[]> {
+    this.loads += 1;
+    return of([{ kind: 'assistant', id: 'assistant:stored', markdown: 'The full answer', streaming: false }]);
   }
 }
 
@@ -216,6 +230,33 @@ describe('AssistantService (agent sessions and proposal outcomes)', () => {
     });
   });
 
+  describe('resync (AB#10472)', () => {
+    it('reloads the active session when the transport missed the end of the turn', async () => {
+      const transport = new SessionTransport();
+      const assistant = setup(transport);
+      assistant.send('x');
+      transport.emit({ type: 'message-delta', messageId: 'm1', text: 'The fu' });
+
+      transport.emit({ type: 'resync' });
+      transport.complete();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(transport.loads).toBe(1);
+      expect(assistant.thread().map(item => item.id)).toEqual(['assistant:stored']);
+      expect(assistant.sending()).toBe(false);
+    });
+
+    it('a turn without resync reloads nothing', () => {
+      const transport = new SessionTransport();
+      const assistant = setup(transport);
+      assistant.send('x');
+      transport.complete();
+
+      expect(transport.loads).toBe(0);
+    });
+  });
+
   describe('high-risk proposals', () => {
     const HIGH: AssistantProposal = { ...PROPOSAL, id: 'p2', risk: 'High' };
 
@@ -247,6 +288,46 @@ describe('AssistantService (agent sessions and proposal outcomes)', () => {
       transport.outcome$.complete();
       await decided;
       expect(assistant.thread()[1]).toMatchObject({ decision: 'run', outcome: { status: 'executed' } });
+    });
+
+    it('the state line waits for the person while the confirmation dialog is open, then works (AB#10424)', async () => {
+      const transport = new DecidingTransport();
+      let answer: (confirmed: boolean) => void = () => undefined;
+      const assistant = setup(transport, () => new Promise<boolean>(resolve => { answer = resolve; }));
+      assistant.send('x');
+      transport.emit({ type: 'proposal', proposal: HIGH });
+      transport.complete();
+
+      const decided = assistant.decideProposal('run', HIGH);
+      expect(assistant.activity()).toEqual({ state: 'awaiting-confirmation', step: null, openProposals: 1 });
+
+      answer(true);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(transport.decided).toHaveLength(1);
+      expect(assistant.activity().state).toBe('working');
+
+      transport.outcome$.next({ status: 'executed' });
+      transport.outcome$.complete();
+      await decided;
+      expect(assistant.activity().state).toBe('done');
+    });
+
+    it('a cancelled confirmation dialog leaves the card waiting, never working', async () => {
+      const transport = new DecidingTransport();
+      let answer: (confirmed: boolean) => void = () => undefined;
+      const assistant = setup(transport, () => new Promise<boolean>(resolve => { answer = resolve; }));
+      assistant.send('x');
+      transport.emit({ type: 'proposal', proposal: HIGH });
+      transport.complete();
+
+      const decided = assistant.decideProposal('run', HIGH);
+      expect(assistant.activity().state).toBe('awaiting-confirmation');
+      answer(false);
+      await decided;
+
+      expect(transport.decided).toHaveLength(0);
+      expect(assistant.activity()).toEqual({ state: 'awaiting-confirmation', step: null, openProposals: 1 });
     });
 
     it('Discard of a high-risk proposal needs no confirmation', async () => {

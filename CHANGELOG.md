@@ -10,6 +10,27 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui/assistant-core: the state line says "Waiting for your confirmation" while the typed-confirm dialog of a
+  high-risk Run is open (AB#10424).** `AssistantService.activity()` is `awaiting-confirmation` while the host's
+  `ASSISTANT_PROPOSAL_CONFIRMATION` waits for the person (nothing runs then); it turns `working` only once the Run is
+  sent. A cancelled dialog leaves the card waiting.
+- **octo-ai-console, shared-ui/assistant-core: a builder turn survives an AI service restart (AB#10472).** When the
+  stream of a running turn drops or the service answers 503, the agent transport reads the turn
+  (`GET /agent-sessions/{id}`) and follows it again from the last seen event (pauses 1, 2, 4, 8, 15 s,
+  `STREAM_RECOVERY_DELAYS_MS`); while another replica runs it, it reads its state every 5 s. A turn that ended where the
+  page could not follow it emits the new stream event `{ type: 'resync' }`, and `AssistantService` reloads the active
+  session when the turn ends (additive member of `AssistantStreamEvent`; a custom transport need not emit it). Only
+  after about half a minute without the service does the turn end with the retryable "connection lost" error. A start
+  or message refused before any turn started (503 from the proxy or `RunnerUnavailable`, `isRefusedBeforeAnyTurn`) is
+  sent again with the same `clientRequestId` (1, 3, 6 s, `TRANSIENT_SEND_DELAYS_MS`); a lost answer, 502 or 504 is not
+  (the request may have started a turn on another replica) and shows Retry; refusals (4xx) are not repeated.
+  An automatic reconnect of the hub counts too: SignalR re-joins a new process of the service silently, so
+  `AgentConversationApi.subscribe` takes an optional third argument `onReconnected` (called after the re-join), and the
+  transport then reads the turn and keeps reading it every 5 s until it ended (before, a turn cut by a hard kill stayed
+  on "Working…"). A reopened turn that failed with an error code as its outcome (e.g. `RunnerUnavailable` after a
+  restart) shows the code's message instead of the bare code, with Retry when it was the last turn the person typed.
+  A second loss of the same turn gets the whole recovery budget again.
+
 - **shared-ui, octo-ui: a failed list read shows an error state with the server reason and retry instead of the empty
   state (AB#8806).** When the fetch of a `mm-list-view` with `MmListViewDataBinding` fails (GraphQL or network error),
   the rows of the previous query go, the pager is hidden and the list shows `mm-empty-state` in its error variant:

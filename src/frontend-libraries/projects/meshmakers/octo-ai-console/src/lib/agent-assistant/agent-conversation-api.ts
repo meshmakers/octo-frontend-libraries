@@ -59,10 +59,11 @@ export interface AgentConversationApi {
    * Hub `SubscribeToAgentSessionAsync(sessionId, lastSeenSequence)` and the callback
    * `OnAgentStreamEventAsync`: emits every envelope of the conversation with a higher sequence,
    * replayed first, then live, each sequence once and in order (a live event that overtakes the
-   * replay is held until the replay is in); re-subscribes after a reconnect. Errors with `Disconnected` when the
-   * connection is lost for good. Unsubscribing closes the connection.
+   * replay is held until the replay is in); re-subscribes after a reconnect and then calls `onReconnected`, because
+   * the service on the other side may be a new process that no longer runs the turn (AB#10472). Errors with
+   * `Disconnected` when the connection is lost for good. Unsubscribing closes the connection.
    */
-  subscribe(sessionId: string, lastSeenSequence: number): Observable<AgentStreamEnvelopeDto>;
+  subscribe(sessionId: string, lastSeenSequence: number, onReconnected?: () => void): Observable<AgentStreamEnvelopeDto>;
 }
 
 export const AGENT_CONVERSATION_API = new InjectionToken<AgentConversationApi>('mm-octo-ai-console.agent-conversation-api');
