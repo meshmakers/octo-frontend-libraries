@@ -10,6 +10,14 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui, demo-app: the data app creates entities in tenants without the Basic model (AB#10542).** The create
+  action of the Runtime Browser restricted its type selector to `Basic/Tree` (root) and `Basic/TreeNode` (below the
+  selected node), so a tenant without the Basic model got an empty type list. New input
+  `createBaseTypes` of `mm-runtime-browser` (`RuntimeBrowserCreateBaseTypes | null`, default
+  `DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES`, the Basic tree types as before) and token
+  `RUNTIME_BROWSER_CREATE_BASE_TYPES` for routed pages (`RuntimeBrowserPageComponent`). `null` lists every
+  non-abstract type of the tenant and creates the entity at root level without a parent association. The demo app
+  provides `null` in data-app mode; existing uses keep the Basic tree types.
 - **octo-meshboard, octo-ui, octo-process-diagrams, shared-ui, demo-app: nested associations in bounded pages
   (AB#9825, Feature AB#8793).** The page-size guard also refuses a nested to-many navigation (`associations {
   targets / definitions }`, typed `children`) that selects items without `first` or with `first` above 1000. Every

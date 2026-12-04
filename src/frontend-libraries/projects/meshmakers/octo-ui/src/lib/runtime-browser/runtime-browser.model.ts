@@ -379,3 +379,24 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   treeLoading: 'Loading…',
   treeLoadError: 'Could not load the entries. Select to retry.',
 };
+
+/**
+ * Base CK types that restrict the type selector of the Runtime Browser's create action (AB#10542).
+ * `root` applies when nothing is selected, `child` when a tree node is selected (the new entity is
+ * linked to it through the "parent" association).
+ */
+export interface RuntimeBrowserCreateBaseTypes {
+  /** Base type of entities created at root level, e.g. 'Basic/Tree'. */
+  root: string;
+  /** Base type of entities created below the selected node, e.g. 'Basic/TreeNode'. */
+  child: string;
+}
+
+/**
+ * Default create filter of the Runtime Browser: the Basic tree types (Refinery Studio's behaviour).
+ * Tenants without the Basic model pass `null` instead (any non-abstract type, created at root level).
+ */
+export const DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES: RuntimeBrowserCreateBaseTypes = {
+  root: 'Basic/Tree',
+  child: 'Basic/TreeNode',
+};

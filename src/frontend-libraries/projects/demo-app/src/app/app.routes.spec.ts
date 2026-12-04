@@ -3,6 +3,7 @@ import {TestBed} from '@angular/core/testing';
 import {Route, Router, provideRouter, Routes, UrlSegment, UrlTree} from '@angular/router';
 import {CONFIGURATION_SERVICE} from '@meshmakers/octo-services';
 import {Roles} from '@meshmakers/shared-auth';
+import {RUNTIME_BROWSER_CREATE_BASE_TYPES} from '@meshmakers/octo-ui';
 
 import {routes, startRoute} from './app.routes';
 import {onlyDefaultTenant} from './data-app-mode';
@@ -112,6 +113,19 @@ describe('Runtime Browser roles', () => {
 
     expect(roles.length).toBe(2);
     expect(roles).toEqual([[], []]);
+  });
+
+  it('does not restrict the create action of the data app to the Basic tree types (AB#10542)', () => {
+    const provider = (dataRoutes[0].providers ?? []).find(
+      p => (p as {provide?: unknown}).provide === RUNTIME_BROWSER_CREATE_BASE_TYPES
+    ) as {useValue?: unknown} | undefined;
+
+    expect(provider).toBeDefined();
+    expect(provider?.useValue).toBeNull();
+  });
+
+  it('keeps the library default create filter on the demo Runtime Browser', () => {
+    expect(demoBrowserRoutes[0].providers).toBeUndefined();
   });
 
   it('keeps the admin role on the demo Runtime Browser', () => {

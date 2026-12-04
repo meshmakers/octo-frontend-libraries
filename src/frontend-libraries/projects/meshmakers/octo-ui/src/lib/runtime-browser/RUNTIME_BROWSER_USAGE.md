@@ -18,6 +18,32 @@ With custom messages (internationalization):
 <mm-runtime-browser [messages]="runtimeBrowserMessages" />
 ```
 
+## Create filter (`createBaseTypes`)
+
+The create action offers the types derived from a base type: by default the Basic tree types
+(`DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES`: `Basic/Tree` at root level, `Basic/TreeNode` below the
+selected node, linked to it through the `parent` association). A tenant without the Basic model gets
+an empty type list with that default, so pass `null` there: the type selector then lists every
+non-abstract type of the tenant (with its search and model filter), and the new entity is created at
+root level without a parent association.
+
+```html
+<!-- Tenant without the Basic model -->
+<mm-runtime-browser [createBaseTypes]="null" />
+
+<!-- Own tree types -->
+<mm-runtime-browser [createBaseTypes]="{ root: 'MyModel/Site', child: 'MyModel/Area' }" />
+```
+
+Routed pages (`RuntimeBrowserPageComponent`) read the value from the token
+`RUNTIME_BROWSER_CREATE_BASE_TYPES`; provide it on the route, e.g.
+`{ provide: RUNTIME_BROWSER_CREATE_BASE_TYPES, useValue: null }` (the demo app does this in
+data-app mode).
+
+With `null` the entity is created at root level even when a tree node is selected, also in a tenant
+that has the Basic model: the generic data app is a flat browser of the tenant's model. Apps that
+place new entities in the Basic tree keep the default.
+
 ## Themes
 
 The runtime-browser styles are **independent from Kendo** and work with any Kendo theme already imported by your app. When Kendo is present, the styles apply LCARS-themed overrides via CSS variables.
