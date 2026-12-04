@@ -1,4 +1,4 @@
-import {Type} from '@angular/core';
+import {InjectionToken, Type} from '@angular/core';
 import {SVGIcon} from '@progress/kendo-svg-icons';
 
 /**
@@ -289,6 +289,12 @@ export interface ListViewMessages {
   noResultsTitle?: string;
   /** Empty state text while a search or filter matches nothing (AB#3444). Default: "Nothing matches the current search or filter." Optional. */
   noResultsText?: string;
+  /** Error state title when the list could not be loaded (AB#8806). Default: "Data could not be loaded". Optional. */
+  loadErrorTitle?: string;
+  /** Error state text when the list could not be loaded (AB#8806). Default: "The request failed. Try again; if it keeps failing, contact your administrator." Optional. */
+  loadErrorText?: string;
+  /** Retry button of the error state (AB#8806). Default: "Try again". Optional. */
+  loadErrorRetry?: string;
   /** Accessible value of a `booleanIcon` cell that is true (AB#5623). Default: "Yes". Optional. */
   booleanYes?: string;
   /** Accessible value of a `booleanIcon` cell that is false (AB#5623). Default: "No". Optional. */
@@ -363,6 +369,9 @@ export const DEFAULT_LIST_VIEW_MESSAGES: Required<ListViewMessages> = {
   noRecords: 'No records available.',
   noResultsTitle: 'No results',
   noResultsText: 'Nothing matches the current search or filter.',
+  loadErrorTitle: 'Data could not be loaded',
+  loadErrorText: 'The request failed. Try again; if it keeps failing, contact your administrator.',
+  loadErrorRetry: 'Try again',
   booleanYes: 'Yes',
   booleanNo: 'No',
   booleanIconLabel: '{column}: {value}',
@@ -388,3 +397,29 @@ export function resolveListViewMessages(
   }
   return resolved;
 }
+
+/** The members of `messages` that are set (not `undefined`, not `null`), so they can be spread over other messages. */
+export function withoutUnset(messages: Partial<ListViewMessages> | null | undefined): Partial<ListViewMessages> {
+  const result: Partial<ListViewMessages> = {};
+  if (!messages) {
+    return result;
+  }
+  for (const key of Object.keys(messages) as (keyof ListViewMessages)[]) {
+    const value = messages[key];
+    if (value !== undefined && value !== null) {
+      (result as Record<string, unknown>)[key] = value;
+    }
+  }
+  return result;
+}
+
+/**
+ * App-wide translations of the `mm-list-view` messages (AB#8806): every list view merges them under its own
+ * `[messages]` input, so an app translates e.g. the error state of a failed read once instead of per list.
+ * A function is read each time a list view is created (and on every `[messages]` change), so it can return the
+ * texts of the current language: `{ provide: MM_LIST_VIEW_MESSAGES, useFactory: () => { const t = inject(TranslateService); return () => ({ loadErrorTitle: t.instant('…') }); } }`.
+ * Members that are missing keep the English default.
+ */
+export const MM_LIST_VIEW_MESSAGES = new InjectionToken<Partial<ListViewMessages> | (() => Partial<ListViewMessages>)>(
+  'MM_LIST_VIEW_MESSAGES'
+);

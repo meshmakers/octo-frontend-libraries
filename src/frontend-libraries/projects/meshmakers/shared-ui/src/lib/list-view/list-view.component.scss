@@ -583,6 +583,13 @@
   margin-top: var(--theme-space-1, 4px);
 }
 
+/* Error state of a failed read (AB#8806): a size container, so mm-empty-state switches to its compact
+   layout (icon and title in one row, icon retry) when the list is narrow, e.g. in a MeshBoard tile. */
+.mm-list-view-load-error {
+  container: mm-state / inline-size;
+  width: 100%;
+}
+
 /* Export of all rows (AB#8122): neutral progress text next to the commands. */
 .mm-list-view-export-progress {
   display: inline-flex;

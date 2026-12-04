@@ -6,7 +6,7 @@ import {
   SearchFilterDto,
   SearchFilterTypesDto, SortDto, SortOrdersDto
 } from '@meshmakers/octo-services';
-import {DataSourceTyped, ListViewComponent} from '@meshmakers/shared-ui';
+import {DataSourceTyped, ListLoadError, ListViewComponent, readableErrorMessage} from '@meshmakers/shared-ui';
 import {FilterOperator, isCompositeFilterDescriptor} from '@progress/kendo-data-query';
 import {State} from '@progress/kendo-data-query/dist/npm/state';
 
@@ -52,6 +52,62 @@ export abstract class OctoGraphQlDataSource<TDto> extends DataSourceTyped<TDto |
   public override isPageOutOfRangeError(error: unknown): boolean {
     return OctoGraphQlDataSource.graphQlErrorEntries(error, 0).some((entry) =>
       isIncompleteSliceGraphQlError({ extensions: OctoGraphQlDataSource.asRecord(entry['extensions']) }));
+  }
+
+  /**
+   * The server reason of a failed fetch for the error state of `mm-list-view` (AB#8806). Reads the GraphQL
+   * errors in every shape {@link isPageOutOfRangeError} accepts and returns the distinct error codes of the
+   * first error (`extensions.code` and `extensions.codes`, e.g. `ASSET1002 / MONGO_WAIT_QUEUE_FULL`) with its
+   * message (first line only). Without GraphQL errors (network failure) it returns the request's message and,
+   * when known, the HTTP status as code (`HTTP 503`). Stack traces and raw JSON never reach the result.
+   */
+  public override describeFetchFailure(error: unknown): ListLoadError {
+    const entries = OctoGraphQlDataSource.graphQlErrorEntries(error, 0);
+    const first = entries.find((entry) => readableErrorMessage(entry['message']) !== null
+      || OctoGraphQlDataSource.errorCodes(entry).length > 0);
+    if (first) {
+      const codes = OctoGraphQlDataSource.errorCodes(first);
+      return {
+        code: codes.length > 0 ? codes.join(' / ') : null,
+        message: readableErrorMessage(first['message'])
+      };
+    }
+    const fallback = super.describeFetchFailure(error);
+    const status = OctoGraphQlDataSource.httpStatus(error);
+    return { code: status !== null ? `HTTP ${status}` : null, message: fallback.message };
+  }
+
+  private static errorCodes(entry: Record<string, unknown>): string[] {
+    const extensions = OctoGraphQlDataSource.asRecord(entry['extensions']);
+    if (!extensions) {
+      return [];
+    }
+    const codes: string[] = [];
+    const add = (value: unknown) => {
+      if (typeof value === 'string' && value.trim().length > 0 && !codes.includes(value.trim())) {
+        codes.push(value.trim());
+      }
+    };
+    add(extensions['code']);
+    const list = extensions['codes'];
+    if (Array.isArray(list)) {
+      list.forEach(add);
+    }
+    return codes;
+  }
+
+  private static httpStatus(error: unknown): number | null {
+    const candidate = OctoGraphQlDataSource.asRecord(error);
+    if (!candidate) {
+      return null;
+    }
+    for (const value of [candidate['statusCode'], candidate['status'],
+      OctoGraphQlDataSource.asRecord(candidate['networkError'])?.['statusCode']]) {
+      if (typeof value === 'number' && value >= 100) {
+        return value;
+      }
+    }
+    return null;
   }
 
   /**

@@ -39,7 +39,7 @@ npm run test:shared-ui
 | `RowActionsComponent` | `mm-row-actions` | Row actions from `MmAction[]`: icon buttons, max 3 slots + overflow, focusable disabled reasons (AB#5570, `docs/actions.md`) |
 | `ActionButtonComponent` | `mm-action-button` | One `MmAction` as icon / text button (row, toolbar, page context) |
 | `OctoBotComponent` | `mm-octobot` | Animated mascot `<img>` from library assets (`OCTOBOT_ASSET_BASE_URL`), still under reduced motion; never in rows/tiles/buttons/toasts (AB#3444, `docs/octobot.md`) |
-| `EmptyStateComponent` | `mm-empty-state` | Empty (`idle`) / no-results (`look`) / error (no figure, "Try again") block; `mm-list-view [emptyState]` renders it once per list, with host actions from `mmListViewEmptyActions` (AB#7628) |
+| `EmptyStateComponent` | `mm-empty-state` | Empty (`idle`) / no-results (`look`) / error (no figure, small error icon, `detail` line, "Try again", compact below 280px in a `mm-state` container) block; `mm-list-view [emptyState]` renders it once per list, with host actions from `mmListViewEmptyActions` (AB#7628); `mm-list-view` shows the error variant itself when a read fails (AB#8806) |
 
 ### EntitySelectInput: emptying the input clears the value
 

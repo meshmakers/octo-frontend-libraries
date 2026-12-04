@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Directive, OnDestroy, OnInit, inject } from '@angula
 import {DataBindingDirective, DataStateChangeEvent, GridComponent} from '@progress/kendo-angular-grid';
 import {CompositeFilterDescriptor, State} from '@progress/kendo-data-query';
 import {Observable, of, Subscription} from 'rxjs';
-import {DataSourceBase, FetchAgainOptions} from '../data-sources/data-source-base';
+import {DataSourceBase, FetchAgainOptions, ListLoadError} from '../data-sources/data-source-base';
 import {ListStateService} from '../services/list-state.service';
 import {ExportFetchProgress, ExportFetchResult, fetchAllRowsForExport} from '../list-view/list-view-export';
 
@@ -276,6 +276,36 @@ export class MmListViewDataBindingDirective extends DataBindingDirective impleme
     this.listStateService.save(key, this.state, this._textSearchValue);
   }
 
+  /** Why the last fetch failed (AB#8806), `null` after a successful one; `mm-list-view` shows its error state while set. */
+  public get loadError(): ListLoadError | null {
+    return this.dataSource?.fetchFailure() ?? null;
+  }
+
+  /**
+   * Retry of the error state (AB#8806): exactly one new fetch with the current filter, sort, page and
+   * search. Ignored while a fetch runs, so a double click cannot start a second one.
+   */
+  public retryLoad(): void {
+    if (!this.dataSource || this.dataSource.isLoading) {
+      return;
+    }
+    this._forceRefresh = true;
+    this.rebind();
+  }
+
+  /**
+   * A failed fetch (AB#8806): the rows of the previous query go, the total is unknown and the data source
+   * carries the readable reason, so `mm-list-view` shows its error state instead of the empty state or
+   * "0 of 0 items". The full error stays in the console (logged by the caller).
+   */
+  private showLoadError(err: unknown): void {
+    this.dataSource.setFetchFailure(this.dataSource.describeFetchFailure(err));
+    this.dataSource.setTotalCount(null);
+    this.grid.data = {data: [], total: 0};
+    this.dataSource.listViewComponent?.clearSelection();
+    this.notifyDataChange();
+  }
+
   public override rebind(): void {
     try {
       if (!this.dataSource) {
@@ -300,6 +330,7 @@ export class MmListViewDataBindingDirective extends DataBindingDirective impleme
       }).subscribe({
         next: value => {
           this.dataSource.setLoading(false);
+          this.dataSource.setFetchFailure(null);
           this.dataSource.setTotalCount(value?.totalCount ?? 0);
           this.grid.data = {
             data: (value?.data ?? []) as unknown[],
@@ -323,7 +354,9 @@ export class MmListViewDataBindingDirective extends DataBindingDirective impleme
             this._forceRefresh = true;
             this.rebind();
             this.persistState();
+            return;
           }
+          this.showLoadError(err);
         }
       });
     } catch (e) {

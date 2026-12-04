@@ -22,12 +22,13 @@ import {DropDownListComponent, ItemTemplateDirective, ValueTemplateDirective} fr
 import {CompositeFilterDescriptor, FilterDescriptor} from '@progress/kendo-data-query';
 import {ListViewFiltersDirective} from './list-view-filters.directive';
 import {ListViewEmptyActionsDirective} from './list-view-empty-actions.directive';
-import {BadgeMapping, ColumnDefinition, ContextMenuType, ListViewCommand, ListViewMessages, MmListEmptyContext, MmListEmptyState, resolveListViewMessages, RowClassFn, StatusFieldConfig, StatusIconMapping, TableColumn} from './list-view.model';
+import {BadgeMapping, ColumnDefinition, ContextMenuType, ListViewCommand, ListViewMessages, MM_LIST_VIEW_MESSAGES, MmListEmptyContext, MmListEmptyState, resolveListViewMessages, RowClassFn, StatusFieldConfig, StatusIconMapping, TableColumn, withoutUnset} from './list-view.model';
 import {DatePipe, DecimalPipe, NgComponentOutlet, NgTemplateOutlet} from '@angular/common';
 import {PascalCasePipe} from '../pipes/pascal-case.pipe';
 import {SeparatorComponent, CheckBoxComponent, NumericTextBoxComponent} from '@progress/kendo-angular-inputs';
 import {checkIcon, fileCsvIcon, fileExcelIcon, filePdfIcon, filterIcon, filterClearIcon, moreVerticalIcon, slidersIcon, arrowRotateCwIcon, xIcon} from '@progress/kendo-svg-icons';
 import {MmListViewDataBindingDirective} from '../directives/mm-list-view-data-binding.directive';
+import type {ListLoadError} from '../data-sources/data-source-base';
 import {SVGIcon} from '@progress/kendo-svg-icons/dist/svg-icon.interface';
 import {ButtonComponent, DropDownButtonComponent, SplitButtonComponent} from '@progress/kendo-angular-buttons';
 import {SVGIconModule} from '@progress/kendo-angular-icons';
@@ -567,6 +568,22 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
     }
   }
 
+  /** Why the last read failed (AB#8806); while set, the list shows its error state instead of rows, empty state and pager. */
+  protected get loadError(): ListLoadError | null {
+    return this.dataBindingDirective?.loadError ?? null;
+  }
+
+  /** The server reason in one readable line (AB#8806): "CODE: message", only the code, or only the message. */
+  protected loadErrorDetail(error: ListLoadError): string | null {
+    const parts = [error.code, error.message].filter((part): part is string => !!part && part.trim().length > 0);
+    return parts.length > 0 ? parts.join(': ') : null;
+  }
+
+  /** "Try again" of the error state (AB#8806): one new fetch with the current filter, sort, page and search. */
+  protected retryLoad(): void {
+    this.dataBindingDirective?.retryLoad();
+  }
+
   protected get emptyContext(): MmListEmptyContext {
     const filtered = this.isFiltered;
     return { $implicit: filtered, filtered };
@@ -888,18 +905,27 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
 
   protected readonly defaultRowClass: RowClassFn = () => ({});
 
-  protected _messages: Required<ListViewMessages> = resolveListViewMessages(undefined);
+  /** App-wide translations of the list messages (AB#8806), read when the list is created and on every `messages` change. */
+  private readonly appMessages = inject(MM_LIST_VIEW_MESSAGES, { optional: true });
+
+  protected _messages: Required<ListViewMessages> = resolveListViewMessages(this.readAppMessages());
 
   /**
    * Translated messages. Partial: members that are not supplied (or are `undefined`) keep the
-   * English default from `DEFAULT_LIST_VIEW_MESSAGES`.
+   * app-wide translation of {@link MM_LIST_VIEW_MESSAGES}, else the English default from
+   * `DEFAULT_LIST_VIEW_MESSAGES`.
    */
   @Input() public set messages(value: Partial<ListViewMessages> | null | undefined) {
-    this._messages = resolveListViewMessages(value);
+    this._messages = resolveListViewMessages({ ...this.readAppMessages(), ...withoutUnset(value) });
   }
 
   public get messages(): Required<ListViewMessages> {
     return this._messages;
+  }
+
+  private readAppMessages(): Partial<ListViewMessages> | null {
+    const messages = this.appMessages;
+    return typeof messages === 'function' ? messages() : messages;
   }
 
   @Input() public selectable: SelectableSettings = {

@@ -52,6 +52,33 @@ describe('EmptyStateComponent (AB#3444)', () => {
   });
 
   it('offers "Try again" only for errors that ask for it', () => {
-    expect(setup('error', false).root.querySelector('.mm-empty-state__retry')).toBeNull();
+    const { root } = setup('error', false);
+    expect(root.querySelector('.mm-empty-state__retry')).toBeNull();
+    expect(root.querySelector('.mm-empty-state__retry-icon')).toBeNull();
+  });
+
+  it('marks an error with the small error icon, not with colour alone (AB#8806)', () => {
+    const { root } = setup('error', true);
+    const icon = root.querySelector('.mm-empty-state__icon');
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    // The compact layout's icon retry carries the label as accessible name.
+    expect(root.querySelector('.mm-empty-state__retry-icon')?.getAttribute('aria-label')).toBe('Try again');
+  });
+
+  it('shows no error icon for an empty list', () => {
+    expect(setup('empty').root.querySelector('.mm-empty-state__icon')).toBeNull();
+  });
+
+  it('shows a detail line, e.g. the server reason, and repeats it as tooltip of the title (AB#8806)', () => {
+    TestBed.configureTestingModule({ imports: [EmptyStateComponent] });
+    const fixture = TestBed.createComponent(EmptyStateComponent);
+    fixture.componentRef.setInput('variant', 'error');
+    fixture.componentRef.setInput('heading', 'Data could not be loaded');
+    fixture.componentRef.setInput('detail', 'ASSET1007: The query was refused.');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.mm-empty-state__detail')?.textContent).toBe('ASSET1007: The query was refused.');
+    expect(root.querySelector('.mm-empty-state__title')?.getAttribute('title')).toBe('ASSET1007: The query was refused.');
   });
 });
