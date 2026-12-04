@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GetCkTypesDtoGQL } from '@meshmakers/octo-services';
 import { TreeItemDataTyped } from '@meshmakers/shared-services';
@@ -64,7 +65,7 @@ describe('RuntimeBrowserComponent create action (AB#10542)', () => {
     access = fixture.componentInstance as unknown as CreateAccess;
   });
 
-  describe('default filter (Basic tree types, Refinery Studio behaviour)', () => {
+  describe('default filter (Basic tree types, the existing tree behaviour)', () => {
     it('restricts root-level creation to Basic/Tree', () => {
       const enterCreateMode = stubDetailsPanel(access);
 
@@ -125,20 +126,26 @@ class RuntimeBrowserStubComponent {
 }
 
 describe('RuntimeBrowserPageComponent create filter (AB#10542)', () => {
-  function createBaseTypesOf(providers: unknown[]): RuntimeBrowserCreateBaseTypes | null {
+  /** The value the page binds to <mm-runtime-browser [createBaseTypes]> (read from the rendered stub). */
+  function boundCreateBaseTypesOf(providers: unknown[]): unknown {
     TestBed.configureTestingModule({ providers: providers as never[] });
     TestBed.overrideComponent(RuntimeBrowserPageComponent, {
       set: { imports: [RuntimeBrowserStubComponent] },
     });
-    const page = TestBed.createComponent(RuntimeBrowserPageComponent).componentInstance;
-    return (page as unknown as { createBaseTypes: RuntimeBrowserCreateBaseTypes | null }).createBaseTypes;
+    const page = TestBed.createComponent(RuntimeBrowserPageComponent);
+    page.detectChanges();
+    const browser = page.debugElement.query(By.directive(RuntimeBrowserStubComponent))
+      .componentInstance as RuntimeBrowserStubComponent;
+    return browser.createBaseTypes();
   }
 
   it('keeps the Basic tree types when the route provides nothing', () => {
-    expect(createBaseTypesOf([])).toBe(DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES);
+    expect(boundCreateBaseTypesOf([])).toBe(DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES);
   });
 
-  it('passes null from the route on (data app: unrestricted)', () => {
-    expect(createBaseTypesOf([{ provide: RUNTIME_BROWSER_CREATE_BASE_TYPES, useValue: null }])).toBeNull();
+  it('passes null from the route on to the browser (data app: unrestricted)', () => {
+    expect(
+      boundCreateBaseTypesOf([{ provide: RUNTIME_BROWSER_CREATE_BASE_TYPES, useValue: null }]),
+    ).toBeNull();
   });
 });

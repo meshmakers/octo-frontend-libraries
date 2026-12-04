@@ -393,7 +393,7 @@ export interface RuntimeBrowserCreateBaseTypes {
 }
 
 /**
- * Default create filter of the Runtime Browser: the Basic tree types (Refinery Studio's behaviour).
+ * Default create filter of the Runtime Browser: the Basic tree types (the existing tree behaviour, e.g. maco-app).
  * Tenants without the Basic model pass `null` instead (any non-abstract type, created at root level).
  */
 export const DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES: RuntimeBrowserCreateBaseTypes = {
