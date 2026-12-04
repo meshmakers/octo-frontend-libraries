@@ -39,7 +39,9 @@ import { RuntimeBrowserDataSource } from './data-sources/runtime-browser-data-so
 import { PerspectiveDefinition } from './services/tree-navigation-config.service';
 import { RtEntityIdHelper } from './models/rt-entity-id';
 import {
+  DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES,
   DEFAULT_RUNTIME_BROWSER_MESSAGES,
+  RuntimeBrowserCreateBaseTypes,
   RuntimeBrowserMessages,
 } from './runtime-browser.model';
 import {
@@ -118,6 +120,15 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
 
   messages = input<Partial<RuntimeBrowserMessages>>({});
   showDataMapping = input(true);
+  /**
+   * Base types that restrict the type selector of the create action (AB#10542). Default: the Basic
+   * tree types ('Basic/Tree' at root level, 'Basic/TreeNode' below the selected node). `null`: every
+   * non-abstract type of the tenant, created at root level without a parent association - for
+   * tenants without the Basic model.
+   */
+  createBaseTypes = input<RuntimeBrowserCreateBaseTypes | null>(
+    DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES,
+  );
   /**
    * Optional expression validator function for DataPointMapping expressions.
    * Passed through to RuntimeBrowserDetailsComponent → EntityDetailViewComponent → DataMappingListComponent.
@@ -813,8 +824,15 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
    * Main action to initiate the creation of a new node
    */
   protected onCreate(): void {
+    const baseTypes = this.createBaseTypes();
+    if (!baseTypes) {
+      // Unrestricted: no known tree base type, hence no known parent association - root level.
+      this.detailsPanel?.enterCreateMode(null, undefined);
+      return;
+    }
+
     const isRootLevel = !this.selectedItem;
-    const derivedFromRtCkTypeId = isRootLevel ? 'Basic/Tree' : 'Basic/TreeNode';
+    const derivedFromRtCkTypeId = isRootLevel ? baseTypes.root : baseTypes.child;
 
     this.detailsPanel?.enterCreateMode(
       this.selectedItem || null,

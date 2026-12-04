@@ -3,6 +3,7 @@ import { Route, Routes } from '@angular/router';
 import {
   createRuntimeBrowserRoutes,
   DEFAULT_RUNTIME_BROWSER_MESSAGES,
+  RUNTIME_BROWSER_CREATE_BASE_TYPES,
   RUNTIME_BROWSER_MESSAGES,
   RuntimeBrowserMessages,
   RuntimeBrowserPageComponent,
@@ -47,13 +48,21 @@ export function openToTenantUsers(browserRoutes: Routes): Routes {
   return browserRoutes.map((route) => ({ ...route, data: { ...route.data, roles: [] } }));
 }
 
-/** Data-app mode: the tenant's data at `/<tenant>/data`, entity detail at `data/entity/:id`. */
+/**
+ * Data-app mode: the tenant's data at `/<tenant>/data`, entity detail at `data/entity/:id`.
+ * The create action offers every non-abstract type of the tenant (RUNTIME_BROWSER_CREATE_BASE_TYPES
+ * null): a data app's tenant need not have the Basic model whose tree types the library defaults to
+ * (AB#10542).
+ */
 export const dataRoutes: Routes = [
   {
     path: '',
     component: RuntimeBrowserDemoComponent,
     data: { space: DATA_SPACE },
-    providers: [{ provide: RUNTIME_BROWSER_MESSAGES, useFactory: dataAppRuntimeBrowserMessages }],
+    providers: [
+      { provide: RUNTIME_BROWSER_MESSAGES, useFactory: dataAppRuntimeBrowserMessages },
+      { provide: RUNTIME_BROWSER_CREATE_BASE_TYPES, useValue: null },
+    ],
     children: openToTenantUsers(
       createRuntimeBrowserRoutes({
         basePath: DATA_PATH,

@@ -151,6 +151,20 @@
     "workItem": "AB#6205"
   },
   {
+    "path": "src/frontend-libraries/projects/meshmakers/octo-ui/src/lib/runtime-browser/runtime-browser.model.ts",
+    "pattern": "^(?:Basic/Tree|Basic/TreeNode)$",
+    "maxCount": 2,
+    "reason": "Default create filter of the runtime browser (DEFAULT_RUNTIME_BROWSER_CREATE_BASE_TYPES): the Basic tree types, moved out of runtime-browser.component.ts; null opts out (AB#10542).",
+    "workItem": "AB#6205"
+  },
+  {
+    "path": "src/frontend-libraries/projects/meshmakers/octo-ui/src/lib/runtime-browser/RUNTIME_BROWSER_USAGE.md",
+    "pattern": "^(?:Basic/Tree|Basic/TreeNode)$",
+    "maxCount": 2,
+    "reason": "Documents the default create filter (the Basic tree types) of the runtime browser (AB#10542).",
+    "workItem": "AB#6205"
+  },
+  {
     "path": "src/frontend-libraries/projects/meshmakers/octo-ui/src/lib/runtime-browser/services/association-validation.service.spec.ts",
     "pattern": "^(?:Basic-2\\.0\\.2/RelatedClassification|Basic-2\\.0\\.2/Tree|Basic-2\\.0\\.2/TreeNode|Basic/RelatedClassification|Basic/Tree|Basic/TreeNode|Custom/Sensor|Custom/UnrelatedType|Industry\\.Basic/Machine|Unknown/Type)$",
     "maxCount": 36,
