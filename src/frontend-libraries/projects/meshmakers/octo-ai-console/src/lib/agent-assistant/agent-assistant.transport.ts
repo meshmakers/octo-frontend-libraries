@@ -12,6 +12,7 @@ import {
 } from '@meshmakers/shared-ui/assistant-core';
 import { MonoTypeOperatorFunction, Observable, Subscription, catchError, concat, defer, ignoreElements, map, of, retry, switchMap, tap, throwError, timer } from 'rxjs';
 import {
+  AGENT_ERROR_CODES,
   AgentContextChipDto,
   AgentConversationSummaryDto,
   AgentProposalDecisionResponseDto,
@@ -516,8 +517,17 @@ export class AgentAssistantTransport implements AssistantTransport {
           }
         }));
       };
+      // The hub reconnected by itself: a new process of the service may have taken over and no longer runs the turn,
+      // so no run-end would ever come (AB#10472). Read the turn now and keep reading it until it ended.
+      const reconnected = (): void => {
+        if (finished) {
+          return;
+        }
+        check(false);
+        poll ??= setInterval(() => check(false), STREAM_RECOVERY_POLL_MS);
+      };
       const listen = (from: number): void => {
-        stream.add(this.api.subscribe(sessionId, from).subscribe({
+        stream.add(this.api.subscribe(sessionId, from, reconnected).subscribe({
           next: envelope => {
             if (finished || !seen.accept(envelope.sequence)) {
               return; // a duplicate at the replay seam; a replayed event below a live one still counts
@@ -590,7 +600,14 @@ export class AgentAssistantTransport implements AssistantTransport {
       if (!turn.continuation && turn.prompt) {
         items.push({ kind: 'user', id: `user:${turn.runId}`, text: turn.prompt });
       }
-      if (turn.answer) {
+      // A turn that failed without an answer stores its error code as its outcome (e.g. RunnerUnavailable after a
+      // restart, AB#10472): show the code's message, never the bare code.
+      const failedWith = turn.status === 'Failed' || turn.status === 'Cancelled'
+        ? AGENT_ERROR_CODES.find(code => code === turn.answer?.trim())
+        : undefined;
+      if (failedWith) {
+        items.push({ kind: 'error', id: `error:${turn.runId}`, text: this.messages.errors[failedWith] ?? this.messages.errors.Unknown });
+      } else if (turn.answer) {
         items.push({ kind: 'assistant', id: `answer:${turn.runId}`, markdown: turn.answer, streaming: false });
       }
       cardsOf(turn.runId);

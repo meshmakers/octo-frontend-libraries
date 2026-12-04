@@ -23,6 +23,11 @@ starts a new empty "Unreleased" section.
   after about half a minute without the service does the turn end with the retryable "connection lost" error. A start
   or message refused with 503/502/504, `RunnerUnavailable` or no connection is sent again with the same
   `clientRequestId` (1, 3, 6 s, `TRANSIENT_SEND_DELAYS_MS`); refusals (4xx) are not repeated.
+  An automatic reconnect of the hub counts too: SignalR re-joins a new process of the service silently, so
+  `AgentConversationApi.subscribe` takes an optional third argument `onReconnected` (called after the re-join), and the
+  transport then reads the turn and keeps reading it every 5 s until it ended (before, a turn cut by a hard kill stayed
+  on "Working…"). A reopened turn that failed with an error code as its outcome (e.g. `RunnerUnavailable` after a
+  restart) shows the code's message instead of the bare code.
 
 - **shared-ui, octo-ui: a failed list read shows an error state with the server reason and retry instead of the empty
   state (AB#8806).** When the fetch of a `mm-list-view` with `MmListViewDataBinding` fails (GraphQL or network error),

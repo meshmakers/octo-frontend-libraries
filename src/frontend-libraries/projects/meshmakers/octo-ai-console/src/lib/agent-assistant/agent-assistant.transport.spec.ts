@@ -40,8 +40,11 @@ class StubApi implements AgentConversationApi {
   getSession = vi.fn((sessionId: string): Observable<AgentSessionViewDto> => of({
     sessionId, agent: FAKE_BUILDER_AGENT, status: 'Idle' as const, createdAt: '', lastSequence: 0, turns: [], proposals: []
   }));
-  subscribe = vi.fn((sessionId: string, lastSeenSequence: number): Observable<AgentStreamEnvelopeDto> => {
+  /** The hub's callback after an automatic reconnect of the last subscription. */
+  reconnected: (() => void) | undefined;
+  subscribe = vi.fn((sessionId: string, lastSeenSequence: number, onReconnected?: () => void): Observable<AgentStreamEnvelopeDto> => {
     this.subscriptions.push({ sessionId, lastSeenSequence });
+    this.reconnected = onReconnected;
     return this.stream.asObservable();
   });
 }
@@ -324,6 +327,46 @@ describe('AgentAssistantTransport', () => {
 
       expect(turn.events.at(-1)).toEqual({ type: 'resync' });
       expect(turn.done()).toBe(true);
+    });
+
+    it('reads the turn after the hub reconnected by itself (a new process), keeps reading while it runs, then reloads', () => {
+      const api = new StubApi();
+      api.getSession.mockReturnValue(of(view('Running')));
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      api.stream.next(AGENT_STREAM_FIXTURE[0]);
+      expect(api.getSession).not.toHaveBeenCalled();
+
+      // The stream itself never errors: SignalR re-joined the new process, which has no events of the turn.
+      api.reconnected!();
+      expect(api.getSession).toHaveBeenCalledTimes(1);
+      expect(turn.done()).toBe(false);
+      vi.advanceTimersByTime(5000);
+      expect(api.getSession).toHaveBeenCalledTimes(2);
+      expect(turn.done()).toBe(false);
+
+      // The new process recorded the orphaned turn as failed.
+      api.getSession.mockReturnValue(of({ ...view('Completed'), turns: [{ runId: 'r-1', prompt: 'x', status: 'Failed', startedAt: '', answer: 'RunnerUnavailable' }] }));
+      vi.advanceTimersByTime(5000);
+
+      expect(turn.events.at(-1)).toEqual({ type: 'resync' });
+      expect(turn.done()).toBe(true);
+      expect(transport.status()).toBe('ready');
+      vi.advanceTimersByTime(20000);
+      expect(api.getSession).toHaveBeenCalledTimes(3);
+    });
+
+    it('a reconnect after the turn ended reads nothing', () => {
+      const api = new StubApi();
+      const transport = setup(api);
+      const turn = collect(transport.send({ text: 'x', context: [] }));
+      AGENT_STREAM_FIXTURE.forEach(envelope => api.stream.next(envelope));
+      expect(turn.done()).toBe(true);
+
+      api.reconnected!();
+      vi.advanceTimersByTime(10000);
+
+      expect(api.getSession).not.toHaveBeenCalled();
     });
 
     it('ends with the retryable error only after the service stayed unreachable for about half a minute', () => {
@@ -905,6 +948,24 @@ describe('AgentAssistantTransport', () => {
       const decided = await new Promise<AssistantProposalOutcome>(resolve => reader.decideProposal({ kind: 'run', proposal: open.proposal }).subscribe(resolve));
       expect(decided.status).toBe('executed');
       expect(proposalTitle(collect(decided.followUp!).events)).toBe('Deploy the pipeline (step 2)');
+    });
+
+    it('a turn that failed with an error code shows the code\'s message, never the bare code; other answers stay as they are', async () => {
+      const api = new StubApi();
+      api.getSession.mockReturnValue(of({
+        sessionId: 's-9', agent: FAKE_BUILDER_AGENT, status: 'Idle' as const, createdAt: '', lastSequence: 4, proposals: [],
+        turns: [
+          { runId: 'r-1', prompt: 'first', status: 'Completed' as const, startedAt: '', answer: 'Here is the model.' },
+          { runId: 'r-2', prompt: 'second', status: 'Failed' as const, startedAt: '', answer: 'RunnerUnavailable' },
+          { runId: 'r-3', prompt: 'third', status: 'Failed' as const, startedAt: '', answer: 'The import failed: RunnerUnavailable' }
+        ]
+      }));
+
+      const items = await new Promise<AssistantThreadItem[]>(resolve => setup(api).loadSession('s-9').subscribe(resolve));
+
+      expect(items.map(item => item.kind)).toEqual(['user', 'assistant', 'user', 'error', 'user', 'assistant']);
+      expect(items[3]).toEqual({ kind: 'error', id: 'error:r-2', text: DEFAULT_AGENT_ASSISTANT_MESSAGES.errors.RunnerUnavailable });
+      expect(items[5]).toMatchObject({ kind: 'assistant', markdown: 'The import failed: RunnerUnavailable' });
     });
 
     it('a discarded card of a reopened conversation shows as discarded', async () => {
