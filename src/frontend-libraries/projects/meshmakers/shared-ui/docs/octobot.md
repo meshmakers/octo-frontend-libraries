@@ -65,7 +65,26 @@ The shared empty / no-results / error block of a page or list — once per page,
 |---------|--------|-------|
 | `empty` | OctoBot `idle` | The list or page has no records yet |
 | `no-results` | OctoBot `look` | A search or filter matches nothing |
-| `error` | none | `role="alert"`, optional "Try again" (`showRetry`, `retryLabel`, `(retry)`) |
+| `error` | none; small `exclamationCircleIcon` (24px) above the title (AB#8806) | `role="alert"`, optional "Try again" (`showRetry`, `retryLabel`, `(retry)`) |
+
+`detail` adds one line below the text, e.g. the server reason of a failed load (`CODE: message`,
+AB#8806); the title repeats it as tooltip. Compact layout (AB#8806): inside an element with
+`container: mm-state / inline-size` (`EMPTY_STATE_CONTAINER_NAME`) the `error` variant switches below
+280px width to icon and title in one row, hides the text, keeps the detail (server reason) as a smaller line below and offers "Try again" as a flat
+icon button (`arrowRotateCwIcon`, label as accessible name). `mm-list-view` sets that container
+around its error state, so a narrow list (a MeshBoard tile) needs no configuration.
+
+**Error state of a failed read (AB#8806).** When the fetch of a `mm-list-view` fails (GraphQL or
+network error; not the page-out-of-range answer, which returns to page 1), the list drops the rows of
+the previous query, hides the pager and shows the `error` variant with `ListViewMessages.loadErrorTitle`
+/ `loadErrorText` / `loadErrorRetry` and the server reason from `DataSourceBase.describeFetchFailure()`
+(`OctoGraphQlDataSource` reads the GraphQL error codes and message). "Try again" runs one new fetch
+with the current filter, sort, page and search; the block is hidden while it runs. An app translates
+these texts (and every other list message) once with the token `MM_LIST_VIEW_MESSAGES` (an object, or
+a function read per list for the current language and again when `MM_LANGUAGE` changes); a list's own
+`[messages]` wins over it. The empty state
+shows only after a successful empty result. A data source that catches a failed later page itself
+(e.g. the data flow banner of AB#9826) keeps its own handling.
 
 `mm-list-view` renders it for you: pass `[emptyState]="{ title, text }"` and the list shows the
 `empty` variant while it has no records and the `no-results` variant (texts from

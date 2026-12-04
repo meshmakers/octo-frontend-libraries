@@ -22,6 +22,34 @@ export interface FetchAgainOptions {
   resetSkip?: boolean;
 }
 
+/**
+ * Why the last fetch of a list failed, in a form a user can read (AB#8806): the server's error
+ * code(s) and message, never a stack trace or raw JSON. Shown by `mm-list-view` in its error state.
+ */
+export interface ListLoadError {
+  /** Error code(s) of the server, e.g. `MONGO_WAIT_QUEUE_FULL` or `ASSET1007`; `null` when none is known. */
+  code: string | null;
+  /** Message of the server or of the failed request; `null` when none is known. */
+  message: string | null;
+}
+
+/** Longest message a {@link ListLoadError} keeps; longer server messages are cut with an ellipsis. */
+const MAX_LOAD_ERROR_MESSAGE_LENGTH = 300;
+
+/** First line of a message, trimmed and cut to {@link MAX_LOAD_ERROR_MESSAGE_LENGTH} (no stack trace lines). */
+export function readableErrorMessage(message: unknown): string | null {
+  if (typeof message !== 'string') {
+    return null;
+  }
+  const firstLine = message.split(/\r?\n/)[0].trim();
+  if (!firstLine) {
+    return null;
+  }
+  return firstLine.length > MAX_LOAD_ERROR_MESSAGE_LENGTH
+    ? `${firstLine.slice(0, MAX_LOAD_ERROR_MESSAGE_LENGTH - 1)}…`
+    : firstLine;
+}
+
 export abstract class DataSourceBase {
 
   public readonly fetchAgainEvent = new EventEmitter<FetchAgainOptions | undefined>()
@@ -50,6 +78,19 @@ export abstract class DataSourceBase {
     this._totalCount.set(count);
   }
 
+  private readonly _fetchFailure = signal<ListLoadError | null>(null);
+
+  /**
+   * Why the last fetch of the list failed (AB#8806), `null` after a successful fetch. Kept current by
+   * MmListViewDataBindingDirective; `mm-list-view` shows its error state with retry while it is set.
+   */
+  public readonly fetchFailure = this._fetchFailure.asReadonly();
+
+  /** Set or clear the load error (called by MmListViewDataBindingDirective) */
+  public setFetchFailure(error: ListLoadError | null): void {
+    this._fetchFailure.set(error);
+  }
+
   protected constructor(public readonly listViewComponent: ListViewComponent) {
   }
 
@@ -71,6 +112,18 @@ export abstract class DataSourceBase {
    */
   public isPageOutOfRangeError(_error: unknown): boolean {
     return false;
+  }
+
+  /**
+   * Turns a failed fetch into the readable reason `mm-list-view` shows (AB#8806). The default reads
+   * `message` of an `Error` or error-like object (first line only) and knows no code; protocol-specific
+   * subclasses (e.g. the OctoMesh GraphQL data source) override it to read the server's error codes.
+   */
+  public describeFetchFailure(error: unknown): ListLoadError {
+    const message = typeof error === 'object' && error !== null
+      ? (error as Record<string, unknown>)['message']
+      : error;
+    return { code: null, message: readableErrorMessage(message) };
   }
 
   public abstract fetchData(queryOptions: FetchDataOptions): Observable<FetchResult | null>;

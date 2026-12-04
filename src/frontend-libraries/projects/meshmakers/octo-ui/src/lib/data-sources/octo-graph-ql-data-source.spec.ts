@@ -631,6 +631,53 @@ describe('OctoGraphQlDataSource', () => {
   });
 
   // =========================================================================
+  // describeFetchFailure (AB#8806)
+  // =========================================================================
+
+  describe('describeFetchFailure (AB#8806)', () => {
+    it('reads code and message of an Apollo 4 CombinedGraphQLErrors', () => {
+      const error = new CombinedGraphQLErrors({
+        data: null,
+        errors: [{ message: 'The wait queue for acquiring a connection is full.', extensions: { code: 'MONGO_WAIT_QUEUE_FULL' } }]
+      });
+      expect(dataSource.describeFetchFailure(error)).toEqual({
+        code: 'MONGO_WAIT_QUEUE_FULL',
+        message: 'The wait queue for acquiring a connection is full.'
+      });
+    });
+
+    it('joins the distinct codes of code and codes', () => {
+      const error = { errors: [{ message: 'Refused', extensions: { code: 'ASSET1002', codes: ['ASSET1002', 'ASSET1007'] } }] };
+      expect(dataSource.describeFetchFailure(error)).toEqual({ code: 'ASSET1002 / ASSET1007', message: 'Refused' });
+    });
+
+    it('reads the Apollo 3 shape and keeps only the first line of the message (no stack trace)', () => {
+      const error = { graphQLErrors: [{ message: 'Boom\n   at Octo.Asset.Query()', extensions: { code: 'ASSET1007' } }] };
+      expect(dataSource.describeFetchFailure(error)).toEqual({ code: 'ASSET1007', message: 'Boom' });
+    });
+
+    it('reads the GraphQL errors from the JSON body of an Apollo 4 ServerError', () => {
+      const bodyText = JSON.stringify({ errors: [{ message: 'Not allowed', extensions: { code: 'ASSET1007' } }] });
+      const response = new Response(bodyText, { status: 400, headers: { 'content-type': 'application/json' } });
+      const error = new ServerError('Response not successful: Received status code 400', { response, bodyText });
+      expect(dataSource.describeFetchFailure(error)).toEqual({ code: 'ASSET1007', message: 'Not allowed' });
+    });
+
+    it('falls back to the request message and the HTTP status for a network failure', () => {
+      const response = new Response('<html>Bad gateway</html>', { status: 502 });
+      const error = new ServerError('Response not successful: Received status code 502', { response, bodyText: '<html>Bad gateway</html>' });
+      expect(dataSource.describeFetchFailure(error)).toEqual({
+        code: 'HTTP 502',
+        message: 'Response not successful: Received status code 502'
+      });
+    });
+
+    it('returns no code and no message for an unknown value', () => {
+      expect(dataSource.describeFetchFailure(undefined)).toEqual({ code: null, message: null });
+    });
+  });
+
+  // =========================================================================
   // Integration Tests
   // =========================================================================
 

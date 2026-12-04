@@ -10,6 +10,24 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui, octo-ui: a failed list read shows an error state with the server reason and retry instead of the empty
+  state (AB#8806).** When the fetch of a `mm-list-view` with `MmListViewDataBinding` fails (GraphQL or network error),
+  the rows of the previous query go, the pager is hidden and the list shows `mm-empty-state` in its error variant:
+  title, text, the server reason in one line (`CODE: message`, e.g. `MONGO_WAIT_QUEUE_FULL: …`; no stack trace, no
+  raw JSON; the full error stays in the console) and "Try again", which runs exactly one new fetch with the current
+  filter, sort, page and search. A `fetchData()` that throws before it returns counts as a failed read too, and the
+  Excel, PDF and CSV exports are disabled while the error state shows (`ListViewCommand.disabled`, optional). The
+  empty state shows only after a successful empty result. The page-out-of-range
+  recovery (AB#8804) and data sources that handle a later page themselves (AB#9826) are unchanged. New, all
+  backward-compatible: `DataSourceBase.fetchFailure` / `setFetchFailure()` / `describeFetchFailure()` and the type
+  `ListLoadError` with `readableErrorMessage()`; `OctoGraphQlDataSource.describeFetchFailure()` reads the codes
+  (`extensions.code` and `codes`) and message of the first GraphQL error, or the HTTP status of a network failure;
+  `MmListViewDataBindingDirective.loadError` and `retryLoad()`; optional list-view messages `loadErrorTitle`,
+  `loadErrorText`, `loadErrorRetry`, and the injection token `MM_LIST_VIEW_MESSAGES` (object or function; a function is read per list and again when `MM_LANGUAGE` changes) for app-wide
+  translations of every list-view message. `mm-empty-state`: the error variant shows a small `exclamationCircleIcon` above
+  the title, a new `detail` input adds one line (repeated as tooltip of the title), and inside a size container named
+  `mm-state` (`EMPTY_STATE_CONTAINER_NAME`, set by the list view) below 280px width the error switches to a compact
+  row with an icon retry and keeps the server reason as a smaller line below.
 - **octo-meshboard, octo-ui, octo-process-diagrams, shared-ui, demo-app: nested associations in bounded pages
   (AB#9825, Feature AB#8793).** The page-size guard also refuses a nested to-many navigation (`associations {
   targets / definitions }`, typed `children`) that selects items without `first` or with `first` above 1000. Every

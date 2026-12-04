@@ -1,5 +1,5 @@
 import { PopupRef, PopupService } from '@progress/kendo-angular-popup';
-import { ChangeDetectionStrategy, Component, ContentChild, ElementRef, EventEmitter, HostBinding, Input, NgZone, Output, TemplateRef, ViewChild, inject, OnDestroy, AfterViewInit, signal, LOCALE_ID } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, EventEmitter, HostBinding, Input, NgZone, Output, TemplateRef, ViewChild, effect, inject, OnDestroy, AfterViewInit, signal, untracked, LOCALE_ID } from '@angular/core';
 import {
   BooleanFilterCellComponent,
   CellClickEvent,
@@ -22,12 +22,14 @@ import {DropDownListComponent, ItemTemplateDirective, ValueTemplateDirective} fr
 import {CompositeFilterDescriptor, FilterDescriptor} from '@progress/kendo-data-query';
 import {ListViewFiltersDirective} from './list-view-filters.directive';
 import {ListViewEmptyActionsDirective} from './list-view-empty-actions.directive';
-import {BadgeMapping, ColumnDefinition, ContextMenuType, ListViewCommand, ListViewMessages, MmListEmptyContext, MmListEmptyState, resolveListViewMessages, RowClassFn, StatusFieldConfig, StatusIconMapping, TableColumn} from './list-view.model';
+import {BadgeMapping, ColumnDefinition, ContextMenuType, ListViewCommand, ListViewMessages, MM_LIST_VIEW_MESSAGES, MmListEmptyContext, MmListEmptyState, resolveListViewMessages, RowClassFn, StatusFieldConfig, StatusIconMapping, TableColumn, withoutUnset} from './list-view.model';
 import {DatePipe, DecimalPipe, NgComponentOutlet, NgTemplateOutlet} from '@angular/common';
 import {PascalCasePipe} from '../pipes/pascal-case.pipe';
 import {SeparatorComponent, CheckBoxComponent, NumericTextBoxComponent} from '@progress/kendo-angular-inputs';
 import {checkIcon, fileCsvIcon, fileExcelIcon, filePdfIcon, filterIcon, filterClearIcon, moreVerticalIcon, slidersIcon, arrowRotateCwIcon, xIcon} from '@progress/kendo-svg-icons';
 import {MmListViewDataBindingDirective} from '../directives/mm-list-view-data-binding.directive';
+import {MM_LANGUAGE} from '../i18n/mm-translate';
+import type {ListLoadError} from '../data-sources/data-source-base';
 import {SVGIcon} from '@progress/kendo-svg-icons/dist/svg-icon.interface';
 import {ButtonComponent, DropDownButtonComponent, SplitButtonComponent} from '@progress/kendo-angular-buttons';
 import {SVGIconModule} from '@progress/kendo-angular-icons';
@@ -567,6 +569,22 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
     }
   }
 
+  /** Why the last read failed (AB#8806); while set, the list shows its error state instead of rows, empty state and pager. */
+  protected get loadError(): ListLoadError | null {
+    return this.dataBindingDirective?.loadError ?? null;
+  }
+
+  /** The server reason in one readable line (AB#8806): "CODE: message", only the code, or only the message. */
+  protected loadErrorDetail(error: ListLoadError): string | null {
+    const parts = [error.code, error.message].filter((part): part is string => !!part && part.trim().length > 0);
+    return parts.length > 0 ? parts.join(': ') : null;
+  }
+
+  /** "Try again" of the error state (AB#8806): one new fetch with the current filter, sort, page and search. */
+  protected retryLoad(): void {
+    this.dataBindingDirective?.retryLoad();
+  }
+
   protected get emptyContext(): MmListEmptyContext {
     const filtered = this.isFiltered;
     return { $implicit: filtered, filtered };
@@ -612,10 +630,12 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
     if (this.rowFilterEnabled && !this.isCardMode) {
       commands.push({ id: 'rowFilter', text: this._messages.showRowFilter, svgIcon: this.filterIcon });
     }
+    // No export while the read failed (AB#8806): the grid holds no rows, the file would be empty.
+    const noExport = !!this.loadError;
     commands.push(
-      { id: 'excel', text: this._messages.exportToExcel, svgIcon: this.excelSVG },
-      { id: 'pdf', text: this._messages.exportToPdf, svgIcon: this.pdfSVG },
-      { id: 'csv', text: this._messages.exportToCsv, svgIcon: this.csvSVG },
+      { id: 'excel', text: this._messages.exportToExcel, svgIcon: this.excelSVG, disabled: noExport },
+      { id: 'pdf', text: this._messages.exportToPdf, svgIcon: this.pdfSVG, disabled: noExport },
+      { id: 'csv', text: this._messages.exportToCsv, svgIcon: this.csvSVG, disabled: noExport },
     );
     if (this.hasActiveFilters) {
       commands.push({ id: 'reset', text: this._messages.resetFilters, svgIcon: this.resetFilterIcon });
@@ -669,7 +689,7 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
    */
   protected runExport(format: ListViewExportFormat): void {
     const grid = this.gridComponent;
-    if (!grid || this.isExporting) {
+    if (!grid || this.isExporting || this.loadError) {
       return;
     }
     const directive = this.dataBindingDirective;
@@ -888,18 +908,35 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
 
   protected readonly defaultRowClass: RowClassFn = () => ({});
 
-  protected _messages: Required<ListViewMessages> = resolveListViewMessages(undefined);
+  /**
+   * App-wide translations of the list messages (AB#8806), read when the list is created, on every `messages`
+   * change and - for a function - again whenever the host's {@link MM_LANGUAGE} changes.
+   */
+  private readonly appMessages = inject(MM_LIST_VIEW_MESSAGES, { optional: true });
+  private readonly appLanguage = inject(MM_LANGUAGE, { optional: true });
+  private readonly messagesCdr = inject(ChangeDetectorRef);
+  /** The list's own `[messages]`, kept so a language change can merge them over the new app-wide texts. */
+  private _ownMessages: Partial<ListViewMessages> = {};
+
+  protected _messages: Required<ListViewMessages> = resolveListViewMessages(this.readAppMessages());
 
   /**
    * Translated messages. Partial: members that are not supplied (or are `undefined`) keep the
-   * English default from `DEFAULT_LIST_VIEW_MESSAGES`.
+   * app-wide translation of {@link MM_LIST_VIEW_MESSAGES}, else the English default from
+   * `DEFAULT_LIST_VIEW_MESSAGES`.
    */
   @Input() public set messages(value: Partial<ListViewMessages> | null | undefined) {
-    this._messages = resolveListViewMessages(value);
+    this._ownMessages = withoutUnset(value);
+    this._messages = resolveListViewMessages({ ...this.readAppMessages(), ...this._ownMessages });
   }
 
   public get messages(): Required<ListViewMessages> {
     return this._messages;
+  }
+
+  private readAppMessages(): Partial<ListViewMessages> | null {
+    const messages = this.appMessages;
+    return typeof messages === 'function' ? messages() : messages;
   }
 
   @Input() public selectable: SelectableSettings = {
@@ -932,6 +969,19 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
     const router = inject(Router);
 
     super(commandSettingsService, router);
+
+    // A list created before the host switched its language (e.g. on a direct page load, before the
+    // language setting is read) follows the switch (AB#8806).
+    const language = this.appLanguage;
+    if (language && typeof this.appMessages === 'function') {
+      effect(() => {
+        language();
+        untracked(() => {
+          this._messages = resolveListViewMessages({ ...this.readAppMessages(), ...this._ownMessages });
+          this.messagesCdr.markForCheck();
+        });
+      });
+    }
 
     // Setup debounce for search
     this.searchSubject.pipe(

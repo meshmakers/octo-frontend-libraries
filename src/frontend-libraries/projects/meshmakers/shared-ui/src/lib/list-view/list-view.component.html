@@ -203,7 +203,7 @@
   [loading]="isLoading()"
   [pageSize]="effectivePageSize()" [selectable]="selectable" (pageChange)="onPageChange($event)"
   [skip]="skip" (selectionChange)="onRowSelect($event)" (cellClick)="onCellClick($event)"
-  [pageable]="effectivePageable"
+  [pageable]="loadError ? false : effectivePageable"
   [sortable]="sortable"
   [filterable]="_showRowFilter && !isCardMode"
   [resizable]="resizable"
@@ -223,7 +223,20 @@
   ></kendo-grid-messages>
   <!-- Empty state (AB#3444): one block per list, never per row. -->
   <ng-template kendoGridNoRecordsTemplate>
-    @if (emptyTemplate) {
+    <!-- Error state (AB#8806): a failed read is never shown as an empty list. Hidden while a fetch runs,
+         so the grid's loading indicator shows during a retry and "Try again" cannot start a second one. -->
+    @if (loadError; as error) {
+      @if (!isLoading()) {
+        <div class="mm-list-view-load-error" data-list-state="load-error" (keydown)="keepEmptyActionKeysFromGrid($event)">
+          <mm-empty-state variant="error"
+                          [heading]="_messages.loadErrorTitle"
+                          [text]="_messages.loadErrorText"
+                          [detail]="loadErrorDetail(error)"
+                          showRetry [retryLabel]="_messages.loadErrorRetry"
+                          (retry)="retryLoad()"></mm-empty-state>
+        </div>
+      }
+    } @else if (emptyTemplate) {
       <ng-container *ngTemplateOutlet="emptyTemplate; context: emptyContext"></ng-container>
     } @else if (emptyState) {
       @if (loadSettled() && !isLoading()) {
@@ -302,17 +315,17 @@
         @switch (command.id) {
           @case ('excel') {
             <button kendoTooltip kendoButton type="button" themeColor="primary" fillMode="flat"
-                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting" [title]="command.text"
+                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting || !!command.disabled" [title]="command.text"
                     [attr.aria-label]="command.text" [attr.data-command]="command.id" (click)="onCommand(command.id)"></button>
           }
           @case ('pdf') {
             <button kendoTooltip kendoButton type="button" themeColor="primary" fillMode="flat"
-                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting" [title]="command.text"
+                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting || !!command.disabled" [title]="command.text"
                     [attr.aria-label]="command.text" [attr.data-command]="command.id" (click)="onCommand(command.id)"></button>
           }
           @case ('csv') {
             <button kendoTooltip kendoButton type="button" themeColor="primary" fillMode="flat"
-                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting" [title]="command.text"
+                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting || !!command.disabled" [title]="command.text"
                     [attr.aria-label]="command.text" [attr.data-command]="command.id" (click)="onCommand(command.id)"></button>
           }
           @default {
