@@ -332,6 +332,8 @@ export interface ListViewCommand {
   id: 'rowFilter' | 'excel' | 'pdf' | 'csv' | 'reset' | 'refresh';
   text: string;
   svgIcon: SVGIcon;
+  /** Not available right now, e.g. an export while the list shows the error state of a failed read (AB#8806). */
+  disabled?: boolean;
 }
 
 /**
@@ -416,7 +418,8 @@ export function withoutUnset(messages: Partial<ListViewMessages> | null | undefi
 /**
  * App-wide translations of the `mm-list-view` messages (AB#8806): every list view merges them under its own
  * `[messages]` input, so an app translates e.g. the error state of a failed read once instead of per list.
- * A function is read each time a list view is created (and on every `[messages]` change), so it can return the
+ * A function is read each time a list view is created, on every `[messages]` change and, when the host provides
+ * `MM_LANGUAGE`, again on every language change (a list opened before the switch follows it), so it can return the
  * texts of the current language: `{ provide: MM_LIST_VIEW_MESSAGES, useFactory: () => { const t = inject(TranslateService); return () => ({ loadErrorTitle: t.instant('…') }); } }`.
  * Members that are missing keep the English default.
  */

@@ -1,4 +1,4 @@
-import { Component, Directive, forwardRef, inject } from '@angular/core';
+import { Component, Directive, forwardRef, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { By } from '@angular/platform-browser';
@@ -6,10 +6,12 @@ import { provideRouter } from '@angular/router';
 import { CommandSettingsService } from '@meshmakers/shared-services';
 import { GridComponent } from '@progress/kendo-angular-grid';
 import { State } from '@progress/kendo-data-query/dist/npm/state';
-import { Observable, Subject } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import { ListViewComponent } from './list-view.component';
 import { MM_LIST_VIEW_MESSAGES, TableColumn } from './list-view.model';
+import { MM_LANGUAGE } from '../i18n/mm-translate';
 import { DataSourceBase, FetchDataOptions, ListLoadError, readableErrorMessage } from '../data-sources/data-source-base';
 import { FetchResult, FetchResultBase } from '../models/fetchResult';
 
@@ -27,6 +29,11 @@ class CodedError {
 class ManualDataSourceDirective extends DataSourceBase {
   readonly calls: { state: State; textSearch: string | null }[] = [];
   private pending: Subject<FetchResult | null> | null = null;
+  /** Like the AB#9826 sources: a failed later page is caught and answered with the rows already shown. */
+  handleFollowUpErrors = false;
+  /** The next fetchData() throws before it returns an observable (e.g. a filter it cannot translate). */
+  throwOnNextFetch: unknown = null;
+  private lastRows: FetchResult | null = null;
 
   constructor() {
     super(inject(ListViewComponent));
@@ -45,14 +52,24 @@ class ManualDataSourceDirective extends DataSourceBase {
 
   public fetchData(options: FetchDataOptions): Observable<FetchResult | null> {
     this.calls.push({ state: JSON.parse(JSON.stringify(options.state)), textSearch: options.textSearch });
+    if (this.throwOnNextFetch) {
+      const error = this.throwOnNextFetch;
+      this.throwOnNextFetch = null;
+      throw error;
+    }
     this.pending = new Subject<FetchResult | null>();
+    if (this.handleFollowUpErrors && (options.state.skip ?? 0) > 0) {
+      const kept = this.lastRows;
+      return this.pending.pipe(catchError(() => of(kept)));
+    }
     return this.pending;
   }
 
   answerRows(count: number, total = 100): void {
     const skip = this.calls[this.calls.length - 1].state.skip ?? 0;
     const rows = Array.from({ length: count }, (_, i) => ({ name: `row-${skip + i}` }));
-    this.pending!.next(new FetchResultBase(rows, total));
+    this.lastRows = new FetchResultBase(rows, total);
+    this.pending!.next(this.lastRows);
     this.pending!.complete();
   }
 
@@ -214,18 +231,53 @@ describe('ListViewComponent error state of a failed read (AB#8806)', () => {
     expect(errorState()).toBeNull();
   });
 
-  it('leaves a later page that the data source handles itself (follow-up banner, AB#9826) alone', async () => {
+  it('leaves a failed later page that the data source handles itself (follow-up banner, AB#9826) alone', async () => {
     // A data source that catches a failed follow-up read answers with the rows it has; the list keeps them.
+    ds.handleFollowUpErrors = true;
     ds.answerRows(20);
     await settle();
     grid.pageChange.emit({ skip: 20, take: 20 });
     fixture.detectChanges();
-    ds.answerRows(20);
+    ds.fail(new Error('Http failure response: 503 Service Unavailable'));
     await settle();
 
     expect(errorState()).toBeNull();
-    expect(rowNames()[0]).toBe('row-20');
+    expect(ds.fetchFailure()).toBeNull();
+    expect(rowNames()[0]).toBe('row-0');
+    expect(rowNames().length).toBe(20);
     expect(root.querySelector('.k-pager')).not.toBeNull();
+  });
+
+  it('shows the error state when fetchData throws before it returns, never the previous rows', async () => {
+    ds.answerRows(20);
+    await settle();
+    ds.throwOnNextFetch = new Error('Unsupported filter operator');
+    ds.listViewComponent.onExecuteFilter.emit('acme');
+    await settle();
+
+    expect(rowNames(), 'no rows of the previous query under the new one').toEqual([]);
+    expect(errorState()?.querySelector('.mm-empty-state__detail')?.textContent).toBe('Unsupported filter operator');
+  });
+
+  it('offers no export while the read failed (the file would be empty)', async () => {
+    ds.fail(new Error('boom'));
+    await settle();
+    for (const id of ['excel', 'pdf', 'csv']) {
+      const button = root.querySelector<HTMLButtonElement>(`button[data-command="${id}"]`);
+      if (button) {
+        expect(button.disabled, `${id} is disabled`).toBe(true);
+      }
+    }
+    const listView = fixture.debugElement.children[0].componentInstance as ListViewComponent;
+    const commands = (listView as unknown as { toolbarCommands: { id: string; disabled?: boolean }[] }).toolbarCommands;
+    expect(commands.filter(c => ['excel', 'pdf', 'csv'].includes(c.id)).every(c => c.disabled)).toBe(true);
+    expect(commands.find(c => c.id === 'refresh')?.disabled).toBeFalsy();
+
+    ds.listViewComponent.onExecuteFilter.emit(null);
+    ds.answerRows(20);
+    await settle();
+    expect((listView as unknown as { toolbarCommands: { id: string; disabled?: boolean }[] }).toolbarCommands
+      .filter(c => ['excel', 'pdf', 'csv'].includes(c.id)).every(c => !c.disabled)).toBe(true);
   });
 
   it('takes the error texts from the list-view messages', async () => {
@@ -276,6 +328,35 @@ describe('MM_LIST_VIEW_MESSAGES app-wide translations (AB#8806)', () => {
     listView.messages = { loadErrorRetry: 'Retry now', loadErrorTitle: undefined };
     expect(listView.messages.loadErrorRetry).toBe('Retry now');
     expect(listView.messages.loadErrorTitle).toBe('Data could not be loaded');
+    vi.restoreAllMocks();
+  });
+
+  it('follows a language switch of the host (MM_LANGUAGE) for a list created before it', async () => {
+    const language = signal('en');
+    await TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [
+        provideNoopAnimations(),
+        provideRouter([]),
+        { provide: CommandSettingsService, useValue: { navigateRelativeToRoute: {}, commandItems: [] } },
+        { provide: MM_LANGUAGE, useValue: language },
+        {
+          provide: MM_LIST_VIEW_MESSAGES,
+          useValue: () => language() === 'de' ? { loadErrorTitle: 'Daten konnten nicht geladen werden' } : {},
+        },
+      ],
+    }).compileComponents();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    const listView = fixture.debugElement.children[0].componentInstance as ListViewComponent;
+    listView.messages = { loadErrorRetry: 'Nochmal' };
+    expect(listView.messages.loadErrorTitle).toBe('Data could not be loaded');
+
+    language.set('de');
+    fixture.detectChanges();
+    expect(listView.messages.loadErrorTitle).toBe('Daten konnten nicht geladen werden');
+    expect(listView.messages.loadErrorRetry, 'the list\'s own input still wins').toBe('Nochmal');
     vi.restoreAllMocks();
   });
 });

@@ -362,6 +362,11 @@ export class MmListViewDataBindingDirective extends DataBindingDirective impleme
     } catch (e) {
       console.error('[MmListViewDataBinding] rebind() caught error:', e);
       this.dataSource.setLoading(false);
+      // A fetchData() that throws before it returns (e.g. a filter it cannot translate) is a failed read
+      // too: no rows of the previous query under the new one (AB#8806).
+      if (this.dataSource) {
+        this.showLoadError(e);
+      }
     }
   }
 }

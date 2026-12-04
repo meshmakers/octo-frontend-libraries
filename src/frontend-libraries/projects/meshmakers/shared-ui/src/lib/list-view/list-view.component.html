@@ -315,17 +315,17 @@
         @switch (command.id) {
           @case ('excel') {
             <button kendoTooltip kendoButton type="button" themeColor="primary" fillMode="flat"
-                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting" [title]="command.text"
+                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting || !!command.disabled" [title]="command.text"
                     [attr.aria-label]="command.text" [attr.data-command]="command.id" (click)="onCommand(command.id)"></button>
           }
           @case ('pdf') {
             <button kendoTooltip kendoButton type="button" themeColor="primary" fillMode="flat"
-                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting" [title]="command.text"
+                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting || !!command.disabled" [title]="command.text"
                     [attr.aria-label]="command.text" [attr.data-command]="command.id" (click)="onCommand(command.id)"></button>
           }
           @case ('csv') {
             <button kendoTooltip kendoButton type="button" themeColor="primary" fillMode="flat"
-                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting" [title]="command.text"
+                    [svgIcon]="command.svgIcon" [disabled]="isLoading() || isExporting || !!command.disabled" [title]="command.text"
                     [attr.aria-label]="command.text" [attr.data-command]="command.id" (click)="onCommand(command.id)"></button>
           }
           @default {

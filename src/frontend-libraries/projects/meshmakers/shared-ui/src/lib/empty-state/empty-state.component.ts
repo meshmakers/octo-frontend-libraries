@@ -19,7 +19,8 @@ export const DEFAULT_EMPTY_STATE_RETRY_LABEL = 'Try again';
  * Name of the CSS size container the compact layout of the `error` variant listens to (AB#8806). A host
  * that can get small (a list view, a MeshBoard tile) declares `container: mm-state / inline-size` on an
  * element around `mm-empty-state`; below 280px width the error shows icon and title in one row, hides
- * text and detail and offers "Try again" as a flat icon button. Without such a container nothing changes.
+ * the text, keeps the detail (the server reason) as a smaller line below and offers "Try again" as a flat
+ * icon button. Without such a container nothing changes.
  */
 export const EMPTY_STATE_CONTAINER_NAME = 'mm-state';
 
@@ -112,6 +113,7 @@ export const EMPTY_STATE_CONTAINER_NAME = 'mm-state';
     @container mm-state (max-width: 280px) {
       :host([data-variant='error']) {
         flex-direction: row;
+        flex-wrap: wrap;
         justify-content: center;
         padding: var(--theme-space-2, 8px);
       }
@@ -119,8 +121,13 @@ export const EMPTY_STATE_CONTAINER_NAME = 'mm-state';
         flex-direction: row;
         text-align: start;
       }
+      /* The server reason stays readable for keyboard and touch users: its own line below the row. */
+      :host([data-variant='error']) .mm-empty-state__detail {
+        order: 1;
+        flex-basis: 100%;
+        font-size: 0.85em;
+      }
       :host([data-variant='error']) .mm-empty-state__text,
-      :host([data-variant='error']) .mm-empty-state__detail,
       :host([data-variant='error']) .mm-empty-state__retry {
         display: none;
       }
