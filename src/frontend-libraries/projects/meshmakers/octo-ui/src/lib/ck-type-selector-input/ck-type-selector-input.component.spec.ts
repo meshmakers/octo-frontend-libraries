@@ -455,6 +455,52 @@ describe('CkTypeSelectorInputComponent', () => {
         expect.objectContaining({ derivedFromRtCkTypeId: 'System/Entity', allowAbstract: false }),
       );
     });
+
+    it('should leave out the types of the excluded CK models and the models below them', fakeAsync(() => {
+      const systemType = (rtCkTypeId: string): CkTypeSelectorItem => ({
+        fullName: `${rtCkTypeId}-1`,
+        rtCkTypeId,
+        baseTypeRtCkTypeId: 'System/Entity',
+        isAbstract: false,
+        isFinal: false,
+      });
+      getDerivedCkTypes.mockReturnValue(
+        of({
+          items: [buildingType, systemType('System/Tenant'), systemType('System.Ui/Dashboard'), systemType('TestModel/Meter')],
+          totalCount: 4,
+        }),
+      );
+      component.excludedCkModels = ['System'];
+      component.onFilterChange('te');
+      tick(300);
+      expect(component.filteredTypes).toEqual(['TestModel/Building', 'TestModel/Meter']);
+      expect(component.filteredTypes).not.toContain('System/Tenant');
+    }));
+
+    it('should pass the excluded CK models to the Advanced Search dialog', async () => {
+      component.excludedCkModels = ['System'];
+      await component.openDialog();
+      expect(dialogServiceMock.openCkTypeSelector).toHaveBeenCalledWith(
+        expect.objectContaining({ excludedCkModels: ['System'] }),
+      );
+    });
+
+    it('should show the minimum-length hint, not an earlier error, when the filter gets too short', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error('GraphQL error')));
+      component.onFilterChange('build');
+      tick(300);
+      expect(component.loadError).not.toBeNull();
+      component.onFilterChange('b');
+      expect(component.loadError).toBeNull();
+    }));
+
+    it('should keep $ patterns of a server message literal and cut a long message', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error(`bad $& value\n${'x'.repeat(300)}`)));
+      component.onFilterChange('build');
+      tick(300);
+      expect(component.loadError).toContain('bad $& value x');
+      expect(component.loadError!.length).toBeLessThan(260);
+    }));
   });
 
   describe('Selection', () => {

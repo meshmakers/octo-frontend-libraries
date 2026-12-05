@@ -71,6 +71,7 @@ import { SharedEditor } from '../shared-editor/shared-editor';
               [placeholder]="resolvedMessages().selectType"
               [allowAbstract]="false"
               [derivedFromRtCkTypeId]="createInput()!.derivedFromRtCkTypeId"
+              [excludedCkModels]="createInput()!.excludedCkModels ?? []"
               [dialogTitle]="resolvedMessages().selectType"
               [messages]="resolvedMessages().ckTypeSelectorInput"
               (ckTypeSelected)="onCkTypeSelected($event)"
@@ -371,6 +372,11 @@ export interface CreateInput {
    * The Runtime Browser passes 'Basic/TreeNode' under a selected Basic tree entry and 'System/Entity' otherwise.
    */
   derivedFromRtCkTypeId?: string;
+  /**
+   * CK models the type selector leaves out, each with every model below it. The Runtime Browser passes ['System']
+   * at root level. A UI filter only: the server decides whether a user may create an entity of a type.
+   */
+  excludedCkModels?: readonly string[];
   /**
    * Optional override for the parent association role name. Defaults to "parent" (Basic/TreeNode convention).
    * Set this when creating an entity whose CK Type defines the parent link under a different role name.

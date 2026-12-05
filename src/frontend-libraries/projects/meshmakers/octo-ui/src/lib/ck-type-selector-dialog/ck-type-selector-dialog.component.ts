@@ -16,6 +16,8 @@ import {
 } from '@meshmakers/octo-services';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs/operators';
+import { withoutExcludedCkModels } from '../ck-type-selector-input/excluded-ck-models';
+import { formatCkTypeLoadError } from '../ck-type-selector-input/ck-type-load-error';
 import {
   CkTypeSelectorDialogMessages,
   DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES,
@@ -27,6 +29,8 @@ export interface CkTypeSelectorDialogData {
   dialogTitle?: string;
   allowAbstract?: boolean;
   derivedFromRtCkTypeId?: string;
+  /** CK models whose types the dialog leaves out, each with every model below it. A UI filter only. */
+  excludedCkModels?: readonly string[];
   messages?: Partial<CkTypeSelectorDialogMessages>;
 }
 
@@ -270,6 +274,8 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
   private searchSubject = new Subject<string>();
   private subscriptions = new Subscription();
+  /** The running type load; a new load replaces it. */
+  private loadSubscription?: Subscription;
 
   protected readonly searchIcon = searchIcon;
   protected readonly filterClearIcon = filterClearIcon;
@@ -302,6 +308,7 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
 
   private initialCkModelIds?: string[];
   public derivedFromRtCkTypeId?: string;
+  private excludedCkModels: readonly string[] = [];
   private lastClickTime = 0;
   private lastClickRtCkTypeId: string | null = null;
 
@@ -317,6 +324,7 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
       this.allowAbstract = this.data.allowAbstract ?? true;
       this.initialCkModelIds = this.data.ckModelIds;
       this.derivedFromRtCkTypeId = this.data.derivedFromRtCkTypeId;
+      this.excludedCkModels = this.data.excludedCkModels ?? [];
 
       if (this.data.selectedCkTypeId) {
         this.selectedKeys = [this.data.selectedCkTypeId];
@@ -343,6 +351,7 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    this.loadSubscription?.unsubscribe();
   }
 
   private loadTypes(): void {
@@ -358,41 +367,47 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
         skip: this.skip
       });
 
-    this.subscriptions.add(
-      source$.subscribe({
-        next: (result: CkTypeSelectorResult) => {
+    // Only the latest load may fill the grid: an older answer arriving late must not overwrite a newer search or page.
+    this.loadSubscription?.unsubscribe();
+    this.loadSubscription = source$.subscribe({
+      next: (result: CkTypeSelectorResult) => {
+        const items = withoutExcludedCkModels(result.items, this.excludedCkModels);
+        if (this.derivedFromRtCkTypeId) {
           // The derived-types query returns the whole list (e.g. every type derived from System/Entity),
-          // so the grid pages it here; the plain type query is already paged by the server.
+          // so the grid pages it here, without the excluded models.
           this.gridData = {
-            data: this.derivedFromRtCkTypeId
-              ? result.items.slice(this.skip, this.skip + this.pageSize)
-              : result.items,
-            total: result.totalCount
+            data: items.slice(this.skip, this.skip + this.pageSize),
+            total: items.length
           };
-
-          // Restore selection if exists
-          if (this.selectedKeys.length > 0) {
-            const selectedItem = result.items.find(
-              (item: CkTypeSelectorItem) =>
-                item.fullName === this.selectedKeys[0]
-            );
-            if (selectedItem) {
-              this.selectedType = selectedItem;
-            }
-          }
-
-          this.isLoading = false;
-        },
-        error: (error: unknown) => {
-          console.error('CK type load error:', error);
-          this.isLoading = false;
-          this.gridData = { data: [], total: 0 };
-          // Show the failure instead of an empty grid that reads as "no types exist".
-          const detail = error instanceof Error && error.message ? error.message : String(error);
-          this.loadError = this._messages.loadError.replace('{0}', detail);
+        } else {
+          // The plain type query is already paged by the server; excluded types are left out of the page.
+          this.gridData = {
+            data: items,
+            total: result.totalCount - (result.items.length - items.length)
+          };
         }
-      })
-    );
+
+        // Restore selection if exists (never an excluded type)
+        if (this.selectedKeys.length > 0) {
+          const selectedItem = items.find(
+            (item: CkTypeSelectorItem) =>
+              item.fullName === this.selectedKeys[0]
+          );
+          if (selectedItem) {
+            this.selectedType = selectedItem;
+          }
+        }
+
+        this.isLoading = false;
+      },
+      error: (error: unknown) => {
+        console.error('CK type load error:', error);
+        this.isLoading = false;
+        this.gridData = { data: [], total: 0 };
+        // Show the failure instead of an empty grid that reads as "no types exist".
+        this.loadError = formatCkTypeLoadError(this._messages.loadError, error);
+      }
+    });
   }
 
   private getDerivedTypes(searchText?: string) {

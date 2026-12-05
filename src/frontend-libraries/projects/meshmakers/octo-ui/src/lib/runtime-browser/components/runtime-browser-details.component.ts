@@ -562,10 +562,12 @@ implements OnChanges, AfterViewInit
    * Activates the creation UI and provides necessary data
    * @param parentNode The tree node under which the new entity will be created, or null for root-level creation
    * @param derivedFromRtCkTypeId Base type ID to filter the type selector (e.g. 'Basic/TreeNode' or 'System/Entity')
+   * @param excludedCkModels CK models the type selector leaves out (e.g. ['System'] at root level)
    */
   public enterCreateMode(
     parentNode: TreeItemDataTyped<BrowserItem> | null,
     derivedFromRtCkTypeId?: string,
+    excludedCkModels?: readonly string[],
   ): void {
     const rtEntityDto = parentNode as TreeItemDataTyped<RtEntityDto>;
 
@@ -576,6 +578,7 @@ implements OnChanges, AfterViewInit
         name: parentNode?.text ?? '',
       },
       derivedFromRtCkTypeId,
+      excludedCkModels,
     };
 
     // Toggle the UI state to show the creation form

@@ -7,9 +7,14 @@ import {
   BASIC_TREE_RT_CK_TYPE_ID,
   entityToOpenAfterCreate,
   isRuntimeEntitySelected,
+  loadBasicTreeRootTypeIds,
   loadBasicTreeTypeIds,
+  prepareCreate,
   resolveCreateContext,
+  resolveEntityToOpenAfterCreate,
+  ROOT_LEVEL_EXCLUDED_CK_MODELS,
 } from './runtime-browser-create-context';
+import { isInExcludedCkModel } from '../ck-type-selector-input/excluded-ck-models';
 import { BrowserItem } from './services/runtime-browser-state.service';
 
 const TREE = BASIC_TREE_RT_CK_TYPE_ID;
@@ -77,6 +82,7 @@ describe('resolveCreateContext', () => {
     expect(resolveCreateContext(city, basicTreeTypeIds)).toEqual({
       parent: city,
       derivedFromRtCkTypeId: BASIC_TREE_NODE_RT_CK_TYPE_ID,
+      excludedCkModels: [],
     });
     const room = entry({ ckTypeId: 'TestModel/Room', rtId: '65a000000000000000000005' }, 'Room 1');
     expect(resolveCreateContext(room, basicTreeTypeIds).parent).toBe(room);
@@ -86,6 +92,7 @@ describe('resolveCreateContext', () => {
     expect(resolveCreateContext(null)).toEqual({
       parent: null,
       derivedFromRtCkTypeId: 'System/Entity',
+      excludedCkModels: ['System'],
     });
     expect(resolveCreateContext(undefined).derivedFromRtCkTypeId).toBe(ANY_ENTITY_RT_CK_TYPE_ID);
   });
@@ -95,6 +102,7 @@ describe('resolveCreateContext', () => {
     expect(resolveCreateContext(tree)).toEqual({
       parent: tree,
       derivedFromRtCkTypeId: BASIC_TREE_NODE_RT_CK_TYPE_ID,
+      excludedCkModels: [],
     });
   });
 
@@ -110,6 +118,7 @@ describe('resolveCreateContext', () => {
     expect(resolveCreateContext(building)).toEqual({
       parent: null,
       derivedFromRtCkTypeId: 'System/Entity',
+      excludedCkModels: ['System'],
     });
   });
 
@@ -118,6 +127,7 @@ describe('resolveCreateContext', () => {
     expect(resolveCreateContext(typeNode)).toEqual({
       parent: null,
       derivedFromRtCkTypeId: 'System/Entity',
+      excludedCkModels: ['System'],
     });
   });
 
@@ -142,5 +152,103 @@ describe('entityToOpenAfterCreate', () => {
     expect(entityToOpenAfterCreate(undefined)).toBeNull();
     expect(entityToOpenAfterCreate({ ckTypeId: '', rtId: '65a000000000000000000008' })).toBeNull();
     expect(entityToOpenAfterCreate({ ckTypeId: 'TestModel/Building', rtId: '' })).toBeNull();
+  });
+
+  it('stays in the tree for a new root of a type derived from the tree type', () => {
+    const roots = new Set([TREE, 'TestModel/Plant']);
+    expect(entityToOpenAfterCreate({ ckTypeId: 'TestModel/Plant', rtId: '65a000000000000000000009' }, roots)).toBeNull();
+    expect(entityToOpenAfterCreate({ ckTypeId: 'TestModel/Building', rtId: '65a00000000000000000000a' }, roots)).toBe(
+      'TestModel/Building@65a00000000000000000000a',
+    );
+  });
+});
+
+describe('root-level exclusion of the System models', () => {
+  it('leaves out System and every model below it at root level, so System/Tenant is not offered', () => {
+    const { excludedCkModels } = resolveCreateContext(null);
+    expect(excludedCkModels).toBe(ROOT_LEVEL_EXCLUDED_CK_MODELS);
+    expect(isInExcludedCkModel('System/Tenant', excludedCkModels)).toBe(true);
+    expect(isInExcludedCkModel('System.Ui/Dashboard', excludedCkModels)).toBe(true);
+    expect(isInExcludedCkModel('System.Communication/Pipeline', excludedCkModels)).toBe(true);
+  });
+
+  it('keeps Basic and the tenant models at root level', () => {
+    const { excludedCkModels } = resolveCreateContext(null);
+    expect(isInExcludedCkModel(TREE, excludedCkModels)).toBe(false);
+    expect(isInExcludedCkModel('TestModel/Building', excludedCkModels)).toBe(false);
+  });
+
+  it('excludes nothing under a Basic tree entry (only tree node types are offered there)', () => {
+    const tree = entry({ ckTypeId: TREE, rtId: '65a00000000000000000000b' }, 'Site');
+    expect(resolveCreateContext(tree).excludedCkModels).toEqual([]);
+  });
+});
+
+describe('prepareCreate', () => {
+  it('gives the root-level context without asking the tenant when nothing is selected', async () => {
+    const { service, getDerivedCkTypes } = serviceReturning({});
+    const context = await prepareCreate(null, () => null, service);
+    expect(context).toEqual({
+      parent: null,
+      derivedFromRtCkTypeId: ANY_ENTITY_RT_CK_TYPE_ID,
+      excludedCkModels: ROOT_LEVEL_EXCLUDED_CK_MODELS,
+    });
+    expect(getDerivedCkTypes).not.toHaveBeenCalled();
+  });
+
+  it('links the new entity to a selected entity of a type derived from the tree node type', async () => {
+    const { service } = serviceReturning({
+      [TREE]: () => of(result(TREE)),
+      [NODE]: () => of(result(NODE, 'TestModel/City')),
+    });
+    const city = entry({ ckTypeId: 'TestModel/City', rtId: '65a00000000000000000000c' }, 'Salzburg');
+    const context = await prepareCreate(city, () => city, service);
+    expect(context?.parent).toBe(city);
+    expect(context?.derivedFromRtCkTypeId).toBe(NODE);
+  });
+
+  it('does nothing when the selection changed while the tree types loaded (no stale parent)', async () => {
+    const { service } = serviceReturning({
+      [TREE]: () => of(result(TREE)),
+      [NODE]: () => of(result(NODE, 'TestModel/City')),
+    });
+    const city = entry({ ckTypeId: 'TestModel/City', rtId: '65a00000000000000000000d' }, 'Salzburg');
+    const other = entry({ ckTypeId: 'TestModel/City', rtId: '65a00000000000000000000e' }, 'Wien');
+    expect(await prepareCreate(city, () => other, service)).toBeNull();
+    expect(await prepareCreate(city, () => null, service)).toBeNull();
+  });
+});
+
+describe('loadBasicTreeRootTypeIds', () => {
+  it('returns the tree type and every type derived from it', async () => {
+    const { service, getDerivedCkTypes } = serviceReturning({ [TREE]: () => of(result(TREE, 'TestModel/Plant')) });
+    const ids = await loadBasicTreeRootTypeIds(service);
+    expect([...ids].sort()).toEqual([TREE, 'TestModel/Plant'].sort());
+    expect(getDerivedCkTypes).toHaveBeenCalledWith(TREE, { ignoreAbstractTypes: false, includeSelf: true });
+  });
+
+  it('falls back to the tree type when the query fails', async () => {
+    const { service } = serviceReturning({ [TREE]: () => throwError(() => new Error('unknown type')) });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect([...(await loadBasicTreeRootTypeIds(service))]).toEqual([TREE]);
+  });
+});
+
+describe('resolveEntityToOpenAfterCreate', () => {
+  it('opens a new building and stays in the tree for a new root of a derived tree type', async () => {
+    const { service } = serviceReturning({ [TREE]: () => of(result(TREE, 'TestModel/Plant')) });
+    expect(
+      await resolveEntityToOpenAfterCreate({ ckTypeId: 'TestModel/Building', rtId: '65a00000000000000000000f' }, service),
+    ).toBe('TestModel/Building@65a00000000000000000000f');
+    expect(
+      await resolveEntityToOpenAfterCreate({ ckTypeId: 'TestModel/Plant', rtId: '65a000000000000000000010' }, service),
+    ).toBeNull();
+  });
+
+  it('asks the tenant nothing for a child create or a new tree', async () => {
+    const { service, getDerivedCkTypes } = serviceReturning({});
+    expect(await resolveEntityToOpenAfterCreate(undefined, service)).toBeNull();
+    expect(await resolveEntityToOpenAfterCreate({ ckTypeId: TREE, rtId: '65a000000000000000000011' }, service)).toBeNull();
+    expect(getDerivedCkTypes).not.toHaveBeenCalled();
   });
 });

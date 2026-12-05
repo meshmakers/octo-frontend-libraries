@@ -48,6 +48,8 @@ import {
   CkTypeSelectorInputMessages,
   DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES,
 } from './ck-type-selector-input.messages';
+import { withoutExcludedCkModels } from './excluded-ck-models';
+import { formatCkTypeLoadError } from './ck-type-load-error';
 
 @Component({
   selector: 'mm-ck-type-selector-input',
@@ -214,6 +216,11 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
   @Input() dialogTitle = DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.defaultDialogTitle;
   @Input() advancedSearchLabel = DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.advancedSearchLabel;
   @Input() derivedFromRtCkTypeId?: string;
+  /**
+   * CK models whose types are left out, each with every model below it (`System` also leaves out `System.Ui`).
+   * Applies to the list and to the Advanced Search. A UI filter, not an authorization boundary.
+   */
+  @Input() excludedCkModels: readonly string[] = [];
 
   public _messages: CkTypeSelectorInputMessages = { ...DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES };
 
@@ -244,8 +251,7 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
   public loadError: string | null = null;
 
   private formatLoadError(error: unknown): string {
-    const detail = error instanceof Error && error.message ? error.message : String(error);
-    return this._messages.loadError.replace('{0}', detail);
+    return formatCkTypeLoadError(this._messages.loadError, error);
   }
 
   private _disabled = false;
@@ -350,6 +356,8 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
   onFilterChange(filter: string): void {
     if (!filter || filter.length < this.minSearchLength) {
       this.filteredTypes = [];
+      // A short filter shows the "type at least N characters" hint, not the error of an earlier query.
+      this.loadError = null;
       return;
     }
 
@@ -441,7 +449,7 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
         this.isLoading = false;
 
         // Filter out abstract types if not allowed
-        let items = result.items;
+        let items = withoutExcludedCkModels(result.items, this.excludedCkModels);
         if (!this.allowAbstract) {
           items = items.filter((item: CkTypeSelectorItem) => !item.isAbstract);
         }
@@ -565,6 +573,7 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
       dialogTitle: this.dialogTitle,
       allowAbstract: this.allowAbstract,
       derivedFromRtCkTypeId: this.derivedFromRtCkTypeId,
+      excludedCkModels: this.excludedCkModels,
     };
     if (this.dialogMessages) {
       openOptions.messages = this.dialogMessages;

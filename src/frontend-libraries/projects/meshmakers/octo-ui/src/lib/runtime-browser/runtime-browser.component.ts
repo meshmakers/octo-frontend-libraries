@@ -49,10 +49,8 @@ import {
 } from './services/runtime-browser-state.service';
 import { TypeHelperService } from './services/type-helper.service';
 import {
-  entityToOpenAfterCreate,
-  isRuntimeEntitySelected,
-  loadBasicTreeTypeIds,
-  resolveCreateContext,
+  prepareCreate,
+  resolveEntityToOpenAfterCreate,
 } from './runtime-browser-create-context';
 import { PageComponent } from '../page/page.component';
 
@@ -122,6 +120,8 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
 
   private isSelectedItemAnRtEntity = false;
   private isLoading = false;
+  /** True while a click on Create loads the Basic tree types; Create is disabled meanwhile. */
+  private isPreparingCreate = false;
   private isEditing = false;
 
   messages = input<Partial<RuntimeBrowserMessages>>({});
@@ -237,7 +237,7 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
     return !this.isLoading;
   }
   private get isCreateButtonEnabled() {
-    return !this.isLoading;
+    return !this.isLoading && !this.isPreparingCreate;
   }
   private get isDeleteButtonEnabled() {
     return !this.isLoading && this.isSelectedItemAnRtEntity;
@@ -822,22 +822,29 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
    */
   protected async onCreate(): Promise<void> {
     // Basic tree entry selected (tree, tree node or a type derived from them): a tree node child
-    // of it; otherwise a root-level entity of any type derived from System/Entity, so data models that do not use
-    // the Basic tree can be created too.
-    const selectedItem = this.selectedItem;
-    const basicTreeTypeIds = isRuntimeEntitySelected(selectedItem)
-      ? await loadBasicTreeTypeIds(this.ckTypeSelectorService)
-      : undefined;
-    if (this.selectedItem !== selectedItem) {
-      // The selection changed while the tree types loaded: that click's create no longer fits what the tree shows.
+    // of it; otherwise a root-level entity of any type derived from System/Entity (except the System models), so
+    // data models that do not use the Basic tree can be created too.
+    if (this.isPreparingCreate) {
+      // A second click while the tree types of the first one load: the first click opens the create form.
       return;
     }
-    const { parent, derivedFromRtCkTypeId } = resolveCreateContext(
-      selectedItem,
-      basicTreeTypeIds,
-    );
-
-    this.detailsPanel?.enterCreateMode(parent, derivedFromRtCkTypeId);
+    this.isPreparingCreate = true; // disables Create while the tree types load
+    try {
+      const context = await prepareCreate(
+        this.selectedItem,
+        () => this.selectedItem,
+        this.ckTypeSelectorService,
+      );
+      if (context) {
+        this.detailsPanel?.enterCreateMode(
+          context.parent,
+          context.derivedFromRtCkTypeId,
+          context.excludedCkModels,
+        );
+      }
+    } finally {
+      this.isPreparingCreate = false;
+    }
   }
 
   protected async onEdit(): Promise<void> {
@@ -897,7 +904,10 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
 
     // A root-level entity that is no tree root (e.g. a building of a builder's model) does not show up in the
     // tree: open its detail view so the user sees what they created.
-    const entityToOpen = entityToOpenAfterCreate(payload?.createdEntity);
+    const entityToOpen = await resolveEntityToOpenAfterCreate(
+      payload?.createdEntity,
+      this.ckTypeSelectorService,
+    );
     if (entityToOpen) {
       await this.navigateToEntityDetails(entityToOpen);
     }

@@ -2,7 +2,7 @@ import type { Mock, MockedObject } from 'vitest';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { FormsModule } from '@angular/forms';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { WindowRef, WindowModule } from '@progress/kendo-angular-dialog';
 import { GridModule, SelectionEvent, PageChangeEvent } from '@progress/kendo-angular-grid';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
@@ -10,7 +10,7 @@ import { InputsModule } from '@progress/kendo-angular-inputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import { IconsModule } from '@progress/kendo-angular-icons';
 import { LoaderModule } from '@progress/kendo-angular-indicators';
-import { CkTypeSelectorService, CkTypeSelectorItem } from '@meshmakers/octo-services';
+import { CkTypeSelectorService, CkTypeSelectorItem, CkTypeSelectorResult } from '@meshmakers/octo-services';
 import { CkTypeSelectorDialogComponent, CkTypeSelectorDialogData, CkTypeSelectorDialogResult } from './ck-type-selector-dialog.component';
 
 interface MockWindowContent {
@@ -538,6 +538,38 @@ describe('CkTypeSelectorDialogComponent', () => {
       fixture.detectChanges();
       expect(component.gridData.data).toEqual([]);
       expect(component.loadError).toBe('The types could not be loaded: GraphQL error');
+    });
+
+    it('should leave out the types of the excluded CK models and count only the rest', () => {
+      const systemTypes: CkTypeSelectorItem[] = ['System/Tenant', 'System.Ui/Dashboard'].map((rtCkTypeId) => ({
+        fullName: `${rtCkTypeId}-1`,
+        rtCkTypeId,
+        baseTypeRtCkTypeId: 'System/Entity',
+        isAbstract: false,
+        isFinal: false,
+      }));
+      getDerivedCkTypes.mockReturnValue(
+        of({ items: [...systemTypes, ...entityTypes], totalCount: entityTypes.length + systemTypes.length }),
+      );
+      component.data = { ...mockDialogData, derivedFromRtCkTypeId: 'System/Entity', excludedCkModels: ['System'] };
+      fixture.detectChanges();
+      const shown = (component.gridData.data as CkTypeSelectorItem[]).map((item) => item.rtCkTypeId);
+      expect(shown).not.toContain('System/Tenant');
+      expect(shown).not.toContain('System.Ui/Dashboard');
+      expect(shown[0]).toBe('TestModel/Type0');
+      expect(component.gridData.total).toBe(60);
+    });
+
+    it('should let only the latest load fill the grid', () => {
+      const first = new Subject<CkTypeSelectorResult>();
+      const second = new Subject<CkTypeSelectorResult>();
+      getDerivedCkTypes.mockReturnValueOnce(first).mockReturnValueOnce(second);
+      fixture.detectChanges(); // first load
+      component.onPageChange({ skip: 50, take: 50 }); // second load replaces it
+      second.next({ items: entityTypes, totalCount: entityTypes.length });
+      first.next({ items: entityTypes.slice(0, 1), totalCount: 1 });
+      expect(component.gridData.total).toBe(60);
+      expect((component.gridData.data[0] as CkTypeSelectorItem).rtCkTypeId).toBe('TestModel/Type50');
     });
   });
 
