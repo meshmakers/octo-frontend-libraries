@@ -575,8 +575,10 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
       dialogTitle: this.dialogTitle,
       allowAbstract: this.allowAbstract,
       derivedFromRtCkTypeId: this.derivedFromRtCkTypeId,
-      excludedCkModels: this.excludedCkModels,
     };
+    if (this.excludedCkModels.length > 0) {
+      openOptions.excludedCkModels = this.excludedCkModels;
+    }
     if (this.dialogMessages) {
       openOptions.messages = this.dialogMessages;
     }
