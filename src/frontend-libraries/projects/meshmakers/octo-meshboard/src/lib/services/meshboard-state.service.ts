@@ -125,6 +125,11 @@ export class MeshBoardStateService {
    * resolves after a newer call started is stale and is dropped (AB#10519).
    */
   private switchGeneration = 0;
+  /**
+   * Counts the calls of {@link loadInitialMeshBoard}. Only the latest call may write the board list and
+   * the model flag, also for hosts that pass no signal (AB#10519).
+   */
+  private loadGeneration = 0;
 
   // Public computed signals
   readonly meshBoardConfig = computed(() => this._meshBoardConfig());
@@ -174,6 +179,10 @@ export class MeshBoardStateService {
    * Only loads if the required CK model (System.UI) is available.
    */
   async loadInitialMeshBoard(options?: MeshBoardLoadOptions): Promise<AnyWidgetConfig[]> {
+    const generation = ++this.loadGeneration;
+    const switchGenerationAtStart = this.switchGeneration;
+    // Aborted, or overtaken by a newer initial load: write nothing (AB#10519).
+    const isStale = () => options?.signal?.aborted === true || generation !== this.loadGeneration;
     this._isLoading.set(true);
 
     try {
@@ -182,7 +191,7 @@ export class MeshBoardStateService {
         REQUIRED_CK_MODEL,
         REQUIRED_CK_MODEL_MIN_VERSION
       );
-      if (options?.signal?.aborted) {
+      if (isStale()) {
         return [];
       }
       this._isModelAvailable.set(modelAvailable);
@@ -195,7 +204,7 @@ export class MeshBoardStateService {
       }
 
       const meshBoards = await this.persistenceService.getMeshBoards();
-      if (options?.signal?.aborted) {
+      if (isStale()) {
         return [];
       }
       this._availableMeshBoards.set(meshBoards);
@@ -203,7 +212,10 @@ export class MeshBoardStateService {
       if (meshBoards.length > 0) {
         return await this.switchToMeshBoard(meshBoards[0].rtId, options);
       } else {
-        // No MeshBoards exist - start with empty MeshBoard
+        // No MeshBoards exist - start with empty MeshBoard, unless a switch started meanwhile.
+        if (switchGenerationAtStart !== this.switchGeneration) {
+          return [];
+        }
         this._persistedMeshBoardId.set(null);
         this._existingWidgetRtIds.set([]);
         return [];
@@ -212,7 +224,10 @@ export class MeshBoardStateService {
       console.error('Error loading MeshBoard:', err);
       return [];
     } finally {
-      this._isLoading.set(false);
+      // An overtaken load leaves the flag to the load that overtook it.
+      if (generation === this.loadGeneration) {
+        this._isLoading.set(false);
+      }
     }
   }
 

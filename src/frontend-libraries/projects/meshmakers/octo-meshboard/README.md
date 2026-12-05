@@ -1324,7 +1324,7 @@ await stateService.switchToMeshBoard(rtId);
 await stateService.switchToMeshBoardByWellKnownName('cockpit');
 
 // Cancel a load whose result is no longer wanted (e.g. the view was destroyed):
-// an aborted load changes no state. Of overlapping switches only the latest applies.
+// an aborted load changes no state. Of overlapping switches (or initial loads) only the latest applies.
 const loads = new AbortController();
 void stateService.switchToMeshBoard(rtId, { signal: loads.signal });
 loads.abort();

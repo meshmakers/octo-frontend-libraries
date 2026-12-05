@@ -67,7 +67,13 @@ describe('MeshBoardViewComponent — a destroyed view does not switch the shared
   }
 
   function createView(rtId: string) {
-    route.snapshot.paramMap = convertToParamMap({ rtId });
+    return createViewFor({ rtId }, {});
+  }
+
+  /** A view on a route with these parameters and data (rtId, well-known name or neither). */
+  function createViewFor(params: Record<string, string>, data: Record<string, unknown>) {
+    route.snapshot.paramMap = convertToParamMap(params);
+    route.snapshot.data = { meshBoardReadonly: true, meshBoardSyncUrl: true, ...data };
     const fixture = TestBed.createComponent(MeshBoardViewComponent);
     fixture.detectChanges();
     return fixture;
@@ -75,6 +81,7 @@ describe('MeshBoardViewComponent — a destroyed view does not switch the shared
 
   beforeEach(() => {
     pending = [];
+    route.snapshot.data = { meshBoardReadonly: true, meshBoardSyncUrl: true };
     const persistence = {
       getMeshBoards: vi.fn().mockResolvedValue([board('x'), board('a'), board('b')]),
       getMeshBoardWithWidgets: vi.fn((rtId: string) => new Promise(resolve => {
@@ -138,5 +145,29 @@ describe('MeshBoardViewComponent — a destroyed view does not switch the shared
 
     expect(pending).toEqual([]);
     expect(state.persistedMeshBoardId()).toBeNull();
+  });
+
+  it('a view on a well-known route destroyed while its board loads switches nothing', async () => {
+    const view = createViewFor({}, { meshBoardWellKnownName: 'cockpit' });
+    await flush();
+    expect(pending.map(p => p.rtId)).toEqual(['x']); // its initial load of the first board runs
+
+    view.destroy();
+    await finish('x');
+
+    expect(state.persistedMeshBoardId()).toBeNull();
+    expect(navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('a view on the default route destroyed while its board loads switches nothing', async () => {
+    const view = createViewFor({}, {});
+    await flush();
+    expect(pending.map(p => p.rtId)).toEqual(['x']);
+
+    view.destroy();
+    await finish('x');
+
+    expect(state.persistedMeshBoardId()).toBeNull();
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 });

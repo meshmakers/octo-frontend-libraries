@@ -146,4 +146,58 @@ describe('MeshBoardStateService — stale loads (AB#10519)', () => {
     await load;
     expect(service.persistedMeshBoardId()).toBe('a');
   });
+
+  it('an initial load in a tenant without boards does not clear a switch that started meanwhile', async () => {
+    let listBoards: (boards: PersistedMeshBoard[]) => void = () => undefined;
+    persistence.getMeshBoards.mockReturnValue(new Promise(resolve => (listBoards = resolve)));
+    const initial = service.loadInitialMeshBoard();
+    await flush();
+
+    const switched = service.switchToMeshBoard('a');
+    await finish('a');
+    listBoards([]);
+    await Promise.all([initial, switched]);
+
+    expect(service.persistedMeshBoardId()).toBe('a');
+  });
+
+  it('of two initial loads without a signal the earlier one finishing last writes no board list', async () => {
+    const lists: ((boards: PersistedMeshBoard[]) => void)[] = [];
+    persistence.getMeshBoards.mockImplementation(() => new Promise(resolve => lists.push(resolve)));
+    const earlier = service.loadInitialMeshBoard();
+    await flush();
+    const later = service.loadInitialMeshBoard();
+    await flush();
+    expect(lists.length).toBe(2);
+
+    lists[1]([board('b')]);
+    await flush();
+    await finish('b');
+    lists[0]([board('a'), board('old')]);
+    await Promise.all([earlier, later]);
+
+    expect(service.availableMeshBoards().map(b => b.rtId)).toEqual(['b']);
+    expect(service.persistedMeshBoardId()).toBe('b');
+    expect(pending).toEqual([]);
+    expect(service.isLoading()).toBe(false);
+  });
+
+  it('a stale or aborted switch whose load fails or finds no board changes no state', async () => {
+    void service.switchToMeshBoard('a');
+    await finish('a');
+    const configBefore = service.meshBoardConfig();
+
+    persistence.getMeshBoardWithWidgets.mockRejectedValueOnce(new Error('network'));
+    const abort = new AbortController();
+    const failed = service.switchToMeshBoard('b', { signal: abort.signal });
+    abort.abort();
+    await failed;
+
+    persistence.getMeshBoardWithWidgets.mockResolvedValueOnce(null);
+    await service.switchToMeshBoard('missing');
+
+    expect(service.persistedMeshBoardId()).toBe('a');
+    expect(service.meshBoardConfig()).toBe(configBefore);
+    expect(service.isLoading()).toBe(false);
+  });
 });

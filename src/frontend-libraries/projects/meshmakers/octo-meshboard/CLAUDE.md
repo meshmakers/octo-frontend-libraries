@@ -157,7 +157,7 @@ export class MyComponent {
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `loadInitialMeshBoard(options?)` | `Promise<AnyWidgetConfig[]>` | Load first available MeshBoard |
+| `loadInitialMeshBoard(options?)` | `Promise<AnyWidgetConfig[]>` | Load first available MeshBoard. Only the latest call writes the board list; with no boards it does not clear a switch that started meanwhile (AB#10519) |
 | `switchToMeshBoard(rtId, options?)` | `Promise<AnyWidgetConfig[]>` | Switch to specific MeshBoard. Only the latest call applies its board: a call another switch overtook applies nothing (AB#10519) |
 | `switchToMeshBoardByWellKnownName(name, options?)` | `Promise<AnyWidgetConfig[] \| null>` | Switch to the board with that well-known name (`null`: none) |
 | `createNewMeshBoard(name, description?)` | `Promise<string>` | Create new MeshBoard |
