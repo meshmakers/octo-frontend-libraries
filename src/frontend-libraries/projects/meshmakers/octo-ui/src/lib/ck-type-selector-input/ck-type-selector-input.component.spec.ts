@@ -401,7 +401,7 @@ describe('CkTypeSelectorInputComponent', () => {
       component.onFilterChange('customer');
       tick(300);
       expect(component.loadError).toBeNull();
-      expect(component.filteredTypes).toContain('OctoSdkDemo/Customer');
+      expect(component.filteredTypes).toContain(mockCkTypes[0].rtCkTypeId);
     }));
 
     it('should use a translated error text', fakeAsync(() => {
@@ -415,8 +415,8 @@ describe('CkTypeSelectorInputComponent', () => {
 
   describe('Derived types (Runtime Browser Create picker)', () => {
     const buildingType: CkTypeSelectorItem = {
-      fullName: 'Demo-1.0.0/Building-1',
-      rtCkTypeId: 'Demo/Building',
+      fullName: 'TestModel-1.0.0/Building-1',
+      rtCkTypeId: 'TestModel/Building',
       baseTypeFullName: 'System-2.0.0/Entity-1',
       baseTypeRtCkTypeId: 'System/Entity',
       isAbstract: false,
@@ -438,7 +438,7 @@ describe('CkTypeSelectorInputComponent', () => {
       tick(300);
       expect(getDerivedCkTypes).toHaveBeenCalledWith('System/Entity', { searchText: 'build' });
       expect(ckTypeSelectorServiceMock.getCkTypes).not.toHaveBeenCalled();
-      expect(component.filteredTypes).toEqual(['Demo/Building']);
+      expect(component.filteredTypes).toEqual(['TestModel/Building']);
     }));
 
     it('should show the error of a failed derived-types query', fakeAsync(() => {

@@ -36,7 +36,7 @@ describe('resolveCreateContext', () => {
   });
 
   it('offers System/Entity types without a parent when an entity of another type is selected', () => {
-    const building = entry({ ckTypeId: 'Demo/Building', rtId: '65a000000000000000000003' }, 'HQ');
+    const building = entry({ ckTypeId: 'TestModel/Building', rtId: '65a000000000000000000003' }, 'HQ');
     expect(resolveCreateContext(building)).toEqual({
       parent: null,
       derivedFromRtCkTypeId: 'System/Entity',

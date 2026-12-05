@@ -503,8 +503,8 @@ describe('CkTypeSelectorDialogComponent', () => {
 
   describe('Derived types (Runtime Browser Create picker)', () => {
     const entityTypes: CkTypeSelectorItem[] = Array.from({ length: 60 }, (_, i) => ({
-      fullName: `Demo-1.0.0/Type${i}-1`,
-      rtCkTypeId: `Demo/Type${i}`,
+      fullName: `TestModel-1.0.0/Type${i}-1`,
+      rtCkTypeId: `TestModel/Type${i}`,
       baseTypeRtCkTypeId: 'System/Entity',
       isAbstract: false,
       isFinal: false,
@@ -523,14 +523,14 @@ describe('CkTypeSelectorDialogComponent', () => {
       expect(getDerivedCkTypes).toHaveBeenCalledWith('System/Entity', { searchText: undefined });
       expect(component.gridData.total).toBe(60);
       expect(component.gridData.data.length).toBe(50);
-      expect((component.gridData.data[0] as CkTypeSelectorItem).rtCkTypeId).toBe('Demo/Type0');
+      expect((component.gridData.data[0] as CkTypeSelectorItem).rtCkTypeId).toBe('TestModel/Type0');
     });
 
     it('should show the second page of derived types', () => {
       fixture.detectChanges();
       component.onPageChange({ skip: 50, take: 50 });
       expect(component.gridData.data.length).toBe(10);
-      expect((component.gridData.data[0] as CkTypeSelectorItem).rtCkTypeId).toBe('Demo/Type50');
+      expect((component.gridData.data[0] as CkTypeSelectorItem).rtCkTypeId).toBe('TestModel/Type50');
     });
 
     it('should show the error of a failed derived-types query', () => {
