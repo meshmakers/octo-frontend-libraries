@@ -1,17 +1,86 @@
 import { TreeItemDataTyped } from '@meshmakers/shared-services';
+import { CkTypeSelectorResult, CkTypeSelectorService } from '@meshmakers/octo-services';
+import { Observable, of, throwError } from 'rxjs';
 import {
   ANY_ENTITY_RT_CK_TYPE_ID,
   BASIC_TREE_NODE_RT_CK_TYPE_ID,
+  BASIC_TREE_RT_CK_TYPE_ID,
+  isRuntimeEntitySelected,
+  loadBasicTreeTypeIds,
   resolveCreateContext,
 } from './runtime-browser-create-context';
 import { BrowserItem } from './services/runtime-browser-state.service';
+
+const TREE = BASIC_TREE_RT_CK_TYPE_ID;
+const NODE = BASIC_TREE_NODE_RT_CK_TYPE_ID;
 
 /** A tree entry as the Runtime Browser tree holds it; only the fields the create context reads matter. */
 function entry(item: Record<string, unknown>, text = 'entry'): TreeItemDataTyped<BrowserItem> {
   return { text, item } as unknown as TreeItemDataTyped<BrowserItem>;
 }
 
+function result(...rtCkTypeIds: string[]): CkTypeSelectorResult {
+  return {
+    items: rtCkTypeIds.map((rtCkTypeId) => ({
+      fullName: `${rtCkTypeId}-1`,
+      rtCkTypeId,
+      isAbstract: false,
+      isFinal: false,
+    })),
+    totalCount: rtCkTypeIds.length,
+  };
+}
+
+function serviceReturning(
+  byBase: Record<string, () => Observable<CkTypeSelectorResult>>,
+): { service: CkTypeSelectorService; getDerivedCkTypes: ReturnType<typeof vi.fn> } {
+  const getDerivedCkTypes = vi.fn((base: string) => byBase[base]());
+  return { service: { getDerivedCkTypes } as unknown as CkTypeSelectorService, getDerivedCkTypes };
+}
+
+describe('loadBasicTreeTypeIds', () => {
+  it('returns the tree and tree node types and every type derived from them, abstract ones included', async () => {
+    const { service, getDerivedCkTypes } = serviceReturning({
+      [TREE]: () => of(result(TREE)),
+      [NODE]: () => of(result(NODE, 'TestModel/City', 'TestModel/Room')),
+    });
+    const ids = await loadBasicTreeTypeIds(service);
+    expect([...ids].sort()).toEqual(['TestModel/City', TREE, NODE, 'TestModel/Room']);
+    expect(getDerivedCkTypes).toHaveBeenCalledWith(NODE, { ignoreAbstractTypes: false, includeSelf: true });
+  });
+
+  it('falls back to the tree and tree node types when the query fails (e.g. no Basic model)', async () => {
+    const { service } = serviceReturning({
+      [TREE]: () => throwError(() => new Error('unknown type')),
+      [NODE]: () => throwError(() => new Error('unknown type')),
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const ids = await loadBasicTreeTypeIds(service);
+    expect([...ids].sort()).toEqual([TREE, NODE]);
+  });
+});
+
+describe('isRuntimeEntitySelected', () => {
+  it('is true only for a runtime entity (it has an rtId)', () => {
+    expect(isRuntimeEntitySelected(null)).toBe(false);
+    expect(isRuntimeEntitySelected(entry({ ckTypeId: 'TestModel/Building' }))).toBe(false);
+    expect(isRuntimeEntitySelected(entry({ isCkModelsRoot: true }))).toBe(false);
+    expect(isRuntimeEntitySelected(entry({ ckTypeId: 'TestModel/Building', rtId: '65a000000000000000000003' }))).toBe(true);
+  });
+});
+
 describe('resolveCreateContext', () => {
+  it('offers tree node types under a selected entity whose type derives from the tree node type', () => {
+    const basicTreeTypeIds = new Set([TREE, NODE, 'TestModel/City', 'TestModel/Room']);
+    const city = entry({ ckTypeId: 'TestModel/City', rtId: '65a000000000000000000004' }, 'Salzburg');
+    expect(resolveCreateContext(city, basicTreeTypeIds)).toEqual({
+      parent: city,
+      derivedFromRtCkTypeId: BASIC_TREE_NODE_RT_CK_TYPE_ID,
+    });
+    const room = entry({ ckTypeId: 'TestModel/Room', rtId: '65a000000000000000000005' }, 'Room 1');
+    expect(resolveCreateContext(room, basicTreeTypeIds).parent).toBe(room);
+  });
+
   it('offers every type derived from System/Entity at root level without a tree context', () => {
     expect(resolveCreateContext(null)).toEqual({
       parent: null,
@@ -20,18 +89,18 @@ describe('resolveCreateContext', () => {
     expect(resolveCreateContext(undefined).derivedFromRtCkTypeId).toBe(ANY_ENTITY_RT_CK_TYPE_ID);
   });
 
-  it('offers Basic/TreeNode types under a selected Basic/Tree entity and links the new entity to it', () => {
-    const tree = entry({ ckTypeId: 'Basic/Tree', rtId: '65a000000000000000000001' }, 'Site');
+  it('offers tree node types under a selected tree entity and links the new entity to it', () => {
+    const tree = entry({ ckTypeId: TREE, rtId: '65a000000000000000000001' }, 'Site');
     expect(resolveCreateContext(tree)).toEqual({
       parent: tree,
       derivedFromRtCkTypeId: BASIC_TREE_NODE_RT_CK_TYPE_ID,
     });
   });
 
-  it('offers Basic/TreeNode types under a selected Basic/TreeNode entity', () => {
-    const node = entry({ ckTypeId: 'Basic/TreeNode', rtId: '65a000000000000000000002' }, 'Floor 1');
+  it('offers tree node types under a selected tree node entity', () => {
+    const node = entry({ ckTypeId: NODE, rtId: '65a000000000000000000002' }, 'Floor 1');
     const context = resolveCreateContext(node);
-    expect(context.derivedFromRtCkTypeId).toBe('Basic/TreeNode');
+    expect(context.derivedFromRtCkTypeId).toBe(NODE);
     expect(context.parent).toBe(node);
   });
 
@@ -43,8 +112,8 @@ describe('resolveCreateContext', () => {
     });
   });
 
-  it('treats a CK type node (no rtId) as no tree context, also for the Basic/TreeNode type node', () => {
-    const typeNode = entry({ ckTypeId: 'Basic/TreeNode' }, 'Basic/TreeNode');
+  it('treats a CK type node (no rtId) as no tree context, also for the tree node type node', () => {
+    const typeNode = entry({ ckTypeId: NODE }, NODE);
     expect(resolveCreateContext(typeNode)).toEqual({
       parent: null,
       derivedFromRtCkTypeId: 'System/Entity',

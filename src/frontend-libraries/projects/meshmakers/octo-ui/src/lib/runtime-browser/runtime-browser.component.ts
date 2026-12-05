@@ -25,6 +25,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CkModelDto,
   CkTypeDto,
+  CkTypeSelectorService,
   GetCkTypesDtoGQL,
   RtEntityDto,
 } from '@meshmakers/octo-services';
@@ -47,7 +48,11 @@ import {
   RuntimeBrowserStateService,
 } from './services/runtime-browser-state.service';
 import { TypeHelperService } from './services/type-helper.service';
-import { resolveCreateContext } from './runtime-browser-create-context';
+import {
+  isRuntimeEntitySelected,
+  loadBasicTreeTypeIds,
+  resolveCreateContext,
+} from './runtime-browser-create-context';
 import { PageComponent } from '../page/page.component';
 
 // Extended type to handle both Runtime Entities and CK Models/Types
@@ -112,6 +117,7 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
   private readonly typeHelperService = inject(TypeHelperService);
   private readonly notificationService = inject(NotificationService);
   private readonly associationValidationService = inject(AssociationValidationService);
+  private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
 
   private isSelectedItemAnRtEntity = false;
   private isLoading = false;
@@ -813,11 +819,17 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
   /**
    * Main action to initiate the creation of a new node
    */
-  protected onCreate(): void {
-    // Basic tree entry selected: a Basic/TreeNode child of it; otherwise a root-level entity of any type derived
-    // from System/Entity, so data models that do not use the Basic tree can be created too.
+  protected async onCreate(): Promise<void> {
+    // Basic tree entry selected (tree, tree node or a type derived from them): a tree node child
+    // of it; otherwise a root-level entity of any type derived from System/Entity, so data models that do not use
+    // the Basic tree can be created too.
+    const selectedItem = this.selectedItem;
+    const basicTreeTypeIds = isRuntimeEntitySelected(selectedItem)
+      ? await loadBasicTreeTypeIds(this.ckTypeSelectorService)
+      : undefined;
     const { parent, derivedFromRtCkTypeId } = resolveCreateContext(
-      this.selectedItem,
+      selectedItem,
+      basicTreeTypeIds,
     );
 
     this.detailsPanel?.enterCreateMode(parent, derivedFromRtCkTypeId);

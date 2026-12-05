@@ -146,22 +146,15 @@
   {
     "path": "src/frontend-libraries/projects/meshmakers/octo-ui/src/lib/runtime-browser/runtime-browser.component.ts",
     "pattern": "^(?:Basic/Tree|Basic/TreeNode)$",
-    "maxCount": 9,
+    "maxCount": 8,
     "reason": "Runtime browser / mapping coverage tree hard-wire Basic/Tree and Basic/TreeNode.",
     "workItem": "AB#6205"
   },
   {
     "path": "src/frontend-libraries/projects/meshmakers/octo-ui/src/lib/runtime-browser/runtime-browser-create-context.ts",
     "pattern": "^(?:Basic/Tree|Basic/TreeNode)$",
-    "maxCount": 6,
+    "maxCount": 2,
     "reason": "Create under a selected Basic tree entry offers Basic/TreeNode types (the only Basic reference left in the create flow; root level uses System/Entity).",
-    "workItem": "AB#6205"
-  },
-  {
-    "path": "src/frontend-libraries/projects/meshmakers/octo-ui/src/lib/runtime-browser/runtime-browser-create-context.spec.ts",
-    "pattern": "^(?:Basic/Tree|Basic/TreeNode)$",
-    "maxCount": 10,
-    "reason": "Pins the Basic tree branch of the create context.",
     "workItem": "AB#6205"
   },
   {

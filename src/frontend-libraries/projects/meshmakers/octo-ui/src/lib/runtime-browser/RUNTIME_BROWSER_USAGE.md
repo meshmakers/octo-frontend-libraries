@@ -25,12 +25,16 @@ fit the selected tree entry (`runtime-browser-create-context.ts`):
 
 | Selected entry | Types offered | Parent of the new entity |
 |---|---|---|
-| A `Basic/Tree` or `Basic/TreeNode` entity | non-abstract types derived from `Basic/TreeNode` | the selected entity (role `parent`) |
+| An entity of type `Basic/Tree`, `Basic/TreeNode` or a type derived from them (e.g. a city or an asset) | non-abstract types derived from `Basic/TreeNode` | the selected entity (role `parent`) |
 | Anything else: nothing, a CK model or type node, an entity of another type | non-abstract types derived from `System/Entity` | none (root level) |
 
 So a data model whose types derive from `System/Entity` and not from the Basic tree can be entered in any app that
 embeds the Runtime Browser. When the type query fails, the picker shows the error (message key `loadError` of
 `ckTypeSelectorInput`) instead of an empty list.
+
+Known limitation: at root level the picker also lists the Basic tree node types (they derive from `System/Entity`);
+such a node created without a parent is not shown by the spatial perspective, whose roots are the tree
+entities. Select a tree entry first to create a node below it.
 
 ## Themes
 

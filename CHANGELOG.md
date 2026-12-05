@@ -14,8 +14,10 @@ starts a new empty "Unreleased" section.
   Basic tree entry (nothing selected, a CK model or type node, or an entity of another type) the Create picker and its
   Advanced Search offer all non-abstract types derived from `System/Entity` and the new entity is created at root level
   without a parent; before, they offered only `Basic/Tree`, so a data model that derives its types from `System/Entity`
-  (e.g. the types a builder creates) could not be entered. Under a selected `Basic/Tree` or `Basic/TreeNode` entity it
-  stays as before: `Basic/TreeNode` types, linked to that entity as `parent`.
+  (e.g. the types a builder creates) could not be entered. Under a selected Basic tree entity it stays as before:
+  `Basic/TreeNode` types, linked to that entity as `parent`. A Basic tree entity is one of type `Basic/Tree`,
+  `Basic/TreeNode` or a type derived from them (`Basic/City`, `Basic/Asset`, a model's own node type); Create reads
+  that list from the tenant (`getDerivedCkTypes`) when a runtime entity is selected.
 - **octo-ui/ck-type-selector-input, ck-type-selector-dialog: a failing type query shows an error (AB#10575).** The
   picker shows "The types could not be loaded: …" instead of an empty list, the Advanced Search dialog above its grid.
   New message key `loadError` (`{0}` = error message) in `CkTypeSelectorInputMessages` and
