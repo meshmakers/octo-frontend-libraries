@@ -31,6 +31,7 @@ export class CkTypeSelectorDialogService {
     dialogTitle?: string;
     allowAbstract?: boolean;
     derivedFromRtCkTypeId?: string;
+    excludedCkModels?: readonly string[];
     messages?: Partial<CkTypeSelectorDialogMessages>;
   } = {}): Promise<CkTypeSelectorResult> {
     const effectiveMessages: Partial<CkTypeSelectorDialogMessages> | undefined =
@@ -41,6 +42,7 @@ export class CkTypeSelectorDialogService {
       dialogTitle: options.dialogTitle,
       allowAbstract: options.allowAbstract,
       derivedFromRtCkTypeId: options.derivedFromRtCkTypeId,
+      excludedCkModels: options.excludedCkModels,
       ...(effectiveMessages ? { messages: effectiveMessages } : {}),
     };
 

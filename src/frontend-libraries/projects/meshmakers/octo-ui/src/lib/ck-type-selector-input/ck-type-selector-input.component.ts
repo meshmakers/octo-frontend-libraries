@@ -35,7 +35,6 @@ import {
 import { Subject, Subscription } from 'rxjs';
 import {
   debounceTime,
-  distinctUntilChanged,
   switchMap,
   tap,
   catchError,
@@ -48,6 +47,8 @@ import {
   CkTypeSelectorInputMessages,
   DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES,
 } from './ck-type-selector-input.messages';
+import { withoutExcludedCkModels } from './excluded-ck-models';
+import { formatCkTypeLoadError } from './ck-type-load-error';
 
 @Component({
   selector: 'mm-ck-type-selector-input',
@@ -98,7 +99,10 @@ import {
         </ng-template>
 
         <ng-template kendoAutoCompleteNoDataTemplate>
-          <div class="no-data-message">
+          <div class="no-data-message load-error" *ngIf="!isLoading && loadError" role="alert">
+            {{ loadError }}
+          </div>
+          <div class="no-data-message" *ngIf="!loadError">
             <span *ngIf="!isLoading && searchFormControl.value && searchFormControl.value.length >= minSearchLength">
               {{ formatNoTypesFound(searchFormControl.value) }}
             </span>
@@ -177,6 +181,11 @@ import {
       text-align: center;
     }
 
+    .no-data-message.load-error {
+      color: var(--kendo-color-error);
+      font-style: normal;
+    }
+
     .advanced-search-footer {
       display: flex;
       align-items: center;
@@ -206,6 +215,13 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
   @Input() dialogTitle = DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.defaultDialogTitle;
   @Input() advancedSearchLabel = DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.advancedSearchLabel;
   @Input() derivedFromRtCkTypeId?: string;
+  /**
+   * CK models whose types are left out, each with every model below it (`System` also leaves out `System.Ui`).
+   * Applies to the list and to the Advanced Search. A UI filter, not an authorization boundary. Meant for use with
+   * `derivedFromRtCkTypeId`: without it the Advanced Search pages on the server and drops excluded types from each
+   * page, so a page can show fewer rows.
+   */
+  @Input() excludedCkModels: readonly string[] = [];
 
   public _messages: CkTypeSelectorInputMessages = { ...DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES };
 
@@ -230,6 +246,13 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
 
   protected formatMinCharactersHint(minLength: number): string {
     return this._messages.minCharactersHint.replace('{0}', String(minLength));
+  }
+
+  /** The error of the last failed type query, shown instead of the list; null when the last query succeeded. */
+  public loadError: string | null = null;
+
+  private formatLoadError(error: unknown): string {
+    return formatCkTypeLoadError(this._messages.loadError, error);
   }
 
   private _disabled = false;
@@ -334,6 +357,8 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
   onFilterChange(filter: string): void {
     if (!filter || filter.length < this.minSearchLength) {
       this.filteredTypes = [];
+      // A short filter shows the "type at least N characters" hint, not the error of an earlier query.
+      this.loadError = null;
       return;
     }
 
@@ -398,9 +423,11 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
     this.subscriptions.add(
       this.searchSubject.pipe(
         debounceTime(this.debounceMs),
-        distinctUntilChanged(),
+        // No distinctUntilChanged: the same filter again (after shortening it, or on focus with an empty list) must
+        // query again, so a failed query can be retried and never reads as "no types found".
         tap(() => {
           this.isLoading = true;
+          this.loadError = null;
           this.filteredTypes = [];
         }),
         switchMap(filter => {
@@ -414,6 +441,8 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
           return source$.pipe(
             catchError(error => {
               console.error('CK type search error:', error);
+              // Show the failure instead of an empty list that reads as "no types exist".
+              this.loadError = this.formatLoadError(error);
               return of({ items: [], totalCount: 0 });
             })
           );
@@ -422,7 +451,7 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
         this.isLoading = false;
 
         // Filter out abstract types if not allowed
-        let items = result.items;
+        let items = withoutExcludedCkModels(result.items, this.excludedCkModels);
         if (!this.allowAbstract) {
           items = items.filter((item: CkTypeSelectorItem) => !item.isAbstract);
         }
@@ -547,6 +576,9 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
       allowAbstract: this.allowAbstract,
       derivedFromRtCkTypeId: this.derivedFromRtCkTypeId,
     };
+    if (this.excludedCkModels.length > 0) {
+      openOptions.excludedCkModels = this.excludedCkModels;
+    }
     if (this.dialogMessages) {
       openOptions.messages = this.dialogMessages;
     }

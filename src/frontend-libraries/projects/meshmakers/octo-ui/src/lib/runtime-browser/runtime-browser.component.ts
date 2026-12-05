@@ -25,6 +25,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CkModelDto,
   CkTypeDto,
+  CkTypeSelectorService,
   GetCkTypesDtoGQL,
   RtEntityDto,
 } from '@meshmakers/octo-services';
@@ -47,6 +48,10 @@ import {
   RuntimeBrowserStateService,
 } from './services/runtime-browser-state.service';
 import { TypeHelperService } from './services/type-helper.service';
+import {
+  prepareCreate,
+  resolveEntityToOpenAfterCreate,
+} from './runtime-browser-create-context';
 import { PageComponent } from '../page/page.component';
 
 // Extended type to handle both Runtime Entities and CK Models/Types
@@ -111,9 +116,12 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
   private readonly typeHelperService = inject(TypeHelperService);
   private readonly notificationService = inject(NotificationService);
   private readonly associationValidationService = inject(AssociationValidationService);
+  private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
 
   private isSelectedItemAnRtEntity = false;
   private isLoading = false;
+  /** True while a click on Create loads the Basic tree types; Create is disabled meanwhile. */
+  private isPreparingCreate = false;
   private isEditing = false;
 
   messages = input<Partial<RuntimeBrowserMessages>>({});
@@ -229,7 +237,7 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
     return !this.isLoading;
   }
   private get isCreateButtonEnabled() {
-    return !this.isLoading;
+    return !this.isLoading && !this.isPreparingCreate;
   }
   private get isDeleteButtonEnabled() {
     return !this.isLoading && this.isSelectedItemAnRtEntity;
@@ -812,14 +820,31 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
   /**
    * Main action to initiate the creation of a new node
    */
-  protected onCreate(): void {
-    const isRootLevel = !this.selectedItem;
-    const derivedFromRtCkTypeId = isRootLevel ? 'Basic/Tree' : 'Basic/TreeNode';
-
-    this.detailsPanel?.enterCreateMode(
-      this.selectedItem || null,
-      derivedFromRtCkTypeId,
-    );
+  protected async onCreate(): Promise<void> {
+    // Basic tree entry selected (tree, tree node or a type derived from them): a tree node child
+    // of it; otherwise a root-level entity of any type derived from System/Entity (except the System models), so
+    // data models that do not use the Basic tree can be created too.
+    if (this.isPreparingCreate) {
+      // A second click while the tree types of the first one load: the first click opens the create form.
+      return;
+    }
+    this.isPreparingCreate = true; // disables Create while the tree types load
+    try {
+      const context = await prepareCreate(
+        this.selectedItem,
+        () => this.selectedItem,
+        this.ckTypeSelectorService,
+      );
+      if (context) {
+        this.detailsPanel?.enterCreateMode(
+          context.parent,
+          context.derivedFromRtCkTypeId,
+          context.excludedCkModels,
+        );
+      }
+    } finally {
+      this.isPreparingCreate = false;
+    }
   }
 
   protected async onEdit(): Promise<void> {
@@ -875,6 +900,16 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
 
     if (payload?.isUpdate === true) {
       this.detailsPanel?.reloadCurrentEntityDetails();
+    }
+
+    // A root-level entity that is no tree root (e.g. a building of a builder's model) does not show up in the
+    // tree: open its detail view so the user sees what they created.
+    const entityToOpen = await resolveEntityToOpenAfterCreate(
+      payload?.createdEntity,
+      this.ckTypeSelectorService,
+    );
+    if (entityToOpen) {
+      await this.navigateToEntityDetails(entityToOpen);
     }
   }
 

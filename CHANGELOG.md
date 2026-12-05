@@ -10,6 +10,31 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui/runtime-browser: Create offers every entity type, not only the Basic tree (AB#10575).** Without a selected
+  Basic tree entry (nothing selected, a CK model or type node, or an entity of another type) the Create picker and its
+  Advanced Search offer all non-abstract types derived from `System/Entity`, except the types of the `System` model and
+  every model below it (`System.Ui`, `System.Ai`, `System.Communication`, ...), and the new entity is created at root
+  level without a parent; before, they offered only `Basic/Tree`, so a data model that derives its types from `System/Entity`
+  (e.g. the types a builder creates) could not be entered. Under a selected Basic tree entity it stays as before:
+  `Basic/TreeNode` types, linked to that entity as `parent`. A Basic tree entity is one of type `Basic/Tree`,
+  `Basic/TreeNode` or a type derived from them (e.g. `Basic/City` or a model's own node type); Create reads that list
+  from the tenant (`getDerivedCkTypes`) when a runtime entity is selected, and Create is disabled while it loads. After
+  a root-level create of an entity that is no tree root (anything but `Basic/Tree` and the types derived from it), the
+  browser opens its detail view, because the spatial tree does not show it; `CreateOutput.data.createdCkTypeId` and
+  `EntitySavedEvent.createdEntity` carry the new entity for that. The `System` exclusion is a UI filter, not an
+  authorization boundary: whether a user may create an entity of a type is decided by the server.
+- **octo-ui/ck-type-selector-input, ck-type-selector-dialog: new input `excludedCkModels` (AB#10575).** Leaves out the
+  types of the named CK models, each with every model below it (`System` also leaves out `System.Ui`), in the list and
+  in the Advanced Search (dialog data `excludedCkModels`). Helpers `ckModelNameOf`, `isInExcludedCkModel` and
+  `withoutExcludedCkModels` are exported. `CreateInput.excludedCkModels` passes it through the create form.
+- **octo-ui/ck-type-selector-input, ck-type-selector-dialog: a failing type query shows an error (AB#10575).** The
+  picker shows "The types could not be loaded: …" instead of an empty list, the Advanced Search dialog above its grid.
+  New message key `loadError` (`{0}` = error message) in `CkTypeSelectorInputMessages` and
+  `CkTypeSelectorDialogMessages`, also reachable through `RuntimeBrowserMessages.ckTypeSelectorInput`. The dialog now
+  pages a derived-types list itself (that query returns the whole list), 50 types per page, and only its latest load
+  fills the grid. The error detail is shown on one line, cut to 200 characters (the full error goes to the console).
+  The picker queries again for the same filter (no `distinctUntilChanged` any more), so a failed query can be retried.
+  `excludedCkModels` is meant for use with `derivedFromRtCkTypeId` (see the input's doc).
 - **shared-ui/assistant-core: the state line says "Waiting for your confirmation" while the typed-confirm dialog of a
   high-risk Run is open (AB#10424).** `AssistantService.activity()` is `awaiting-confirmation` while the host's
   `ASSISTANT_PROPOSAL_CONFIRMATION` waits for the person (nothing runs then); it turns `working` only once the Run is

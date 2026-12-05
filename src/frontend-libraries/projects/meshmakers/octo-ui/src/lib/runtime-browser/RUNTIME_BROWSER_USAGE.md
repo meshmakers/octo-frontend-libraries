@@ -18,6 +18,33 @@ With custom messages (internationalization):
 <mm-runtime-browser [messages]="runtimeBrowserMessages" />
 ```
 
+## Creating entities
+
+The toolbar's Create opens the create form; its type picker (and the picker's Advanced Search) offers the types that
+fit the selected tree entry (`runtime-browser-create-context.ts`):
+
+| Selected entry | Types offered | Parent of the new entity |
+|---|---|---|
+| An entity of type `Basic/Tree`, `Basic/TreeNode` or a type derived from them (e.g. a city or an asset) | non-abstract types derived from `Basic/TreeNode` | the selected entity (role `parent`) |
+| Anything else: nothing, a CK model or type node, an entity of another type | non-abstract types derived from `System/Entity`, except the types of `System` and every model below it (`System.Ui`, `System.Ai`, ...) | none (root level) |
+
+So a data model whose types derive from `System/Entity` and not from the Basic tree can be entered in any app that
+embeds the Runtime Browser. Such an entity is no tree root, so after the create the browser opens its detail view
+(route `entity/<id>`) instead of leaving the user in a tree that does not show it; a child and a new tree root
+(the tree type or a type derived from it) stay in the refreshed spatial tree. Create is disabled while it reads the
+Basic tree types from the tenant.
+
+The `System` exclusion is a UI filter (input `excludedCkModels` of `mm-ck-type-selector-input`), not an authorization
+boundary: whether a user may create an entity of a type is decided by the server. The detail route needs the role
+`AdminPanelManagement`. When the type query fails, the picker shows the error (message key `loadError` of
+`ckTypeSelectorInput`) instead of an empty list.
+
+Known limitation: at root level the picker also lists the Basic tree node types (they derive from `System/Entity`);
+such a node created without a parent is not shown by the spatial perspective, whose roots are the tree
+entities. Select a tree entry first to create a node below it. The rule which new entity stays in the tree holds for
+the spatial perspective; with another perspective active, a new tree root is not opened either, although that
+perspective may not show it.
+
 ## Themes
 
 The runtime-browser styles are **independent from Kendo** and work with any Kendo theme already imported by your app. When Kendo is present, the styles apply LCARS-themed overrides via CSS variables.

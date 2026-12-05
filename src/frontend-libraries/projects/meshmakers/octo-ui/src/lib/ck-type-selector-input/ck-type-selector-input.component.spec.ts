@@ -386,6 +386,144 @@ describe('CkTypeSelectorInputComponent', () => {
       expect(component.isLoading).toBe(false);
       expect(component.filteredTypes).toEqual([]);
     }));
+
+    it('should show the error of a failed type query instead of an empty list', fakeAsync(() => {
+      ckTypeSelectorServiceMock.getCkTypes.mockReturnValue(throwError(() => new Error('Access denied')));
+      component.onFilterChange('test');
+      tick(300);
+      expect(component.loadError).toBe('The types could not be loaded: Access denied');
+    }));
+
+    it('should clear the error when the next type query succeeds', fakeAsync(() => {
+      ckTypeSelectorServiceMock.getCkTypes.mockReturnValueOnce(throwError(() => new Error('Access denied')));
+      component.onFilterChange('test');
+      tick(300);
+      component.onFilterChange('customer');
+      tick(300);
+      expect(component.loadError).toBeNull();
+      expect(component.filteredTypes).toContain(mockCkTypes[0].rtCkTypeId);
+    }));
+
+    it('should use a translated error text', fakeAsync(() => {
+      component.messages = { loadError: 'Typen nicht geladen: {0}' };
+      ckTypeSelectorServiceMock.getCkTypes.mockReturnValue(throwError(() => new Error('Timeout')));
+      component.onFilterChange('test');
+      tick(300);
+      expect(component.loadError).toBe('Typen nicht geladen: Timeout');
+    }));
+  });
+
+  describe('Derived types (Runtime Browser Create picker)', () => {
+    const buildingType: CkTypeSelectorItem = {
+      fullName: 'TestModel-1.0.0/Building-1',
+      rtCkTypeId: 'TestModel/Building',
+      baseTypeFullName: 'System-2.0.0/Entity-1',
+      baseTypeRtCkTypeId: 'System/Entity',
+      isAbstract: false,
+      isFinal: false,
+    };
+
+    let getDerivedCkTypes: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      getDerivedCkTypes = vi.fn().mockReturnValue(of({ items: [buildingType], totalCount: 1 }));
+      (ckTypeSelectorServiceMock as unknown as { getDerivedCkTypes: unknown }).getDerivedCkTypes = getDerivedCkTypes;
+      component.allowAbstract = false;
+      component.derivedFromRtCkTypeId = 'System/Entity';
+      fixture.detectChanges();
+    });
+
+    it('should offer a type derived from System/Entity', fakeAsync(() => {
+      component.onFilterChange('build');
+      tick(300);
+      expect(getDerivedCkTypes).toHaveBeenCalledWith('System/Entity', { searchText: 'build' });
+      expect(ckTypeSelectorServiceMock.getCkTypes).not.toHaveBeenCalled();
+      expect(component.filteredTypes).toEqual(['TestModel/Building']);
+    }));
+
+    it('should show the error of a failed derived-types query', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error('GraphQL error')));
+      component.onFilterChange('build');
+      tick(300);
+      expect(component.filteredTypes).toEqual([]);
+      expect(component.loadError).toBe('The types could not be loaded: GraphQL error');
+    }));
+
+    it('should pass the base type to the Advanced Search dialog', async () => {
+      await component.openDialog();
+      expect(dialogServiceMock.openCkTypeSelector).toHaveBeenCalledWith(
+        expect.objectContaining({ derivedFromRtCkTypeId: 'System/Entity', allowAbstract: false }),
+      );
+    });
+
+    it('should leave out the types of the excluded CK models and the models below them', fakeAsync(() => {
+      const systemType = (rtCkTypeId: string): CkTypeSelectorItem => ({
+        fullName: `${rtCkTypeId}-1`,
+        rtCkTypeId,
+        baseTypeRtCkTypeId: 'System/Entity',
+        isAbstract: false,
+        isFinal: false,
+      });
+      getDerivedCkTypes.mockReturnValue(
+        of({
+          items: [buildingType, systemType('System/Tenant'), systemType('System.Ui/Dashboard'), systemType('TestModel/Meter')],
+          totalCount: 4,
+        }),
+      );
+      component.excludedCkModels = ['System'];
+      component.onFilterChange('te');
+      tick(300);
+      expect(component.filteredTypes).toEqual(['TestModel/Building', 'TestModel/Meter']);
+      expect(component.filteredTypes).not.toContain('System/Tenant');
+    }));
+
+    it('should pass the excluded CK models to the Advanced Search dialog', async () => {
+      component.excludedCkModels = ['System'];
+      await component.openDialog();
+      expect(dialogServiceMock.openCkTypeSelector).toHaveBeenCalledWith(
+        expect.objectContaining({ excludedCkModels: ['System'] }),
+      );
+    });
+
+    it('should show the minimum-length hint, not an earlier error, when the filter gets too short', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error('GraphQL error')));
+      component.onFilterChange('build');
+      tick(300);
+      expect(component.loadError).not.toBeNull();
+      component.onFilterChange('b');
+      expect(component.loadError).toBeNull();
+    }));
+
+    it('should query again when the same filter comes back after a failed query', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValueOnce(throwError(() => new Error('GraphQL error')));
+      component.onFilterChange('build');
+      tick(300);
+      component.onFilterChange('b');
+      component.onFilterChange('build');
+      tick(300);
+      expect(getDerivedCkTypes).toHaveBeenCalledTimes(2);
+      expect(component.loadError).toBeNull();
+      expect(component.filteredTypes).toEqual(['TestModel/Building']);
+    }));
+
+    it('should show the error again, not "no types found", when the retried query fails too', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error('GraphQL error')));
+      component.onFilterChange('build');
+      tick(300);
+      component.onFilterChange('b');
+      component.onFilterChange('build');
+      tick(300);
+      expect(getDerivedCkTypes).toHaveBeenCalledTimes(2);
+      expect(component.loadError).toBe('The types could not be loaded: GraphQL error');
+    }));
+
+    it('should keep $ patterns of a server message literal and cut a long message', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error(`bad $& value\n${'x'.repeat(300)}`)));
+      component.onFilterChange('build');
+      tick(300);
+      expect(component.loadError).toContain('bad $& value x');
+      expect(component.loadError!.length).toBeLessThan(260);
+    }));
   });
 
   describe('Selection', () => {

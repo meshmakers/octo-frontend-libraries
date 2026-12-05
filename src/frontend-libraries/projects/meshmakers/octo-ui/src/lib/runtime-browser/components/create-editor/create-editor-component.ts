@@ -71,6 +71,7 @@ import { SharedEditor } from '../shared-editor/shared-editor';
               [placeholder]="resolvedMessages().selectType"
               [allowAbstract]="false"
               [derivedFromRtCkTypeId]="createInput()!.derivedFromRtCkTypeId"
+              [excludedCkModels]="createInput()!.excludedCkModels ?? []"
               [dialogTitle]="resolvedMessages().selectType"
               [messages]="resolvedMessages().ckTypeSelectorInput"
               (ckTypeSelected)="onCkTypeSelected($event)"
@@ -250,7 +251,10 @@ export class CreateEditorComponent {
       if (createdRtId != null) {
         this.createOutput.emit({
           success: true,
-          data: { createdRtEntityId: createdRtId },
+          data: {
+            createdRtEntityId: createdRtId,
+            createdCkTypeId: entityInput.ckTypeId,
+          },
         });
       } else {
         this.sharedEditor.showErrorNotification(
@@ -365,9 +369,14 @@ export interface CreateInput {
   };
   /**
    * Base CK type ID used to filter the type selector to only show derived types.
-   * For child creation this is typically 'Basic/TreeNode'; for root-level it is 'Basic/Tree'.
+   * The Runtime Browser passes 'Basic/TreeNode' under a selected Basic tree entry and 'System/Entity' otherwise.
    */
   derivedFromRtCkTypeId?: string;
+  /**
+   * CK models the type selector leaves out, each with every model below it. The Runtime Browser passes ['System']
+   * at root level. A UI filter only: the server decides whether a user may create an entity of a type.
+   */
+  excludedCkModels?: readonly string[];
   /**
    * Optional override for the parent association role name. Defaults to "parent" (Basic/TreeNode convention).
    * Set this when creating an entity whose CK Type defines the parent link under a different role name.
@@ -382,6 +391,8 @@ export interface CreateOutput {
      * The RT ID of the newly created entity. This is returned after a successful creation operation and can be used for further operations or navigation. It is optional because the creation might fail, in which case this value would be undefined.
      */
     createdRtEntityId: string;
+    /** The CK type of the new entity in RtCkTypeId format (e.g. `System/Tenant`), as sent in the create mutation. */
+    createdCkTypeId?: string;
   };
 }
 

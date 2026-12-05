@@ -72,6 +72,8 @@ export interface EntitySavedEvent {
   parentRtId?: string;
   /** True when save was an update; parent should reload detail view after tree refresh. */
   isUpdate?: boolean;
+  /** The entity a root-level create made (no parent); the browser opens it when the tree does not show it. */
+  createdEntity?: { rtId: string; ckTypeId: string };
 }
 
 @Component({
@@ -559,11 +561,13 @@ implements OnChanges, AfterViewInit
   /**
    * Activates the creation UI and provides necessary data
    * @param parentNode The tree node under which the new entity will be created, or null for root-level creation
-   * @param derivedFromRtCkTypeId Base type ID to filter the type selector (e.g. 'Basic/TreeNode' or 'Basic/Tree')
+   * @param derivedFromRtCkTypeId Base type ID to filter the type selector (e.g. 'Basic/TreeNode' or 'System/Entity')
+   * @param excludedCkModels CK models the type selector leaves out (e.g. ['System'] at root level)
    */
   public enterCreateMode(
     parentNode: TreeItemDataTyped<BrowserItem> | null,
     derivedFromRtCkTypeId?: string,
+    excludedCkModels?: readonly string[],
   ): void {
     const rtEntityDto = parentNode as TreeItemDataTyped<RtEntityDto>;
 
@@ -574,6 +578,7 @@ implements OnChanges, AfterViewInit
         name: parentNode?.text ?? '',
       },
       derivedFromRtCkTypeId,
+      excludedCkModels,
     };
 
     // Toggle the UI state to show the creation form
@@ -621,9 +626,13 @@ implements OnChanges, AfterViewInit
       if (parentRtId) {
         this.entitySaved.emit({ parentRtId });
       } else {
-        // If parent is null or not a runtime entity (e.g., CK Type or Tree root),
-        // emit without parent info to refresh entire tree
-        this.entitySaved.emit();
+        // Root-level create: refresh the entire tree and name the new entity, so the browser can open it when the
+        // tree does not show it (only Basic tree roots are tree roots).
+        const rtId = result.data?.createdRtEntityId;
+        const ckTypeId = result.data?.createdCkTypeId;
+        this.entitySaved.emit(
+          rtId && ckTypeId ? { createdEntity: { rtId, ckTypeId } } : undefined,
+        );
       }
     } else {
       // Emit event even on failure to allow cleanup
