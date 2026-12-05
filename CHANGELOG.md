@@ -17,7 +17,9 @@ starts a new empty "Unreleased" section.
   (e.g. the types a builder creates) could not be entered. Under a selected Basic tree entity it stays as before:
   `Basic/TreeNode` types, linked to that entity as `parent`. A Basic tree entity is one of type `Basic/Tree`,
   `Basic/TreeNode` or a type derived from them (`Basic/City`, `Basic/Asset`, a model's own node type); Create reads
-  that list from the tenant (`getDerivedCkTypes`) when a runtime entity is selected.
+  that list from the tenant (`getDerivedCkTypes`) when a runtime entity is selected. After a root-level create of an
+  entity that is no tree root (anything but `Basic/Tree`), the browser opens its detail view, because the tree does
+  not show it; `CreateOutput.data.createdCkTypeId` and `EntitySavedEvent.createdEntity` carry the new entity for that.
 - **octo-ui/ck-type-selector-input, ck-type-selector-dialog: a failing type query shows an error (AB#10575).** The
   picker shows "The types could not be loaded: …" instead of an empty list, the Advanced Search dialog above its grid.
   New message key `loadError` (`{0}` = error message) in `CkTypeSelectorInputMessages` and

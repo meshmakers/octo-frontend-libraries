@@ -5,6 +5,7 @@ import {
   ANY_ENTITY_RT_CK_TYPE_ID,
   BASIC_TREE_NODE_RT_CK_TYPE_ID,
   BASIC_TREE_RT_CK_TYPE_ID,
+  entityToOpenAfterCreate,
   isRuntimeEntitySelected,
   loadBasicTreeTypeIds,
   resolveCreateContext,
@@ -123,5 +124,23 @@ describe('resolveCreateContext', () => {
   it('treats a CK model node as no tree context', () => {
     const modelNode = entry({ isCkModelsRoot: true }, 'Models');
     expect(resolveCreateContext(modelNode).derivedFromRtCkTypeId).toBe('System/Entity');
+  });
+});
+
+describe('entityToOpenAfterCreate', () => {
+  it('opens a new root-level entity that is no tree root, e.g. a building', () => {
+    expect(entityToOpenAfterCreate({ ckTypeId: 'TestModel/Building', rtId: '65a000000000000000000006' })).toBe(
+      'TestModel/Building@65a000000000000000000006',
+    );
+  });
+
+  it('stays in the tree for a new tree root, which the refreshed tree shows', () => {
+    expect(entityToOpenAfterCreate({ ckTypeId: TREE, rtId: '65a000000000000000000007' })).toBeNull();
+  });
+
+  it('stays in the tree when no created entity is named (child create, failed create)', () => {
+    expect(entityToOpenAfterCreate(undefined)).toBeNull();
+    expect(entityToOpenAfterCreate({ ckTypeId: '', rtId: '65a000000000000000000008' })).toBeNull();
+    expect(entityToOpenAfterCreate({ ckTypeId: 'TestModel/Building', rtId: '' })).toBeNull();
   });
 });

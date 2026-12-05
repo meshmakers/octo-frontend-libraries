@@ -57,8 +57,9 @@ export function isRuntimeEntitySelected(selectedItem: TreeItemDataTyped<BrowserI
 
 /**
  * Loads the tree and tree node types and every type derived from them (abstract ones included) in the tenant.
- * A tenant without the Basic model, or a failing query, gives the two names alone: no entity can have such a type
- * then, so nothing is lost.
+ * A tenant without the Basic model gives the two names alone (no entity can have a derived type then). A failing
+ * query gives them too, with a console warning: a selected entity of a derived type (e.g. a city) is then treated
+ * as no tree entry and Create falls back to root level for that one attempt.
  */
 export async function loadBasicTreeTypeIds(service: CkTypeSelectorService): Promise<ReadonlySet<string>> {
   const ids = new Set<string>([BASIC_TREE_RT_CK_TYPE_ID, BASIC_TREE_NODE_RT_CK_TYPE_ID]);
@@ -75,6 +76,25 @@ export async function loadBasicTreeTypeIds(service: CkTypeSelectorService): Prom
     }
   }
   return ids;
+}
+
+/**
+ * The entity the browser opens after a create, as `ckTypeId@rtId`, or null to stay in the tree.
+ *
+ * A child created under a tree entry and a new tree root show up in the refreshed tree. Any other root-level entity
+ * (e.g. a building of a builder's data model) is no tree root, so the browser opens its detail view: otherwise a
+ * first-time user would not see what they just created.
+ */
+export function entityToOpenAfterCreate(
+  createdEntity: { rtId: string; ckTypeId: string } | null | undefined,
+): string | null {
+  if (!createdEntity?.rtId || !createdEntity.ckTypeId) {
+    return null;
+  }
+  if (createdEntity.ckTypeId === BASIC_TREE_RT_CK_TYPE_ID) {
+    return null;
+  }
+  return `${createdEntity.ckTypeId}@${createdEntity.rtId}`;
 }
 
 function isBasicTreeType(ckTypeId: string, basicTreeTypeIds: ReadonlySet<string>): boolean {

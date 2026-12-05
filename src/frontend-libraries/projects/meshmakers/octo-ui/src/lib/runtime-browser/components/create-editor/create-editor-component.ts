@@ -250,7 +250,10 @@ export class CreateEditorComponent {
       if (createdRtId != null) {
         this.createOutput.emit({
           success: true,
-          data: { createdRtEntityId: createdRtId },
+          data: {
+            createdRtEntityId: createdRtId,
+            createdCkTypeId: entityInput.ckTypeId,
+          },
         });
       } else {
         this.sharedEditor.showErrorNotification(
@@ -382,6 +385,8 @@ export interface CreateOutput {
      * The RT ID of the newly created entity. This is returned after a successful creation operation and can be used for further operations or navigation. It is optional because the creation might fail, in which case this value would be undefined.
      */
     createdRtEntityId: string;
+    /** The CK type of the new entity in RtCkTypeId format (e.g. `System/Tenant`), as sent in the create mutation. */
+    createdCkTypeId?: string;
   };
 }
 

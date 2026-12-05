@@ -29,7 +29,9 @@ fit the selected tree entry (`runtime-browser-create-context.ts`):
 | Anything else: nothing, a CK model or type node, an entity of another type | non-abstract types derived from `System/Entity` | none (root level) |
 
 So a data model whose types derive from `System/Entity` and not from the Basic tree can be entered in any app that
-embeds the Runtime Browser. When the type query fails, the picker shows the error (message key `loadError` of
+embeds the Runtime Browser. Such an entity is no tree root, so after the create the browser opens its detail view
+(route `entity/<id>`) instead of leaving the user in a tree that does not show it; a new tree root or a child stays
+in the refreshed tree. When the type query fails, the picker shows the error (message key `loadError` of
 `ckTypeSelectorInput`) instead of an empty list.
 
 Known limitation: at root level the picker also lists the Basic tree node types (they derive from `System/Entity`);

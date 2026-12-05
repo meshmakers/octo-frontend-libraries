@@ -49,6 +49,7 @@ import {
 } from './services/runtime-browser-state.service';
 import { TypeHelperService } from './services/type-helper.service';
 import {
+  entityToOpenAfterCreate,
   isRuntimeEntitySelected,
   loadBasicTreeTypeIds,
   resolveCreateContext,
@@ -827,6 +828,10 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
     const basicTreeTypeIds = isRuntimeEntitySelected(selectedItem)
       ? await loadBasicTreeTypeIds(this.ckTypeSelectorService)
       : undefined;
+    if (this.selectedItem !== selectedItem) {
+      // The selection changed while the tree types loaded: that click's create no longer fits what the tree shows.
+      return;
+    }
     const { parent, derivedFromRtCkTypeId } = resolveCreateContext(
       selectedItem,
       basicTreeTypeIds,
@@ -888,6 +893,13 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
 
     if (payload?.isUpdate === true) {
       this.detailsPanel?.reloadCurrentEntityDetails();
+    }
+
+    // A root-level entity that is no tree root (e.g. a building of a builder's model) does not show up in the
+    // tree: open its detail view so the user sees what they created.
+    const entityToOpen = entityToOpenAfterCreate(payload?.createdEntity);
+    if (entityToOpen) {
+      await this.navigateToEntityDetails(entityToOpen);
     }
   }
 

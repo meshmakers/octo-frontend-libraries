@@ -72,6 +72,8 @@ export interface EntitySavedEvent {
   parentRtId?: string;
   /** True when save was an update; parent should reload detail view after tree refresh. */
   isUpdate?: boolean;
+  /** The entity a root-level create made (no parent); the browser opens it when the tree does not show it. */
+  createdEntity?: { rtId: string; ckTypeId: string };
 }
 
 @Component({
@@ -621,9 +623,13 @@ implements OnChanges, AfterViewInit
       if (parentRtId) {
         this.entitySaved.emit({ parentRtId });
       } else {
-        // If parent is null or not a runtime entity (e.g., CK Type or Tree root),
-        // emit without parent info to refresh entire tree
-        this.entitySaved.emit();
+        // Root-level create: refresh the entire tree and name the new entity, so the browser can open it when the
+        // tree does not show it (only Basic tree roots are tree roots).
+        const rtId = result.data?.createdRtEntityId;
+        const ckTypeId = result.data?.createdCkTypeId;
+        this.entitySaved.emit(
+          rtId && ckTypeId ? { createdEntity: { rtId, ckTypeId } } : undefined,
+        );
       }
     } else {
       // Emit event even on failure to allow cleanup
