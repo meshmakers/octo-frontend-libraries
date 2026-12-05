@@ -22,6 +22,9 @@ import { normalizeTimeShift, shiftCalendarSelection, shiftRange, shiftWholeDayRa
 
 /** The CK model required for the MeshBoard feature */
 const REQUIRED_CK_MODEL = 'System.UI';
+
+/** Result of an initial load that a newer one overtook (AB#10519). */
+const OVERTAKEN = Symbol('overtaken');
 const REQUIRED_CK_MODEL_MIN_VERSION = '1.0.1';
 
 /**
@@ -130,6 +133,8 @@ export class MeshBoardStateService {
    * the model flag, also for hosts that pass no signal (AB#10519).
    */
   private loadGeneration = 0;
+  /** The newest initial load; an overtaken call answers with it (AB#10519). */
+  private latestInitialLoad: Promise<AnyWidgetConfig[] | typeof OVERTAKEN> | null = null;
 
   // Public computed signals
   readonly meshBoardConfig = computed(() => this._meshBoardConfig());
@@ -180,9 +185,25 @@ export class MeshBoardStateService {
    */
   async loadInitialMeshBoard(options?: MeshBoardLoadOptions): Promise<AnyWidgetConfig[]> {
     const generation = ++this.loadGeneration;
+    const load = this.runInitialLoad(generation, options);
+    this.latestInitialLoad = load;
+    let result = await load;
+    // Overtaken by a newer initial load (AB#10519): it wrote nothing; answer with the newest load, so
+    // a caller reading availableMeshBoards() afterwards sees the list.
+    while (result === OVERTAKEN && !options?.signal?.aborted && this.latestInitialLoad) {
+      result = await this.latestInitialLoad;
+    }
+    return result === OVERTAKEN ? [] : result;
+  }
+
+  private async runInitialLoad(
+    generation: number,
+    options?: MeshBoardLoadOptions
+  ): Promise<AnyWidgetConfig[] | typeof OVERTAKEN> {
     const switchGenerationAtStart = this.switchGeneration;
     // Aborted, or overtaken by a newer initial load: write nothing (AB#10519).
-    const isStale = () => options?.signal?.aborted === true || generation !== this.loadGeneration;
+    const stale = (): AnyWidgetConfig[] | typeof OVERTAKEN | null =>
+      options?.signal?.aborted ? [] : generation !== this.loadGeneration ? OVERTAKEN : null;
     this._isLoading.set(true);
 
     try {
@@ -191,12 +212,15 @@ export class MeshBoardStateService {
         REQUIRED_CK_MODEL,
         REQUIRED_CK_MODEL_MIN_VERSION
       );
-      if (isStale()) {
-        return [];
+      const staleAfterModel = stale();
+      if (staleAfterModel) {
+        return staleAfterModel;
       }
       this._isModelAvailable.set(modelAvailable);
 
       if (!modelAvailable) {
+        // A switch an older load started must not put its board up now.
+        ++this.switchGeneration;
         console.warn(
           `MeshBoard feature not available: CK model '${REQUIRED_CK_MODEL}' >= ${REQUIRED_CK_MODEL_MIN_VERSION} is not installed in this tenant.`
         );
@@ -204,8 +228,9 @@ export class MeshBoardStateService {
       }
 
       const meshBoards = await this.persistenceService.getMeshBoards();
-      if (isStale()) {
-        return [];
+      const staleAfterList = stale();
+      if (staleAfterList) {
+        return staleAfterList;
       }
       this._availableMeshBoards.set(meshBoards);
 
@@ -216,6 +241,8 @@ export class MeshBoardStateService {
         if (switchGenerationAtStart !== this.switchGeneration) {
           return [];
         }
+        // A switch an older load started before this one must not put its board up after it.
+        ++this.switchGeneration;
         this._persistedMeshBoardId.set(null);
         this._existingWidgetRtIds.set([]);
         return [];

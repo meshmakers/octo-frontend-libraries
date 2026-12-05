@@ -182,6 +182,52 @@ describe('MeshBoardStateService — stale loads (AB#10519)', () => {
     expect(service.isLoading()).toBe(false);
   });
 
+  it('an overtaken initial load answers only once the newer load wrote the board list', async () => {
+    const lists: ((boards: PersistedMeshBoard[]) => void)[] = [];
+    persistence.getMeshBoards.mockImplementation(() => new Promise(resolve => lists.push(resolve)));
+    let earlierDone = false;
+    const earlier = service.loadInitialMeshBoard().then(result => {
+      earlierDone = true;
+      return result;
+    });
+    await flush();
+    const later = service.loadInitialMeshBoard();
+    await flush();
+
+    lists[0]([board('a')]); // the overtaken load gets its list first
+    await flush();
+    expect(earlierDone).toBe(false);
+
+    lists[1]([board('b')]);
+    await flush();
+    await finish('b');
+    await Promise.all([earlier, later]);
+
+    expect(earlierDone).toBe(true);
+    expect(service.availableMeshBoards().map(b => b.rtId)).toEqual(['b']);
+    expect(persistence.getMeshBoardWithWidgets).toHaveBeenCalledTimes(1);
+  });
+
+  it('a newer initial load that finds no boards outlives the board switch of an older load', async () => {
+    const lists: ((boards: PersistedMeshBoard[]) => void)[] = [];
+    persistence.getMeshBoards.mockImplementation(() => new Promise(resolve => lists.push(resolve)));
+    const older = service.loadInitialMeshBoard();
+    await flush();
+    lists[0]([board('a')]);
+    await flush();
+    expect(pending.map(p => p.rtId)).toEqual(['a']); // the older load's switch runs
+
+    const newer = service.loadInitialMeshBoard();
+    await flush();
+    lists[1]([]);
+    await flush();
+    await finish('a');
+    await Promise.all([older, newer]);
+
+    expect(service.persistedMeshBoardId()).toBeNull();
+    expect(service.availableMeshBoards()).toEqual([]);
+  });
+
   it('a stale or aborted switch whose load fails or finds no board changes no state', async () => {
     void service.switchToMeshBoard('a');
     await finish('a');
