@@ -46,7 +46,7 @@ describe('loadBasicTreeTypeIds', () => {
       [NODE]: () => of(result(NODE, 'TestModel/City', 'TestModel/Room')),
     });
     const ids = await loadBasicTreeTypeIds(service);
-    expect([...ids].sort()).toEqual(['TestModel/City', TREE, NODE, 'TestModel/Room']);
+    expect([...ids].sort()).toEqual([TREE, NODE, 'TestModel/City', 'TestModel/Room'].sort());
     expect(getDerivedCkTypes).toHaveBeenCalledWith(NODE, { ignoreAbstractTypes: false, includeSelf: true });
   });
 
@@ -57,7 +57,7 @@ describe('loadBasicTreeTypeIds', () => {
     });
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const ids = await loadBasicTreeTypeIds(service);
-    expect([...ids].sort()).toEqual([TREE, NODE]);
+    expect([...ids].sort()).toEqual([TREE, NODE].sort());
   });
 });
 
