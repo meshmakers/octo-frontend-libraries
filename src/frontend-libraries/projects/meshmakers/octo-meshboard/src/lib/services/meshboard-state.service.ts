@@ -35,6 +35,19 @@ export type HostTimeRangeState =
   | { status: 'invalid'; reason: string };
 
 /**
+ * Options of the loads that switch the shared board ({@link MeshBoardStateService.loadInitialMeshBoard},
+ * {@link MeshBoardStateService.switchToMeshBoard}, {@link MeshBoardStateService.switchToMeshBoardByWellKnownName}).
+ */
+export interface MeshBoardLoadOptions {
+  /**
+   * Cancels the load (AB#10519): once aborted, the load writes nothing into the shared, root-provided
+   * state and resolves with no widgets. A view aborts it when it is destroyed, so a board it was still
+   * loading never replaces the board of the view that followed it.
+   */
+  signal?: AbortSignal;
+}
+
+/**
  * Service that manages MeshBoard state and persistence.
  * Coordinates loading, saving, and switching between MeshBoards.
  */
@@ -107,6 +120,11 @@ export class MeshBoardStateService {
    */
   private readonly _loadedTenantId = signal<string | null>(null);
   readonly loadedTenantId = this._loadedTenantId.asReadonly();
+  /**
+   * Counts the calls of {@link switchToMeshBoard}. Only the latest call may apply its board: one that
+   * resolves after a newer call started is stale and is dropped (AB#10519).
+   */
+  private switchGeneration = 0;
 
   // Public computed signals
   readonly meshBoardConfig = computed(() => this._meshBoardConfig());
@@ -155,7 +173,7 @@ export class MeshBoardStateService {
    * Loads the initial MeshBoard from backend or starts with empty MeshBoard.
    * Only loads if the required CK model (System.UI) is available.
    */
-  async loadInitialMeshBoard(): Promise<AnyWidgetConfig[]> {
+  async loadInitialMeshBoard(options?: MeshBoardLoadOptions): Promise<AnyWidgetConfig[]> {
     this._isLoading.set(true);
 
     try {
@@ -164,6 +182,9 @@ export class MeshBoardStateService {
         REQUIRED_CK_MODEL,
         REQUIRED_CK_MODEL_MIN_VERSION
       );
+      if (options?.signal?.aborted) {
+        return [];
+      }
       this._isModelAvailable.set(modelAvailable);
 
       if (!modelAvailable) {
@@ -174,10 +195,13 @@ export class MeshBoardStateService {
       }
 
       const meshBoards = await this.persistenceService.getMeshBoards();
+      if (options?.signal?.aborted) {
+        return [];
+      }
       this._availableMeshBoards.set(meshBoards);
 
       if (meshBoards.length > 0) {
-        return await this.switchToMeshBoard(meshBoards[0].rtId);
+        return await this.switchToMeshBoard(meshBoards[0].rtId, options);
       } else {
         // No MeshBoards exist - start with empty MeshBoard
         this._persistedMeshBoardId.set(null);
@@ -200,8 +224,13 @@ export class MeshBoardStateService {
   /**
    * Switches to a different MeshBoard by rtId.
    * Returns the widgets for data loading.
+   *
+   * The state is shared by every view (root-provided), so a load that finishes late must not win
+   * (AB#10519): a call whose `signal` was aborted, or that a newer call of this method overtook,
+   * applies nothing and resolves with no widgets.
    */
-  async switchToMeshBoard(rtId: string): Promise<AnyWidgetConfig[]> {
+  async switchToMeshBoard(rtId: string, options?: MeshBoardLoadOptions): Promise<AnyWidgetConfig[]> {
+    const generation = ++this.switchGeneration;
     this._isLoading.set(true);
 
     try {
@@ -210,6 +239,9 @@ export class MeshBoardStateService {
       if (result) {
         const config = this.persistenceService.toMeshBoardConfig(result.meshBoard, result.widgets);
         const tenantId = await this.currentTenantId();
+        if (options?.signal?.aborted || generation !== this.switchGeneration) {
+          return [];
+        }
 
         // Fix any overlapping widgets from backend data
         const movedWidgets = this.gridService.resolveOverlaps(config.widgets, config.columns);
@@ -236,7 +268,10 @@ export class MeshBoardStateService {
       console.error('Error switching MeshBoard:', err);
       return this._meshBoardConfig().widgets;
     } finally {
-      this._isLoading.set(false);
+      // A stale call leaves the flag to the call that overtook it.
+      if (generation === this.switchGeneration) {
+        this._isLoading.set(false);
+      }
     }
   }
 
@@ -250,13 +285,19 @@ export class MeshBoardStateService {
    * Loads initial MeshBoards if not already loaded.
    * Returns the widgets for data loading, or null if not found.
    */
-  async switchToMeshBoardByWellKnownName(wellKnownName: string): Promise<AnyWidgetConfig[] | null> {
+  async switchToMeshBoardByWellKnownName(
+    wellKnownName: string,
+    options?: MeshBoardLoadOptions
+  ): Promise<AnyWidgetConfig[] | null> {
     this._isLoading.set(true);
 
     try {
       // Ensure MeshBoards are loaded
       if (this._availableMeshBoards().length === 0) {
-        await this.loadInitialMeshBoard();
+        await this.loadInitialMeshBoard(options);
+      }
+      if (options?.signal?.aborted) {
+        return [];
       }
 
       // Find MeshBoard by well-known name
@@ -265,7 +306,7 @@ export class MeshBoardStateService {
       );
 
       if (meshBoard) {
-        return await this.switchToMeshBoard(meshBoard.rtId);
+        return await this.switchToMeshBoard(meshBoard.rtId, options);
       } else {
         console.warn(`MeshBoard with rtWellKnownName '${wellKnownName}' not found`);
         return null;
