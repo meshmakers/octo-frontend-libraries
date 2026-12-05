@@ -98,7 +98,10 @@ import {
         </ng-template>
 
         <ng-template kendoAutoCompleteNoDataTemplate>
-          <div class="no-data-message">
+          <div class="no-data-message load-error" *ngIf="!isLoading && loadError" role="alert">
+            {{ loadError }}
+          </div>
+          <div class="no-data-message" *ngIf="!loadError">
             <span *ngIf="!isLoading && searchFormControl.value && searchFormControl.value.length >= minSearchLength">
               {{ formatNoTypesFound(searchFormControl.value) }}
             </span>
@@ -177,6 +180,11 @@ import {
       text-align: center;
     }
 
+    .no-data-message.load-error {
+      color: var(--kendo-color-error);
+      font-style: normal;
+    }
+
     .advanced-search-footer {
       display: flex;
       align-items: center;
@@ -230,6 +238,14 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
 
   protected formatMinCharactersHint(minLength: number): string {
     return this._messages.minCharactersHint.replace('{0}', String(minLength));
+  }
+
+  /** The error of the last failed type query, shown instead of the list; null when the last query succeeded. */
+  public loadError: string | null = null;
+
+  private formatLoadError(error: unknown): string {
+    const detail = error instanceof Error && error.message ? error.message : String(error);
+    return this._messages.loadError.replace('{0}', detail);
   }
 
   private _disabled = false;
@@ -401,6 +417,7 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
         distinctUntilChanged(),
         tap(() => {
           this.isLoading = true;
+          this.loadError = null;
           this.filteredTypes = [];
         }),
         switchMap(filter => {
@@ -414,6 +431,8 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
           return source$.pipe(
             catchError(error => {
               console.error('CK type search error:', error);
+              // Show the failure instead of an empty list that reads as "no types exist".
+              this.loadError = this.formatLoadError(error);
               return of({ items: [], totalCount: 0 });
             })
           );

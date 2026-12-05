@@ -18,6 +18,20 @@ With custom messages (internationalization):
 <mm-runtime-browser [messages]="runtimeBrowserMessages" />
 ```
 
+## Creating entities
+
+The toolbar's Create opens the create form; its type picker (and the picker's Advanced Search) offers the types that
+fit the selected tree entry (`runtime-browser-create-context.ts`):
+
+| Selected entry | Types offered | Parent of the new entity |
+|---|---|---|
+| A `Basic/Tree` or `Basic/TreeNode` entity | non-abstract types derived from `Basic/TreeNode` | the selected entity (role `parent`) |
+| Anything else: nothing, a CK model or type node, an entity of another type | non-abstract types derived from `System/Entity` | none (root level) |
+
+So a data model whose types derive from `System/Entity` and not from the Basic tree can be entered in any app that
+embeds the Runtime Browser. When the type query fails, the picker shows the error (message key `loadError` of
+`ckTypeSelectorInput`) instead of an empty list.
+
 ## Themes
 
 The runtime-browser styles are **independent from Kendo** and work with any Kendo theme already imported by your app. When Kendo is present, the styles apply LCARS-themed overrides via CSS variables.

@@ -365,7 +365,7 @@ export interface CreateInput {
   };
   /**
    * Base CK type ID used to filter the type selector to only show derived types.
-   * For child creation this is typically 'Basic/TreeNode'; for root-level it is 'Basic/Tree'.
+   * The Runtime Browser passes 'Basic/TreeNode' under a selected Basic tree entry and 'System/Entity' otherwise.
    */
   derivedFromRtCkTypeId?: string;
   /**

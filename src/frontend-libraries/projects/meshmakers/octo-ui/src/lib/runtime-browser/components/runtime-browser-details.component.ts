@@ -559,7 +559,7 @@ implements OnChanges, AfterViewInit
   /**
    * Activates the creation UI and provides necessary data
    * @param parentNode The tree node under which the new entity will be created, or null for root-level creation
-   * @param derivedFromRtCkTypeId Base type ID to filter the type selector (e.g. 'Basic/TreeNode' or 'Basic/Tree')
+   * @param derivedFromRtCkTypeId Base type ID to filter the type selector (e.g. 'Basic/TreeNode' or 'System/Entity')
    */
   public enterCreateMode(
     parentNode: TreeItemDataTyped<BrowserItem> | null,

@@ -485,6 +485,60 @@ describe('CkTypeSelectorDialogComponent', () => {
       expect(component.gridData.data).toEqual([]);
       expect(component.gridData.total).toBe(0);
     });
+
+    it('should show the error of a failed type query above the grid', () => {
+      ckTypeSelectorServiceMock.getCkTypes.mockReturnValue(throwError(() => new Error('Access denied')));
+      fixture.detectChanges();
+      expect(component.loadError).toBe('The types could not be loaded: Access denied');
+      const alert = fixture.nativeElement.querySelector('.load-error') as HTMLElement | null;
+      expect(alert?.textContent?.trim()).toBe('The types could not be loaded: Access denied');
+    });
+
+    it('should show no error after a successful load', () => {
+      fixture.detectChanges();
+      expect(component.loadError).toBeNull();
+      expect(fixture.nativeElement.querySelector('.load-error')).toBeNull();
+    });
+  });
+
+  describe('Derived types (Runtime Browser Create picker)', () => {
+    const entityTypes: CkTypeSelectorItem[] = Array.from({ length: 60 }, (_, i) => ({
+      fullName: `Demo-1.0.0/Type${i}-1`,
+      rtCkTypeId: `Demo/Type${i}`,
+      baseTypeRtCkTypeId: 'System/Entity',
+      isAbstract: false,
+      isFinal: false,
+    }));
+
+    let getDerivedCkTypes: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      getDerivedCkTypes = vi.fn().mockReturnValue(of({ items: entityTypes, totalCount: entityTypes.length }));
+      (ckTypeSelectorServiceMock as unknown as { getDerivedCkTypes: unknown }).getDerivedCkTypes = getDerivedCkTypes;
+      component.data = { ...mockDialogData, derivedFromRtCkTypeId: 'System/Entity' };
+    });
+
+    it('should list the types derived from System/Entity, one page at a time', () => {
+      fixture.detectChanges();
+      expect(getDerivedCkTypes).toHaveBeenCalledWith('System/Entity', { searchText: undefined });
+      expect(component.gridData.total).toBe(60);
+      expect(component.gridData.data.length).toBe(50);
+      expect((component.gridData.data[0] as CkTypeSelectorItem).rtCkTypeId).toBe('Demo/Type0');
+    });
+
+    it('should show the second page of derived types', () => {
+      fixture.detectChanges();
+      component.onPageChange({ skip: 50, take: 50 });
+      expect(component.gridData.data.length).toBe(10);
+      expect((component.gridData.data[0] as CkTypeSelectorItem).rtCkTypeId).toBe('Demo/Type50');
+    });
+
+    it('should show the error of a failed derived-types query', () => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error('GraphQL error')));
+      fixture.detectChanges();
+      expect(component.gridData.data).toEqual([]);
+      expect(component.loadError).toBe('The types could not be loaded: GraphQL error');
+    });
   });
 
   describe('Abstract type handling', () => {

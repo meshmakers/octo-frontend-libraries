@@ -83,6 +83,8 @@ export interface CkTypeSelectorDialogResult {
         </div>
       </div>
 
+      <div class="load-error" *ngIf="loadError" role="alert">{{ loadError }}</div>
+
       <div class="grid-container">
         <kendo-grid
           [data]="gridData"
@@ -242,6 +244,15 @@ export interface CkTypeSelectorDialogResult {
       opacity: 0.8;
     }
 
+    .load-error {
+      padding: 8px 12px;
+      border: 1px solid var(--kendo-color-error);
+      border-radius: 4px;
+      color: var(--kendo-color-error);
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
     .selection-info {
       margin-top: 12px;
       padding: 8px 12px;
@@ -278,6 +289,8 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
 
   public gridData: GridDataResult = { data: [], total: 0 };
   public isLoading = false;
+  /** The error of the last failed type query, shown above the grid; null when the last query succeeded. */
+  public loadError: string | null = null;
   public pageSize = 50;
   public skip = 0;
 
@@ -334,6 +347,7 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
 
   private loadTypes(): void {
     this.isLoading = true;
+    this.loadError = null;
 
     const source$ = this.derivedFromRtCkTypeId
       ? this.getDerivedTypes(this.searchText || undefined)
@@ -347,8 +361,12 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
     this.subscriptions.add(
       source$.subscribe({
         next: (result: CkTypeSelectorResult) => {
+          // The derived-types query returns the whole list (e.g. every type derived from System/Entity),
+          // so the grid pages it here; the plain type query is already paged by the server.
           this.gridData = {
-            data: result.items,
+            data: this.derivedFromRtCkTypeId
+              ? result.items.slice(this.skip, this.skip + this.pageSize)
+              : result.items,
             total: result.totalCount
           };
 
@@ -365,9 +383,13 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
 
           this.isLoading = false;
         },
-        error: () => {
+        error: (error: unknown) => {
+          console.error('CK type load error:', error);
           this.isLoading = false;
           this.gridData = { data: [], total: 0 };
+          // Show the failure instead of an empty grid that reads as "no types exist".
+          const detail = error instanceof Error && error.message ? error.message : String(error);
+          this.loadError = this._messages.loadError.replace('{0}', detail);
         }
       })
     );

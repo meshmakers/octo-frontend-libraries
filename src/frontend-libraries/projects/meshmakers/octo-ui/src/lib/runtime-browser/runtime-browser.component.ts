@@ -47,6 +47,7 @@ import {
   RuntimeBrowserStateService,
 } from './services/runtime-browser-state.service';
 import { TypeHelperService } from './services/type-helper.service';
+import { resolveCreateContext } from './runtime-browser-create-context';
 import { PageComponent } from '../page/page.component';
 
 // Extended type to handle both Runtime Entities and CK Models/Types
@@ -813,13 +814,13 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
    * Main action to initiate the creation of a new node
    */
   protected onCreate(): void {
-    const isRootLevel = !this.selectedItem;
-    const derivedFromRtCkTypeId = isRootLevel ? 'Basic/Tree' : 'Basic/TreeNode';
-
-    this.detailsPanel?.enterCreateMode(
-      this.selectedItem || null,
-      derivedFromRtCkTypeId,
+    // Basic tree entry selected: a Basic/TreeNode child of it; otherwise a root-level entity of any type derived
+    // from System/Entity, so data models that do not use the Basic tree can be created too.
+    const { parent, derivedFromRtCkTypeId } = resolveCreateContext(
+      this.selectedItem,
     );
+
+    this.detailsPanel?.enterCreateMode(parent, derivedFromRtCkTypeId);
   }
 
   protected async onEdit(): Promise<void> {

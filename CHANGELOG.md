@@ -10,6 +10,17 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui/runtime-browser: Create offers every entity type, not only the Basic tree (AB#10575).** Without a selected
+  Basic tree entry (nothing selected, a CK model or type node, or an entity of another type) the Create picker and its
+  Advanced Search offer all non-abstract types derived from `System/Entity` and the new entity is created at root level
+  without a parent; before, they offered only `Basic/Tree`, so a data model that derives its types from `System/Entity`
+  (e.g. the types a builder creates) could not be entered. Under a selected `Basic/Tree` or `Basic/TreeNode` entity it
+  stays as before: `Basic/TreeNode` types, linked to that entity as `parent`.
+- **octo-ui/ck-type-selector-input, ck-type-selector-dialog: a failing type query shows an error (AB#10575).** The
+  picker shows "The types could not be loaded: …" instead of an empty list, the Advanced Search dialog above its grid.
+  New message key `loadError` (`{0}` = error message) in `CkTypeSelectorInputMessages` and
+  `CkTypeSelectorDialogMessages`, also reachable through `RuntimeBrowserMessages.ckTypeSelectorInput`. The dialog now
+  pages a derived-types list itself (that query returns the whole list), 50 types per page.
 - **shared-ui/assistant-core: the state line says "Waiting for your confirmation" while the typed-confirm dialog of a
   high-risk Run is open (AB#10424).** `AssistantService.activity()` is `awaiting-confirmation` while the host's
   `ASSISTANT_PROPOSAL_CONFIRMATION` waits for the person (nothing runs then); it turns `working` only once the Run is

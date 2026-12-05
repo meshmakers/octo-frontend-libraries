@@ -22,6 +22,8 @@ export interface CkTypeSelectorDialogMessages {
   pagerPreviousPage: string;
   pagerNextPage: string;
   noRecords: string;
+  /** Shown above the grid when the type query failed. `{0}` is replaced with the error message. */
+  loadError: string;
   /** Tooltip on the dialog window close (X) button. */
   closeTitle?: string;
   /** Tooltip on the dialog window minimize button. */
@@ -56,6 +58,7 @@ export const DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES: CkTypeSelectorDialogMessa
   pagerPreviousPage: 'Go to the previous page',
   pagerNextPage: 'Go to the next page',
   noRecords: 'No records available.',
+  loadError: 'The types could not be loaded: {0}',
   closeTitle: 'Close',
   minimizeTitle: 'Minimize',
   maximizeTitle: 'Maximize',
