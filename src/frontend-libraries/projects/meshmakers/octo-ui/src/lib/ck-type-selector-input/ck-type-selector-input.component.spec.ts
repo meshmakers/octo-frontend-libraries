@@ -494,6 +494,29 @@ describe('CkTypeSelectorInputComponent', () => {
       expect(component.loadError).toBeNull();
     }));
 
+    it('should query again when the same filter comes back after a failed query', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValueOnce(throwError(() => new Error('GraphQL error')));
+      component.onFilterChange('build');
+      tick(300);
+      component.onFilterChange('b');
+      component.onFilterChange('build');
+      tick(300);
+      expect(getDerivedCkTypes).toHaveBeenCalledTimes(2);
+      expect(component.loadError).toBeNull();
+      expect(component.filteredTypes).toEqual(['TestModel/Building']);
+    }));
+
+    it('should show the error again, not "no types found", when the retried query fails too', fakeAsync(() => {
+      getDerivedCkTypes.mockReturnValue(throwError(() => new Error('GraphQL error')));
+      component.onFilterChange('build');
+      tick(300);
+      component.onFilterChange('b');
+      component.onFilterChange('build');
+      tick(300);
+      expect(getDerivedCkTypes).toHaveBeenCalledTimes(2);
+      expect(component.loadError).toBe('The types could not be loaded: GraphQL error');
+    }));
+
     it('should keep $ patterns of a server message literal and cut a long message', fakeAsync(() => {
       getDerivedCkTypes.mockReturnValue(throwError(() => new Error(`bad $& value\n${'x'.repeat(300)}`)));
       component.onFilterChange('build');

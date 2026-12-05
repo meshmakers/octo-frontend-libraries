@@ -35,7 +35,6 @@ import {
 import { Subject, Subscription } from 'rxjs';
 import {
   debounceTime,
-  distinctUntilChanged,
   switchMap,
   tap,
   catchError,
@@ -218,7 +217,9 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
   @Input() derivedFromRtCkTypeId?: string;
   /**
    * CK models whose types are left out, each with every model below it (`System` also leaves out `System.Ui`).
-   * Applies to the list and to the Advanced Search. A UI filter, not an authorization boundary.
+   * Applies to the list and to the Advanced Search. A UI filter, not an authorization boundary. Meant for use with
+   * `derivedFromRtCkTypeId`: without it the Advanced Search pages on the server and drops excluded types from each
+   * page, so a page can show fewer rows.
    */
   @Input() excludedCkModels: readonly string[] = [];
 
@@ -422,7 +423,8 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
     this.subscriptions.add(
       this.searchSubject.pipe(
         debounceTime(this.debounceMs),
-        distinctUntilChanged(),
+        // No distinctUntilChanged: the same filter again (after shortening it, or on focus with an empty list) must
+        // query again, so a failed query can be retried and never reads as "no types found".
         tap(() => {
           this.isLoading = true;
           this.loadError = null;

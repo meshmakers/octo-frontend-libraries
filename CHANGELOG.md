@@ -33,6 +33,8 @@ starts a new empty "Unreleased" section.
   `CkTypeSelectorDialogMessages`, also reachable through `RuntimeBrowserMessages.ckTypeSelectorInput`. The dialog now
   pages a derived-types list itself (that query returns the whole list), 50 types per page, and only its latest load
   fills the grid. The error detail is shown on one line, cut to 200 characters (the full error goes to the console).
+  The picker queries again for the same filter (no `distinctUntilChanged` any more), so a failed query can be retried.
+  `excludedCkModels` is meant for use with `derivedFromRtCkTypeId` (see the input's doc).
 - **shared-ui/assistant-core: the state line says "Waiting for your confirmation" while the typed-confirm dialog of a
   high-risk Run is open (AB#10424).** `AssistantService.activity()` is `awaiting-confirmation` while the host's
   `ASSISTANT_PROPOSAL_CONFIRMATION` waits for the person (nothing runs then); it turns `working` only once the Run is
