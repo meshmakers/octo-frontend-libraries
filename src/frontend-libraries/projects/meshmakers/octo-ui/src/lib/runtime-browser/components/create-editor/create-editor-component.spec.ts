@@ -273,6 +273,31 @@ describe('CreateEditorComponent: required relations', () => {
     expect(component.relatedTypes()).toEqual([]);
   });
 
+  it('keeps the filter box and the cut-list hint while the filter narrows the candidates', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      key: `Test/Container@c${i}`,
+      rtId: `c${i}`,
+      ckTypeId: 'Test/Container',
+      label: `Container ${i}`,
+    }));
+    candidatesOf.mockResolvedValue({ items: many, totalCount: 30 });
+    setUp({ parent: {} });
+    await chooseItemType();
+    const filter = (component as unknown as { onRelationFilter(field: unknown, text: string): void }).onRelationFilter.bind(component);
+
+    expect(component.relationFields()[0].filterable).toBe(true);
+    filter(component.relationFields()[0], 'Container 1');
+
+    const field = component.relationFields()[0];
+    expect(field.candidates.map((c) => c.label)).toEqual(['Container 1', 'Container 10', 'Container 11']);
+    expect(field.filterable).toBe(true);
+    expect(field.loadedCount).toBe(12);
+    expect(field.totalCount).toBe(30);
+
+    filter(field, '');
+    expect(component.relationFields()[0].candidates).toHaveLength(12);
+  });
+
   it('ignores the relations of a type that was replaced while they loaded', async () => {
     let resolveFirst: (roles: RequiredAssociationRole[]) => void = () => undefined;
     requiredRolesOf
@@ -288,5 +313,24 @@ describe('CreateEditorComponent: required relations', () => {
 
     expect(component.relationFields()).toEqual([]);
     expect(component.relationState()).toBe('ready');
+  });
+
+  it('never filters a newer type with the candidates of an older load of the same role', async () => {
+    let resolveFirstCandidates: (value: { items: AssociationCandidate[]; totalCount: number }) => void = () => undefined;
+    const OTHER: AssociationCandidate = { key: 'Test/Other@o1', rtId: 'o1', ckTypeId: 'Test/Other', label: 'Other' };
+    candidatesOf
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveFirstCandidates = resolve)))
+      .mockResolvedValueOnce({ items: [CONTAINER_B], totalCount: 1 });
+    setUp({ parent: {} });
+    internals().onCkTypeSelected(ITEM_TYPE);
+    await settle();
+    internals().onCkTypeSelected({ ...ITEM_TYPE, fullName: 'Test-1.0.0/Note-1', rtCkTypeId: 'Test/Note' });
+    await settle();
+
+    resolveFirstCandidates({ items: [OTHER], totalCount: 1 });
+    await settle();
+    (component as unknown as { onRelationFilter(field: unknown, text: string): void }).onRelationFilter(component.relationFields()[0], '');
+
+    expect(component.relationFields()[0].candidates).toEqual([CONTAINER_B]);
   });
 });

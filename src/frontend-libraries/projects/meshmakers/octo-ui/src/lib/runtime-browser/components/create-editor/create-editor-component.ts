@@ -56,12 +56,20 @@ export interface RelationField {
   label: string;
   /** Name of the target type, e.g. `Folder`. */
   typeName: string;
+  /** The candidates the dropdown shows now (the loaded ones, narrowed by the filter text). */
   candidates: AssociationCandidate[];
-  /** How many entities of the target type exist (more than `candidates` when the list was cut). */
+  /** How many candidates were loaded (before any filter). */
+  loadedCount: number;
+  /** The dropdown offers a filter box: decided once from the loaded list, so filtering never removes it. */
+  filterable: boolean;
+  /** How many entities of the target type exist (more than `loadedCount` when the list was cut). */
   totalCount: number;
   /** The candidates could not be loaded. */
   loadFailed: boolean;
 }
+
+/** A relation dropdown offers a filter box above this many loaded candidates. */
+export const RELATION_FILTER_THRESHOLD = 10;
 
 /** State of the required relations of the chosen type. */
 export type RelationLoadState = 'idle' | 'loading' | 'ready' | 'error';
@@ -146,7 +154,7 @@ export type RelationLoadState = 'idle' | 'loading' | 'ready' | 'error';
                     valueField="key"
                     [value]="relationValues()[field.role.roleName] ?? null"
                     [defaultItem]="relationPlaceholder(field)"
-                    [filterable]="field.candidates.length > 10"
+                    [filterable]="field.filterable"
                     (filterChange)="onRelationFilter(field, $event)"
                     (valueChange)="onRelationChosen(field, $event)"
                     (blur)="markRelationTouched(field)"
@@ -155,9 +163,9 @@ export type RelationLoadState = 'idle' | 'loading' | 'ready' | 'error';
                     <p class="relation-error">{{ resolvedMessages().relationCandidatesLoadFailed }}</p>
                   } @else if (field.totalCount === 0) {
                     <p class="relation-message">{{ format(resolvedMessages().noRelationCandidates, { type: field.typeName }) }}</p>
-                  } @else if (field.totalCount > field.candidates.length) {
+                  } @else if (field.totalCount > field.loadedCount) {
                     <p class="relation-message">
-                      {{ format(resolvedMessages().relationCandidatesTruncated, { count: field.candidates.length, total: field.totalCount }) }}
+                      {{ format(resolvedMessages().relationCandidatesTruncated, { count: field.loadedCount, total: field.totalCount }) }}
                     </p>
                   }
                   @if (showRelationError(field)) {
@@ -608,6 +616,7 @@ export class CreateEditorComponent {
       );
       const fields: RelationField[] = [];
       const values: RelationValues = {};
+      const loaded = new Map<string, AssociationCandidate[]>();
       for (const role of roles) {
         let candidates: AssociationCandidate[] = [];
         let totalCount = 0;
@@ -641,19 +650,23 @@ export class CreateEditorComponent {
             console.warn('Could not check whether the context entity fits relation', role.rtRoleId, error);
           }
         }
-        this.allCandidates.set(role.roleName, candidates);
+        loaded.set(role.roleName, candidates);
         fields.push({
           role,
           label: relationLabel(role),
           typeName: typeNameOf(role.targetRtCkTypeId),
           candidates,
+          loadedCount: candidates.length,
+          filterable: candidates.length > RELATION_FILTER_THRESHOLD,
           totalCount,
           loadFailed,
         });
       }
       if (token !== this.relationLoadToken) {
+        // A newer type was chosen meanwhile: its state must not get this load's candidates.
         return;
       }
+      loaded.forEach((candidates, roleName) => this.allCandidates.set(roleName, candidates));
       this.relationFields.set(fields);
       this.relationValues.set(values);
       this.relationState.set('ready');

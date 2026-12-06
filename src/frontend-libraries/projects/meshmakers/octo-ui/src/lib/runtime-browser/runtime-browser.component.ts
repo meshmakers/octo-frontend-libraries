@@ -795,7 +795,7 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
           variables: {
             ckTypeId: ckTypeId,
             rtId: rtId,
-            // Existence check only — no attributes (SECRET-safe, AB#5542).
+            // Existence check only — no attributes (SECRET-safe).
             attributeNames: [],
           },
         }),
@@ -873,7 +873,7 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
       const { rtId, ckTypeId } = RtEntityIdHelper.decode(encoded);
       const result = await firstValueFrom(
         this.getRuntimeEntityByIdGQL.fetch({
-          // Label only: the non-secret name attribute (SECRET-safe, AB#5542).
+          // Label only: the non-secret name attribute (SECRET-safe).
           variables: { ckTypeId, rtId, attributeNames: ['name'] },
         }),
       );
