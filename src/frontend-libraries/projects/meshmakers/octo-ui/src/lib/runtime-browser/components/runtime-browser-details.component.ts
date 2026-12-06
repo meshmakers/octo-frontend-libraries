@@ -47,6 +47,7 @@ import {
 } from '../runtime-browser.model';
 import { RuntimeBrowserStateService } from '../services/runtime-browser-state.service';
 import { TypeHelperService } from '../services/type-helper.service';
+import type { CreateRelatedContext } from '../runtime-browser-create-context';
 import {
   CreateEditorComponent,
   CreateInput,
@@ -568,6 +569,7 @@ implements OnChanges, AfterViewInit
     parentNode: TreeItemDataTyped<BrowserItem> | null,
     derivedFromRtCkTypeId?: string,
     excludedCkModels?: readonly string[],
+    related?: CreateRelatedContext,
   ): void {
     const rtEntityDto = parentNode as TreeItemDataTyped<RtEntityDto>;
 
@@ -579,6 +581,10 @@ implements OnChanges, AfterViewInit
       },
       derivedFromRtCkTypeId,
       excludedCkModels,
+      ...(related?.entity && {
+        contextEntity: related.entity,
+        relatedTypesOnly: related.relatedTypesOnly ?? false,
+      }),
     };
 
     // Toggle the UI state to show the creation form

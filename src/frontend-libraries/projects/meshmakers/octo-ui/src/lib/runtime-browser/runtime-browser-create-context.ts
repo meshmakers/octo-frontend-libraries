@@ -28,7 +28,29 @@ export interface RuntimeBrowserCreateContext {
   derivedFromRtCkTypeId: string;
   /** CK models the Create picker and its Advanced Search leave out (a model and every model below it). */
   excludedCkModels: readonly string[];
+  /**
+   * A selected runtime entity that is no Basic tree entry: no parent of the new entity, but the create form presets
+   * every required relation whose target type accepts it.
+   */
+  contextEntity?: CreateContextEntity;
 }
+
+/** An existing entity a new one is created in relation to (ckTypeId in RtCkTypeId format). */
+export interface CreateContextEntity {
+  ckTypeId: string;
+  rtId: string;
+  name?: string;
+}
+
+/** Create in relation to an existing entity (the entity detail page's "Add related entity", or a selected entity). */
+export interface CreateRelatedContext {
+  entity: CreateContextEntity;
+  /** Offer only the types that can be related to the entity instead of the type selector. */
+  relatedTypesOnly?: boolean;
+}
+
+/** Query parameter of the browser route that opens Create in relation to an entity (value: encoded entity id). */
+export const CREATE_RELATED_TO_QUERY_PARAM = 'createRelatedTo';
 
 /**
  * Decides the create context from the selected browser entry.
@@ -56,11 +78,17 @@ export function resolveCreateContext(
     };
   }
 
-  return {
+  const context: RuntimeBrowserCreateContext = {
     parent: null,
     derivedFromRtCkTypeId: ANY_ENTITY_RT_CK_TYPE_ID,
     excludedCkModels: ROOT_LEVEL_EXCLUDED_CK_MODELS,
   };
+  const rtId = (selectedItem?.item as { rtId?: unknown } | undefined)?.rtId;
+  if (ckTypeId && typeof rtId === 'string') {
+    // A selected entity that is no tree entry: root level, but its required relations to it are preset.
+    context.contextEntity = { ckTypeId, rtId, name: selectedItem?.text ?? '' };
+  }
+  return context;
 }
 
 /**

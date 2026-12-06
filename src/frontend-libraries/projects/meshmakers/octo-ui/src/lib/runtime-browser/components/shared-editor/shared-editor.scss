@@ -61,6 +61,38 @@
     border: 1px dashed var(--kendo-color-border, rgba(0, 0, 0, 0.1));
   }
 
+  .required-relations {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+
+    .required-relations-title {
+      grid-column: span 2;
+      margin: 0;
+      font-weight: 600;
+    }
+  }
+
+  .relation-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .relation-message {
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+
+  .relation-error,
+  .missing-relations {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--kendo-color-error, #d51923);
+  }
+
   .entity-editor-actions {
     display: flex;
     flex-direction: row;

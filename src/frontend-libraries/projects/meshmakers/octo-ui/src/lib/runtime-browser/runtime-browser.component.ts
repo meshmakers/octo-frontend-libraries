@@ -10,6 +10,7 @@ import {
   ViewChild,
   ChangeDetectionStrategy
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommandItem, TreeItemDataTyped } from '@meshmakers/shared-services';
 import {
@@ -49,9 +50,13 @@ import {
 } from './services/runtime-browser-state.service';
 import { TypeHelperService } from './services/type-helper.service';
 import {
+  ANY_ENTITY_RT_CK_TYPE_ID,
+  CREATE_RELATED_TO_QUERY_PARAM,
   prepareCreate,
   resolveEntityToOpenAfterCreate,
+  ROOT_LEVEL_EXCLUDED_CK_MODELS,
 } from './runtime-browser-create-context';
+import { entityDisplayName } from './models/entity-display-name';
 import { PageComponent } from '../page/page.component';
 
 // Extended type to handle both Runtime Entities and CK Models/Types
@@ -112,6 +117,7 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
   private readonly confirmation = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly stateService = inject(RuntimeBrowserStateService);
   private readonly typeHelperService = inject(TypeHelperService);
   private readonly notificationService = inject(NotificationService);
@@ -259,14 +265,18 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     // Load the selectable perspectives for the switcher (AB#4263).
     void this.loadPerspectives();
-    // Restore tree state after the tree has been initialized
-    this.waitForTreeComponent().then((isReady) => {
-      if (isReady) {
-        this.restoreTreeState();
-      } else {
-        console.warn('⚠️ Tree component not ready, skipping state restoration');
-      }
-    });
+    // Restore tree state after the tree has been initialized, then open Create for a related entity when the entity
+    // detail page's "Add related entity" asked for it (query parameter): the restored selection would otherwise
+    // replace the create form again.
+    this.waitForTreeComponent()
+      .then(async (isReady) => {
+        if (isReady) {
+          await this.restoreTreeState();
+        } else {
+          console.warn('⚠️ Tree component not ready, skipping state restoration');
+        }
+      })
+      .finally(() => void this.openCreateRelatedFromRoute());
   }
 
   /**
@@ -840,10 +850,56 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
           context.parent,
           context.derivedFromRtCkTypeId,
           context.excludedCkModels,
+          context.contextEntity ? { entity: context.contextEntity } : undefined,
         );
       }
     } finally {
       this.isPreparingCreate = false;
+    }
+  }
+
+  /**
+   * Opens Create in relation to the entity named by the {@link CREATE_RELATED_TO_QUERY_PARAM} query parameter (set by
+   * the entity detail page's "Add related entity"): the type list offers the types that can be related to it, and
+   * the required relations to it are preset. The parameter is removed from the URL afterwards, so a reload does not
+   * open Create again. An unknown or malformed entity id opens nothing.
+   */
+  protected async openCreateRelatedFromRoute(): Promise<void> {
+    const encoded = this.route.snapshot?.queryParamMap?.get(CREATE_RELATED_TO_QUERY_PARAM);
+    if (!encoded) {
+      return;
+    }
+    try {
+      const { rtId, ckTypeId } = RtEntityIdHelper.decode(encoded);
+      const result = await firstValueFrom(
+        this.getRuntimeEntityByIdGQL.fetch({
+          // Label only: the non-secret name attribute (SECRET-safe, AB#5542).
+          variables: { ckTypeId, rtId, attributeNames: ['name'] },
+        }),
+      );
+      const entity = result.data?.runtime?.runtimeEntities?.items?.[0];
+      if (!entity?.rtId || !entity.ckTypeId) {
+        console.warn(`Create related: entity not found: ${ckTypeId}@${rtId}`);
+        return;
+      }
+      const entityRtId = String(entity.rtId);
+      const entityCkTypeId = String(entity.ckTypeId);
+      this.detailsPanel?.enterCreateMode(null, ANY_ENTITY_RT_CK_TYPE_ID, ROOT_LEVEL_EXCLUDED_CK_MODELS, {
+        entity: {
+          ckTypeId: entityCkTypeId,
+          rtId: entityRtId,
+          name: entityDisplayName({ ...entity, rtId: entityRtId, ckTypeId: entityCkTypeId }),
+        },
+        relatedTypesOnly: true,
+      });
+    } catch (error) {
+      console.error('Create related: cannot open Create for', encoded, error);
+    } finally {
+      // Only the address bar: a router navigation here could supersede the navigation that is still activating this
+      // page and replace the create form by a fresh browser without the parameter.
+      const tree = this.router.parseUrl(this.router.url);
+      delete tree.queryParams[CREATE_RELATED_TO_QUERY_PARAM];
+      this.location.replaceState(this.router.serializeUrl(tree));
     }
   }
 

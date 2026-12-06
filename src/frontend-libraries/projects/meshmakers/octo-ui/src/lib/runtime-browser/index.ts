@@ -8,6 +8,8 @@ export * from './runtime-browser-page.component';
 export * from './runtime-browser.routes';
 export * from './runtime-browser.tokens';
 export * from './services/association-validation.service';
+export * from './services/required-association.service';
+export * from './models/entity-display-name';
 export * from './services/runtime-browser-state.service';
 export * from './services/secret-safe-attribute-names.service';
 export * from './services/tree-navigation-config.service';

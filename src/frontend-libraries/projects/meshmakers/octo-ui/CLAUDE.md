@@ -173,6 +173,20 @@ active light/dark theme; no per-drawer token namespace is exposed.
 `DEFAULT_RUNTIME_BROWSER_MESSAGES` for English defaults or build translated values using the
 app's translation system.
 
+## Runtime Browser create: required relations
+
+The server refuses a create when the new entity's type has an outbound association with multiplicity `One` and the
+statement does not create it (`AssociationCardinalityViolationOnCreate`, "Inbound association ... has minimum
+multiplicity of 'One'" although the role is outbound on the new type). The create editor
+(`components/create-editor/`) therefore reads those roles with `RequiredAssociationService.requiredRolesOf` once a type
+is chosen and asks for a target per role; the generic create input takes the outbound navigation property in
+lowerCamelCase as `roleName` (asset repository `RtMutationBase.TryHandleOutboundAssoc`). Rules reviewers must keep:
+Save is disabled while a relation is empty or the role read failed (fail closed, never "no roles" on error); the tree
+parent covers `System/ParentChild`, so that role is only asked without a tree parent; the context entity (a selected
+non-tree entity, or the entity detail page's "Add related entity" via the `createRelatedTo` query parameter) is preset
+only into relations whose target type accepts its type. Candidate lists select only `name` (SECRET-safe) and use the
+shared label rule `entityDisplayName`. Usage: `RUNTIME_BROWSER_USAGE.md`, "Required relations".
+
 ## Runtime Browser node labels
 
 `RuntimeBrowserDataSource.extractDisplayName` is the single rule for the text of an entity

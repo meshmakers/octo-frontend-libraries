@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { NotificationService } from '@progress/kendo-angular-notification';
-import { arrowLeftIcon } from '@progress/kendo-svg-icons';
+import { arrowLeftIcon, plusIcon } from '@progress/kendo-svg-icons';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import {
   DeleteStrategiesDto,
@@ -28,6 +28,7 @@ import {
   RuntimeBrowserMessages,
 } from './runtime-browser.model';
 import { RUNTIME_BROWSER_MESSAGES } from './runtime-browser.tokens';
+import { CREATE_RELATED_TO_QUERY_PARAM } from './runtime-browser-create-context';
 
 @Component({
   selector: 'mm-entity-detail',
@@ -56,6 +57,15 @@ import { RUNTIME_BROWSER_MESSAGES } from './runtime-browser.tokens';
               <p class="entity-type">{{ entity.ckTypeId }}</p>
             </div>
           </div>
+          <button
+            kendoButton
+            size="small"
+            class="add-related-entity"
+            [svgIcon]="plusIcon"
+            (click)="addRelatedEntity()"
+          >
+            {{ _messages.addRelatedEntity ?? 'Add related entity' }}
+          </button>
         }
       </div>
 
@@ -103,6 +113,7 @@ export class EntityDetailComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
 
   protected readonly arrowLeftIcon = arrowLeftIcon;
+  protected readonly plusIcon = plusIcon;
 
   /**
    * Texts: the `messages` input, else the RUNTIME_BROWSER_MESSAGES of the route (this page is routed,
@@ -175,6 +186,24 @@ export class EntityDetailComponent implements OnInit, OnDestroy {
 
   navigateBack(): void {
     this.location.back();
+  }
+
+  /**
+   * Opens the browser's Create in relation to the shown entity: the browser route (the parent of this page's
+   * `entity/:id` route) with the entity in the `createRelatedTo` query parameter.
+   */
+  async addRelatedEntity(): Promise<void> {
+    if (!this.entity?.rtId || !this.entity.ckTypeId) {
+      return;
+    }
+    const encodedId = RtEntityIdHelper.encode(String(this.entity.rtId), String(this.entity.ckTypeId));
+    // Relative to the parent route, not '..' from this one: '..' from the two-segment path `entity/:id` removes only
+    // `:id`, and the host's fallback route would then redirect to the browser without the query parameter.
+    const parent = this.route.parent;
+    await this.router.navigate(parent ? ['.'] : ['..'], {
+      relativeTo: parent ?? this.route,
+      queryParams: { [CREATE_RELATED_TO_QUERY_PARAM]: encodedId },
+    });
   }
 
   async navigateToEntity(rtId: string, ckTypeId: string): Promise<void> {

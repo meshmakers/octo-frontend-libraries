@@ -1,0 +1,22 @@
+# Candidate targets of a required association in the create form (runtimeEntities(ckId) also
+# returns entities of derived types). SECRET-safe: only the non-secret `name` attribute, for the
+# label rule of the runtime browser (rtDisplayName, then name, then rtWellKnownName).
+query getAssociationTargetCandidates($ckTypeId: String!, $first: Int) {
+  runtime {
+    runtimeEntities(ckId: $ckTypeId, first: $first) {
+      totalCount
+      items {
+        rtId
+        ckTypeId
+        rtDisplayName
+        rtWellKnownName
+        attributes(attributeNames: ["name"]) {
+          items {
+            attributeName
+            value
+          }
+        }
+      }
+    }
+  }
+}
