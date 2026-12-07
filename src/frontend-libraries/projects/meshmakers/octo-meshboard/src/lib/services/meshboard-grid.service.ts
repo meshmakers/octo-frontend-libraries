@@ -108,42 +108,32 @@ export class MeshBoardGridService {
 
   /**
    * Resolves overlapping widgets by moving them to non-overlapping positions.
+   * Of widgets on top of each other the later one in the array moves; every widget that overlaps no earlier
+   * staying widget keeps its position, and the moving widgets only take cells no staying widget holds.
+   * Banner-zone widgets are rendered outside the grid and take no part.
    * Modifies the widgets array in place.
    * Returns the list of widgets that were moved.
    */
   resolveOverlaps(widgets: AnyWidgetConfig[], maxColumns: number): AnyWidgetConfig[] {
-    const movedWidgets: AnyWidgetConfig[] = [];
-    const occupiedCells = new Set<string>();
-
+    const stays: AnyWidgetConfig[] = [];
+    const moves: AnyWidgetConfig[] = [];
     for (const widget of widgets) {
-      // Skip banner-zone widgets — they are rendered outside the grid
-      // and should not participate in grid overlap detection.
       if (widget.zone === 'banner') continue;
+      const collides = this.wouldCauseOverlap(stays, widget.id, widget.col, widget.row, widget.colSpan, widget.rowSpan);
+      (collides ? moves : stays).push(widget);
+    }
 
-      const cells = this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan);
-      const hasOverlap = cells.some(c => occupiedCells.has(`${c.row},${c.col}`));
-
-      if (hasOverlap) {
-        // Find a new position for this widget
-        const newPos = this.findAvailablePositionWithOccupied(
-          widget.colSpan,
-          widget.rowSpan,
-          maxColumns,
-          occupiedCells
-        );
-        widget.col = newPos.col;
-        widget.row = newPos.row;
-        movedWidgets.push(widget);
-      }
-
-      // Mark cells as occupied
-      const finalCells = this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan);
-      for (const cell of finalCells) {
+    const occupiedCells = this.getOccupiedCells(stays);
+    for (const widget of moves) {
+      const newPos = this.findAvailablePositionWithOccupied(widget.colSpan, widget.rowSpan, maxColumns, occupiedCells);
+      widget.col = newPos.col;
+      widget.row = newPos.row;
+      for (const cell of this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan)) {
         occupiedCells.add(`${cell.row},${cell.col}`);
       }
     }
 
-    return movedWidgets;
+    return moves;
   }
 
   /**
