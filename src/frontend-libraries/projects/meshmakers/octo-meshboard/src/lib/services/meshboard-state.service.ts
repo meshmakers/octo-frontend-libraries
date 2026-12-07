@@ -22,6 +22,9 @@ import { normalizeTimeShift, shiftCalendarSelection, shiftRange, shiftWholeDayRa
 
 /** The CK model required for the MeshBoard feature */
 const REQUIRED_CK_MODEL = 'System.UI';
+
+/** Result of an initial load that a newer one overtook (AB#10519). */
+const OVERTAKEN = Symbol('overtaken');
 const REQUIRED_CK_MODEL_MIN_VERSION = '1.0.1';
 
 /**
@@ -33,6 +36,19 @@ const REQUIRED_CK_MODEL_MIN_VERSION = '1.0.1';
 export type HostTimeRangeState =
   | { status: 'valid'; from: Date; to: Date }
   | { status: 'invalid'; reason: string };
+
+/**
+ * Options of the loads that switch the shared board ({@link MeshBoardStateService.loadInitialMeshBoard},
+ * {@link MeshBoardStateService.switchToMeshBoard}, {@link MeshBoardStateService.switchToMeshBoardByWellKnownName}).
+ */
+export interface MeshBoardLoadOptions {
+  /**
+   * Cancels the load (AB#10519): once aborted, the load writes nothing into the shared, root-provided
+   * state and resolves with no widgets. A view aborts it when it is destroyed, so a board it was still
+   * loading never replaces the board of the view that followed it.
+   */
+  signal?: AbortSignal;
+}
 
 /**
  * Service that manages MeshBoard state and persistence.
@@ -107,6 +123,18 @@ export class MeshBoardStateService {
    */
   private readonly _loadedTenantId = signal<string | null>(null);
   readonly loadedTenantId = this._loadedTenantId.asReadonly();
+  /**
+   * Counts the calls of {@link switchToMeshBoard}. Only the latest call may apply its board: one that
+   * resolves after a newer call started is stale and is dropped (AB#10519).
+   */
+  private switchGeneration = 0;
+  /**
+   * Counts the calls of {@link loadInitialMeshBoard}. Only the latest call may write the board list and
+   * the model flag, also for hosts that pass no signal (AB#10519).
+   */
+  private loadGeneration = 0;
+  /** The newest initial load; an overtaken call answers with it (AB#10519). */
+  private latestInitialLoad: Promise<AnyWidgetConfig[] | typeof OVERTAKEN> | null = null;
 
   // Public computed signals
   readonly meshBoardConfig = computed(() => this._meshBoardConfig());
@@ -155,7 +183,27 @@ export class MeshBoardStateService {
    * Loads the initial MeshBoard from backend or starts with empty MeshBoard.
    * Only loads if the required CK model (System.UI) is available.
    */
-  async loadInitialMeshBoard(): Promise<AnyWidgetConfig[]> {
+  async loadInitialMeshBoard(options?: MeshBoardLoadOptions): Promise<AnyWidgetConfig[]> {
+    const generation = ++this.loadGeneration;
+    const load = this.runInitialLoad(generation, options);
+    this.latestInitialLoad = load;
+    let result = await load;
+    // Overtaken by a newer initial load (AB#10519): it wrote nothing; answer with the newest load, so
+    // a caller reading availableMeshBoards() afterwards sees the list.
+    while (result === OVERTAKEN && !options?.signal?.aborted && this.latestInitialLoad) {
+      result = await this.latestInitialLoad;
+    }
+    return result === OVERTAKEN ? [] : result;
+  }
+
+  private async runInitialLoad(
+    generation: number,
+    options?: MeshBoardLoadOptions
+  ): Promise<AnyWidgetConfig[] | typeof OVERTAKEN> {
+    const switchGenerationAtStart = this.switchGeneration;
+    // Aborted, or overtaken by a newer initial load: write nothing (AB#10519).
+    const stale = (): AnyWidgetConfig[] | typeof OVERTAKEN | null =>
+      options?.signal?.aborted ? [] : generation !== this.loadGeneration ? OVERTAKEN : null;
     this._isLoading.set(true);
 
     try {
@@ -164,9 +212,15 @@ export class MeshBoardStateService {
         REQUIRED_CK_MODEL,
         REQUIRED_CK_MODEL_MIN_VERSION
       );
+      const staleAfterModel = stale();
+      if (staleAfterModel) {
+        return staleAfterModel;
+      }
       this._isModelAvailable.set(modelAvailable);
 
       if (!modelAvailable) {
+        // A switch an older load started must not put its board up now.
+        ++this.switchGeneration;
         console.warn(
           `MeshBoard feature not available: CK model '${REQUIRED_CK_MODEL}' >= ${REQUIRED_CK_MODEL_MIN_VERSION} is not installed in this tenant.`
         );
@@ -174,12 +228,21 @@ export class MeshBoardStateService {
       }
 
       const meshBoards = await this.persistenceService.getMeshBoards();
+      const staleAfterList = stale();
+      if (staleAfterList) {
+        return staleAfterList;
+      }
       this._availableMeshBoards.set(meshBoards);
 
       if (meshBoards.length > 0) {
-        return await this.switchToMeshBoard(meshBoards[0].rtId);
+        return await this.switchToMeshBoard(meshBoards[0].rtId, options);
       } else {
-        // No MeshBoards exist - start with empty MeshBoard
+        // No MeshBoards exist - start with empty MeshBoard, unless a switch started meanwhile.
+        if (switchGenerationAtStart !== this.switchGeneration) {
+          return [];
+        }
+        // A switch an older load started before this one must not put its board up after it.
+        ++this.switchGeneration;
         this._persistedMeshBoardId.set(null);
         this._existingWidgetRtIds.set([]);
         return [];
@@ -188,7 +251,10 @@ export class MeshBoardStateService {
       console.error('Error loading MeshBoard:', err);
       return [];
     } finally {
-      this._isLoading.set(false);
+      // An overtaken load leaves the flag to the load that overtook it.
+      if (generation === this.loadGeneration) {
+        this._isLoading.set(false);
+      }
     }
   }
 
@@ -200,8 +266,13 @@ export class MeshBoardStateService {
   /**
    * Switches to a different MeshBoard by rtId.
    * Returns the widgets for data loading.
+   *
+   * The state is shared by every view (root-provided), so a load that finishes late must not win
+   * (AB#10519): a call whose `signal` was aborted, or that a newer call of this method overtook,
+   * applies nothing and resolves with no widgets.
    */
-  async switchToMeshBoard(rtId: string): Promise<AnyWidgetConfig[]> {
+  async switchToMeshBoard(rtId: string, options?: MeshBoardLoadOptions): Promise<AnyWidgetConfig[]> {
+    const generation = ++this.switchGeneration;
     this._isLoading.set(true);
 
     try {
@@ -210,6 +281,9 @@ export class MeshBoardStateService {
       if (result) {
         const config = this.persistenceService.toMeshBoardConfig(result.meshBoard, result.widgets);
         const tenantId = await this.currentTenantId();
+        if (options?.signal?.aborted || generation !== this.switchGeneration) {
+          return [];
+        }
 
         // Fix any overlapping widgets from backend data
         const movedWidgets = this.gridService.resolveOverlaps(config.widgets, config.columns);
@@ -236,7 +310,10 @@ export class MeshBoardStateService {
       console.error('Error switching MeshBoard:', err);
       return this._meshBoardConfig().widgets;
     } finally {
-      this._isLoading.set(false);
+      // A stale call leaves the flag to the call that overtook it.
+      if (generation === this.switchGeneration) {
+        this._isLoading.set(false);
+      }
     }
   }
 
@@ -250,13 +327,19 @@ export class MeshBoardStateService {
    * Loads initial MeshBoards if not already loaded.
    * Returns the widgets for data loading, or null if not found.
    */
-  async switchToMeshBoardByWellKnownName(wellKnownName: string): Promise<AnyWidgetConfig[] | null> {
+  async switchToMeshBoardByWellKnownName(
+    wellKnownName: string,
+    options?: MeshBoardLoadOptions
+  ): Promise<AnyWidgetConfig[] | null> {
     this._isLoading.set(true);
 
     try {
       // Ensure MeshBoards are loaded
       if (this._availableMeshBoards().length === 0) {
-        await this.loadInitialMeshBoard();
+        await this.loadInitialMeshBoard(options);
+      }
+      if (options?.signal?.aborted) {
+        return [];
       }
 
       // Find MeshBoard by well-known name
@@ -265,7 +348,7 @@ export class MeshBoardStateService {
       );
 
       if (meshBoard) {
-        return await this.switchToMeshBoard(meshBoard.rtId);
+        return await this.switchToMeshBoard(meshBoard.rtId, options);
       } else {
         console.warn(`MeshBoard with rtWellKnownName '${wellKnownName}' not found`);
         return null;

@@ -45,6 +45,17 @@ starts a new empty "Unreleased" section.
   fills the grid. The error detail is shown on one line, cut to 200 characters (the full error goes to the console).
   The picker queries again for the same filter (no `distinctUntilChanged` any more), so a failed query can be retried.
   `excludedCkModels` is meant for use with `derivedFromRtCkTypeId` (see the input's doc).
+- **octo-meshboard: a board load that finishes late no longer switches the shared board.** `loadInitialMeshBoard`,
+  `switchToMeshBoard` and `switchToMeshBoardByWellKnownName` take `MeshBoardLoadOptions` (`{ signal?: AbortSignal }`);
+  an aborted load writes no state. Of overlapping `switchToMeshBoard` calls only the latest applies its board, of
+  overlapping `loadInitialMeshBoard` calls only the latest writes the board list, and an initial load in a tenant
+  without boards does not clear a switch that started meanwhile.
+  `MeshBoardViewComponent` aborts its loads when it is destroyed, so a host that recreates the view per board (a
+  fast switch while a board still loads) keeps the board the user picked last.
+- **octo-services/notifications: the GraphQL recipient source is documented as unusable under an enforced identity
+  data policy.** `GraphQlNotificationRecipientCandidatesService` reads `runtime.systemIdentityUser`, which returns no
+  users to callers without `UserManagement` once the identity administration policy runs in Enforce; apps use the
+  default source (identity user directory) instead.
 - **shared-ui/assistant-core: the state line says "Waiting for your confirmation" while the typed-confirm dialog of a
   high-risk Run is open (AB#10424).** `AssistantService.activity()` is `awaiting-confirmation` while the host's
   `ASSISTANT_PROPOSAL_CONFIRMATION` waits for the person (nothing runs then); it turns `working` only once the Run is

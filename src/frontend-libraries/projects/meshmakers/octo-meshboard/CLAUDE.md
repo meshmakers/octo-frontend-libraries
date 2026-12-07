@@ -157,8 +157,9 @@ export class MyComponent {
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `loadInitialMeshBoard()` | `Promise<AnyWidgetConfig[]>` | Load first available MeshBoard |
-| `switchToMeshBoard(rtId)` | `Promise<AnyWidgetConfig[]>` | Switch to specific MeshBoard |
+| `loadInitialMeshBoard(options?)` | `Promise<AnyWidgetConfig[]>` | Load first available MeshBoard. Only the latest call writes the board list; with no boards it does not clear a switch that started meanwhile (AB#10519) |
+| `switchToMeshBoard(rtId, options?)` | `Promise<AnyWidgetConfig[]>` | Switch to specific MeshBoard. Only the latest call applies its board: a call another switch overtook applies nothing (AB#10519) |
+| `switchToMeshBoardByWellKnownName(name, options?)` | `Promise<AnyWidgetConfig[] \| null>` | Switch to the board with that well-known name (`null`: none) |
 | `createNewMeshBoard(name, description?)` | `Promise<string>` | Create new MeshBoard |
 | `deleteMeshBoard(rtId)` | `Promise<void>` | Delete MeshBoard |
 | `addWidget(widget)` | `void` | Add widget to current MeshBoard |
@@ -188,6 +189,11 @@ export class MyComponent {
 | `resolveStreamDataScope(entitySelectorId?, family?, ignoreTimeFilter?)` | `StreamDataScope` | Widget entry point: AB#7582 host gate first (stream data only, `empty`/`invalidTimeRange`; pass the widget's `ignoreTimeFilter`), then `resolveEntitySelectorScope` — see *Scope resolution contract* |
 | `resolveEntitySelectorScope(entitySelectorId?)` | `StreamDataScope` | Selector part only: `unscoped` / `pending` / `scoped` / `empty` for runtime and stream-data queries alike (AB#7721, AB#7725) |
 | `resolveStreamDataRtIds(entitySelectorId?)` | `string[] \| undefined` | Source rtIds of a `scoped` scope, else `undefined` — check `resolveStreamDataScope` first |
+
+`options` is `MeshBoardLoadOptions` (`{ signal?: AbortSignal }`, AB#10519): once the signal is aborted the load
+writes nothing into the root-provided state and resolves with no widgets. `MeshBoardViewComponent` passes a
+signal it aborts in `ngOnDestroy`, so a view a host destroyed while its board loaded (a fast board switch on a
+Home tab) never switches the board of the view that followed it.
 
 ### MeshBoardGridService
 

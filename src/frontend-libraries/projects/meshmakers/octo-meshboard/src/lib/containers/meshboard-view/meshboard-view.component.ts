@@ -24,7 +24,7 @@ import {
   arrowDownIcon
 } from '@progress/kendo-svg-icons';
 
-import { HostTimeRangeState, MeshBoardStateService } from '../../services/meshboard-state.service';
+import { HostTimeRangeState, MeshBoardLoadOptions, MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { EditModeStateService } from '../../services/edit-mode-state.service';
 import { WidgetFactoryService } from '../../services/widget-factory.service';
@@ -263,6 +263,11 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   private hostHasOwnedPeriod = false;
   /** Set in ngOnDestroy; the async initial load stops touching shared state after it (AB#7582). */
   private destroyed = false;
+  /**
+   * Aborted in ngOnDestroy: the board this view is still loading must not switch the root-provided
+   * state when its load finishes after the view that followed it loaded its own (AB#10519).
+   */
+  private readonly loadAbort = new AbortController();
 
   // Computed link to MeshBoard page with tenant
   protected readonly meshBoardPageLink = computed(() => {
@@ -531,7 +536,10 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
         await this.loadMeshBoardById(rtIdFromRoute);
       } else if (wellKnownName) {
         // Load MeshBoard by well-known name from route data
-        const widgets = await this.stateService.switchToMeshBoardByWellKnownName(wellKnownName);
+        const widgets = await this.stateService.switchToMeshBoardByWellKnownName(wellKnownName, this.loadOptions());
+        if (this.destroyed) {
+          return;
+        }
         if (widgets) {
           this.primeEntitySelectorScopes();
           await this.preloadWidgetData(widgets);
@@ -541,7 +549,10 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
         }
       } else {
         // Load initial MeshBoard (first available)
-        const widgets = await this.stateService.loadInitialMeshBoard();
+        const widgets = await this.stateService.loadInitialMeshBoard(this.loadOptions());
+        if (this.destroyed) {
+          return;
+        }
         this.primeEntitySelectorScopes();
         await this.preloadWidgetData(widgets);
       }
@@ -622,7 +633,11 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
    */
   private async loadMeshBoardById(rtId: string): Promise<void> {
     // First ensure model is available and get list of meshboards
-    const widgets = await this.stateService.loadInitialMeshBoard();
+    const widgets = await this.stateService.loadInitialMeshBoard(this.loadOptions());
+    // Destroyed while the list loaded: the next view owns the shared state now (AB#10519).
+    if (this.destroyed) {
+      return;
+    }
 
     // Check if the requested MeshBoard exists
     const meshBoards = this.stateService.availableMeshBoards();
@@ -630,7 +645,10 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
     if (exists) {
       // Switch to the requested MeshBoard
-      const switchedWidgets = await this.stateService.switchToMeshBoard(rtId);
+      const switchedWidgets = await this.stateService.switchToMeshBoard(rtId, this.loadOptions());
+      if (this.destroyed) {
+        return;
+      }
       this.primeEntitySelectorScopes();
       await this.preloadWidgetData(switchedWidgets);
     } else {
@@ -641,8 +659,14 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     }
   }
 
+  /** The options of this view's board loads: cancelled with the view (AB#10519). */
+  private loadOptions(): MeshBoardLoadOptions {
+    return { signal: this.loadAbort.signal };
+  }
+
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.loadAbort.abort();
     // The state service is root-provided: a host period must not outlive the view that set it.
     // Owner-aware, so a period another view set in the meantime stays. Only a view that set a
     // period clears one (the default path never touches it); a view destroyed while its board was
