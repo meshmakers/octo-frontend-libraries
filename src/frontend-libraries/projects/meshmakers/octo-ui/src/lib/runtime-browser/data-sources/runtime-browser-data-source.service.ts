@@ -47,6 +47,7 @@ import {
   TreeNavigationConfigService,
 } from '../services/tree-navigation-config.service';
 import { TypeHelperService } from '../services/type-helper.service';
+import { entityDisplayName } from '../models/entity-display-name';
 
 // Extended type to handle both Runtime Entities and CK Models/Types
 type BrowserItem =
@@ -1092,25 +1093,8 @@ export class RuntimeBrowserDataSource extends OctoGraphQlHierarchyDataSource<Bro
    * own name attribute is used instead.
    */
   private extractDisplayName(entity: DisplayNameSource): string {
-    const fallback = `${entity.ckTypeId}@${entity.rtId}`;
-    const computed = entity.rtDisplayName?.trim();
-    if (computed && computed !== fallback) {
-      return computed;
-    }
-
-    const name = entity.attributes?.items
-      ?.find((a) => a?.attributeName === 'name')
-      ?.value;
-    // A name attribute is a scalar, not necessarily a string - a numeric name reads better
-    // than the id it would otherwise fall through to.
-    if (typeof name === 'string' || typeof name === 'number') {
-      const text = String(name).trim();
-      if (text !== '') {
-        return text;
-      }
-    }
-
-    return entity.rtWellKnownName?.trim() || fallback;
+    // The rule is shared with the create form's relation picker (models/entity-display-name.ts).
+    return entityDisplayName(entity);
   }
 
   /** Resolves the tooltip of an entity: the engine-computed rtDisplayDescription. */

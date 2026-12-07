@@ -113,13 +113,22 @@ describe('resolveCreateContext', () => {
     expect(context.parent).toBe(node);
   });
 
-  it('offers System/Entity types without a parent when an entity of another type is selected', () => {
+  it('offers System/Entity types without a parent when an entity of another type is selected, with it as context', () => {
     const building = entry({ ckTypeId: 'TestModel/Building', rtId: '65a000000000000000000003' }, 'HQ');
     expect(resolveCreateContext(building)).toEqual({
       parent: null,
       derivedFromRtCkTypeId: 'System/Entity',
       excludedCkModels: ['System'],
+      // The create form presets the required relations whose target accepts the selected entity.
+      contextEntity: { ckTypeId: 'TestModel/Building', rtId: '65a000000000000000000003', name: 'HQ' },
     });
+  });
+
+  it('gives no context entity for a tree parent, nothing selected or a CK type node', () => {
+    const tree = entry({ ckTypeId: TREE, rtId: '65a000000000000000000001' }, 'Site');
+    expect(resolveCreateContext(tree).contextEntity).toBeUndefined();
+    expect(resolveCreateContext(null).contextEntity).toBeUndefined();
+    expect(resolveCreateContext(entry({ ckTypeId: 'TestModel/Building' }, 'Building')).contextEntity).toBeUndefined();
   });
 
   it('treats a CK type node (no rtId) as no tree context, also for the tree node type node', () => {

@@ -45,6 +45,40 @@ entities. Select a tree entry first to create a node below it. The rule which ne
 the spatial perspective; with another perspective active, a new tree root is not opened either, although that
 perspective may not show it.
 
+### Required relations
+
+The server refuses an entity whose type has an outbound association with multiplicity `One` unless the create
+statement also creates that association. So once a type is chosen, the create form reads its outbound roles
+(`RequiredAssociationService.requiredRolesOf`) and shows one required field per such role, under "Required
+relations". Each field lists the entities of the role's target type, derived types included (at most
+`ASSOCIATION_CANDIDATE_LIMIT`, sorted by the tree's label rule, `entityDisplayName`), and Save sends the chosen entity as
+association of the same statement, with the outbound navigation property in lowerCamelCase as role name (e.g.
+`Parent` gives `parent`).
+
+- Save stays disabled while a required relation is empty; the field shows a message naming the relation once it was
+  left or Save was tried, and a line above Save lists the missing relations.
+- If the roles cannot be read, the form shows an error and Save stays disabled. A field whose entities cannot be read,
+  or whose target type has no entity yet, says so.
+- With a selected Basic tree entry the parent link is set as before, so the parent-child role is not asked again.
+  Without a tree parent it is a required relation like any other.
+- A selected entity that is no Basic tree entry is the context of the create: every required relation whose target
+  type is its type or a base type of it is preset to it (the picker still offers every type).
+
+**Add related entity.** The entity detail page (`mm-entity-detail`) has the action "Add related entity". It opens the
+browser route with the query parameter `createRelatedTo=<encoded entity id>`; the browser opens Create with that entity
+as context and replaces the type picker by a list of the types that can be related to it: the origins of the inbound
+associations of its type and their non-abstract derived types, without the `System` models and without roles whose
+origin is `System/Entity` (such as `System/Related`). The parameter is removed from the URL once read.
+
+Message keys: `requiredRelations`, `relatedTo`, `requiredRelationPlaceholder`, `requiredRelationMissing`,
+`missingRequiredRelations`, `requiredRelationsLoading`, `requiredRelationsLoadFailed`, `noRelationCandidates`,
+`relationCandidatesTruncated`, `relationCandidatesLoadFailed`, `addRelatedEntity`, `noRelatedTypes`,
+`relatedTypesLoadFailed` (English defaults in `DEFAULT_RUNTIME_BROWSER_MESSAGES`).
+
+Known limitations: a relation lists at most `ASSOCIATION_CANDIDATE_LIMIT` entities (the dropdown filters within them;
+the context entity is always listed). Optional relations (multiplicity `ZeroOrOne`, `N`) are not part of the create
+form; they are set after the create.
+
 ## Themes
 
 The runtime-browser styles are **independent from Kendo** and work with any Kendo theme already imported by your app. When Kendo is present, the styles apply LCARS-themed overrides via CSS variables.

@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui/runtime-browser: the create form sets the required relations of the new entity (AB#10617).** The server
+  refuses an entity whose type has an outbound association with multiplicity `One` unless the create also creates it,
+  and the form could not, so such entities could not be created at all. Once a type is chosen, the form now shows one
+  required field per such role with the entities of its target type (derived types included), Save stays disabled until
+  each has a target (with a message per field and a line above Save), a failing role read blocks Save, and the chosen
+  targets go into the same create statement. A selected entity that is no Basic tree entry presets every relation whose
+  target type accepts it. The entity detail page has the new action "Add related entity": it opens Create for the shown
+  entity (query parameter `createRelatedTo`) with the types that can be related to it. New: `RequiredAssociationService`,
+  `entityDisplayName` (the tree's label rule, now shared), `CreateInput.contextEntity` / `relatedTypesOnly`, 13 optional
+  message keys (see `RUNTIME_BROWSER_USAGE.md`, "Required relations").
 - **octo-ui/runtime-browser: Create offers every entity type, not only the Basic tree (AB#10575).** Without a selected
   Basic tree entry (nothing selected, a CK model or type node, or an entity of another type) the Create picker and its
   Advanced Search offer all non-abstract types derived from `System/Entity`, except the types of the `System` model and

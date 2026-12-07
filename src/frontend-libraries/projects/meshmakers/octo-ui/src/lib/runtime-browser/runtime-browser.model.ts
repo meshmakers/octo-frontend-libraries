@@ -163,6 +163,32 @@ export interface RuntimeBrowserMessages {
   entityType: string;
   selectType: string;
   selectTypePrompt: string;
+  /** Heading of the required relations of the new entity in the create form. Missing = English default. */
+  requiredRelations?: string;
+  /** Label of the target location when Create was opened for a related entity. */
+  relatedTo?: string;
+  /** Placeholder of a required relation picker; `{type}` = target type name. */
+  requiredRelationPlaceholder?: string;
+  /** Message under an empty required relation; `{relation}` = relation name. */
+  requiredRelationMissing?: string;
+  /** Line above Save while required relations are empty; `{relations}` = their names. */
+  missingRequiredRelations?: string;
+  /** Shown while the required relations of the chosen type load. */
+  requiredRelationsLoading?: string;
+  /** Shown when the required relations of the chosen type cannot be loaded (Save stays disabled). */
+  requiredRelationsLoadFailed?: string;
+  /** Shown when no entity of a relation's target type exists; `{type}` = target type name. */
+  noRelationCandidates?: string;
+  /** Shown when the candidate list of a relation was cut; `{count}` shown, `{total}` existing. */
+  relationCandidatesTruncated?: string;
+  /** Shown when the candidates of a relation cannot be loaded. */
+  relationCandidatesLoadFailed?: string;
+  /** Action of the entity detail page that opens Create in relation to the shown entity. */
+  addRelatedEntity?: string;
+  /** Shown in Create for a related entity when no type can be related to it. */
+  noRelatedTypes?: string;
+  /** Shown when the types that can be related to an entity cannot be loaded. */
+  relatedTypesLoadFailed?: string;
   save: string;
   cancel: string;
   longitude: string;
@@ -324,6 +350,20 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   selectType: 'Select Type...',
   selectTypePrompt:
     'Please select an Entity Type to configure attributes.',
+  requiredRelations: 'Required relations',
+  relatedTo: 'Related to',
+  requiredRelationPlaceholder: 'Select {type}...',
+  requiredRelationMissing: 'Select the {relation}. It is required.',
+  missingRequiredRelations: 'Required relations missing: {relations}',
+  requiredRelationsLoading: 'Loading the relations of this type...',
+  requiredRelationsLoadFailed:
+    'The relations of this type could not be loaded, so the entity cannot be created. Choose the type again to retry.',
+  noRelationCandidates: 'No {type} exists yet. Create one first.',
+  relationCandidatesTruncated: 'Showing the first {count} of {total}.',
+  relationCandidatesLoadFailed: 'The entities for this relation could not be loaded.',
+  addRelatedEntity: 'Add related entity',
+  noRelatedTypes: 'No entity type can be related to this entity.',
+  relatedTypesLoadFailed: 'The entity types that can be related to this entity could not be loaded.',
   save: 'Save',
   cancel: 'Cancel',
   longitude: 'Longitude (X)',
