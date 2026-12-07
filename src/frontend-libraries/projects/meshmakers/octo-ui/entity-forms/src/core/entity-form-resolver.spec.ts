@@ -1,4 +1,4 @@
-import { ResolvedEntityForm } from '../models/entity-form.models';
+import { ENTITY_FORM_NO_DEFAULT, ResolvedEntityForm } from '../models/entity-form.models';
 import { BUILT_IN_DEFAULT_FORM } from './built-in-default-form';
 import { toCkRecordInfo, toCkTypeInfo } from './ck-metadata';
 import { parseEntityForm } from './entity-form-parser';
@@ -447,6 +447,23 @@ describe('resolveEntityForm field rules', () => {
     expect(field(model, 't')?.defaultValue).toEqual(new Date('2026-01-02T03:04:05Z'));
     expect(field(model, 'a')?.defaultValue).toEqual(['x', 'y']);
     expect(field(model, 'ck')?.defaultValue).toBe(7);
+  });
+
+  it("Default '(none)' switches the CK default off for that field only; a field without it keeps the CK default", () => {
+    const t = ckType('T/N', { attributes: [
+      attr('temperature', 'DOUBLE', { defaultValues: [0.1] }), attr('maxTokens', 'INT', { defaultValues: [1024] }),
+      attr('ratio', 'DOUBLE', { defaultValues: [0.5] }),
+    ] });
+    const model = resolveEntityForm(t, [form('T/N', { fields: [
+      { attributePath: 'temperature', default: ENTITY_FORM_NO_DEFAULT }, { attributePath: 'maxTokens' },
+      { attributePath: 'ratio', default: '' },
+    ] })]);
+    expect(ENTITY_FORM_NO_DEFAULT).toBe('(none)');
+    expect(field(model, 'temperature')).toBeDefined();
+    expect(field(model, 'temperature')).not.toHaveProperty('defaultValue');
+    expect(field(model, 'maxTokens')?.defaultValue).toBe(1024);
+    expect(field(model, 'ratio')?.defaultValue).toBe(0.5);
+    expect(model.warnings).toEqual([]);
   });
 
   it('VisibleWhen with an unresolvable path drops the rule with a warning', () => {

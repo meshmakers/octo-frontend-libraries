@@ -6,6 +6,7 @@ import {
   EntityFormDefinition,
   EntityFormEditor,
   EntityFormFieldDef,
+  ENTITY_FORM_NO_DEFAULT,
   ReadOnlyMode,
   ResolvedEntityForm,
   ResolvedField,
@@ -328,9 +329,12 @@ function buildAttributeField(
   if (def?.pattern && PATTERN_EDITORS.includes(editor)) {
     field.pattern = def.pattern;
   }
-  const defaultValue = def?.default !== null && def?.default !== undefined && def.default !== ''
-    ? parseDefault(def.default, attribute)
-    : parseDefault(attribute.defaultValues?.[0], attribute);
+  // ENTITY_FORM_NO_DEFAULT (opt-in) switches the CK default off for this field; without it nothing changes.
+  const defaultValue = def?.default === ENTITY_FORM_NO_DEFAULT
+    ? undefined
+    : def?.default !== null && def?.default !== undefined && def.default !== ''
+      ? parseDefault(def.default, attribute)
+      : parseDefault(attribute.defaultValues?.[0], attribute);
   if (defaultValue !== undefined) {
     field.defaultValue = defaultValue;
   }

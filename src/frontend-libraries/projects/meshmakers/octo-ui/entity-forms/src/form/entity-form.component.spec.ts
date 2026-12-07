@@ -8,6 +8,9 @@ import {
   ResolvedSection,
 } from '../models/entity-form.models';
 import { EntityFormComponent } from './entity-form.component';
+import { ENTITY_FORM_NO_DEFAULT } from '../models/entity-form.models';
+import { resolveEntityForm } from '../core/entity-form-resolver';
+import { attr, ckType, form } from '../core/testing/factories';
 import { signal } from '@angular/core';
 import { ENTITY_FORM_SECRET_KEY_RING_CONFIGURED } from '../core/secret-write-availability';
 import { ENTITY_FORM_LABEL_RESOLVER } from '../core/entity-form-labels';
@@ -190,6 +193,24 @@ describe('EntityFormComponent', () => {
       component.markAllAsTouched();
       fixture.detectChanges();
       expect(fieldEl('host')?.querySelector('.mm-ef-field__error')?.textContent).toContain('This field is required.');
+    });
+  });
+
+  describe("create mode with Default '(none)'", () => {
+    it('starts the opted-out field empty and keeps the CK default of every other field', async () => {
+      const t = ckType('T/Ai', { attributes: [
+        attr('temperature', 'DOUBLE', { isOptional: true, defaultValues: [0.1] }),
+        attr('maxTokens', 'INT', { isOptional: true, defaultValues: [1024] }),
+      ] });
+      const resolved = resolveEntityForm(t, [form('T/Ai', { fields: [
+        { attributePath: 'temperature', editor: 'number', default: ENTITY_FORM_NO_DEFAULT },
+        { attributePath: 'maxTokens', editor: 'number' },
+      ] })]);
+
+      await render(resolved, 'create');
+
+      expect(api.control('temperature').value).toBeNull();
+      expect(api.control('maxTokens').value).toBe(1024);
     });
   });
 

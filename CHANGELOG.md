@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui/entity-forms: a form field can start empty despite its CK default (AB#9677).** `Default: "(none)"`
+  (`ENTITY_FORM_NO_DEFAULT`) on a form field switches off the CK attribute's `defaultValues` for that field: in create
+  mode it starts empty and nothing is written for it. Opt-in per attribute field; every field without it keeps the CK
+  default as before. The AI configuration form uses it for `Temperature` (empty = the model's default).
+
 - **octo-ui/runtime-browser: the create form sets the required relations of the new entity (AB#10617).** The server
   refuses an entity whose type has an outbound association with multiplicity `One` unless the create also creates it,
   and the form could not, so such entities could not be created at all. Once a type is chosen, the form now shows one

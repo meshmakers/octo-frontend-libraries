@@ -87,6 +87,13 @@ export interface EntityFormFieldHint {
   actionId?: string;
 }
 
+/**
+ * The `Default` of a form field that switches off the CK attribute's `defaultValues` for this field: in create mode
+ * it starts empty instead of with the CK default (e.g. an AI temperature whose CK default would override the model's
+ * own). Opt-in per field; every field without it keeps the CK default as before. Attribute fields only.
+ */
+export const ENTITY_FORM_NO_DEFAULT = '(none)';
+
 export interface EntityFormFieldDef {
   attributePath: string;
   sectionKey?: string | null;
