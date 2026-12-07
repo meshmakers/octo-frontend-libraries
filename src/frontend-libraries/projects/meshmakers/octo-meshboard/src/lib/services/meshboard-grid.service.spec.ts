@@ -428,6 +428,27 @@ describe('MeshBoardGridService', () => {
         expect(sharedCells(widgets)).toEqual([]);
       });
 
+      it('two stacked pairs move to two different free cells and the untouched tiles keep theirs (criterion 3)', () => {
+        const widgets = [
+          createMockWidget('a1', 1, 1, 1, 1),
+          createMockWidget('a2', 1, 1, 1, 1),
+          createMockWidget('b1', 2, 1, 1, 1),
+          createMockWidget('b2', 2, 1, 1, 1),
+          createMockWidget('t', 3, 1, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 4);
+
+        expect(moved.map(w => w.id).sort()).toEqual(['a2', 'b2']);
+        expect([positionOf(widgets, 'a1'), positionOf(widgets, 'b1'), positionOf(widgets, 't')])
+          .toEqual(['r1/c1', 'r1/c2', 'r1/c3']);
+        const untouchedCells = ['r1/c1', 'r1/c2', 'r1/c3'];
+        expect(untouchedCells).not.toContain(positionOf(widgets, 'a2'));
+        expect(untouchedCells).not.toContain(positionOf(widgets, 'b2'));
+        expect(positionOf(widgets, 'a2')).not.toBe(positionOf(widgets, 'b2'));
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
       it('a 1x1 tile stored inside a 2x2 tile ends up with no shared cell (criterion 3)', () => {
         const widgets = [
           createMockWidget('big', 1, 1, 2, 2),
