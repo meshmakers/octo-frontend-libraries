@@ -678,7 +678,11 @@ there. `startUpload` therefore retries a **403** of the `restore-from-upload` ca
 specs can shorten it). Only the job start is retried — the uploaded artifact is already staged, no
 bytes are re-transferred — and every other error propagates immediately. `TusUploadOptions.onStatus`
 receives a status line per retry so a progress UI can say why nothing moves. A genuine permission
-denial still fails after the ladder, with the server's own reason in the error body.
+denial still fails after the ladder, with the server's own reason in the error body. Every attempt
+that will be retried sends `MM_CALLER_HANDLED_STATUSES = [403]` (shared-services), so
+`MmHttpErrorInterceptor` stays silent for its 403; only the last attempt is reported as usual. A
+refused restore therefore shows one error, not one per attempt, and a start accepted on a retry shows
+none (`tus-upload.service.error-reporting.spec.ts`, with the real interceptor).
 
 Two hops, both on the tenant route (AB#5060): the tus transfer goes to
 `{tenantId}/v1/tus-upload`, then the restore job is started on

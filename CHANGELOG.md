@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: a refused restore start shows one error, not one per retry (AB#10656).** `TusUploadService` retries
+  a restore job start the bot answers with 403 (tenant authorization still propagating). The HTTP error interceptor
+  showed an error for every attempt, up to six for one restore; the attempts that will be retried are now
+  caller-handled (`MM_CALLER_HANDLED_STATUSES = [403]`), so only the last refusal is shown, and a start accepted on a
+  retry shows none. No API change.
 - **BREAKING octo-ai-console: the credential-ticket issuer is removed (AB#10676).** `AiCredentialTicketIssueComponent`
   (`mm-ai-credential-ticket-issue`), the models `AiCredentialTicketScope`, `IssueAiCredentialTicketRequestDto`,
   `IssueAiCredentialTicketResponseDto` and `AiAdapterClientService.issueCredentialTicket` are gone, together with the ticket

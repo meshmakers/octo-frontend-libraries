@@ -1,8 +1,9 @@
 import {Injectable, inject} from '@angular/core';
-import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
+import {HttpClient, HttpContext, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
 import {DetailedError, HttpRequest, Upload} from 'tus-js-client';
 import {AuthorizeService} from '@meshmakers/shared-auth';
+import {MM_CALLER_HANDLED_STATUSES} from '@meshmakers/shared-services';
 import {CONFIGURATION_SERVICE} from './configuration.service';
 import {JobResponseDto} from '../shared/jobResponseDto';
 
@@ -85,6 +86,10 @@ export class TusUploadService {
    * Starts the restore job, retrying a 403 across the tenant-hierarchy cache TTL (see
    * {@link restoreForbiddenRetryDelaysMs}). Only the job start is retried — the uploaded artifact
    * is already staged, so no bytes are re-transferred. Every other error propagates immediately.
+   *
+   * The 403 of an attempt that will be retried is caller-handled (`MM_CALLER_HANDLED_STATUSES`), so
+   * the global HTTP error interceptor shows nothing for it; only the last attempt is reported as
+   * usual. One refused restore therefore shows one error, not one per attempt.
    */
   private async startRestoreJobWithForbiddenRetry(
     botServicesUrl: string,
@@ -93,7 +98,8 @@ export class TusUploadService {
   ): Promise<JobResponseDto | null> {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await this.startRestoreJob(botServicesUrl, tusFileId, options);
+        const forbiddenIsRetried = attempt < this.restoreForbiddenRetryDelaysMs.length;
+        return await this.startRestoreJob(botServicesUrl, tusFileId, options, forbiddenIsRetried);
       } catch (error) {
         const isForbidden = error instanceof HttpErrorResponse && error.status === 403;
         if (!isForbidden || attempt >= this.restoreForbiddenRetryDelaysMs.length) {
@@ -169,7 +175,8 @@ export class TusUploadService {
   private async startRestoreJob(
     botServicesUrl: string,
     tusFileId: string,
-    options: TusUploadOptions
+    options: TusUploadOptions,
+    forbiddenIsRetried = false
   ): Promise<JobResponseDto | null> {
     let params = new HttpParams()
       .set('tusFileId', tusFileId)
@@ -183,7 +190,11 @@ export class TusUploadService {
     const r = await firstValueFrom(this.httpClient.post<JobResponseDto>(
       `${botServicesUrl}${options.tenantId}/v1/jobs/restore-from-upload`,
       null,
-      {params, observe: 'response'}
+      {
+        params,
+        observe: 'response',
+        context: forbiddenIsRetried ? new HttpContext().set(MM_CALLER_HANDLED_STATUSES, [403]) : new HttpContext()
+      }
     ));
 
     return r.body;
