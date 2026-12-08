@@ -15,6 +15,12 @@ starts a new empty "Unreleased" section.
   cell no other tile holds. Before, it could take the stored cell of a tile further on in the list, which was then
   pushed on too, so tiles that overlapped nothing moved (e.g. a tile in column 2 next to a pair in column 1 showed in
   column 3). A board without overlaps opens exactly as stored.
+- **BREAKING octo-ai-console: the credential-ticket issuer is removed (AB#10676).** `AiCredentialTicketIssueComponent`
+  (`mm-ai-credential-ticket-issue`), the models `AiCredentialTicketScope`, `IssueAiCredentialTicketRequestDto`,
+  `IssueAiCredentialTicketResponseDto` and `AiAdapterClientService.issueCredentialTicket` are gone, together with the ticket
+  endpoints of the AI service. A developer registers the Claude subscription of a tenant with
+  `octo-cli -c RegisterAiCredentials` after `octo-cli -c LogIn -i`. Apps that embedded the issuer remove it (Refinery
+  Studio does so in the same Feature).
 - **octo-ui/runtime-browser: the create form sets the required relations of the new entity (AB#10617).** The server
   refuses an entity whose type has an outbound association with multiplicity `One` unless the create also creates it,
   and the form could not, so such entities could not be created at all. Once a type is chosen, the form now shows one
