@@ -22,7 +22,8 @@ starts a new empty "Unreleased" section.
   A tile this changes in column, column span or row (also a board opened with fewer columns than it was saved
   with) moves like the later tile of a pair: it keeps its new cell only when that cell is free, so it never pushes
   away a tile that overlapped nothing, and it is listed among the moved tiles. A tile whose row span is only
-  shortened keeps its place.
+  shortened keeps its place. A tile dropped in edit mode is brought into the grid the same way before the tiles it
+  overlaps move, so it stays on its drop cell.
 - **BREAKING octo-ai-console: the credential-ticket issuer is removed (AB#10676).** `AiCredentialTicketIssueComponent`
   (`mm-ai-credential-ticket-issue`), the models `AiCredentialTicketScope`, `IssueAiCredentialTicketRequestDto`,
   `IssueAiCredentialTicketResponseDto` and `AiAdapterClientService.issueCredentialTicket` are gone, together with the ticket

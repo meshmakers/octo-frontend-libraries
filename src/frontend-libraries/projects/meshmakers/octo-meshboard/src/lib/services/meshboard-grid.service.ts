@@ -157,12 +157,7 @@ export class MeshBoardGridService {
     const moves: AnyWidgetConfig[] = [];
     for (const widget of widgets) {
       if (widget.zone === 'banner') continue;
-      const stored = { col: widget.col, row: widget.row, colSpan: widget.colSpan };
-      widget.colSpan = clampToGridLine(widget.colSpan, columns);
-      widget.rowSpan = clampToGridLine(widget.rowSpan, MAX_GRID_ROWS);
-      widget.row = clampToGridLine(widget.row, MAX_WIDGET_ROW);
-      widget.col = clampToGridLine(widget.col, columns - widget.colSpan + 1);
-      const clamped = widget.col !== stored.col || widget.row !== stored.row || widget.colSpan !== stored.colSpan;
+      const clamped = this.bringIntoGrid(widget, columns);
       if (clamped || this.overlapsCells(widget, occupiedCells)) {
         moves.push(widget);
         continue;
@@ -194,14 +189,30 @@ export class MeshBoardGridService {
   }
 
   /**
+   * Brings a widget into a grid of `columns` columns (see resolveOverlaps) and tells whether its column, column span
+   * or row changed.
+   */
+  private bringIntoGrid(widget: AnyWidgetConfig, columns: number): boolean {
+    const stored = { col: widget.col, row: widget.row, colSpan: widget.colSpan };
+    widget.colSpan = clampToGridLine(widget.colSpan, columns);
+    widget.rowSpan = clampToGridLine(widget.rowSpan, MAX_GRID_ROWS);
+    widget.row = clampToGridLine(widget.row, MAX_WIDGET_ROW);
+    widget.col = clampToGridLine(widget.col, columns - widget.colSpan + 1);
+    return widget.col !== stored.col || widget.row !== stored.row || widget.colSpan !== stored.colSpan;
+  }
+
+  /**
    * Returns a copy of the widgets in the same order in which the widget `fixedId` keeps its position
    * and every widget it overlaps moves to the first free position. Of widgets that already lay on top of each other,
    * the later one moves too. Every other widget stays, and its cells are kept free of the widgets that move.
+   * The widget `fixedId` is brought into the grid first (a drop reported past the last column its span fits), so it
+   * keeps that brought-in position and the widgets on it move.
    */
   resolveOverlapsAround(widgets: AnyWidgetConfig[], fixedId: string, maxColumns: number): AnyWidgetConfig[] {
     const copies = widgets.map(widget => ({ ...widget }));
     const fixed = copies.find(widget => widget.id === fixedId);
     if (!fixed || fixed.zone === 'banner') return copies;
+    this.bringIntoGrid(fixed, clampToGridLine(maxColumns, MAX_GRID_COLUMNS));
 
     const stays: AnyWidgetConfig[] = [fixed];
     const moves: AnyWidgetConfig[] = [];

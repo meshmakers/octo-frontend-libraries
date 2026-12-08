@@ -655,6 +655,19 @@ describe('MeshBoardGridService', () => {
       expect(noTwoShareACell(result)).toBe(true);
     });
 
+    it('keeps a widget dropped past the last column its span fits on the brought-in cell and moves the widget there', () => {
+      const widgets = [
+        createMockWidget('t', 3, 1, 1, 1),
+        createMockWidget('dropped', 4, 1, 2, 1)
+      ];
+
+      const result = service.resolveOverlapsAround(widgets, 'dropped', 4);
+
+      expect(result.find(w => w.id === 'dropped')).toMatchObject({ col: 3, row: 1, colSpan: 2 });
+      expect(result.find(w => w.id === 't')).not.toMatchObject({ col: 3, row: 1 });
+      expect(noTwoShareACell(result)).toBe(true);
+    });
+
     it('leaves widgets the dropped widget does not overlap where they are, also when the occupant needs a free cell', () => {
       const widgets = [
         createMockWidget('occupant', 1, 1, 1, 1),
