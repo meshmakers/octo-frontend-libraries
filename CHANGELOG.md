@@ -10,6 +10,20 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: a board saved with overlapping tiles opens with its other tiles where they were stored (AB#10204).**
+  Of two tiles stored on the same cell, the later one moves to the first free cell, as before; but it now takes only a
+  cell no other tile holds. Before, it could take the stored cell of a tile further on in the list, which was then
+  pushed on too, so tiles that overlapped nothing moved (e.g. a tile in column 2 next to a pair in column 1 showed in
+  column 3). A board without overlaps opens exactly as stored. Two tiles with the same id on one cell no longer both
+  stay, and a board stored with impossible sizes is brought into the grid first: the column count to 1..12
+  (`MAX_GRID_COLUMNS`, the limit of the board settings), a tile's column span to 1..columns, its row span to 1..100
+  (`MAX_GRID_ROWS`, the rows the free-cell search already looked at), its row to 1..1,000,000 (`MAX_WIDGET_ROW`) and its column to 1..the
+  last column the span fits, so opening such a board cannot hang.
+  A tile this changes in column, column span or row (also a board opened with fewer columns than it was saved
+  with) moves like the later tile of a pair: it keeps its new cell only when that cell is free, so it never pushes
+  away a tile that overlapped nothing, and it is listed among the moved tiles. A tile whose row span is only
+  shortened keeps its place. A tile dropped in edit mode is brought into the grid the same way before the tiles it
+  overlaps move, so it stays on its drop cell.
 - **BREAKING octo-ai-console: the credential-ticket issuer is removed (AB#10676).** `AiCredentialTicketIssueComponent`
   (`mm-ai-credential-ticket-issue`), the models `AiCredentialTicketScope`, `IssueAiCredentialTicketRequestDto`,
   `IssueAiCredentialTicketResponseDto` and `AiAdapterClientService.issueCredentialTicket` are gone, together with the ticket
