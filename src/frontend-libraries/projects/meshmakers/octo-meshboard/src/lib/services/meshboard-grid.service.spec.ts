@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MeshBoardGridService } from './meshboard-grid.service';
+import { MAX_GRID_ROWS, MeshBoardGridService } from './meshboard-grid.service';
 import { AnyWidgetConfig } from '../models/meshboard.models';
 
 /**
@@ -460,6 +460,54 @@ describe('MeshBoardGridService', () => {
 
         expect(positionOf(widgets, 'big')).toBe('r1/c1');
         expect(positionOf(widgets, 'next')).toBe('r1/c3');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('two stacked tiles with the same id end up with no shared cell (criterion 3, abuse case)', () => {
+        const widgets = [
+          createMockWidget('dup', 1, 1, 1, 1),
+          createMockWidget('dup', 1, 1, 1, 1),
+          createMockWidget('next', 2, 1, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 4);
+
+        expect(moved).toEqual([widgets[1]]);
+        expect(`r${widgets[0].row}/c${widgets[0].col}`).toBe('r1/c1');
+        expect(positionOf(widgets, 'next')).toBe('r1/c2');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile stored wider than the grid is narrowed to the grid and shares no cell (abuse case)', () => {
+        const widgets = [
+          createMockWidget('left', 1, 1, 1, 1),
+          createMockWidget('wide', 2, 2, 50, 1)
+        ];
+
+        service.resolveOverlaps(widgets, 6);
+
+        const wide = widgets[1];
+        expect(wide.colSpan).toBeLessThanOrEqual(6);
+        expect(wide.col).toBeGreaterThanOrEqual(1);
+        expect(wide.col + wide.colSpan - 1).toBeLessThanOrEqual(6);
+        expect(positionOf(widgets, 'left')).toBe('r1/c1');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile stored with a huge row span and negative values loads bounded and shares no cell (abuse case)', () => {
+        const widgets = [
+          createMockWidget('top', 1, 1, 1, 1),
+          createMockWidget('tall', 1, -5, 0, 1_000_000)
+        ];
+
+        service.resolveOverlaps(widgets, 6);
+
+        const tall = widgets[1];
+        expect(tall.rowSpan).toBeGreaterThanOrEqual(1);
+        expect(tall.rowSpan).toBeLessThanOrEqual(MAX_GRID_ROWS);
+        expect(tall.colSpan).toBeGreaterThanOrEqual(1);
+        expect(tall.row).toBeGreaterThanOrEqual(1);
+        expect(positionOf(widgets, 'top')).toBe('r1/c1');
         expect(sharedCells(widgets)).toEqual([]);
       });
     });

@@ -21,6 +21,15 @@ export function toGridLine(value: number): number {
 }
 
 /**
+ * Highest row the position search looks at, and the upper bound for the row and the row span of a stored widget.
+ */
+export const MAX_GRID_ROWS = 100;
+
+function clampToRange(value: number, max: number): number {
+  return Number.isFinite(value) ? Math.min(Math.max(1, Math.round(value)), Math.max(1, max)) : 1;
+}
+
+/**
  * Service for MeshBoard grid layout calculations and collision detection.
  * Handles widget positioning, overlap detection, and finding available positions.
  */
@@ -90,7 +99,7 @@ export class MeshBoardGridService {
     const occupiedCells = this.getOccupiedCells(widgets);
 
     // Search row by row, column by column
-    for (let row = 1; row <= 100; row++) {
+    for (let row = 1; row <= MAX_GRID_ROWS; row++) {
       for (let col = 1; col <= maxColumns - colSpan + 1; col++) {
         const cells = this.getCells(col, row, colSpan, rowSpan);
         const fits = cells.every(c => c.col <= maxColumns && !occupiedCells.has(`${c.row},${c.col}`));
@@ -110,20 +119,31 @@ export class MeshBoardGridService {
    * Resolves overlapping widgets by moving them to non-overlapping positions.
    * Of widgets on top of each other the later one in the array moves; every widget that overlaps no earlier
    * staying widget keeps its position, and the moving widgets only take cells no staying widget holds.
+   * Before that, every widget is brought into the grid: the column span to 1..maxColumns, the row and the row span to
+   * 1..MAX_GRID_ROWS, the column so that the widget ends inside the grid.
    * Banner-zone widgets are rendered outside the grid and take no part.
    * Modifies the widgets array in place.
    * Returns the list of widgets that were moved.
    */
   resolveOverlaps(widgets: AnyWidgetConfig[], maxColumns: number): AnyWidgetConfig[] {
-    const stays: AnyWidgetConfig[] = [];
+    const occupiedCells = new Set<string>();
     const moves: AnyWidgetConfig[] = [];
     for (const widget of widgets) {
       if (widget.zone === 'banner') continue;
-      const collides = this.wouldCauseOverlap(stays, widget.id, widget.col, widget.row, widget.colSpan, widget.rowSpan);
-      (collides ? moves : stays).push(widget);
+      widget.colSpan = clampToRange(widget.colSpan, maxColumns);
+      widget.rowSpan = clampToRange(widget.rowSpan, MAX_GRID_ROWS);
+      widget.row = clampToRange(widget.row, MAX_GRID_ROWS);
+      widget.col = clampToRange(widget.col, maxColumns - widget.colSpan + 1);
+      const cells = this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan);
+      if (cells.some(c => occupiedCells.has(`${c.row},${c.col}`))) {
+        moves.push(widget);
+        continue;
+      }
+      for (const cell of cells) {
+        occupiedCells.add(`${cell.row},${cell.col}`);
+      }
     }
 
-    const occupiedCells = this.getOccupiedCells(stays);
     for (const widget of moves) {
       const newPos = this.findAvailablePositionWithOccupied(widget.colSpan, widget.rowSpan, maxColumns, occupiedCells);
       widget.col = newPos.col;
@@ -196,7 +216,7 @@ export class MeshBoardGridService {
     occupiedCells: Set<string>
   ): GridPosition {
     // Search row by row, column by column
-    for (let row = 1; row <= 100; row++) {
+    for (let row = 1; row <= MAX_GRID_ROWS; row++) {
       for (let col = 1; col <= maxColumns - colSpan + 1; col++) {
         const cells = this.getCells(col, row, colSpan, rowSpan);
         const fits = cells.every(c => c.col <= maxColumns && !occupiedCells.has(`${c.row},${c.col}`));

@@ -14,7 +14,10 @@ starts a new empty "Unreleased" section.
   Of two tiles stored on the same cell, the later one moves to the first free cell, as before; but it now takes only a
   cell no other tile holds. Before, it could take the stored cell of a tile further on in the list, which was then
   pushed on too, so tiles that overlapped nothing moved (e.g. a tile in column 2 next to a pair in column 1 showed in
-  column 3). A board without overlaps opens exactly as stored.
+  column 3). A board without overlaps opens exactly as stored. Two tiles with the same id on one cell no longer both
+  stay, and a tile stored with an impossible size is brought into the grid first: its column span to 1..columns, its
+  row and row span to 1..100 (`MAX_GRID_ROWS`, the rows the free-cell search already looked at), its column to 1..
+  the last column the span fits, so opening such a board cannot hang.
 - **BREAKING octo-ai-console: the credential-ticket issuer is removed (AB#10676).** `AiCredentialTicketIssueComponent`
   (`mm-ai-credential-ticket-issue`), the models `AiCredentialTicketScope`, `IssueAiCredentialTicketRequestDto`,
   `IssueAiCredentialTicketResponseDto` and `AiAdapterClientService.issueCredentialTicket` are gone, together with the ticket
