@@ -17,7 +17,7 @@ starts a new empty "Unreleased" section.
   column 3). A board without overlaps opens exactly as stored. Two tiles with the same id on one cell no longer both
   stay, and a board stored with impossible sizes is brought into the grid first: the column count to 1..12
   (`MAX_GRID_COLUMNS`, the limit of the board settings), a tile's column span to 1..columns, its row span to 1..100
-  (`MAX_GRID_ROWS`, the rows the free-cell search already looked at), its row to at least 1 and its column to 1..the
+  (`MAX_GRID_ROWS`, the rows the free-cell search already looked at), its row to 1..1,000,000 (`MAX_WIDGET_ROW`) and its column to 1..the
   last column the span fits, so opening such a board cannot hang.
 - **BREAKING octo-ai-console: the credential-ticket issuer is removed (AB#10676).** `AiCredentialTicketIssueComponent`
   (`mm-ai-credential-ticket-issue`), the models `AiCredentialTicketScope`, `IssueAiCredentialTicketRequestDto`,

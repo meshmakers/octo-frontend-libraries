@@ -30,6 +30,12 @@ export const MAX_GRID_ROWS = 100;
  */
 export const MAX_GRID_COLUMNS = 12;
 
+/**
+ * Highest row a stored widget may start in. Far beyond any real board, and far below the integers a double can still
+ * count up from.
+ */
+export const MAX_WIDGET_ROW = 1_000_000;
+
 function clampToRange(value: number, max: number): number {
   return Number.isFinite(value) ? Math.min(Math.max(1, Math.round(value)), Math.max(1, max)) : 1;
 }
@@ -125,8 +131,8 @@ export class MeshBoardGridService {
    * Of widgets on top of each other the later one in the array moves; every widget that overlaps no earlier
    * staying widget keeps its position, and the moving widgets only take cells no staying widget holds.
    * Before that, every widget is brought into the grid: the column count to 1..MAX_GRID_COLUMNS, the column span to
-   * 1..columns, the row span to 1..MAX_GRID_ROWS, the row to at least 1, the column so that the widget ends inside the
-   * grid.
+   * 1..columns, the row span to 1..MAX_GRID_ROWS, the row to 1..MAX_WIDGET_ROW, the column so that the widget ends inside
+   * the grid.
    * Banner-zone widgets are rendered outside the grid and take no part.
    * Modifies the widgets array in place.
    * Returns the list of widgets that were moved.
@@ -139,7 +145,7 @@ export class MeshBoardGridService {
       if (widget.zone === 'banner') continue;
       widget.colSpan = clampToRange(widget.colSpan, columns);
       widget.rowSpan = clampToRange(widget.rowSpan, MAX_GRID_ROWS);
-      widget.row = clampToRange(widget.row, Number.MAX_SAFE_INTEGER);
+      widget.row = clampToRange(widget.row, MAX_WIDGET_ROW);
       widget.col = clampToRange(widget.col, columns - widget.colSpan + 1);
       const cells = this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan);
       if (cells.some(c => occupiedCells.has(`${c.row},${c.col}`))) {

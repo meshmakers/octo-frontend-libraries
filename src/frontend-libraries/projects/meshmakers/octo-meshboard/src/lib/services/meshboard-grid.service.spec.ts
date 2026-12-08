@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, MeshBoardGridService } from './meshboard-grid.service';
+import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, MAX_WIDGET_ROW, MeshBoardGridService } from './meshboard-grid.service';
 import { AnyWidgetConfig } from '../models/meshboard.models';
 
 /**
@@ -539,6 +539,18 @@ describe('MeshBoardGridService', () => {
 
         expect(moved).toEqual([]);
         expect(positionOf(widgets, 'deep')).toBe('r150/c1');
+      });
+
+      it('a tile stored at a row beyond what a number can count up from loads bounded and shares no cell (abuse case)', () => {
+        const widgets = [
+          createMockWidget('top', 1, 1, 1, 1),
+          createMockWidget('far', 1, 1e20, 1, 3)
+        ];
+
+        service.resolveOverlaps(widgets, 6);
+
+        expect(widgets[1].row).toBeLessThanOrEqual(MAX_WIDGET_ROW);
+        expect(sharedCells(widgets)).toEqual([]);
       });
     });
   });
