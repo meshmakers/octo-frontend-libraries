@@ -25,6 +25,11 @@ export function toGridLine(value: number): number {
  */
 export const MAX_GRID_ROWS = 100;
 
+/**
+ * Most columns a board can have, as the MeshBoard settings allow.
+ */
+export const MAX_GRID_COLUMNS = 12;
+
 function clampToRange(value: number, max: number): number {
   return Number.isFinite(value) ? Math.min(Math.max(1, Math.round(value)), Math.max(1, max)) : 1;
 }
@@ -119,21 +124,23 @@ export class MeshBoardGridService {
    * Resolves overlapping widgets by moving them to non-overlapping positions.
    * Of widgets on top of each other the later one in the array moves; every widget that overlaps no earlier
    * staying widget keeps its position, and the moving widgets only take cells no staying widget holds.
-   * Before that, every widget is brought into the grid: the column span to 1..maxColumns, the row and the row span to
-   * 1..MAX_GRID_ROWS, the column so that the widget ends inside the grid.
+   * Before that, every widget is brought into the grid: the column count to 1..MAX_GRID_COLUMNS, the column span to
+   * 1..columns, the row span to 1..MAX_GRID_ROWS, the row to at least 1, the column so that the widget ends inside the
+   * grid.
    * Banner-zone widgets are rendered outside the grid and take no part.
    * Modifies the widgets array in place.
    * Returns the list of widgets that were moved.
    */
   resolveOverlaps(widgets: AnyWidgetConfig[], maxColumns: number): AnyWidgetConfig[] {
+    const columns = clampToRange(maxColumns, MAX_GRID_COLUMNS);
     const occupiedCells = new Set<string>();
     const moves: AnyWidgetConfig[] = [];
     for (const widget of widgets) {
       if (widget.zone === 'banner') continue;
-      widget.colSpan = clampToRange(widget.colSpan, maxColumns);
+      widget.colSpan = clampToRange(widget.colSpan, columns);
       widget.rowSpan = clampToRange(widget.rowSpan, MAX_GRID_ROWS);
-      widget.row = clampToRange(widget.row, MAX_GRID_ROWS);
-      widget.col = clampToRange(widget.col, maxColumns - widget.colSpan + 1);
+      widget.row = clampToRange(widget.row, Number.MAX_SAFE_INTEGER);
+      widget.col = clampToRange(widget.col, columns - widget.colSpan + 1);
       const cells = this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan);
       if (cells.some(c => occupiedCells.has(`${c.row},${c.col}`))) {
         moves.push(widget);
@@ -145,7 +152,7 @@ export class MeshBoardGridService {
     }
 
     for (const widget of moves) {
-      const newPos = this.findAvailablePositionWithOccupied(widget.colSpan, widget.rowSpan, maxColumns, occupiedCells);
+      const newPos = this.findAvailablePositionWithOccupied(widget.colSpan, widget.rowSpan, columns, occupiedCells);
       widget.col = newPos.col;
       widget.row = newPos.row;
       for (const cell of this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan)) {

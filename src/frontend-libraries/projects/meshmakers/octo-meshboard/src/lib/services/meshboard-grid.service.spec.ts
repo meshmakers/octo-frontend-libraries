@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MAX_GRID_ROWS, MeshBoardGridService } from './meshboard-grid.service';
+import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, MeshBoardGridService } from './meshboard-grid.service';
 import { AnyWidgetConfig } from '../models/meshboard.models';
 
 /**
@@ -509,6 +509,36 @@ describe('MeshBoardGridService', () => {
         expect(tall.row).toBeGreaterThanOrEqual(1);
         expect(positionOf(widgets, 'top')).toBe('r1/c1');
         expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a board stored with an oversized or missing column count loads inside the grid and shares no cell (abuse case)', () => {
+        for (const columns of [1000, Number.NaN]) {
+          const widgets = [
+            createMockWidget('first', 1, 1, 1000, 1),
+            createMockWidget('second', 1, 1, 1, 1)
+          ];
+
+          service.resolveOverlaps(widgets, columns);
+
+          for (const widget of widgets) {
+            expect(widget.colSpan).toBeGreaterThanOrEqual(1);
+            expect(widget.col).toBeGreaterThanOrEqual(1);
+            expect(widget.col + widget.colSpan - 1).toBeLessThanOrEqual(MAX_GRID_COLUMNS);
+          }
+          expect(sharedCells(widgets)).toEqual([]);
+        }
+      });
+
+      it('a board without overlaps keeps a tile stored below the search rows where it was (criterion 2)', () => {
+        const widgets = [
+          createMockWidget('top', 1, 1, 1, 1),
+          createMockWidget('deep', 1, 150, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 6);
+
+        expect(moved).toEqual([]);
+        expect(positionOf(widgets, 'deep')).toBe('r150/c1');
       });
     });
   });
