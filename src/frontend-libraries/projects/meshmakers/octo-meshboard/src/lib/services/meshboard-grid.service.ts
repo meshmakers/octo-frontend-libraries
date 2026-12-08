@@ -21,7 +21,7 @@ export function toGridLine(value: number): number {
 }
 
 /**
- * Highest row the position search looks at, and the upper bound for the row and the row span of a stored widget.
+ * Highest row the position search looks at, and the upper bound for the row span of a stored widget.
  */
 export const MAX_GRID_ROWS = 100;
 
@@ -36,8 +36,18 @@ export const MAX_GRID_COLUMNS = 12;
  */
 export const MAX_WIDGET_ROW = 1_000_000;
 
-function clampToRange(value: number, max: number): number {
-  return Number.isFinite(value) ? Math.min(Math.max(1, Math.round(value)), Math.max(1, max)) : 1;
+/**
+ * Whole grid line from 1 to `highest` for a stored column, row or span. The lower bound is always 1, also when
+ * `highest` is below 1. A value that is no finite number (NaN, Infinity, a missing value) becomes 1.
+ */
+function clampToGridLine(value: number, highest: number): number {
+  if (!Number.isFinite(value)) {
+    return 1;
+  }
+  const wholeLine = Math.round(value);
+  const upperBound = Math.max(1, highest);
+  const atLeastOne = Math.max(1, wholeLine);
+  return Math.min(atLeastOne, upperBound);
 }
 
 /**
@@ -133,40 +143,54 @@ export class MeshBoardGridService {
    * Before that, every widget is brought into the grid: the column count to 1..MAX_GRID_COLUMNS, the column span to
    * 1..columns, the row span to 1..MAX_GRID_ROWS, the row to 1..MAX_WIDGET_ROW, the column so that the widget ends inside
    * the grid.
+   * A widget whose column, column span or row this changed (a board opened with fewer columns than it was saved with,
+   * or an impossible stored value) moves too, so it never pushes away a widget that overlapped nothing: it takes its
+   * changed position when no staying widget holds those cells, else the first free position. A widget whose row span
+   * only shrinks keeps its position, because it takes no cell it did not hold before.
    * Banner-zone widgets are rendered outside the grid and take no part.
    * Modifies the widgets array in place.
-   * Returns the list of widgets that were moved.
+   * Returns the list of widgets that were moved, in array order.
    */
   resolveOverlaps(widgets: AnyWidgetConfig[], maxColumns: number): AnyWidgetConfig[] {
-    const columns = clampToRange(maxColumns, MAX_GRID_COLUMNS);
+    const columns = clampToGridLine(maxColumns, MAX_GRID_COLUMNS);
     const occupiedCells = new Set<string>();
     const moves: AnyWidgetConfig[] = [];
     for (const widget of widgets) {
       if (widget.zone === 'banner') continue;
-      widget.colSpan = clampToRange(widget.colSpan, columns);
-      widget.rowSpan = clampToRange(widget.rowSpan, MAX_GRID_ROWS);
-      widget.row = clampToRange(widget.row, MAX_WIDGET_ROW);
-      widget.col = clampToRange(widget.col, columns - widget.colSpan + 1);
-      const cells = this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan);
-      if (cells.some(c => occupiedCells.has(`${c.row},${c.col}`))) {
+      const stored = { col: widget.col, row: widget.row, colSpan: widget.colSpan };
+      widget.colSpan = clampToGridLine(widget.colSpan, columns);
+      widget.rowSpan = clampToGridLine(widget.rowSpan, MAX_GRID_ROWS);
+      widget.row = clampToGridLine(widget.row, MAX_WIDGET_ROW);
+      widget.col = clampToGridLine(widget.col, columns - widget.colSpan + 1);
+      const clamped = widget.col !== stored.col || widget.row !== stored.row || widget.colSpan !== stored.colSpan;
+      if (clamped || this.overlapsCells(widget, occupiedCells)) {
         moves.push(widget);
         continue;
       }
-      for (const cell of cells) {
-        occupiedCells.add(`${cell.row},${cell.col}`);
-      }
+      this.occupy(widget, occupiedCells);
     }
 
     for (const widget of moves) {
-      const newPos = this.findAvailablePositionWithOccupied(widget.colSpan, widget.rowSpan, columns, occupiedCells);
-      widget.col = newPos.col;
-      widget.row = newPos.row;
-      for (const cell of this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan)) {
-        occupiedCells.add(`${cell.row},${cell.col}`);
+      if (this.overlapsCells(widget, occupiedCells)) {
+        const newPos = this.findAvailablePositionWithOccupied(widget.colSpan, widget.rowSpan, columns, occupiedCells);
+        widget.col = newPos.col;
+        widget.row = newPos.row;
       }
+      this.occupy(widget, occupiedCells);
     }
 
     return moves;
+  }
+
+  private overlapsCells(widget: AnyWidgetConfig, occupiedCells: Set<string>): boolean {
+    const cells = this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan);
+    return cells.some(c => occupiedCells.has(`${c.row},${c.col}`));
+  }
+
+  private occupy(widget: AnyWidgetConfig, occupiedCells: Set<string>): void {
+    for (const cell of this.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan)) {
+      occupiedCells.add(`${cell.row},${cell.col}`);
+    }
   }
 
   /**
