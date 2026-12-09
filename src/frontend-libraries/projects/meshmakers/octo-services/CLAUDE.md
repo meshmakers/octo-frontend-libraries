@@ -300,15 +300,19 @@ roles and the merge):
 | `getGroupsPaged(skip, take)` | List groups with pagination |
 | `getGroupById(rtId)` | Get group by ID |
 | `getGroupByName(groupName)` | Get group by name |
-| `createGroup(dto)` | Create group |
-| `updateGroup(rtId, dto)` | Update group name/description |
+| `createGroup(dto, context?)` | Create group |
+| `updateGroup(rtId, dto, context?)` | Update group name/description |
 | `deleteGroup(rtId)` | Delete group |
 | `getGroupRoles(rtId)` | Get assigned role IDs |
-| `updateGroupRoles(rtId, roleIds)` | Replace role assignments |
-| `addUserToGroup(rtId, userId)` | Add user member |
-| `removeUserFromGroup(rtId, userId)` | Remove user member |
-| `addGroupToGroup(rtId, childGroupId)` | Add nested group member |
-| `removeGroupFromGroup(rtId, childGroupId)` | Remove nested group member |
+| `updateGroupRoles(rtId, roleIds, context?)` | Replace role assignments |
+| `addUserToGroup(rtId, userId, context?)` | Add user member |
+| `removeUserFromGroup(rtId, userId, context?)` | Remove user member |
+| `addGroupToGroup(rtId, childGroupId, context?)` | Add nested group member |
+| `removeGroupFromGroup(rtId, childGroupId, context?)` | Remove nested group member |
+
+The optional `context` (an `HttpContext`) reaches the request unchanged. A caller that explains a refusal itself
+passes `new HttpContext().set(MM_CALLER_HANDLED_STATUSES, [403])`, so the global error interceptor shows no toast
+next to its own message (the Studio group and user forms do this for the self-grant refusal, AB#10518).
 
 **Utilities:**
 
