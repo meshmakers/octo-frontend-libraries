@@ -1200,12 +1200,15 @@ export class IdentityService {
     return null;
   }
 
-  async createGroup(dto: CreateGroupDto): Promise<GroupDto | null> {
+  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
+   * error interceptor shows no toast for them. */
+  async createGroup(dto: CreateGroupDto, context?: HttpContext): Promise<GroupDto | null> {
     const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.post<GroupDto>(baseUrl + 'groups', dto, {
-          observe: 'response'
+          observe: 'response',
+          context
         })
       );
       return response.body;
@@ -1213,12 +1216,15 @@ export class IdentityService {
     return null;
   }
 
-  async updateGroup(rtId: string, dto: UpdateGroupDto): Promise<GroupDto | null> {
+  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
+   * error interceptor shows no toast for them. */
+  async updateGroup(rtId: string, dto: UpdateGroupDto, context?: HttpContext): Promise<GroupDto | null> {
     const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       const response = await firstValueFrom(
         this.httpClient.put<GroupDto>(baseUrl + `groups/${rtId}`, dto, {
-          observe: 'response'
+          observe: 'response',
+          context
         })
       );
       return response.body;
@@ -1250,34 +1256,43 @@ export class IdentityService {
     return null;
   }
 
-  async updateGroupRoles(rtId: string, roleIds: string[]): Promise<void> {
+  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
+   * error interceptor shows no toast for them. */
+  async updateGroupRoles(rtId: string, roleIds: string[], context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `groups/${rtId}/roles`, roleIds, {
-          observe: 'response'
+          observe: 'response',
+          context
         })
       );
     }
   }
 
-  async addUserToGroup(rtId: string, userId: string): Promise<void> {
+  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
+   * error interceptor shows no toast for them. */
+  async addUserToGroup(rtId: string, userId: string, context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `groups/${rtId}/members/users/${userId}`, null, {
-          observe: 'response'
+          observe: 'response',
+          context
         })
       );
     }
   }
 
-  async removeUserFromGroup(rtId: string, userId: string): Promise<void> {
+  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
+   * error interceptor shows no toast for them. */
+  async removeUserFromGroup(rtId: string, userId: string, context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `groups/${rtId}/members/users/${userId}`, {
-          observe: 'response'
+          observe: 'response',
+          context
         })
       );
     }
@@ -1305,23 +1320,29 @@ export class IdentityService {
     }
   }
 
-  async addGroupToGroup(rtId: string, childGroupId: string): Promise<void> {
+  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
+   * error interceptor shows no toast for them. */
+  async addGroupToGroup(rtId: string, childGroupId: string, context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `groups/${rtId}/members/groups/${childGroupId}`, null, {
-          observe: 'response'
+          observe: 'response',
+          context
         })
       );
     }
   }
 
-  async removeGroupFromGroup(rtId: string, childGroupId: string): Promise<void> {
+  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
+   * error interceptor shows no toast for them. */
+  async removeGroupFromGroup(rtId: string, childGroupId: string, context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
     if (baseUrl) {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `groups/${rtId}/members/groups/${childGroupId}`, {
-          observe: 'response'
+          observe: 'response',
+          context
         })
       );
     }

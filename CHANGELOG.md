@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: the group calls of `IdentityService` take an optional `HttpContext` (AB#10518).** `createGroup`,
+  `updateGroup`, `updateGroupRoles`, `addUserToGroup`, `removeUserFromGroup`, `addGroupToGroup` and
+  `removeGroupFromGroup` pass it to the request, so a caller can set `MM_CALLER_HANDLED_STATUSES` (e.g. `[403]`) and
+  show its own message for a refusal without the global error interceptor toasting the server's English problem
+  title next to it. Without a context nothing changes.
 - **octo-meshboard: a board saved with overlapping tiles opens with its other tiles where they were stored (AB#10204).**
   Of two tiles stored on the same cell, the later one moves to the first free cell, as before; but it now takes only a
   cell no other tile holds. Before, it could take the stored cell of a tile further on in the list, which was then
