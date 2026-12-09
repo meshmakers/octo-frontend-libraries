@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MeshBoardGridService } from './meshboard-grid.service';
+import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, MAX_WIDGET_ROW, MeshBoardGridService } from './meshboard-grid.service';
 import { AnyWidgetConfig } from '../models/meshboard.models';
 
 /**
@@ -345,6 +345,293 @@ describe('MeshBoardGridService', () => {
       expect(widgets[1]).toBe(originalW2);
       expect(widgets[1].col !== 1 || widgets[1].row !== 1).toBe(true);
     });
+
+    describe('when a saved board opens', () => {
+      function positionOf(widgets: AnyWidgetConfig[], id: string): string {
+        const widget = widgets.find(w => w.id === id)!;
+        return `r${widget.row}/c${widget.col}`;
+      }
+
+      function sharedCells(widgets: AnyWidgetConfig[]): string[] {
+        const owners = new Map<string, string>();
+        const shared: string[] = [];
+        for (const widget of widgets) {
+          for (const cell of service.getCells(widget.col, widget.row, widget.colSpan, widget.rowSpan)) {
+            const key = `r${cell.row}/c${cell.col}`;
+            const owner = owners.get(key);
+            if (owner) {
+              shared.push(`${key}: ${owner} + ${widget.id}`);
+            } else {
+              owners.set(key, widget.id);
+            }
+          }
+        }
+        return shared;
+      }
+
+      it('a tile next to a stacked pair keeps its stored cell and only the later tile of the pair moves (criterion 1)', () => {
+        const widgets = [
+          createMockWidget('k1', 1, 1, 1, 1),
+          createMockWidget('k2', 1, 1, 1, 1),
+          createMockWidget('k3', 2, 1, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 6);
+
+        expect(positionOf(widgets, 'k1')).toBe('r1/c1');
+        expect(positionOf(widgets, 'k3')).toBe('r1/c2');
+        expect(moved.map(w => w.id)).toEqual(['k2']);
+        expect(['r1/c1', 'r1/c2']).not.toContain(positionOf(widgets, 'k2'));
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('tiles after a stacked pair are not pushed along the row (criterion 1)', () => {
+        const widgets = [
+          createMockWidget('k1', 1, 1, 1, 1),
+          createMockWidget('k2', 1, 1, 1, 1),
+          createMockWidget('k3', 2, 1, 1, 1),
+          createMockWidget('k4', 3, 1, 1, 1),
+          createMockWidget('k5', 4, 1, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 6);
+
+        expect(moved.map(w => w.id)).toEqual(['k2']);
+        expect([positionOf(widgets, 'k3'), positionOf(widgets, 'k4'), positionOf(widgets, 'k5')])
+          .toEqual(['r1/c2', 'r1/c3', 'r1/c4']);
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a board without overlaps keeps every tile where it was stored (criterion 2)', () => {
+        const widgets = [
+          createMockWidget('a', 1, 1, 2, 2),
+          createMockWidget('b', 3, 1, 1, 1),
+          createMockWidget('c', 3, 2, 1, 1),
+          createMockWidget('d', 1, 3, 4, 1)
+        ];
+        const stored = widgets.map(w => ({ ...w }));
+
+        const moved = service.resolveOverlaps(widgets, 4);
+
+        expect(moved).toEqual([]);
+        expect(widgets).toEqual(stored);
+      });
+
+      it('a 2x2 tile stored over a 1x1 tile ends up with no shared cell (criterion 3)', () => {
+        const widgets = [
+          createMockWidget('small', 2, 2, 1, 1),
+          createMockWidget('big', 1, 1, 2, 2),
+          createMockWidget('right', 3, 1, 1, 1)
+        ];
+
+        service.resolveOverlaps(widgets, 4);
+
+        expect(positionOf(widgets, 'small')).toBe('r2/c2');
+        expect(positionOf(widgets, 'right')).toBe('r1/c3');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('two stacked pairs move to two different free cells and the untouched tiles keep theirs (criterion 3)', () => {
+        const widgets = [
+          createMockWidget('a1', 1, 1, 1, 1),
+          createMockWidget('a2', 1, 1, 1, 1),
+          createMockWidget('b1', 2, 1, 1, 1),
+          createMockWidget('b2', 2, 1, 1, 1),
+          createMockWidget('t', 3, 1, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 4);
+
+        expect(moved.map(w => w.id).sort()).toEqual(['a2', 'b2']);
+        expect([positionOf(widgets, 'a1'), positionOf(widgets, 'b1'), positionOf(widgets, 't')])
+          .toEqual(['r1/c1', 'r1/c2', 'r1/c3']);
+        const untouchedCells = ['r1/c1', 'r1/c2', 'r1/c3'];
+        expect(untouchedCells).not.toContain(positionOf(widgets, 'a2'));
+        expect(untouchedCells).not.toContain(positionOf(widgets, 'b2'));
+        expect(positionOf(widgets, 'a2')).not.toBe(positionOf(widgets, 'b2'));
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a 1x1 tile stored inside a 2x2 tile ends up with no shared cell (criterion 3)', () => {
+        const widgets = [
+          createMockWidget('big', 1, 1, 2, 2),
+          createMockWidget('small', 2, 1, 1, 1),
+          createMockWidget('next', 3, 1, 1, 1)
+        ];
+
+        service.resolveOverlaps(widgets, 4);
+
+        expect(positionOf(widgets, 'big')).toBe('r1/c1');
+        expect(positionOf(widgets, 'next')).toBe('r1/c3');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('two stacked tiles with the same id end up with no shared cell (criterion 3, abuse case)', () => {
+        const widgets = [
+          createMockWidget('dup', 1, 1, 1, 1),
+          createMockWidget('dup', 1, 1, 1, 1),
+          createMockWidget('next', 2, 1, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 4);
+
+        expect(moved).toEqual([widgets[1]]);
+        expect(`r${widgets[0].row}/c${widgets[0].col}`).toBe('r1/c1');
+        expect(positionOf(widgets, 'next')).toBe('r1/c2');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile stored wider than the grid is narrowed to the grid and shares no cell (abuse case)', () => {
+        const widgets = [
+          createMockWidget('left', 1, 1, 1, 1),
+          createMockWidget('wide', 2, 2, 50, 1)
+        ];
+
+        service.resolveOverlaps(widgets, 6);
+
+        const wide = widgets[1];
+        expect(wide.colSpan).toBeLessThanOrEqual(6);
+        expect(wide.col).toBeGreaterThanOrEqual(1);
+        expect(wide.col + wide.colSpan - 1).toBeLessThanOrEqual(6);
+        expect(positionOf(widgets, 'left')).toBe('r1/c1');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile stored with a huge row span and negative values loads bounded and shares no cell (abuse case)', () => {
+        const widgets = [
+          createMockWidget('top', 1, 1, 1, 1),
+          createMockWidget('tall', 1, -5, 0, 1_000_000)
+        ];
+
+        service.resolveOverlaps(widgets, 6);
+
+        const tall = widgets[1];
+        expect(tall.rowSpan).toBeGreaterThanOrEqual(1);
+        expect(tall.rowSpan).toBeLessThanOrEqual(MAX_GRID_ROWS);
+        expect(tall.colSpan).toBeGreaterThanOrEqual(1);
+        expect(tall.row).toBeGreaterThanOrEqual(1);
+        expect(positionOf(widgets, 'top')).toBe('r1/c1');
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a board stored with an oversized or missing column count loads inside the grid and shares no cell (abuse case)', () => {
+        for (const columns of [1000, Number.NaN]) {
+          const widgets = [
+            createMockWidget('first', 1, 1, 1000, 1),
+            createMockWidget('second', 1, 1, 1, 1)
+          ];
+
+          service.resolveOverlaps(widgets, columns);
+
+          for (const widget of widgets) {
+            expect(widget.colSpan).toBeGreaterThanOrEqual(1);
+            expect(widget.col).toBeGreaterThanOrEqual(1);
+            expect(widget.col + widget.colSpan - 1).toBeLessThanOrEqual(MAX_GRID_COLUMNS);
+          }
+          expect(sharedCells(widgets)).toEqual([]);
+        }
+      });
+
+      it('a board without overlaps keeps a tile stored below the search rows where it was (criterion 2)', () => {
+        const widgets = [
+          createMockWidget('top', 1, 1, 1, 1),
+          createMockWidget('deep', 1, 150, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 6);
+
+        expect(moved).toEqual([]);
+        expect(positionOf(widgets, 'deep')).toBe('r150/c1');
+      });
+
+      it('a tile stored at a row beyond what a number can count up from loads bounded and shares no cell (abuse case)', () => {
+        const widgets = [
+          createMockWidget('top', 1, 1, 1, 1),
+          createMockWidget('far', 1, 1e20, 1, 3)
+        ];
+
+        service.resolveOverlaps(widgets, 6);
+
+        expect(widgets[1].row).toBeLessThanOrEqual(MAX_WIDGET_ROW);
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile the fewer columns push inward moves instead of a tile that overlapped nothing', () => {
+        const widgets = [
+          createMockWidget('x', 5, 1, 2, 1),
+          createMockWidget('y', 3, 1, 2, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 4);
+
+        expect(positionOf(widgets, 'y')).toBe('r1/c3');
+        expect(moved.map(w => w.id)).toEqual(['x']);
+        expect(widgets[0].col + widgets[0].colSpan - 1).toBeLessThanOrEqual(4);
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile the fewer columns push inward keeps its new cell when it is free and is listed as moved', () => {
+        const widgets = [
+          createMockWidget('left', 1, 1, 1, 1),
+          createMockWidget('x', 5, 1, 2, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 4);
+
+        expect(positionOf(widgets, 'x')).toBe('r1/c3');
+        expect(moved.map(w => w.id)).toEqual(['x']);
+        expect(positionOf(widgets, 'left')).toBe('r1/c1');
+      });
+
+      it('a board saved with 12 columns and opened with 6 keeps the tiles that fit and moves the clamped ones', () => {
+        const widgets = [
+          createMockWidget('a', 1, 1, 3, 1),
+          createMockWidget('c', 7, 1, 3, 1),
+          createMockWidget('b', 4, 1, 3, 1),
+          createMockWidget('d', 10, 1, 3, 1),
+          createMockWidget('e', 1, 2, 6, 1),
+          createMockWidget('f', 5, 3, 8, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 6);
+
+        expect([positionOf(widgets, 'a'), positionOf(widgets, 'b'), positionOf(widgets, 'e')])
+          .toEqual(['r1/c1', 'r1/c4', 'r2/c1']);
+        expect(moved.map(w => w.id)).toEqual(['c', 'd', 'f']);
+        for (const widget of widgets) {
+          expect(widget.col).toBeGreaterThanOrEqual(1);
+          expect(widget.col + widget.colSpan - 1).toBeLessThanOrEqual(6);
+        }
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile whose row is bounded moves instead of the tile that holds the bounded row', () => {
+        const widgets = [
+          createMockWidget('far', 1, 2 * MAX_WIDGET_ROW, 1, 1),
+          createMockWidget('deep', 1, MAX_WIDGET_ROW, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 6);
+
+        expect(positionOf(widgets, 'deep')).toBe(`r${MAX_WIDGET_ROW}/c1`);
+        expect(moved.map(w => w.id)).toEqual(['far']);
+        expect(sharedCells(widgets)).toEqual([]);
+      });
+
+      it('a tile whose row span is only shortened keeps its position and is not listed as moved', () => {
+        const widgets = [
+          createMockWidget('tall', 1, 1, 1, 500),
+          createMockWidget('next', 2, 1, 1, 1)
+        ];
+
+        const moved = service.resolveOverlaps(widgets, 6);
+
+        expect(moved).toEqual([]);
+        expect(positionOf(widgets, 'tall')).toBe('r1/c1');
+        expect(widgets[0].rowSpan).toBe(MAX_GRID_ROWS);
+        expect(positionOf(widgets, 'next')).toBe('r1/c2');
+      });
+    });
   });
 
   describe('resolveOverlapsAround', () => {
@@ -365,6 +652,19 @@ describe('MeshBoardGridService', () => {
 
       expect(result.find(w => w.id === 'dropped')).toMatchObject({ col: 2, row: 1 });
       expect(result.find(w => w.id === 'b')).not.toMatchObject({ col: 2, row: 1 });
+      expect(noTwoShareACell(result)).toBe(true);
+    });
+
+    it('keeps a widget dropped past the last column its span fits on the brought-in cell and moves the widget there', () => {
+      const widgets = [
+        createMockWidget('t', 3, 1, 1, 1),
+        createMockWidget('dropped', 4, 1, 2, 1)
+      ];
+
+      const result = service.resolveOverlapsAround(widgets, 'dropped', 4);
+
+      expect(result.find(w => w.id === 'dropped')).toMatchObject({ col: 3, row: 1, colSpan: 2 });
+      expect(result.find(w => w.id === 't')).not.toMatchObject({ col: 3, row: 1 });
       expect(noTwoShareACell(result)).toBe(true);
     });
 
@@ -556,8 +856,8 @@ describe('MeshBoardGridService', () => {
       expect(outOfBounds.length).toBe(1);
       expect(outOfBounds[0].id).toBe('w2');
 
-      // Note: resolveOverlaps only fixes overlaps, not out-of-bounds
-      // To fix out-of-bounds, manually move the widget first
+      // Move the out-of-bounds widget by hand to the first free position of the narrower grid
+      // (resolveOverlaps would bring it into the grid as well, at the next load)
       const outOfBoundsWidget = outOfBounds[0];
       const newPos = service.findAvailablePosition(widgets.filter(w => w.id !== outOfBoundsWidget.id), outOfBoundsWidget.colSpan, outOfBoundsWidget.rowSpan, 4 // new maxColumns
       );

@@ -157,8 +157,9 @@ export class MyComponent {
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `loadInitialMeshBoard()` | `Promise<AnyWidgetConfig[]>` | Load first available MeshBoard |
-| `switchToMeshBoard(rtId)` | `Promise<AnyWidgetConfig[]>` | Switch to specific MeshBoard |
+| `loadInitialMeshBoard(options?)` | `Promise<AnyWidgetConfig[]>` | Load first available MeshBoard. Only the latest call writes the board list; with no boards it does not clear a switch that started meanwhile (AB#10519) |
+| `switchToMeshBoard(rtId, options?)` | `Promise<AnyWidgetConfig[]>` | Switch to specific MeshBoard. Only the latest call applies its board: a call another switch overtook applies nothing (AB#10519) |
+| `switchToMeshBoardByWellKnownName(name, options?)` | `Promise<AnyWidgetConfig[] \| null>` | Switch to the board with that well-known name (`null`: none) |
 | `createNewMeshBoard(name, description?)` | `Promise<string>` | Create new MeshBoard |
 | `deleteMeshBoard(rtId)` | `Promise<void>` | Delete MeshBoard |
 | `addWidget(widget)` | `void` | Add widget to current MeshBoard |
@@ -188,6 +189,11 @@ export class MyComponent {
 | `resolveStreamDataScope(entitySelectorId?, family?, ignoreTimeFilter?)` | `StreamDataScope` | Widget entry point: AB#7582 host gate first (stream data only, `empty`/`invalidTimeRange`; pass the widget's `ignoreTimeFilter`), then `resolveEntitySelectorScope` — see *Scope resolution contract* |
 | `resolveEntitySelectorScope(entitySelectorId?)` | `StreamDataScope` | Selector part only: `unscoped` / `pending` / `scoped` / `empty` for runtime and stream-data queries alike (AB#7721, AB#7725) |
 | `resolveStreamDataRtIds(entitySelectorId?)` | `string[] \| undefined` | Source rtIds of a `scoped` scope, else `undefined` — check `resolveStreamDataScope` first |
+
+`options` is `MeshBoardLoadOptions` (`{ signal?: AbortSignal }`, AB#10519): once the signal is aborted the load
+writes nothing into the root-provided state and resolves with no widgets. `MeshBoardViewComponent` passes a
+signal it aborts in `ngOnDestroy`, so a view a host destroyed while its board loaded (a fast board switch on a
+Home tab) never switches the board of the view that followed it.
 
 ### MeshBoardGridService
 
@@ -223,8 +229,8 @@ export class MyComponent {
 |--------|---------|-------------|
 | `wouldCauseOverlap(widgets, id, col, row, colSpan, rowSpan)` | `boolean` | Check if position causes overlap |
 | `findAvailablePosition(widgets, columns, colSpan, rowSpan)` | `{col, row}` | Find next free position |
-| `resolveOverlaps(widgets, columns)` | `AnyWidgetConfig[]` | Returns list of moved widgets |
-| `resolveOverlapsAround(widgets, fixedId, columns)` | `AnyWidgetConfig[]` | Copy of the widgets in the same order: `fixedId` keeps its position, every widget it overlaps (and the later of two widgets already on top of each other) moves to the first free position, the others stay |
+| `resolveOverlaps(widgets, columns)` | `AnyWidgetConfig[]` | Moves overlapping widgets in place and returns the moved ones. Of widgets on top of each other the later one in the array moves; every widget that overlaps no earlier staying widget keeps its position, and the moving widgets only take cells no staying widget holds (a board saved with overlaps opens with its other tiles where they were stored; `switchToMeshBoard` calls it on every load). It decides by cells, not by id, so two widgets with the same id on one cell do not both stay. Before that it brings every widget into the grid: column count 1..`MAX_GRID_COLUMNS` (12, the settings dialog's limit), column span 1..columns, row span 1..`MAX_GRID_ROWS` (100, the rows the free-cell search looks at), row 1..`MAX_WIDGET_ROW` (1,000,000, far below where a double stops counting), column so that the widget ends inside the grid, so a stored impossible size cannot hang the load. A widget whose column, column span or row this changes (also a board opened with fewer columns than it was saved with) moves too: it keeps its changed position only when no staying widget holds those cells, else it takes the first free position, and it is in the returned list; a widget whose row span only shrinks stays |
+| `resolveOverlapsAround(widgets, fixedId, columns)` | `AnyWidgetConfig[]` | Copy of the widgets in the same order: `fixedId` is brought into the grid first (a drop reported past the last column its span fits) and keeps that position, every widget it overlaps (and the later of two widgets already on top of each other) moves to the first free position, the others stay |
 | `getOccupiedCells(widget)` | `GridCell[]` | Get cells occupied by widget |
 
 ### MeshBoardVariableService

@@ -14,7 +14,26 @@ starts a new empty "Unreleased" section.
   (`ENTITY_FORM_NO_DEFAULT`) on a form field switches off the CK attribute's `defaultValues` for that field: in create
   mode it starts empty and nothing is written for it. Opt-in per attribute field; every field without it keeps the CK
   default as before. The AI configuration form uses it for `Temperature` (empty = the model's default).
-
+- **octo-meshboard: a board saved with overlapping tiles opens with its other tiles where they were stored (AB#10204).**
+  Of two tiles stored on the same cell, the later one moves to the first free cell, as before; but it now takes only a
+  cell no other tile holds. Before, it could take the stored cell of a tile further on in the list, which was then
+  pushed on too, so tiles that overlapped nothing moved (e.g. a tile in column 2 next to a pair in column 1 showed in
+  column 3). A board without overlaps opens exactly as stored. Two tiles with the same id on one cell no longer both
+  stay, and a board stored with impossible sizes is brought into the grid first: the column count to 1..12
+  (`MAX_GRID_COLUMNS`, the limit of the board settings), a tile's column span to 1..columns, its row span to 1..100
+  (`MAX_GRID_ROWS`, the rows the free-cell search already looked at), its row to 1..1,000,000 (`MAX_WIDGET_ROW`) and its column to 1..the
+  last column the span fits, so opening such a board cannot hang.
+  A tile this changes in column, column span or row (also a board opened with fewer columns than it was saved
+  with) moves like the later tile of a pair: it keeps its new cell only when that cell is free, so it never pushes
+  away a tile that overlapped nothing, and it is listed among the moved tiles. A tile whose row span is only
+  shortened keeps its place. A tile dropped in edit mode is brought into the grid the same way before the tiles it
+  overlaps move, so it stays on its drop cell.
+- **BREAKING octo-ai-console: the credential-ticket issuer is removed (AB#10676).** `AiCredentialTicketIssueComponent`
+  (`mm-ai-credential-ticket-issue`), the models `AiCredentialTicketScope`, `IssueAiCredentialTicketRequestDto`,
+  `IssueAiCredentialTicketResponseDto` and `AiAdapterClientService.issueCredentialTicket` are gone, together with the ticket
+  endpoints of the AI service. A developer registers the Claude subscription of a tenant with
+  `octo-cli -c RegisterAiCredentials` after `octo-cli -c LogIn -i`. Apps that embedded the issuer remove it (Refinery
+  Studio does so in the same Feature).
 - **octo-ui/runtime-browser: the create form sets the required relations of the new entity (AB#10617).** The server
   refuses an entity whose type has an outbound association with multiplicity `One` unless the create also creates it,
   and the form could not, so such entities could not be created at all. Once a type is chosen, the form now shows one
@@ -50,6 +69,17 @@ starts a new empty "Unreleased" section.
   fills the grid. The error detail is shown on one line, cut to 200 characters (the full error goes to the console).
   The picker queries again for the same filter (no `distinctUntilChanged` any more), so a failed query can be retried.
   `excludedCkModels` is meant for use with `derivedFromRtCkTypeId` (see the input's doc).
+- **octo-meshboard: a board load that finishes late no longer switches the shared board.** `loadInitialMeshBoard`,
+  `switchToMeshBoard` and `switchToMeshBoardByWellKnownName` take `MeshBoardLoadOptions` (`{ signal?: AbortSignal }`);
+  an aborted load writes no state. Of overlapping `switchToMeshBoard` calls only the latest applies its board, of
+  overlapping `loadInitialMeshBoard` calls only the latest writes the board list, and an initial load in a tenant
+  without boards does not clear a switch that started meanwhile.
+  `MeshBoardViewComponent` aborts its loads when it is destroyed, so a host that recreates the view per board (a
+  fast switch while a board still loads) keeps the board the user picked last.
+- **octo-services/notifications: the GraphQL recipient source is documented as unusable under an enforced identity
+  data policy.** `GraphQlNotificationRecipientCandidatesService` reads `runtime.systemIdentityUser`, which returns no
+  users to callers without `UserManagement` once the identity administration policy runs in Enforce; apps use the
+  default source (identity user directory) instead.
 - **shared-ui/assistant-core: the state line says "Waiting for your confirmation" while the typed-confirm dialog of a
   high-risk Run is open (AB#10424).** `AssistantService.activity()` is `awaiting-confirmation` while the host's
   `ASSISTANT_PROPOSAL_CONFIRMATION` waits for the person (nothing runs then); it turns `working` only once the Run is
