@@ -316,6 +316,36 @@ describe('QueryExecutorService', () => {
       await expect(firstValueFrom(service.executeRuntime('q-big'))).rejects.toThrow(/lost its connection/);
     });
 
+    it('(d) rejects when a later page has the query item but no rows connection (null or missing)', async () => {
+      for (const rows of [null, undefined]) {
+        vi.mocked(runtimeGqlSpy.fetch).mockReset();
+        serveRows(TOTAL);
+        const firstPage = runtimeGqlSpy.fetch.getMockImplementation()!;
+        let call = 0;
+        runtimeGqlSpy.fetch.mockImplementation(((opts: never) => call++ === 0
+          ? firstPage(opts)
+          : of(makeApolloResult({
+            runtime: { runtimeQuery: { items: [{ queryRtId: 'q-big', associatedCkTypeId: 'Test/Meter', columns: [], rows }] } }
+          }))) as never);
+
+        await expect(firstValueFrom(service.executeRuntime('q-big'))).rejects.toThrow(/lost its connection/);
+      }
+    });
+
+    it('keeps an empty result when the first page has the query item but no rows connection', async () => {
+      runtimeGqlSpy.fetch.mockReturnValue(of(makeApolloResult({
+        runtime: { runtimeQuery: { items: [{ queryRtId: 'q-empty', associatedCkTypeId: 'Test/Meter', columns: [], rows: null }] } }
+      })) as never);
+
+      const result = await firstValueFrom(service.executeRuntime('q-empty'));
+
+      expect(runtimeGqlSpy.fetch).toHaveBeenCalledTimes(1);
+      expect(result.rows).toEqual([]);
+      expect(result.totalCount).toBe(0);
+      expect(result.hasNextPage).toBe(false);
+      expect(result.queryRtId).toBe('q-empty');
+    });
+
     it('(e) leaves executeStreamData variables unchanged (first stays as the caller passed it)', async () => {
       streamDataGqlSpy.fetch.mockReturnValue(of(makeApolloResult({ streamData: { streamDataQuery: { items: [] } } })) as never);
 

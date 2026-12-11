@@ -312,6 +312,11 @@ export class QueryExecutorService {
       if (!queryItem) {
         return null;
       }
+      if (firstItem && !queryItem.rows) {
+        // A follow-up page without its rows connection would end the read early: fail instead
+        // (readAllPages rejects a missing connection after the first page), never a shortened result.
+        return null;
+      }
       firstItem ??= queryItem;
       endCursor = queryItem.rows?.pageInfo?.endCursor ?? endCursor;
       return queryItem.rows ?? { items: [] };

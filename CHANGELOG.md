@@ -18,7 +18,7 @@ starts a new empty "Unreleased" section.
   `endCursor`) and gets all rows with `hasNextPage: false` and the server's `totalCount`, as before. A call with
   `first` (table, repeater, process widget, config-dialog probes) reads one page of `clampPageSize(first)` rows with
   its `after`: a value above 1000 becomes 1000, and 0, a negative value or NaN become 1000. A later page that fails,
-  disappears or says there is more without a new cursor rejects the call, so the widget shows its error state instead
+  disappears, comes without its rows or says there is more without a new cursor rejects the call, so the widget shows its error state instead
   of a shortened chart. Stream-data queries are unchanged. Apps pick this up with a rebuild against the released library.
 - **octo-services: the group calls of `IdentityService` take an optional `HttpContext` (AB#10518).** `createGroup`,
   `updateGroup`, `updateGroupRoles`, `addUserToGroup`, `removeUserFromGroup`, `addGroupToGroup` and
