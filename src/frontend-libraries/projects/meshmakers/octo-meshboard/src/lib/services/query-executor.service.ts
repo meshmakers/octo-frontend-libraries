@@ -3,7 +3,7 @@ import { Observable, firstValueFrom, from } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
 import { AggregationTypeDto, CkRollupFunctionDto, FieldFilterDto, FieldFilterOperatorsDto, OCTO_HANDLES_PAGE_OUT_OF_RANGE, OCTO_SILENT_ERRORS, QueryModeDto, ResolveSeriesQueryInputDto, SeriesResolutionSignalDto, SortDto, SortOrdersDto, StreamDataArgumentsDto } from '@meshmakers/octo-services';
-import { chunkForQuery, QUERY_PAGE_LIMIT } from '@meshmakers/shared-ui';
+import { chunkForQuery, clampPageSize, QUERY_PAGE_LIMIT, readAllPages } from '@meshmakers/shared-ui';
 import { ExecuteRuntimeQueryDtoGQL } from '../graphQL/executeRuntimeQuery';
 import { ExecuteStreamDataQueryDtoGQL } from '../graphQL/executeStreamDataQuery';
 import { GetEntitiesByCkTypeDtoGQL } from '../graphQL/getEntitiesByCkType';
@@ -183,6 +183,18 @@ export interface QueryExecutionResult {
   endCursor?: string | null;
 }
 
+/** The query item of one `executeRuntimeQuery` page, as far as the executor reads it. */
+interface RuntimeQueryItem {
+  queryRtId?: string | null;
+  associatedCkTypeId?: string | null;
+  columns?: readonly ({ attributePath?: string | null; attributeValueType?: string | null; aggregationType?: string | null } | null)[] | null;
+  rows?: {
+    totalCount?: number | null;
+    pageInfo?: { hasNextPage?: boolean | null; endCursor?: string | null } | null;
+    items?: (unknown | null)[] | null;
+  } | null;
+}
+
 const EMPTY_RESULT_BASE = Object.freeze({
   queryRtId: null,
   associatedCkTypeId: null,
@@ -263,34 +275,94 @@ export class QueryExecutorService {
     }
   }
 
+  /**
+   * Runs a persisted runtime query. Every request carries a bounded `first` (AB#10754): the asset
+   * repository's runtime query guard refuses `executeRuntimeQuery` without `first` or above
+   * {@link QUERY_PAGE_LIMIT} (ASSET1007 under Enforce).
+   * - With `options.first` one page of `clampPageSize(first)` rows is read (`after` passed through);
+   *   table, repeater and pickers page themselves.
+   * - Without `options.first` every page of at most {@link QUERY_PAGE_LIMIT} rows is read with
+   *   `readAllPages` (cursor `after` = previous `endCursor`) and the merged rows are returned with
+   *   `hasNextPage: false` and the server's `totalCount` - the same rows a widget got before. A
+   *   failing later page, or one that says there is more without a new cursor, rejects: the widget
+   *   shows its error state, never a shortened chart.
+   */
   executeRuntime(queryRtId: string, options: QueryExecutionOptions = {}): Observable<QueryExecutionResult> {
+    if (options.first !== undefined && options.first !== null) {
+      return this.fetchRuntimePage(queryRtId, options, clampPageSize(options.first), options.after ?? null).pipe(
+        map(queryItem => {
+          if (!queryItem) {
+            return { family: 'runtime' as const, ...EMPTY_RESULT_BASE };
+          }
+          return this.toRuntimeResult(queryItem, queryItem.rows?.items,
+            queryItem.rows?.pageInfo?.hasNextPage ?? false, queryItem.rows?.pageInfo?.endCursor ?? null);
+        })
+      );
+    }
+    return from(this.readAllRuntimeRows(queryRtId, options));
+  }
+
+  /** Reads every page of a runtime query (at most {@link QUERY_PAGE_LIMIT} rows each), fail-closed. */
+  private async readAllRuntimeRows(queryRtId: string, options: QueryExecutionOptions): Promise<QueryExecutionResult> {
+    let firstItem: RuntimeQueryItem | null = null;
+    let endCursor: string | null = null;
+    const rows = await readAllPages<unknown>(async (after) => {
+      const queryItem = await firstValueFrom(
+        this.fetchRuntimePage(queryRtId, options, QUERY_PAGE_LIMIT, after ?? options.after ?? null));
+      if (!queryItem) {
+        return null;
+      }
+      if (firstItem && !queryItem.rows) {
+        // A follow-up page without its rows connection would end the read early: fail instead
+        // (readAllPages rejects a missing connection after the first page), never a shortened result.
+        return null;
+      }
+      firstItem ??= queryItem;
+      endCursor = queryItem.rows?.pageInfo?.endCursor ?? endCursor;
+      return queryItem.rows ?? { items: [] };
+    });
+    if (!firstItem) {
+      return { family: 'runtime', ...EMPTY_RESULT_BASE };
+    }
+    return this.toRuntimeResult(firstItem, rows, false, endCursor);
+  }
+
+  private fetchRuntimePage(
+    queryRtId: string,
+    options: QueryExecutionOptions,
+    first: number,
+    after: string | null
+  ): Observable<RuntimeQueryItem | null> {
     return this.runtimeGql.fetch({
       variables: {
         rtId: queryRtId,
-        first: options.first ?? undefined,
-        after: options.after ?? undefined,
+        first,
+        after: after ?? undefined,
         fieldFilter: QueryExecutorService.withRtIdScope(options.fieldFilter, options.scopeRtIds)
       },
       fetchPolicy: options.forceRefresh ? 'network-only' : 'cache-first',
       ...QueryExecutorService.operationContext({ handlesPageOutOfRange: options.handlesPageOutOfRange })
     }).pipe(
-      map(result => {
-        const queryItem = result.data?.runtime?.runtimeQuery?.items?.[0];
-        if (!queryItem) {
-          return { family: 'runtime', ...EMPTY_RESULT_BASE };
-        }
-        return {
-          family: 'runtime' as const,
-          queryRtId: queryItem.queryRtId ?? null,
-          associatedCkTypeId: queryItem.associatedCkTypeId ?? null,
-          columns: this.mapColumns(queryItem.columns),
-          rows: this.mapRuntimeRows(queryItem.rows?.items),
-          totalCount: queryItem.rows?.totalCount ?? 0,
-          hasNextPage: queryItem.rows?.pageInfo?.hasNextPage ?? false,
-          endCursor: queryItem.rows?.pageInfo?.endCursor ?? null
-        };
-      })
+      map(result => (result.data?.runtime?.runtimeQuery?.items?.[0] ?? null) as RuntimeQueryItem | null)
     );
+  }
+
+  private toRuntimeResult(
+    queryItem: RuntimeQueryItem,
+    rows: readonly unknown[] | null | undefined,
+    hasNextPage: boolean,
+    endCursor: string | null
+  ): QueryExecutionResult {
+    return {
+      family: 'runtime',
+      queryRtId: queryItem.queryRtId ?? null,
+      associatedCkTypeId: queryItem.associatedCkTypeId ?? null,
+      columns: this.mapColumns(queryItem.columns),
+      rows: this.mapRuntimeRows(rows),
+      totalCount: queryItem.rows?.totalCount ?? 0,
+      hasNextPage,
+      endCursor
+    };
   }
 
   executeStreamData(queryRtId: string, options: QueryExecutionOptions = {}): Observable<QueryExecutionResult> {
