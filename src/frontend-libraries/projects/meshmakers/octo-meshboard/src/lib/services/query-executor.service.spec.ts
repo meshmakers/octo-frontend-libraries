@@ -152,6 +152,187 @@ describe('QueryExecutorService', () => {
   });
 
   // ==========================================================================
+  // executeRuntime - bounded pages (AB#10754): the runtime query guard refuses
+  // executeRuntimeQuery without `first` or above 1000 (ASSET1007 under Enforce).
+  // ==========================================================================
+
+  describe('executeRuntime bounded pages (AB#10754)', () => {
+    const TOTAL = 2500;
+
+    /** Variables of every captured executeRuntimeQuery request. */
+    const sentVariables = (): Record<string, unknown>[] =>
+      vi.mocked(runtimeGqlSpy.fetch).mock.calls.map(c => (c[0] as { variables: Record<string, unknown> }).variables);
+
+    /** A server double that answers `first`/`after` like the asset repository: cursor = row offset. */
+    function serveRows(total: number, overrides: { failOnPage?: number; noCursorOnPage?: number } = {}): void {
+      let page = 0;
+      runtimeGqlSpy.fetch.mockImplementation(((opts: { variables: { first?: number; after?: string } }) => {
+        const current = page++;
+        if (overrides.failOnPage === current) {
+          return throwError(() => new Error('page failed'));
+        }
+        const first = opts.variables.first;
+        if (first === undefined || first === null || first > 1000) {
+          return throwError(() => new Error('ASSET1007'));
+        }
+        const start = opts.variables.after ? Number(opts.variables.after) : 0;
+        const end = Math.min(start + first, total);
+        const hasNextPage = end < total;
+        return of(makeApolloResult({
+          runtime: {
+            runtimeQuery: {
+              items: [{
+                queryRtId: 'q-big',
+                associatedCkTypeId: 'Test/Meter',
+                columns: [{ attributePath: 'value', attributeValueType: 'Int', aggregationType: null }],
+                rows: {
+                  totalCount: total,
+                  pageInfo: {
+                    hasNextPage,
+                    endCursor: overrides.noCursorOnPage === current ? null : String(end)
+                  },
+                  items: Array.from({ length: end - start }, (_, i) => ({
+                    __typename: 'RtSimpleQueryRow',
+                    rtId: `rt-${start + i}`,
+                    ckTypeId: 'Test/Meter',
+                    cells: { items: [{ attributePath: 'value', value: start + i }] }
+                  }))
+                }
+              }]
+            }
+          }
+        }));
+      }) as never);
+    }
+
+    it('(a) sends a bounded first on every request when the caller passes none', async () => {
+      serveRows(10);
+
+      await firstValueFrom(service.executeRuntime('q-big'));
+
+      const vars = sentVariables();
+      expect(vars.length).toBeGreaterThan(0);
+      for (const v of vars) {
+        expect(v['first']).toBeDefined();
+        expect(v['first']).toBeGreaterThanOrEqual(1);
+        expect(v['first']).toBeLessThanOrEqual(1000);
+      }
+    });
+
+    it('returns the same 10 rows and totalCount in one request for a small query', async () => {
+      serveRows(10);
+
+      const result = await firstValueFrom(service.executeRuntime('q-big'));
+
+      expect(runtimeGqlSpy.fetch).toHaveBeenCalledTimes(1);
+      expect(result.rows.map(r => r.rtId)).toEqual(Array.from({ length: 10 }, (_, i) => `rt-${i}`));
+      expect(result.totalCount).toBe(10);
+      expect(result.hasNextPage).toBe(false);
+      expect(result.columns).toEqual([{ attributePath: 'value', attributeValueType: 'Int', aggregationType: null }]);
+      expect(result.queryRtId).toBe('q-big');
+      expect(result.associatedCkTypeId).toBe('Test/Meter');
+    });
+
+    it('(b) reads 2500 rows in 3 pages with chained after and returns all of them', async () => {
+      serveRows(TOTAL);
+
+      const result = await firstValueFrom(service.executeRuntime('q-big', { fieldFilter: null, scopeRtIds: ['a'] }));
+
+      const vars = sentVariables();
+      expect(vars.map(v => v['first'])).toEqual([1000, 1000, 1000]);
+      expect(vars.map(v => v['after'])).toEqual([undefined, '1000', '2000']);
+      // Every page keeps the caller's scope filter.
+      for (const v of vars) {
+        expect(v['fieldFilter']).toEqual([{ attributePath: 'rtId', operator: FieldFilterOperatorsDto.InDto, comparisonValue: ['a'] }]);
+      }
+      expect(result.rows.length).toBe(TOTAL);
+      expect(result.rows[0].rtId).toBe('rt-0');
+      expect(result.rows[TOTAL - 1].rtId).toBe(`rt-${TOTAL - 1}`);
+      expect(result.rows[1500].cells).toEqual([{ attributePath: 'value', value: 1500 }]);
+      expect(result.totalCount).toBe(TOTAL);
+      expect(result.hasNextPage).toBe(false);
+    });
+
+    it('reads all pages through execute() and executeWithProbeWindow() as well', async () => {
+      serveRows(TOTAL);
+      const viaExecute = await firstValueFrom(service.execute('runtime', 'q-big'));
+      expect(viaExecute.rows.length).toBe(TOTAL);
+
+      vi.mocked(runtimeGqlSpy.fetch).mockClear();
+      serveRows(TOTAL);
+      const viaProbe = await service.executeWithProbeWindow('runtime', 'q-big', {}, { from: new Date(0), to: new Date(1) });
+      expect(viaProbe.rows.length).toBe(TOTAL);
+      expect(sentVariables().every(v => typeof v['first'] === 'number' && (v['first'] as number) <= 1000)).toBe(true);
+    });
+
+    it('(c) clamps a caller first of 5000, 0, a negative value and NaN to 1000 and reads one page', async () => {
+      for (const requested of [5000, 0, -5, Number.NaN]) {
+        vi.mocked(runtimeGqlSpy.fetch).mockClear();
+        serveRows(TOTAL);
+
+        const result = await firstValueFrom(service.executeRuntime('q-big', { first: requested }));
+
+        expect(runtimeGqlSpy.fetch).toHaveBeenCalledTimes(1);
+        expect(sentVariables()[0]['first']).toBe(1000);
+        expect(result.rows.length).toBe(1000);
+        expect(result.hasNextPage).toBe(true);
+        expect(result.endCursor).toBe('1000');
+        expect(result.totalCount).toBe(TOTAL);
+      }
+    });
+
+    it('keeps a caller page (first + after) as one request with the cursor passed through', async () => {
+      serveRows(TOTAL);
+
+      const result = await firstValueFrom(service.executeRuntime('q-big', { first: 25, after: '100' }));
+
+      expect(runtimeGqlSpy.fetch).toHaveBeenCalledTimes(1);
+      expect(sentVariables()[0]).toEqual(expect.objectContaining({ first: 25, after: '100' }));
+      expect(result.rows.map(r => r.rtId)).toEqual(Array.from({ length: 25 }, (_, i) => `rt-${100 + i}`));
+      expect(result.hasNextPage).toBe(true);
+      expect(result.endCursor).toBe('125');
+    });
+
+    it('(d) rejects when a later page fails - never a partial result', async () => {
+      serveRows(TOTAL, { failOnPage: 1 });
+
+      await expect(firstValueFrom(service.executeRuntime('q-big'))).rejects.toThrow('page failed');
+    });
+
+    it('(d) rejects when a page says there is more but carries no new cursor', async () => {
+      serveRows(TOTAL, { noCursorOnPage: 1 });
+
+      await expect(firstValueFrom(service.executeRuntime('q-big'))).rejects.toThrow(/no new cursor/);
+    });
+
+    it('(d) rejects when the query item disappears on a later page', async () => {
+      serveRows(TOTAL);
+      const firstPage = runtimeGqlSpy.fetch.getMockImplementation()!;
+      let call = 0;
+      runtimeGqlSpy.fetch.mockImplementation(((opts: never) => call++ === 0
+        ? firstPage(opts)
+        : of(makeApolloResult({ runtime: { runtimeQuery: { items: [] } } }))) as never);
+
+      await expect(firstValueFrom(service.executeRuntime('q-big'))).rejects.toThrow(/lost its connection/);
+    });
+
+    it('(e) leaves executeStreamData variables unchanged (first stays as the caller passed it)', async () => {
+      streamDataGqlSpy.fetch.mockReturnValue(of(makeApolloResult({ streamData: { streamDataQuery: { items: [] } } })) as never);
+
+      await firstValueFrom(service.executeStreamData('sd-1'));
+      const withoutFirst = (vi.mocked(streamDataGqlSpy.fetch).mock.lastCall![0] as { variables: Record<string, unknown> }).variables;
+      expect(withoutFirst['first']).toBeUndefined();
+      expect(withoutFirst['after']).toBeUndefined();
+
+      await firstValueFrom(service.executeStreamData('sd-1', { first: 5000, after: 'c' }));
+      const withFirst = (vi.mocked(streamDataGqlSpy.fetch).mock.lastCall![0] as { variables: Record<string, unknown> }).variables;
+      expect(withFirst['first']).toBe(5000);
+      expect(withFirst['after']).toBe('c');
+      expect(runtimeGqlSpy.fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  // ==========================================================================
   // executeStreamData
   // ==========================================================================
 

@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: MeshBoard widgets read runtime queries in bounded pages (AB#10754).** `QueryExecutorService.executeRuntime`
+  sends a `first` between 1 and 1000 (`QUERY_PAGE_LIMIT`) on every `executeRuntimeQuery` request, so widgets keep
+  working when the asset repository's runtime query guard refuses queries without `first` (ASSET1007 under Enforce).
+  A call without `first` (gauge, KPI, line, pie, bar and heatmap charts, stats grid, summary card, the line-chart
+  config dialog) reads every page of at most 1000 rows with `readAllPages` (cursor `after` from the previous
+  `endCursor`) and gets all rows with `hasNextPage: false` and the server's `totalCount`, as before. A call with
+  `first` (table, repeater, process widget, config-dialog probes) reads one page of `clampPageSize(first)` rows with
+  its `after`: a value above 1000 becomes 1000, and 0, a negative value or NaN become 1000. A later page that fails,
+  disappears or says there is more without a new cursor rejects the call, so the widget shows its error state instead
+  of a shortened chart. Stream-data queries are unchanged. Apps pick this up with a rebuild against the released library.
 - **octo-services: the group calls of `IdentityService` take an optional `HttpContext` (AB#10518).** `createGroup`,
   `updateGroup`, `updateGroupRoles`, `addUserToGroup`, `removeUserFromGroup`, `addGroupToGroup` and
   `removeGroupFromGroup` pass it to the request, so a caller can set `MM_CALLER_HANDLED_STATUSES` (e.g. `[403]`) and
