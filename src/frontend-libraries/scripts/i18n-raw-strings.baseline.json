@@ -1,5 +1,5 @@
 {
-  "total": 1629,
+  "total": 1633,
   "areas": {
     "octo-ai-console/agent-assistant": 16,
     "octo-ai-console/components": 36,
@@ -18,7 +18,7 @@
     "octo-process-diagrams/services": 13,
     "octo-services/data-sources": 3,
     "octo-services/notifications": 1,
-    "octo-services/services": 14,
+    "octo-services/services": 18,
     "octo-ui-legacy/table": 4,
     "octo-ui/attribute-selector-dialog": 0,
     "octo-ui/attribute-sort-selector-dialog": 0,
