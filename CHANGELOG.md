@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui/assistant: strict markdown for untrusted content (AB#10975).** New `renderTranscriptMarkdown` and pipe
+  `transcriptMarkdown` (`TranscriptMarkdownPipe`): only bold, italic, inline code, code blocks and line breaks render;
+  links (inline, reference, autolinks, bare URLs), images, raw HTML, headings, lists, quotes, tables, rules and
+  strike-through are shown as their source text. The output has no element with `href`, `src` or `style` and no event
+  handler. `assistantMarkdown` is unchanged.
 - **New package `@meshmakers/octo-theme`: the Deep Sea theme as SCSS only (AB#8539).** Apps that should not install
   `@meshmakers/octo-ui` with its Angular, Apollo and Kendo component peers (first: the identity sign-in app) use
   `@use "@meshmakers/octo-theme/with-kendo" as octo; @include octo.theme();` (or `@meshmakers/octo-theme` when they
