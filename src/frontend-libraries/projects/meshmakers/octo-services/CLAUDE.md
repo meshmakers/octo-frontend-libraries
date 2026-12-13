@@ -267,6 +267,27 @@ and go away with F6.2 (AB#5707).
 | `createRole(roleDto)` | `Role.CreateRole-1` (static) | `POST roles` |
 | `updateRole(roleName, roleDto)` | `Role.UpdateRole-1` (rtId read once with `GET roles/names/{roleName}`) | `PUT roles/{roleName}` |
 | `deleteRole(roleName)` | `Role.DeleteRole-1` (rtId read once with `GET roles/names/{roleName}`) | `DELETE roles/{roleName}` |
+| `createClient(dto)` | `Client.CreateClient-1` (static; fields as the REST facade maps them, an empty secret is omitted) | `POST clients` |
+| `updateClient(clientId, dto)` | `Client.UpdateClient-1` (client rtId read with `GET clients/{clientId}`; no `allowedScopes` resets them, as on REST) | `PUT clients/{clientId}` |
+| `deleteClient(clientId)` | `Client.DeleteClient-1` | `DELETE clients/{clientId}` |
+| `updateClientRoles(clientId, roleIds)` | `Client.SetRoles-1` (role ids resolved to names) | `PUT clients/{clientId}/roles` |
+| `addClientToRole` / `removeRoleFromClient` | `Client.AddRole-1` / `RemoveRole-1` (an unknown role on remove is a success, as on REST) | `PUT/DELETE clients/{clientId}/roles/{roleName}` |
+| `provisionClientInExistingTenants(clientId)` | `Client.ProvisionMirrors-1` (result in the REST shape) | `POST clients/{clientId}/mirrors/provisionInExistingTenants` |
+| `provisionClientInTenant(clientId, childTenantId)` | `Client.ProvisionMirrorInTenant-1` | `POST clients/{clientId}/mirrors/provisionInTenant` |
+| `unprovisionClientFromTenant(clientId, childTenantId)` | `Client.RemoveMirror-1` | `DELETE clients/{clientId}/mirrors/{childTenantId}` |
+| `setClientAutoProvisionInChildTenants(clientId, enabled)` | `Client.SetMirrorAutoProvision-1` | `PATCH clients/{clientId}/autoProvisionInChildTenants` |
+| `cleanOverlayEntries(overlayName?, tenantId?)` | `Client.CleanOverlayEntries-1` (static; current tenant only, another `tenantId` keeps REST) | `DELETE clients/cleanOverlayEntries` |
+| `createIdentityProvider(dto)` | `<Type>IdentityProvider.CreateIdentityProvider-1` (static, on the type of `dto.$type`; the stored provider read with `GET identityproviders/{rtId}`) | `POST identityproviders` |
+| `updateIdentityProvider(rtId, dto)` | `<Type>IdentityProvider.UpdateIdentityProvider-1` (an empty secret keeps the stored one) | `PUT identityproviders/{rtId}` |
+| `deleteIdentityProvider(rtId)` | `<Type>IdentityProvider.DeleteIdentityProvider-1` (type read with `GET identityproviders/{rtId}`) | `DELETE identityproviders/{rtId}` |
+| `createEmailDomainGroupRule(dto)` | `EmailDomainGroupRule.CreateEmailDomainGroupRule-1` (static; the stored rule read with `GET emaildomaingrouprules/{rtId}`) | `POST emaildomaingrouprules` |
+| `updateEmailDomainGroupRule` / `deleteEmailDomainGroupRule` | `EmailDomainGroupRule.UpdateEmailDomainGroupRule-1` / `DeleteEmailDomainGroupRule-1` | `PUT/DELETE emaildomaingrouprules/{rtId}` |
+| `createDataPermission(dto)` | `DataPermission.CreateDataPermission-1` (static) | `POST dataPermissions` |
+| `deleteDataPermission(permissionId)` | `DataPermission.DeleteDataPermission-1` (rtId read by permission id, `identityDataPermissionByPermissionId`) | `DELETE dataPermissions/{permissionId}` |
+| `createDataPolicy(permissionId, policy)` | `DataPermission.CreatePolicy-1` (returns the policy rtId) | `POST dataPermissions/{permissionId}/policies` |
+| `grantDataPermissionToRole` / `revokeDataPermissionFromRole` | `DataPermission.GrantToRole-1` / `RevokeFromRole-1` (already granted / not granted is a success, as on REST) | `POST/DELETE dataPermissions/{permissionId}/roles/{roleName}` |
+| `deleteDataPolicy(policyRtId)` | `DataPolicy.DeleteDataPolicy-1` | `DELETE dataPermissions/policies/{policyRtId}` |
+| `setDataPolicyEnforcementMode(policyRtId, mode)` | `DataPolicy.SetEnforcementMode-1` | `PUT dataPermissions/policies/{policyRtId}/enforcementMode` |
 
 - **Rule** (`IdentityService.runAdminMethod`, shared `CkMethodFallback` of `shared/ck-method-fallback.ts`, the same rule
   as the communication writes): a schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request
@@ -297,7 +318,22 @@ and go away with F6.2 (AB#5707).
 - **Same outcome as REST**: a member or child group added twice, a non-member removed, an unknown user removed (and a
   client rtId that names nothing removed) stay a success, as the REST routes answered `200` without a change (the
   octo-cli does the same). The optional `context` (AB#10518) applies to the REST path only; method calls never toast.
+- **Clients, providers, rules and data permissions** (second wave): the client writes read the client rtId once with
+  `GET clients/{clientId}` (unknown client: `METHOD_TARGET_NOT_FOUND` with the REST text, nothing written); the data
+  permission writes read the permission rtId through GraphQL by permission id. `CreateClient`, `UpdateClient`,
+  `CreateIdentityProvider` and `UpdateIdentityProvider` are offered through GraphQL only with the identity switch for
+  secret-carrying methods (`Methods:Identity:EnablePasswordMethods`); without it the gateway answers
+  `METHOD_HANDLER_NOT_AVAILABLE` and the call uses REST. The provider methods are called on the concrete provider type
+  (`IdentityProviderDto.$type`, the mutation is built per type by `identityProviderMethodDocument`, not generated, to keep 21 near-identical documents out of the Studio bundle); a DTO without a known type uses REST. An invalid policy scope or
+  enforcement mode is refused before anything is sent, with the REST text. A write for another tenant than the current
+  one (`cleanOverlayEntries(…, childTenantId)` of the child-tenant backup) keeps the REST call unchanged: no method is
+  called in a child tenant with the parent's token until AB#10955 decides how a parent administrator does that.
+  Texts worded like the REST endpoints: `Client with id 'x' already exists.` / `does not exist.` / `not found.`,
+  `Client 'x' is not flagged AutoProvisionInChildTenants. Set the flag first.`, `No mirror tracked for client 'x' in child
+  tenant 'c'.`, `Name must be unique`, the provider name rule, `EmailDomainPattern must be unique`, `Data permission 'x'
+  already exists.` / `not found.`, `Data policy 'x' not found.`, `Role 'x' not found.`.
 - Spec: `identity-service.admin-methods.spec.ts` (real Apollo client on a scripted link, one block per area).
+  Second wave (clients, providers, rules, data permissions): `identity-service.admin-methods-wave2.spec.ts`.
 
 **Role Management:**
 

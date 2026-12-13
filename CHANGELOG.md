@@ -10,6 +10,17 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: client, identity provider, e-mail domain group rule and data permission writes run their CK methods,
+  with a REST fallback (AB#10949).** `IdentityService.createClient`, `updateClient`, `deleteClient`, `updateClientRoles`,
+  `addClientToRole`, `removeRoleFromClient`, `provisionClientInExistingTenants`, `provisionClientInTenant`,
+  `unprovisionClientFromTenant`, `setClientAutoProvisionInChildTenants`, `cleanOverlayEntries` (for another tenant still
+  REST, AB#10955), `createIdentityProvider`, `updateIdentityProvider`, `deleteIdentityProvider`,
+  `createEmailDomainGroupRule`, `updateEmailDomainGroupRule`, `deleteEmailDomainGroupRule`, `createDataPermission`,
+  `deleteDataPermission`, `createDataPolicy`, `deleteDataPolicy`, `setDataPolicyEnforcementMode`,
+  `grantDataPermissionToRole` and `revokeDataPermissionFromRole` call the `System.Identity` methods (`Client.*`,
+  `<Type>IdentityProvider.*`, `EmailDomainGroupRule.*`, `DataPermission.*`, `DataPolicy.*`) by the same fallback rule.
+  Signatures and result shapes unchanged; refusals reject with `IdentityMethodError` with the REST texts. `ClientDto`
+  gains the optional single-logout fields the server already returns.
 - **octo-services: role writes run their CK methods, with a REST fallback (AB#10949).** `IdentityService.createRole`,
   `updateRole` and `deleteRole` call `System.Identity/Role.CreateRole/UpdateRole/DeleteRole`; update and delete read the
   role's rtId once with `GET roles/names/{roleName}` (unknown role: `IdentityMethodError` `METHOD_TARGET_NOT_FOUND`,

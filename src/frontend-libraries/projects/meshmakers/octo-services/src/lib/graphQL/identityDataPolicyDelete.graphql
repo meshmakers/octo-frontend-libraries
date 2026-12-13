@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/DataPolicy.DeleteDataPolicy-1; replaces the deprecated REST endpoint DELETE dataPermissions/policies/{policyRtId}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityDataPolicyDelete($rtId: OctoObjectId!) {
+  runtime {
+    systemIdentityDataPolicys {
+      deleteDataPolicy(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}

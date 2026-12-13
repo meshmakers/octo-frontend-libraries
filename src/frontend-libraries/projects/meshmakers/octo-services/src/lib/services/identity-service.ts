@@ -1,7 +1,7 @@
 import { DataPermissionDto, DataPolicyDto } from '../shared/dataPermissionDto';
 import {inject, Injectable} from '@angular/core';
-import {firstValueFrom} from 'rxjs';
-import {HttpClient, HttpContext, HttpErrorResponse, HttpParams, HttpHeaders } from '@angular/common/http';
+import {firstValueFrom, Observable} from 'rxjs';
+import {HttpClient, HttpContext, HttpErrorResponse, HttpParams, HttpHeaders, HttpResponse } from '@angular/common/http';
 import {CONFIGURATION_SERVICE} from './configuration.service';
 import {DiagnosticsModel} from '../shared/diagnosticsModel';
 import {UserDto} from '../shared/userDto';
@@ -11,7 +11,7 @@ import {MM_CALLER_HANDLED_STATUSES, PagedResultDto} from '@meshmakers/shared-ser
 import {ClientDto} from '../shared/clientDto';
 import {ClientMirrorBackfillResponseDto, ClientMirrorDto, ClientMirrorProvisionResponseDto} from '../shared/clientMirrorDto';
 import {CleanOverlayEntriesResultDto} from '../shared/clientOverlayDto';
-import {IdentityProviderDto, IdentityProvidersResult} from '../shared/identityProviderDto';
+import {IdentityProviderDto, IdentityProvidersResult, IdentityProviderType} from '../shared/identityProviderDto';
 import {EmailDomainGroupRuleDto, EmailDomainGroupRulesResult} from '../shared/emailDomainGroupRuleDto';
 import {CreateEmailIdentifierBindingDto, EmailIdentifierBindingDto} from '../shared/emailIdentifierBindingDto';
 import {GeneratedPasswordDto} from '../shared/generatedPasswordDto';
@@ -41,7 +41,7 @@ import {
 import {ProvisioningSourceUserDto} from '../shared/provisioningSourceUserDto';
 import {CreateExternalTenantUserGroupMappingDto, ProvisioningGroupDto} from '../shared/provisioningGroupDto';
 import {TENANT_ID_PROVIDER, TenantIdProvider} from './tenant-provider';
-import {Apollo} from 'apollo-angular';
+import {Apollo, gql} from 'apollo-angular';
 import type {DocumentNode} from 'graphql';
 import {
   IdentityUserCreateUserDocumentDto,
@@ -87,7 +87,14 @@ import {
   userNotFoundMessage
 } from '../shared/identity-method-error';
 import {CkMethodFallback} from '../shared/ck-method-fallback';
-import {SystemIdentityGroupMemberKindDto} from '../graphQL/globalTypes';
+import {
+  FieldFilterOperatorsDto,
+  SystemIdentityClientUpdateClientMethodInputDto,
+  SystemIdentityDataPolicyEnforcementModeDto,
+  SystemIdentityDataPolicyScopeDto,
+  SystemIdentityGroupMemberKindDto,
+  SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto
+} from '../graphQL/globalTypes';
 import {
   IdentityRoleNamesByIdsDocumentDto,
   IdentityRoleNamesByIdsQueryDto,
@@ -181,6 +188,117 @@ import {
   IdentityRoleDeleteRoleMutationVariablesDto
 } from '../graphQL/identityRoleDeleteRole';
 
+import {
+  IdentityClientCreateClientDocumentDto,
+  IdentityClientCreateClientMutationDto,
+  IdentityClientCreateClientMutationVariablesDto
+} from '../graphQL/identityClientCreateClient';
+import {
+  IdentityClientUpdateClientDocumentDto,
+  IdentityClientUpdateClientMutationDto,
+  IdentityClientUpdateClientMutationVariablesDto
+} from '../graphQL/identityClientUpdateClient';
+import {
+  IdentityClientDeleteClientDocumentDto,
+  IdentityClientDeleteClientMutationDto,
+  IdentityClientDeleteClientMutationVariablesDto
+} from '../graphQL/identityClientDeleteClient';
+import {
+  IdentityClientSetRolesDocumentDto,
+  IdentityClientSetRolesMutationDto,
+  IdentityClientSetRolesMutationVariablesDto
+} from '../graphQL/identityClientSetRoles';
+import {
+  IdentityClientAddRoleDocumentDto,
+  IdentityClientAddRoleMutationDto,
+  IdentityClientAddRoleMutationVariablesDto
+} from '../graphQL/identityClientAddRole';
+import {
+  IdentityClientRemoveRoleDocumentDto,
+  IdentityClientRemoveRoleMutationDto,
+  IdentityClientRemoveRoleMutationVariablesDto
+} from '../graphQL/identityClientRemoveRole';
+import {
+  IdentityClientProvisionMirrorsDocumentDto,
+  IdentityClientProvisionMirrorsMutationDto,
+  IdentityClientProvisionMirrorsMutationVariablesDto
+} from '../graphQL/identityClientProvisionMirrors';
+import {
+  IdentityClientProvisionMirrorInTenantDocumentDto,
+  IdentityClientProvisionMirrorInTenantMutationDto,
+  IdentityClientProvisionMirrorInTenantMutationVariablesDto
+} from '../graphQL/identityClientProvisionMirrorInTenant';
+import {
+  IdentityClientRemoveMirrorDocumentDto,
+  IdentityClientRemoveMirrorMutationDto,
+  IdentityClientRemoveMirrorMutationVariablesDto
+} from '../graphQL/identityClientRemoveMirror';
+import {
+  IdentityClientSetMirrorAutoProvisionDocumentDto,
+  IdentityClientSetMirrorAutoProvisionMutationDto,
+  IdentityClientSetMirrorAutoProvisionMutationVariablesDto
+} from '../graphQL/identityClientSetMirrorAutoProvision';
+import {
+  IdentityClientCleanOverlayEntriesDocumentDto,
+  IdentityClientCleanOverlayEntriesMutationDto,
+  IdentityClientCleanOverlayEntriesMutationVariablesDto
+} from '../graphQL/identityClientCleanOverlayEntries';
+import {
+  IdentityEmailDomainGroupRuleCreateDocumentDto,
+  IdentityEmailDomainGroupRuleCreateMutationDto,
+  IdentityEmailDomainGroupRuleCreateMutationVariablesDto
+} from '../graphQL/identityEmailDomainGroupRuleCreate';
+import {
+  IdentityEmailDomainGroupRuleUpdateDocumentDto,
+  IdentityEmailDomainGroupRuleUpdateMutationDto,
+  IdentityEmailDomainGroupRuleUpdateMutationVariablesDto
+} from '../graphQL/identityEmailDomainGroupRuleUpdate';
+import {
+  IdentityEmailDomainGroupRuleDeleteDocumentDto,
+  IdentityEmailDomainGroupRuleDeleteMutationDto,
+  IdentityEmailDomainGroupRuleDeleteMutationVariablesDto
+} from '../graphQL/identityEmailDomainGroupRuleDelete';
+import {
+  IdentityDataPermissionCreateDocumentDto,
+  IdentityDataPermissionCreateMutationDto,
+  IdentityDataPermissionCreateMutationVariablesDto
+} from '../graphQL/identityDataPermissionCreate';
+import {
+  IdentityDataPermissionDeleteDocumentDto,
+  IdentityDataPermissionDeleteMutationDto,
+  IdentityDataPermissionDeleteMutationVariablesDto
+} from '../graphQL/identityDataPermissionDelete';
+import {
+  IdentityDataPermissionCreatePolicyDocumentDto,
+  IdentityDataPermissionCreatePolicyMutationDto,
+  IdentityDataPermissionCreatePolicyMutationVariablesDto
+} from '../graphQL/identityDataPermissionCreatePolicy';
+import {
+  IdentityDataPermissionGrantToRoleDocumentDto,
+  IdentityDataPermissionGrantToRoleMutationDto,
+  IdentityDataPermissionGrantToRoleMutationVariablesDto
+} from '../graphQL/identityDataPermissionGrantToRole';
+import {
+  IdentityDataPermissionRevokeFromRoleDocumentDto,
+  IdentityDataPermissionRevokeFromRoleMutationDto,
+  IdentityDataPermissionRevokeFromRoleMutationVariablesDto
+} from '../graphQL/identityDataPermissionRevokeFromRole';
+import {
+  IdentityDataPolicyDeleteDocumentDto,
+  IdentityDataPolicyDeleteMutationDto,
+  IdentityDataPolicyDeleteMutationVariablesDto
+} from '../graphQL/identityDataPolicyDelete';
+import {
+  IdentityDataPolicySetEnforcementModeDocumentDto,
+  IdentityDataPolicySetEnforcementModeMutationDto,
+  IdentityDataPolicySetEnforcementModeMutationVariablesDto
+} from '../graphQL/identityDataPolicySetEnforcementMode';
+import {
+  IdentityDataPermissionByPermissionIdDocumentDto,
+  IdentityDataPermissionByPermissionIdQueryDto,
+  IdentityDataPermissionByPermissionIdQueryVariablesDto
+} from '../graphQL/identityDataPermissionByPermissionId';
+
 /** Identity user operations that run a CK method through GraphQL and fall back to REST (AB#8864, AB#8863). */
 export type IdentityUserMethodOperation =
   'createUser' | 'resetPassword' | 'updateUserRoles' | 'addUserToRole' | 'removeRoleFromUser' | 'mergeUsers';
@@ -192,7 +310,14 @@ export type IdentityAdminMethodOperation =
   | 'addGroupToGroup' | 'removeGroupFromGroup'
   | 'provisionCurrentUser' | 'createAdminProvisioning' | 'createAdminProvisioningWithGroups' | 'deleteAdminProvisioning'
   | 'createExternalTenantUserMapping' | 'deleteExternalTenantUserMapping'
-  | 'createRole' | 'updateRole' | 'deleteRole';
+  | 'createRole' | 'updateRole' | 'deleteRole'
+  | 'createClient' | 'updateClient' | 'deleteClient' | 'updateClientRoles' | 'addClientToRole' | 'removeRoleFromClient'
+  | 'provisionClientInExistingTenants' | 'provisionClientInTenant' | 'unprovisionClientFromTenant'
+  | 'setClientAutoProvisionInChildTenants' | 'cleanOverlayEntries'
+  | 'createIdentityProvider' | 'updateIdentityProvider' | 'deleteIdentityProvider'
+  | 'createEmailDomainGroupRule' | 'updateEmailDomainGroupRule' | 'deleteEmailDomainGroupRule'
+  | 'createDataPermission' | 'deleteDataPermission' | 'createDataPolicy' | 'deleteDataPolicy'
+  | 'setDataPolicyEnforcementMode' | 'grantDataPermissionToRole' | 'revokeDataPermissionFromRole';
 
 /** A 24-digit hex runtime id (OctoObjectId). */
 const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
@@ -210,6 +335,205 @@ function clientNotFoundMessage(clientId: string): string {
 /** Text of the role REST endpoints for an unknown role. */
 function roleNotFoundMessage(roleName: string): string {
   return `Role '${roleName}' not found.`;
+}
+
+/** Text of the client REST endpoints (CRUD and mirrors) for an unknown client. */
+function clientDoesNotExistMessage(clientId: string): string {
+  return `Client with id '${clientId}' does not exist.`;
+}
+
+/** Text of the client role REST endpoints for an unknown client. */
+function clientRoleNotFoundMessage(clientId: string): string {
+  return `Client with id '${clientId}' not found.`;
+}
+
+/** Text of the client and mirror REST endpoints for a concurrent change they could not resolve (`409`). */
+const CLIENT_CONCURRENT_CHANGE_MESSAGE = 'The client was changed concurrently by other requests. Please retry.';
+
+/** Texts of the client mirror REST endpoints (ClientMirrorController) for the mirror method errors. */
+function clientMirrorMessages(clientId: string, childTenantId?: string): IdentityMethodMessages {
+  return {
+    [METHOD_TARGET_NOT_FOUND_CODE]: clientDoesNotExistMessage(clientId),
+    AUTO_PROVISION_DISABLED: `Client '${clientId}' is not flagged AutoProvisionInChildTenants. Set the flag first.`,
+    BACKFILL_NOT_STARTED: `Backfill could not be started for client '${clientId}'.`,
+    MIRROR_NOT_FOUND: `No mirror tracked for client '${clientId}' in child tenant '${childTenantId ?? ''}'.`,
+    CONCURRENT_CHANGE: CLIENT_CONCURRENT_CHANGE_MESSAGE
+  };
+}
+
+/** Text of the data-permission REST endpoints for an unknown data permission. */
+function dataPermissionNotFoundMessage(permissionId: string): string {
+  return `Data permission '${permissionId}' not found.`;
+}
+
+/** Text of the data-policy REST endpoints for an unknown data policy. */
+function dataPolicyNotFoundMessage(policyRtId: string): string {
+  return `Data policy '${policyRtId}' not found.`;
+}
+
+/** Text of a refused field (`METHOD_VALIDATION_FAILED` with `field`), as the REST model state names it. */
+function invalidFieldMessage(parameters: Record<string, string>): string {
+  return parameters['field'] ? `The value of '${parameters['field']}' is missing or invalid.` : 'The value is missing or invalid.';
+}
+
+/** Text of the identity provider REST endpoints for an invalid provider name (IdentityProvidersController). */
+const PROVIDER_NAME_VALIDATION_MESSAGE =
+  "The Name may only contain ASCII letters, digits and the separators '.', '_' and '-' (no spaces or other special characters), " +
+  "and must not be 'xt' or start with 'xt_' (reserved for cross-tenant users), because it is used to build user names for " +
+  'externally provisioned accounts.';
+
+/** Texts of the identity provider REST endpoints for the provider method errors. */
+function identityProviderMessages(dto: IdentityProviderDto, rtId?: string): IdentityMethodMessages {
+  return {
+    IDENTITY_PROVIDER_ALREADY_EXISTS: 'Name must be unique',
+    PARENT_TENANT_NOT_ANCESTOR: `Tenant '${dto.parentTenantId ?? ''}' is not a parent or other ancestor of this tenant in ` +
+      'the tenant registry. An OctoTenant identity provider may only name a registry ancestor.',
+    SECRET_ENCRYPTION_NOT_CONFIGURED: 'The client secret cannot be saved because no secret encryption key ring is configured ' +
+      '(configuration section SecretEncryption). Configure the key ring and retry.',
+    METHOD_VALIDATION_FAILED: parameters => parameters['field']?.toLowerCase() === 'name'
+      ? PROVIDER_NAME_VALIDATION_MESSAGE
+      : invalidFieldMessage(parameters),
+    ...(rtId ? {[METHOD_TARGET_NOT_FOUND_CODE]: `Identity provider '${rtId}' not found.`} : {})
+  };
+}
+
+/** Texts of the e-mail domain group rule REST endpoints for the rule method errors. */
+function emailDomainGroupRuleMessages(rtId?: string): IdentityMethodMessages {
+  return {
+    EMAIL_DOMAIN_GROUP_RULE_ALREADY_EXISTS: 'EmailDomainPattern must be unique',
+    METHOD_VALIDATION_FAILED: invalidFieldMessage,
+    ...(rtId ? {[METHOD_TARGET_NOT_FOUND_CODE]: `E-mail domain group rule '${rtId}' not found.`} : {})
+  };
+}
+
+/**
+ * The provider types (`IdentityProviderDto.$type`) and the CK type name their identity provider methods are called on: the
+ * methods belong to every concrete provider type (AB#10949).
+ */
+const IDENTITY_PROVIDER_METHOD_TYPES: Readonly<Record<number, string>> = {
+  [IdentityProviderType.Google]: 'Google',
+  [IdentityProviderType.Microsoft]: 'Microsoft',
+  [IdentityProviderType.MicrosoftAzureAd]: 'AzureEntraId',
+  [IdentityProviderType.MicrosoftActiveDirectory]: 'MicrosoftAd',
+  [IdentityProviderType.OpenLdap]: 'OpenLdap',
+  [IdentityProviderType.Facebook]: 'Facebook',
+  [IdentityProviderType.OctoTenant]: 'OctoTenant'
+};
+
+type IdentityProviderMethod = 'createIdentityProvider' | 'updateIdentityProvider' | 'deleteIdentityProvider';
+
+const IDENTITY_PROVIDER_METHOD_SHAPES: Readonly<Record<IdentityProviderMethod, {operation: string; declare: string; args: string; select: string}>> = {
+  createIdentityProvider: {
+    operation: 'Create', declare: '($input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInput!)',
+    args: '(input: $input)', select: 'invocationId result'
+  },
+  updateIdentityProvider: {
+    operation: 'Update',
+    declare: '($rtId: OctoObjectId!, $input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInput!)',
+    args: '(rtId: $rtId, input: $input)', select: 'invocationId'
+  },
+  deleteIdentityProvider: {
+    operation: 'Delete', declare: '($rtId: OctoObjectId!)', args: '(rtId: $rtId)', select: 'invocationId'
+  }
+};
+
+/**
+ * The mutation of an identity provider method on a provider type, e.g. `identityGoogleIdentityProviderCreate`:
+ * `runtime.systemIdentity<Type>IdentityProviders.<method>`. Built from one shape per method instead of one generated
+ * document per type and method, to keep 21 near-identical documents out of the bundle. `null` for an unknown `$type`.
+ */
+function identityProviderMethodDocument(type: number | undefined, method: IdentityProviderMethod):
+  {document: DocumentNode; root: string} | null {
+  const typeName = type === undefined ? undefined : IDENTITY_PROVIDER_METHOD_TYPES[type];
+  if (!typeName) {
+    return null;
+  }
+  const shape = IDENTITY_PROVIDER_METHOD_SHAPES[method];
+  const root = `systemIdentity${typeName}IdentityProviders`;
+  return {
+    root,
+    document: gql(`mutation identity${typeName}IdentityProvider${shape.operation}${shape.declare} {
+  runtime { ${root} { ${method}${shape.args} { ${shape.select} } } }
+}`)
+  };
+}
+
+/**
+ * The parameters of the identity provider methods from a REST DTO, by the mapping of the REST facade
+ * (`IdentityProvidersController.MethodParametersOf`): the common fields plus the fields of the provider's type. An empty
+ * `clientSecret` is omitted, as REST treats `null` and `""` (an update keeps the stored secret).
+ */
+function identityProviderInputOf(dto: IdentityProviderDto): SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto {
+  const input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto = {
+    name: dto.name ?? '',
+    enabled: dto.isEnabled,
+    description: dto.description,
+    allowSelfRegistration: dto.allowSelfRegistration,
+    defaultGroupRtId: dto.defaultGroupRtId
+  };
+  const secret = dto.clientSecret ? {clientSecret: dto.clientSecret} : {};
+  switch (dto.$type) {
+    case IdentityProviderType.Google:
+    case IdentityProviderType.Microsoft:
+    case IdentityProviderType.Facebook:
+      return {...input, clientId: dto.clientId, ...secret};
+    case IdentityProviderType.MicrosoftAzureAd:
+      return {...input, clientId: dto.clientId, ...secret, tenantId: dto.tenantId, authority: dto.authority};
+    case IdentityProviderType.MicrosoftActiveDirectory:
+      return {...input, host: dto.host, port: dto.port, useTls: dto.useTls};
+    case IdentityProviderType.OpenLdap:
+      return {
+        ...input, host: dto.host, port: dto.port, useTls: dto.useTls, userBaseDn: dto.userBaseDn,
+        userNameAttribute: dto.userNameAttribute
+      };
+    case IdentityProviderType.OctoTenant:
+      return {...input, parentTenantId: dto.parentTenantId};
+    default:
+      return input;
+  }
+}
+
+/**
+ * The parameters of `Client.CreateClient-1` / `UpdateClient-1` from a REST `ClientDto`, by the mapping of the REST facade
+ * (`ClientsController.ChangeOf`). An empty `clientSecret` is omitted: the method, like REST, sets no secret for it.
+ */
+function clientInputOf(dto: ClientDto): SystemIdentityClientUpdateClientMethodInputDto {
+  return {
+    clientId: dto.clientId,
+    enabled: dto.isEnabled,
+    clientName: dto.clientName,
+    clientUri: dto.clientUri,
+    allowedGrantTypes: dto.allowedGrantTypes,
+    redirectUris: dto.redirectUris,
+    postLogoutRedirectUris: dto.postLogoutRedirectUris,
+    allowedCorsOrigins: dto.allowedCorsOrigins,
+    allowedScopes: dto.allowedScopes,
+    allowOfflineAccess: dto.isOfflineAccessEnabled,
+    requireClientSecret: dto.requireClientSecret,
+    ...(dto.clientSecret ? {clientSecret: dto.clientSecret} : {}),
+    frontChannelLogoutUri: dto.frontChannelLogoutUri,
+    frontChannelLogoutSessionRequired: dto.frontChannelLogoutSessionRequired,
+    backChannelLogoutUri: dto.backChannelLogoutUri,
+    backChannelLogoutSessionRequired: dto.backChannelLogoutSessionRequired,
+    autoProvisionInChildTenants: dto.autoProvisionInChildTenants
+  };
+}
+
+/** A GraphQL enum value of a data policy from the REST string (`Enforce`, `AuditOnly`, `All`, `OwnedOnly`; not case sensitive). */
+function enforcementModeOf(value: string): SystemIdentityDataPolicyEnforcementModeDto | null {
+  switch (value?.toLowerCase()) {
+    case 'enforce': return SystemIdentityDataPolicyEnforcementModeDto.EnforceDto;
+    case 'auditonly': return SystemIdentityDataPolicyEnforcementModeDto.AuditOnlyDto;
+    default: return null;
+  }
+}
+
+function policyScopeOf(value: string): SystemIdentityDataPolicyScopeDto | null {
+  switch (value?.toLowerCase()) {
+    case 'all': return SystemIdentityDataPolicyScopeDto.AllDto;
+    case 'ownedonly': return SystemIdentityDataPolicyScopeDto.OwnedOnlyDto;
+    default: return null;
+  }
 }
 
 /**
@@ -834,36 +1158,115 @@ export class IdentityService {
     return null;
   }
 
+  /**
+   * Replaces the directly assigned roles of a client (role ids). Runs the CK method `System.Identity/Client.SetRoles-1`
+   * (role ids read as names first, client rtId read with `GET clients/{clientId}`) and falls back to
+   * `PUT clients/{clientId}/roles` where the method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @throws IdentityMethodError on the method path (`ROLE_NOT_FOUND` `Role with id 'x' not found.` and nothing written,
+   *   `METHOD_TARGET_NOT_FOUND` for an unknown client, `METHOD_FORBIDDEN` for a built-in role the caller does not hold);
+   *   the `HttpErrorResponse` on the REST path.
+   */
   async updateClientRoles(clientId: string, roleIds: string[]): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('updateClientRoles', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientRoleNotFoundMessage(clientId));
+      const roleNames = await this.roleNamesOf(roleIds);
+      await this.mutate<IdentityClientSetRolesMutationDto, IdentityClientSetRolesMutationVariablesDto>(
+        IdentityClientSetRolesDocumentDto, {rtId, input: {roleNames}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `clients/${clientId}/roles`, roleIds, {
           observe: 'response'
         })
       );
-    }
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: clientRoleNotFoundMessage(clientId)});
   }
 
+  /**
+   * Assigns a role (by name) to a client. Runs the CK method `System.Identity/Client.AddRole-1` and falls back to
+   * `PUT clients/{clientId}/roles/{roleName}` where the method is not available (AB#10949). A role the client already
+   * holds is a success, as on REST.
+   *
+   * @throws IdentityMethodError on the method path (`ROLE_NOT_FOUND` `Role with name 'x' not found.`,
+   *   `METHOD_TARGET_NOT_FOUND`, `METHOD_FORBIDDEN`); the `HttpErrorResponse` on the REST path.
+   */
   async addClientToRole(clientId: string, roleName: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('addClientToRole', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientRoleNotFoundMessage(clientId));
+      await this.mutate<IdentityClientAddRoleMutationDto, IdentityClientAddRoleMutationVariablesDto>(
+        IdentityClientAddRoleDocumentDto, {rtId, input: {roleName}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `clients/${clientId}/roles/${roleName}`, null, {
           observe: 'response'
         })
       );
-    }
+    }, {
+      [ROLE_NOT_FOUND_CODE]: `Role with name '${roleName}' not found.`,
+      [METHOD_TARGET_NOT_FOUND_CODE]: clientRoleNotFoundMessage(clientId)
+    });
   }
 
+  /**
+   * Removes a role (by name) from a client. Runs the CK method `System.Identity/Client.RemoveRole-1` and falls back to
+   * `DELETE clients/{clientId}/roles/{roleName}` where the method is not available (AB#10949). A role the client does
+   * not hold, and an unknown role, are a success, as on REST.
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND`, `METHOD_FORBIDDEN` for a role the caller
+   *   may not read); the `HttpErrorResponse` on the REST path.
+   */
   async removeRoleFromClient(clientId: string, roleName: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('removeRoleFromClient', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientRoleNotFoundMessage(clientId));
+      await this.mutateTolerating([ROLE_NOT_FOUND_CODE], () =>
+        this.mutate<IdentityClientRemoveRoleMutationDto, IdentityClientRemoveRoleMutationVariablesDto>(
+          IdentityClientRemoveRoleDocumentDto, {rtId, input: {roleName}}));
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `clients/${clientId}/roles/${roleName}`, {
           observe: 'response'
         })
       );
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: clientRoleNotFoundMessage(clientId)});
+  }
+
+  /**
+   * The rtId of a client by client id (`GET clients/{clientId}`, a REST read); an unknown client is an
+   * {@link IdentityMethodError} `METHOD_TARGET_NOT_FOUND` with `notFoundMessage` (the text of the replaced REST endpoint),
+   * and nothing is written.
+   */
+  private async findClientRtId(baseUrl: string, clientId: string, notFoundMessage: string): Promise<string> {
+    const notFound = (): IdentityMethodError => new IdentityMethodError({
+      code: METHOD_TARGET_NOT_FOUND_CODE, message: notFoundMessage, parameters: {}, details: []
+    });
+    try {
+      const response = await firstValueFrom(
+        this.httpClient.get<ClientDto | null>(baseUrl + `clients/${encodeURIComponent(clientId)}`, {
+          observe: 'response',
+          context: new HttpContext().set(MM_CALLER_HANDLED_STATUSES, [404])
+        })
+      );
+      if (!response.body?.rtId) {
+        throw notFound();
+      }
+      return response.body.rtId;
+    } catch (error) {
+      if (isHttpErrorLike(error) && error.status === 404) {
+        throw notFound();
+      }
+      throw error;
     }
   }
 
@@ -1028,33 +1431,81 @@ export class IdentityService {
     return null;
   }
 
+  /**
+   * Creates a client. Runs the CK method `System.Identity/Client.CreateClient-1` (static) and falls back to `POST clients`
+   * where the method is not available (AB#10949, see {@link runAdminMethod}). The method is offered through GraphQL only
+   * with the identity switch for secret-carrying methods; without it the gateway answers `METHOD_HANDLER_NOT_AVAILABLE` and
+   * the call uses REST. The fields map as in the REST facade; an empty `clientSecret` sets no secret.
+   *
+   * @throws IdentityMethodError on the method path (`CLIENT_ALREADY_EXISTS` `Client with id 'x' already exists.`,
+   *   `METHOD_FORBIDDEN` for a secret without `SecretManagement`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async createClient(clientDto: ClientDto): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('createClient', async () => {
+      await this.mutate<IdentityClientCreateClientMutationDto, IdentityClientCreateClientMutationVariablesDto>(
+        IdentityClientCreateClientDocumentDto, {input: {...clientInputOf(clientDto), clientId: clientDto.clientId}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.post<void>(baseUrl + 'clients', clientDto, {
           observe: 'response'
         })
       );
-    }
+    }, {CLIENT_ALREADY_EXISTS: `Client with id '${clientDto.clientId}' already exists.`});
   }
 
+  /**
+   * Updates a client. Runs the CK method `System.Identity/Client.UpdateClient-1` on the client (rtId read with
+   * `GET clients/{clientId}`) and falls back to `PUT clients/{clientId}` where the method is not available (AB#10949; same
+   * secret switch as {@link createClient}). As on REST, a DTO without `allowedScopes` resets them to the defaults.
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND` `Client with id 'x' does not exist.`,
+   *   `CONCURRENT_CHANGE`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async updateClient(clientId: string, clientDto: ClientDto): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('updateClient', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientDoesNotExistMessage(clientId));
+      await this.mutate<IdentityClientUpdateClientMutationDto, IdentityClientUpdateClientMutationVariablesDto>(
+        IdentityClientUpdateClientDocumentDto,
+        {rtId, input: {...clientInputOf(clientDto), allowedScopes: clientDto.allowedScopes ?? []}});
+    }, async () => {
       await firstValueFrom(this.httpClient.put<void>(baseUrl + `clients/${clientId}`, clientDto, {
         observe: 'response'
       }));
-    }
+    }, {
+      [METHOD_TARGET_NOT_FOUND_CODE]: clientDoesNotExistMessage(clientId),
+      CONCURRENT_CHANGE: CLIENT_CONCURRENT_CHANGE_MESSAGE
+    });
   }
 
+  /**
+   * Deletes a client. Runs the CK method `System.Identity/Client.DeleteClient-1` on the client (rtId read with
+   * `GET clients/{clientId}`) and falls back to `DELETE clients/{clientId}` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND` `Client with id 'x' does not exist.`, ...);
+   *   the `HttpErrorResponse` on the REST path.
+   */
   async deleteClient(clientId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('deleteClient', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientDoesNotExistMessage(clientId));
+      await this.mutate<IdentityClientDeleteClientMutationDto, IdentityClientDeleteClientMutationVariablesDto>(
+        IdentityClientDeleteClientDocumentDto, {rtId});
+    }, async () => {
       await firstValueFrom(this.httpClient.delete<void>(baseUrl + `clients/${clientId}`, {
         observe: 'response'
       }));
-    }
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: clientDoesNotExistMessage(clientId)});
   }
 
   // ---- Multi-tenant client mirrors (Epic 3054 #4045) -----------------------
@@ -1077,12 +1528,30 @@ export class IdentityService {
   }
 
   /**
-   * Backfill: provisions a flagged client into every existing sub-tenant of
-   * the calling tenant. Server returns `400` if the client is not flagged.
+   * Backfill: provisions a flagged client into every existing sub-tenant of the calling tenant. Runs the CK method
+   * `System.Identity/Client.ProvisionMirrors-1` on the client and falls back to
+   * `POST clients/{clientId}/mirrors/provisionInExistingTenants` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`AUTO_PROVISION_DISABLED` with the REST text when the client is not
+   *   flagged, `BACKFILL_NOT_STARTED`, `METHOD_TARGET_NOT_FOUND`, ...); the `HttpErrorResponse` (`400`) on the REST path.
    */
   async provisionClientInExistingTenants(clientId: string): Promise<ClientMirrorBackfillResponseDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('provisionClientInExistingTenants', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientDoesNotExistMessage(clientId));
+      const data = await this.mutate<IdentityClientProvisionMirrorsMutationDto, IdentityClientProvisionMirrorsMutationVariablesDto>(
+        IdentityClientProvisionMirrorsDocumentDto, {rtId});
+      const result = data?.runtime?.systemIdentityClients?.provisionMirrors?.result;
+      return result
+        ? {
+          childTenantsConsidered: result.childTenantsConsidered, newlyProvisioned: result.newlyProvisioned,
+          alreadyPresent: result.alreadyPresent
+        }
+        : null;
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.post<ClientMirrorBackfillResponseDto>(
           baseUrl + `clients/${clientId}/mirrors/provisionInExistingTenants`,
@@ -1091,17 +1560,36 @@ export class IdentityService {
         )
       );
       return response.body;
-    }
-    return null;
+    }, clientMirrorMessages(clientId));
   }
 
   /**
-   * Manually provisions a flagged client into one specific sub-tenant.
+   * Provisions the flagged clients into one specific sub-tenant. Runs the CK method
+   * `System.Identity/Client.ProvisionMirrorInTenant-1` on the client and falls back to
+   * `POST clients/{clientId}/mirrors/provisionInTenant` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`AUTO_PROVISION_DISABLED`, `METHOD_FORBIDDEN` for a child tenant
+   *   outside the caller's subtree, ...); the `HttpErrorResponse` on the REST path.
    */
   async provisionClientInTenant(clientId: string, childTenantId: string): Promise<ClientMirrorProvisionResponseDto | null> {
-    const params = new HttpParams().set('childTenantId', childTenantId);
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('provisionClientInTenant', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientDoesNotExistMessage(clientId));
+      const data = await this.mutate<IdentityClientProvisionMirrorInTenantMutationDto,
+        IdentityClientProvisionMirrorInTenantMutationVariablesDto>(
+        IdentityClientProvisionMirrorInTenantDocumentDto, {rtId, input: {childTenantId}});
+      const result = data?.runtime?.systemIdentityClients?.provisionMirrorInTenant?.result;
+      return result
+        ? {
+          flaggedClientsConsidered: result.flaggedClientsConsidered, newlyProvisioned: result.newlyProvisioned,
+          alreadyPresent: result.alreadyPresent
+        }
+        : null;
+    }, async () => {
+      const params = new HttpParams().set('childTenantId', childTenantId);
       const response = await firstValueFrom(
         this.httpClient.post<ClientMirrorProvisionResponseDto>(
           baseUrl + `clients/${clientId}/mirrors/provisionInTenant`,
@@ -1110,33 +1598,54 @@ export class IdentityService {
         )
       );
       return response.body;
-    }
-    return null;
+    }, clientMirrorMessages(clientId, childTenantId));
   }
 
   /**
-   * Removes a single mirror (drops both the child-side client and the parent's
-   * tracking row).
+   * Removes a single mirror (drops both the child-side client and the parent's tracking row). Runs the CK method
+   * `System.Identity/Client.RemoveMirror-1` on the client and falls back to `DELETE clients/{clientId}/mirrors/{childTenantId}`
+   * where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`MIRROR_NOT_FOUND` with the REST text, ...); the `HttpErrorResponse`
+   *   on the REST path.
    */
   async unprovisionClientFromTenant(clientId: string, childTenantId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('unprovisionClientFromTenant', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientDoesNotExistMessage(clientId));
+      await this.mutate<IdentityClientRemoveMirrorMutationDto, IdentityClientRemoveMirrorMutationVariablesDto>(
+        IdentityClientRemoveMirrorDocumentDto, {rtId, input: {childTenantId}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `clients/${clientId}/mirrors/${childTenantId}`, {
           observe: 'response'
         })
       );
-    }
+    }, clientMirrorMessages(clientId, childTenantId));
   }
 
   /**
-   * Flips the `AutoProvisionInChildTenants` flag on a client without rewriting
-   * the full client object. Flipping `false → true` does NOT auto-backfill —
-   * use {@link provisionClientInExistingTenants} for that.
+   * Flips the `AutoProvisionInChildTenants` flag on a client without rewriting the full client object. Flipping
+   * `false → true` does NOT auto-backfill — use {@link provisionClientInExistingTenants} for that. Runs the CK method
+   * `System.Identity/Client.SetMirrorAutoProvision-1` on the client and falls back to
+   * `PATCH clients/{clientId}/autoProvisionInChildTenants` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`CONCURRENT_CHANGE`, `METHOD_TARGET_NOT_FOUND`, ...); the
+   *   `HttpErrorResponse` on the REST path.
    */
   async setClientAutoProvisionInChildTenants(clientId: string, enabled: boolean): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('setClientAutoProvisionInChildTenants', async () => {
+      const rtId = await this.findClientRtId(baseUrl, clientId, clientDoesNotExistMessage(clientId));
+      await this.mutate<IdentityClientSetMirrorAutoProvisionMutationDto, IdentityClientSetMirrorAutoProvisionMutationVariablesDto>(
+        IdentityClientSetMirrorAutoProvisionDocumentDto, {rtId, input: {enabled}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.patch<void>(
           baseUrl + `clients/${clientId}/autoProvisionInChildTenants`,
@@ -1144,7 +1653,7 @@ export class IdentityService {
           { observe: 'response' }
         )
       );
-    }
+    }, clientMirrorMessages(clientId));
   }
 
   // ---- Client overlay URIs (AB#4209, deliverable 7) -----------------------
@@ -1158,6 +1667,14 @@ export class IdentityService {
    *
    * `tenantId` targets a specific tenant explicitly (e.g. a child tenant being backed up),
    * bypassing the ambient route tenant. Omit it to use the current route tenant.
+   *
+   * Runs the CK method `System.Identity/Client.CleanOverlayEntries-1` (static) when the target is the current tenant and
+   * falls back to `DELETE clients/cleanOverlayEntries` where the method is not available (AB#10949). Another tenant (the
+   * child-tenant backup) keeps the REST call unchanged: how a parent administrator runs methods in a child tenant is
+   * open (AB#10955).
+   *
+   * @throws IdentityMethodError on the method path (`INVALID_OVERLAY_NAME` with the REST text, `CONCURRENT_CHANGE`, ...);
+   *   the `HttpErrorResponse` on the REST path.
    */
   async cleanOverlayEntries(overlayName?: string, tenantId?: string): Promise<CleanOverlayEntriesResultDto | null> {
     const baseUrl = tenantId
@@ -1165,18 +1682,41 @@ export class IdentityService {
       : await this.getApiBaseUrl();
     if (!baseUrl) return null;
 
-    let params = new HttpParams();
-    if (overlayName) {
-      params = params.set('overlayName', overlayName);
-    }
-
-    const response = await firstValueFrom(
-      this.httpClient.delete<CleanOverlayEntriesResultDto>(baseUrl + 'clients/cleanOverlayEntries', {
-        params,
-        observe: 'response'
-      })
-    );
-    return response.body;
+    const rest = async (): Promise<CleanOverlayEntriesResultDto | null> => {
+      let params = new HttpParams();
+      if (overlayName) {
+        params = params.set('overlayName', overlayName);
+      }
+      const response = await firstValueFrom(
+        this.httpClient.delete<CleanOverlayEntriesResultDto>(baseUrl + 'clients/cleanOverlayEntries', {
+          params,
+          observe: 'response'
+        })
+      );
+      return response.body;
+    };
+    return this.runAdminMethod('cleanOverlayEntries', async () => {
+      const data = await this.mutate<IdentityClientCleanOverlayEntriesMutationDto,
+        IdentityClientCleanOverlayEntriesMutationVariablesDto>(
+        IdentityClientCleanOverlayEntriesDocumentDto, {input: overlayName ? {overlayName} : {}});
+      const result = data?.runtime?.systemIdentityClients?.cleanOverlayEntries?.result;
+      return result
+        ? {
+          overlayName: result.overlayName ?? null,
+          clientsAffected: result.clientsAffected,
+          totalEntriesRemoved: result.totalEntriesRemoved,
+          clientResults: result.clientResults.map(entry => ({
+            clientId: entry.clientId,
+            redirectUrisRemoved: entry.redirectUrisRemoved,
+            postLogoutRedirectUrisRemoved: entry.postLogoutRedirectUrisRemoved,
+            allowedCorsOriginsRemoved: entry.allowedCorsOriginsRemoved
+          }))
+        }
+        : null;
+    }, rest, {
+      INVALID_OVERLAY_NAME: "overlayName may only contain letters (A-Z, a-z), digits (0-9), and the characters '.', '-', and '_'.",
+      CONCURRENT_CHANGE: CLIENT_CONCURRENT_CHANGE_MESSAGE
+    }, tenantId);
   }
 
   async generatePassword(): Promise<GeneratedPasswordDto | null> {
@@ -1360,38 +1900,129 @@ export class IdentityService {
     return null;
   }
 
+  /**
+   * Creates an identity provider. Runs the CK method `<Type>IdentityProvider.CreateIdentityProvider-1` (static) on the
+   * type of the provider (`dto.$type`) and falls back to `POST identityproviders` where the method is not available
+   * (AB#10949, see {@link runAdminMethod}). The method is offered through GraphQL only with the identity switch for
+   * secret-carrying methods; without it the gateway answers `METHOD_HANDLER_NOT_AVAILABLE` and the call uses REST. A DTO
+   * without a known `$type` uses REST. Returns the stored provider (`GET identityproviders/{rtId}`), as REST does.
+   *
+   * @throws IdentityMethodError on the method path (`IDENTITY_PROVIDER_ALREADY_EXISTS` `Name must be unique`,
+   *   `PARENT_TENANT_NOT_ANCESTOR`, `SECRET_ENCRYPTION_NOT_CONFIGURED`, `METHOD_VALIDATION_FAILED` with the REST name rule,
+   *   ...); the `HttpErrorResponse` on the REST path.
+   */
   async createIdentityProvider(dto: IdentityProviderDto): Promise<IdentityProviderDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    const rest = async (): Promise<IdentityProviderDto | null> => {
       const response = await firstValueFrom(
         this.httpClient.post<IdentityProviderDto>(baseUrl + 'identityproviders', dto, {
           observe: 'response'
         })
       );
       return response.body;
+    };
+    const method = identityProviderMethodDocument(dto.$type, 'createIdentityProvider');
+    if (!method) {
+      return rest();
     }
-    return null;
+    return this.runAdminMethod('createIdentityProvider', async () => {
+      const data = await this.mutate<Record<string, Record<string, Record<string, {result?: string | null} | null>>>>(
+        method.document, {input: identityProviderInputOf(dto)});
+      const rtId = data?.['runtime']?.[method.root]?.['createIdentityProvider']?.result;
+      if (!rtId) {
+        return null;
+      }
+      return (await this.getIdentityProviderDetails(rtId))?.identityProviders?.[0] ?? null;
+    }, rest, identityProviderMessages(dto));
   }
 
+  /**
+   * Replaces an identity provider. Runs the CK method `<Type>IdentityProvider.UpdateIdentityProvider-1` on the provider,
+   * called on the type of the DTO, and falls back to `PUT identityproviders/{rtId}` where the method is not available
+   * (AB#10949; same switch as {@link createIdentityProvider}). An omitted or empty `clientSecret` keeps the stored one.
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND` for an unknown id or another provider type,
+   *   `IDENTITY_PROVIDER_ALREADY_EXISTS`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async updateIdentityProvider(rtId: string, dto: IdentityProviderDto): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    const rest = async (): Promise<void> => {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `identityproviders/${rtId}`, dto, {
           observe: 'response'
         })
       );
+    };
+    const method = identityProviderMethodDocument(dto.$type, 'updateIdentityProvider');
+    if (!method) {
+      return rest();
     }
+    await this.runAdminMethod('updateIdentityProvider', async () => {
+      await this.mutate(method.document, {rtId, input: identityProviderInputOf(dto)});
+    }, rest, identityProviderMessages(dto, rtId));
   }
 
+  /**
+   * Deletes an identity provider. Reads its type with `GET identityproviders/{rtId}` (an unknown id is
+   * `METHOD_TARGET_NOT_FOUND`, as REST answers `404`), runs the CK method `<Type>IdentityProvider.DeleteIdentityProvider-1`
+   * on it and falls back to `DELETE identityproviders/{rtId}` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path; the `HttpErrorResponse` on the REST path.
+   */
   async deleteIdentityProvider(rtId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    const notFound = `Identity provider '${rtId}' not found.`;
+    await this.runAdminMethod('deleteIdentityProvider', async () => {
+      const stored = await this.readCallerHandled404(
+        () => this.httpClient.get<IdentityProvidersResult | null>(baseUrl + `identityproviders/${rtId}`, {
+          observe: 'response',
+          context: new HttpContext().set(MM_CALLER_HANDLED_STATUSES, [404])
+        }), notFound);
+      const method = identityProviderMethodDocument(stored?.identityProviders?.[0]?.$type, 'deleteIdentityProvider');
+      if (!method) {
+        throw new IdentityMethodError({code: METHOD_TARGET_NOT_FOUND_CODE, message: notFound, parameters: {}, details: []});
+      }
+      await this.mutate(method.document, {rtId});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `identityproviders/${rtId}`, {
           observe: 'response'
         })
       );
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: notFound});
+  }
+
+  /**
+   * Reads one REST resource whose `404` the caller handles (no toast); a `404` (or an empty body) is an
+   * {@link IdentityMethodError} `METHOD_TARGET_NOT_FOUND` with `notFoundMessage`, and nothing is written.
+   */
+  private async readCallerHandled404<T>(
+    request: () => Observable<HttpResponse<T | null>>,
+    notFoundMessage: string
+  ): Promise<T> {
+    const notFound = (): IdentityMethodError => new IdentityMethodError({
+      code: METHOD_TARGET_NOT_FOUND_CODE, message: notFoundMessage, parameters: {}, details: []
+    });
+    try {
+      const response = await firstValueFrom(request());
+      if (!response.body) {
+        throw notFound();
+      }
+      return response.body;
+    } catch (error) {
+      if (isHttpErrorLike(error) && error.status === 404) {
+        throw notFound();
+      }
+      throw error;
     }
   }
 
@@ -1425,39 +2056,95 @@ export class IdentityService {
     return null;
   }
 
+  /**
+   * Creates an e-mail domain group rule. Runs the CK method
+   * `System.Identity/EmailDomainGroupRule.CreateEmailDomainGroupRule-1` (static) and falls back to
+   * `POST emaildomaingrouprules` where the method is not available (AB#10949). Returns the stored rule
+   * (`GET emaildomaingrouprules/{rtId}`), as REST does.
+   *
+   * @throws IdentityMethodError on the method path (`EMAIL_DOMAIN_GROUP_RULE_ALREADY_EXISTS`
+   *   `EmailDomainPattern must be unique`, `METHOD_VALIDATION_FAILED`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async createEmailDomainGroupRule(dto: EmailDomainGroupRuleDto): Promise<EmailDomainGroupRuleDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('createEmailDomainGroupRule', async () => {
+      const data = await this.mutate<IdentityEmailDomainGroupRuleCreateMutationDto,
+        IdentityEmailDomainGroupRuleCreateMutationVariablesDto>(IdentityEmailDomainGroupRuleCreateDocumentDto, {
+        input: {
+          emailDomainPattern: dto.emailDomainPattern ?? '', targetGroupRtId: dto.targetGroupRtId ?? '',
+          description: dto.description
+        }
+      });
+      const rtId = data?.runtime?.systemIdentityEmailDomainGroupRules?.createEmailDomainGroupRule?.result;
+      return rtId ? this.getEmailDomainGroupRuleDetails(rtId) : null;
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.post<EmailDomainGroupRuleDto>(baseUrl + 'emaildomaingrouprules', dto, {
           observe: 'response'
         })
       );
       return response.body;
-    }
-    return null;
+    }, emailDomainGroupRuleMessages());
   }
 
+  /**
+   * Updates an e-mail domain group rule. Runs the CK method
+   * `System.Identity/EmailDomainGroupRule.UpdateEmailDomainGroupRule-1` on the rule and falls back to
+   * `PUT emaildomaingrouprules/{rtId}` where the method is not available (AB#10949). An omitted description clears it,
+   * as on REST.
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND`, `EMAIL_DOMAIN_GROUP_RULE_ALREADY_EXISTS`,
+   *   ...); the `HttpErrorResponse` on the REST path.
+   */
   async updateEmailDomainGroupRule(rtId: string, dto: EmailDomainGroupRuleDto): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('updateEmailDomainGroupRule', async () => {
+      await this.mutate<IdentityEmailDomainGroupRuleUpdateMutationDto, IdentityEmailDomainGroupRuleUpdateMutationVariablesDto>(
+        IdentityEmailDomainGroupRuleUpdateDocumentDto, {
+          rtId,
+          input: {
+            emailDomainPattern: dto.emailDomainPattern ?? '', targetGroupRtId: dto.targetGroupRtId ?? '',
+            description: dto.description
+          }
+        });
+    }, async () => {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `emaildomaingrouprules/${rtId}`, dto, {
           observe: 'response'
         })
       );
-    }
+    }, emailDomainGroupRuleMessages(rtId));
   }
 
+  /**
+   * Deletes an e-mail domain group rule. Runs the CK method
+   * `System.Identity/EmailDomainGroupRule.DeleteEmailDomainGroupRule-1` on the rule and falls back to
+   * `DELETE emaildomaingrouprules/{rtId}` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND`, ...); the `HttpErrorResponse` on the REST
+   *   path.
+   */
   async deleteEmailDomainGroupRule(rtId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('deleteEmailDomainGroupRule', async () => {
+      await this.mutate<IdentityEmailDomainGroupRuleDeleteMutationDto, IdentityEmailDomainGroupRuleDeleteMutationVariablesDto>(
+        IdentityEmailDomainGroupRuleDeleteDocumentDto, {rtId});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `emaildomaingrouprules/${rtId}`, {
           observe: 'response'
         })
       );
-    }
+    }, emailDomainGroupRuleMessages(rtId));
   }
 
   // ========================================
@@ -2376,67 +3063,233 @@ export class IdentityService {
     return null;
   }
 
+  /**
+   * Creates a data permission. Runs the CK method `System.Identity/DataPermission.CreateDataPermission-1` (static) and
+   * falls back to `POST dataPermissions` where the method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @throws IdentityMethodError on the method path (`DATA_PERMISSION_ALREADY_EXISTS` `Data permission 'x' already
+   *   exists.`, `METHOD_VALIDATION_FAILED` `PermissionId is required.`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async createDataPermission(dataPermission: DataPermissionDto): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('createDataPermission', async () => {
+      await this.mutate<IdentityDataPermissionCreateMutationDto, IdentityDataPermissionCreateMutationVariablesDto>(
+        IdentityDataPermissionCreateDocumentDto,
+        {input: {permissionId: dataPermission.permissionId, description: dataPermission.description}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.post<void>(baseUrl + 'dataPermissions', dataPermission, {observe: 'response'}));
-    }
+    }, {
+      DATA_PERMISSION_ALREADY_EXISTS: `Data permission '${dataPermission.permissionId}' already exists.`,
+      METHOD_VALIDATION_FAILED: 'PermissionId is required.'
+    });
   }
 
+  /**
+   * Deletes a data permission with its policies. Runs the CK method `System.Identity/DataPermission.DeleteDataPermission-1`
+   * on the permission (rtId read by permission id through GraphQL) and falls back to `DELETE dataPermissions/{permissionId}`
+   * where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND` `Data permission 'x' not found.`,
+   *   `METHOD_FORBIDDEN`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async deleteDataPermission(permissionId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('deleteDataPermission', async () => {
+      const rtId = await this.findDataPermissionRtId(permissionId);
+      await this.mutate<IdentityDataPermissionDeleteMutationDto, IdentityDataPermissionDeleteMutationVariablesDto>(
+        IdentityDataPermissionDeleteDocumentDto, {rtId});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `dataPermissions/${permissionId}`, {observe: 'response'}));
-    }
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: dataPermissionNotFoundMessage(permissionId)});
   }
 
+  /**
+   * Creates a policy of a data permission and returns its rtId. Runs the CK method
+   * `System.Identity/DataPermission.CreatePolicy-1` on the permission and falls back to
+   * `POST dataPermissions/{permissionId}/policies` where the method is not available (AB#10949). A scope other than
+   * `All`/`OwnedOnly` or a mode other than `Enforce`/`AuditOnly` (not case sensitive) is refused before anything is sent,
+   * with the REST text.
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_VALIDATION_FAILED`, `METHOD_TARGET_NOT_FOUND`,
+   *   `METHOD_FORBIDDEN`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async createDataPolicy(permissionId: string, dataPolicy: DataPolicyDto): Promise<string | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('createDataPolicy', async () => {
+      const scope = policyScopeOf(dataPolicy.scope);
+      const enforcementMode = enforcementModeOf(dataPolicy.enforcementMode);
+      if (!scope || !enforcementMode) {
+        throw new IdentityMethodError({
+          code: 'METHOD_VALIDATION_FAILED', parameters: {}, details: [],
+          message: 'Scope must be All|OwnedOnly, EnforcementMode must be Enforce|AuditOnly.'
+        });
+      }
+      const rtId = await this.findDataPermissionRtId(permissionId);
+      const data = await this.mutate<IdentityDataPermissionCreatePolicyMutationDto,
+        IdentityDataPermissionCreatePolicyMutationVariablesDto>(IdentityDataPermissionCreatePolicyDocumentDto, {
+        rtId,
+        input: {targetCkTypeIds: dataPolicy.targetCkTypeIds, actions: dataPolicy.actions, scope, enforcementMode}
+      });
+      return data?.runtime?.systemIdentityDataPermissions?.createPolicy?.result ?? null;
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.post(baseUrl + `dataPermissions/${permissionId}/policies`, dataPolicy,
           {observe: 'response', responseType: 'text'}));
       return response.body;
-    }
-    return null;
+    }, {
+      [METHOD_TARGET_NOT_FOUND_CODE]: dataPermissionNotFoundMessage(permissionId),
+      METHOD_VALIDATION_FAILED: 'TargetCkTypeIds must not be empty.'
+    });
   }
 
+  /**
+   * Deletes a data policy. Runs the CK method `System.Identity/DataPolicy.DeleteDataPolicy-1` on the policy and falls back
+   * to `DELETE dataPermissions/policies/{policyRtId}` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND` `Data policy 'x' not found.`,
+   *   `METHOD_FORBIDDEN`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async deleteDataPolicy(policyRtId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('deleteDataPolicy', async () => {
+      await this.mutate<IdentityDataPolicyDeleteMutationDto, IdentityDataPolicyDeleteMutationVariablesDto>(
+        IdentityDataPolicyDeleteDocumentDto, {rtId: policyRtId});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `dataPermissions/policies/${policyRtId}`, {observe: 'response'}));
-    }
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: dataPolicyNotFoundMessage(policyRtId)});
   }
 
+  /**
+   * Switches a data policy between `Enforce` and `AuditOnly`. Runs the CK method
+   * `System.Identity/DataPolicy.SetEnforcementMode-1` on the policy and falls back to
+   * `PUT dataPermissions/policies/{policyRtId}/enforcementMode` where the method is not available (AB#10949). Another mode
+   * is refused before anything is sent, with the REST text.
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_VALIDATION_FAILED`, `METHOD_TARGET_NOT_FOUND`,
+   *   `METHOD_FORBIDDEN`); the `HttpErrorResponse` on the REST path.
+   */
   async setDataPolicyEnforcementMode(policyRtId: string, enforcementMode: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('setDataPolicyEnforcementMode', async () => {
+      const mode = enforcementModeOf(enforcementMode);
+      if (!mode) {
+        throw new IdentityMethodError({
+          code: 'METHOD_VALIDATION_FAILED', message: 'EnforcementMode must be Enforce|AuditOnly.', parameters: {},
+          details: []
+        });
+      }
+      await this.mutate<IdentityDataPolicySetEnforcementModeMutationDto,
+        IdentityDataPolicySetEnforcementModeMutationVariablesDto>(
+        IdentityDataPolicySetEnforcementModeDocumentDto, {rtId: policyRtId, input: {enforcementMode: mode}});
+    }, async () => {
       // The endpoint takes a raw JSON string body - Angular would default a plain string to text/plain.
       const headers = new HttpHeaders().set('Content-Type', 'application/json');
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `dataPermissions/policies/${policyRtId}/enforcementMode`,
           JSON.stringify(enforcementMode), {headers, observe: 'response'}));
-    }
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: dataPolicyNotFoundMessage(policyRtId)});
   }
 
+  /**
+   * Grants a data permission to a role (by name). Runs the CK method `System.Identity/DataPermission.GrantToRole-1` on the
+   * permission and falls back to `POST dataPermissions/{permissionId}/roles/{roleName}` where the method is not available
+   * (AB#10949). A role that already holds the permission is a success, as on REST.
+   *
+   * @throws IdentityMethodError on the method path (`ROLE_NOT_FOUND` `Role 'x' not found.`, `METHOD_TARGET_NOT_FOUND`,
+   *   `METHOD_FORBIDDEN`); the `HttpErrorResponse` on the REST path.
+   */
   async grantDataPermissionToRole(permissionId: string, roleName: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('grantDataPermissionToRole', async () => {
+      const rtId = await this.findDataPermissionRtId(permissionId);
+      await this.mutateTolerating(['PERMISSION_ALREADY_GRANTED'], () =>
+        this.mutate<IdentityDataPermissionGrantToRoleMutationDto, IdentityDataPermissionGrantToRoleMutationVariablesDto>(
+          IdentityDataPermissionGrantToRoleDocumentDto, {rtId, input: {roleName}}));
+    }, async () => {
       await firstValueFrom(
         this.httpClient.post<void>(baseUrl + `dataPermissions/${permissionId}/roles/${roleName}`, null,
           {observe: 'response'}));
-    }
+    }, this.dataPermissionRoleMessages(permissionId, roleName));
   }
 
+  /**
+   * Revokes a data permission from a role (by name). Runs the CK method `System.Identity/DataPermission.RevokeFromRole-1`
+   * on the permission and falls back to `DELETE dataPermissions/{permissionId}/roles/{roleName}` where the method is not
+   * available (AB#10949). A role that does not hold the permission is a success, as on REST.
+   *
+   * @throws IdentityMethodError on the method path (`ROLE_NOT_FOUND`, `METHOD_TARGET_NOT_FOUND`, `METHOD_FORBIDDEN`); the
+   *   `HttpErrorResponse` on the REST path.
+   */
   async revokeDataPermissionFromRole(permissionId: string, roleName: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('revokeDataPermissionFromRole', async () => {
+      const rtId = await this.findDataPermissionRtId(permissionId);
+      await this.mutateTolerating(['PERMISSION_NOT_GRANTED'], () =>
+        this.mutate<IdentityDataPermissionRevokeFromRoleMutationDto,
+          IdentityDataPermissionRevokeFromRoleMutationVariablesDto>(
+          IdentityDataPermissionRevokeFromRoleDocumentDto, {rtId, input: {roleName}}));
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `dataPermissions/${permissionId}/roles/${roleName}`,
           {observe: 'response'}));
+    }, this.dataPermissionRoleMessages(permissionId, roleName));
+  }
+
+  private dataPermissionRoleMessages(permissionId: string, roleName: string): IdentityMethodMessages {
+    return {
+      [ROLE_NOT_FOUND_CODE]: `Role '${roleName}' not found.`,
+      [METHOD_TARGET_NOT_FOUND_CODE]: dataPermissionNotFoundMessage(permissionId)
+    };
+  }
+
+  /**
+   * The rtId of a data permission by permission id (GraphQL read of `System.Identity/DataPermission`); an unknown
+   * permission, or one the caller may not read, is an {@link IdentityMethodError} `METHOD_TARGET_NOT_FOUND` with the REST
+   * text `Data permission 'x' not found.`, and nothing is written.
+   */
+  private async findDataPermissionRtId(permissionId: string): Promise<string> {
+    const result = await firstValueFrom(this.apollo!.query<IdentityDataPermissionByPermissionIdQueryDto,
+      IdentityDataPermissionByPermissionIdQueryVariablesDto>({
+      query: IdentityDataPermissionByPermissionIdDocumentDto,
+      variables: {
+        fieldFilter: [{attributePath: 'permissionId', operator: FieldFilterOperatorsDto.EqualsDto, comparisonValue: permissionId}]
+      },
+      fetchPolicy: 'no-cache',
+      errorPolicy: 'none',
+      context: {[OCTO_SILENT_ERRORS]: true}
+    }));
+    const match = (result.data?.runtime?.systemIdentityDataPermission?.items ?? [])
+      .find(item => item?.permissionId === permissionId);
+    if (!match?.rtId) {
+      throw new IdentityMethodError({
+        code: METHOD_TARGET_NOT_FOUND_CODE, message: dataPermissionNotFoundMessage(permissionId), parameters: {},
+        details: []
+      });
     }
+    return String(match.rtId);
   }
 }

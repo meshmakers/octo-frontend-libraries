@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Client.RemoveRole-1; replaces the deprecated REST endpoint DELETE clients/{clientId}/roles/{roleName}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityClientRemoveRole($rtId: OctoObjectId!, $input: SystemIdentityClientRemoveRoleMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      removeRole(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

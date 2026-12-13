@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Client.SetMirrorAutoProvision-1; replaces the deprecated REST endpoint PATCH clients/{clientId}/autoProvisionInChildTenants.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityClientSetMirrorAutoProvision($rtId: OctoObjectId!, $input: SystemIdentityClientSetMirrorAutoProvisionMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      setMirrorAutoProvision(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

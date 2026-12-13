@@ -1,0 +1,37 @@
+import type * as Types from './globalTypes';
+
+import { gql } from 'apollo-angular';
+import { Injectable } from '@angular/core';
+import * as Apollo from 'apollo-angular';
+/** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+export type IdentityClientAddRoleMutationVariablesDto = Exact<{
+  rtId: any;
+  input: Types.SystemIdentityClientAddRoleMethodInputDto;
+}>;
+
+
+export type IdentityClientAddRoleMutationDto = { runtime: { systemIdentityClients: { addRole: { invocationId: string } | null } | null } | null };
+
+export const IdentityClientAddRoleDocumentDto = gql`
+    mutation identityClientAddRole($rtId: OctoObjectId!, $input: SystemIdentityClientAddRoleMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      addRole(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}
+    `;
+
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class IdentityClientAddRoleDtoGQL extends Apollo.Mutation<IdentityClientAddRoleMutationDto, IdentityClientAddRoleMutationVariablesDto> {
+    document = IdentityClientAddRoleDocumentDto;
+    
+    constructor(apollo: Apollo.Apollo) {
+      super(apollo);
+    }
+  }
