@@ -152,7 +152,7 @@ describe('seeded entity-form labels', () => {
     });
 
     it('translates the built-in default form like the seeded form-default', () => {
-      const type = ckType('Custom/Thing', { attributes: [attr('name'), attr('description')] });
+      const type = ckType('Test/Thing', { attributes: [attr('name'), attr('description')] });
       const builtIn = localizeEntityForm(resolveEntityForm(type, []), german);
       const seeded = localizeEntityForm(resolveEntityForm(type, [defaultForm]), german);
       expect(builtIn.sections.find((s) => s.key === 'general')?.title).toBe('Allgemein');
@@ -162,7 +162,7 @@ describe('seeded entity-form labels', () => {
   });
 
   describe('library default texts follow the messages', () => {
-    const type = ckType('Custom/Thing', { attributes: [attr('name'), attr('extra')] });
+    const type = ckType('Test/Thing', { attributes: [attr('name'), attr('extra')] });
     const messages: EntityFormsMessages = {
       ...DEFAULT_ENTITY_FORMS_MESSAGES,
       columnWellKnownName: 'Technischer Name',
@@ -173,7 +173,7 @@ describe('seeded entity-form labels', () => {
     };
 
     it('relabels system fields, derived list columns and the generated section', () => {
-      const model = resolveEntityForm(type, [form('Custom/Thing', {
+      const model = resolveEntityForm(type, [form('Test/Thing', {
         isTenantForm: true,
         generateRemainingFields: true,
         sections: [{ key: 'main', title: 'Main', order: 0 }],
