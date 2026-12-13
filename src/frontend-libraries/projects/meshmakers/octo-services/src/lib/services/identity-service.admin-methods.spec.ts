@@ -503,4 +503,66 @@ describe('IdentityService admin CK methods (AB#10949)', () => {
       });
     });
   });
+
+  describe('roles', () => {
+    it('createRole runs CreateRole, no request reaches the deprecated REST endpoint', async () => {
+      respond = () => ok({ systemIdentityRoles: { createRole: { invocationId: 'i', result: roleA } } });
+
+      await service.createRole({ id: '', name: 'Auditors' });
+
+      expect(calls.map(c => c.operationName)).toEqual(['identityRoleCreateRole']);
+      expect(calls[0].variables).toEqual({ input: { name: 'Auditors' } });
+      httpMock.expectNone(() => true);
+    });
+
+    it('updateRole reads the rtId by name and runs UpdateRole on it', async () => {
+      const call = service.updateRole('Auditors', { id: roleA, name: 'Reviewers' });
+      (await expectRequest('GET', `${api}roles/names/Auditors`)).flush({ id: roleA, name: 'Auditors' });
+      await call;
+
+      expect(calls.map(c => c.operationName)).toEqual(['identityRoleUpdateRole']);
+      expect(calls[0].variables).toEqual({ rtId: roleA, input: { name: 'Reviewers' } });
+      httpMock.expectNone(r => r.method !== 'GET');
+    });
+
+    it('deleteRole reads the rtId by name and runs DeleteRole on it', async () => {
+      const call = service.deleteRole('Auditors');
+      (await expectRequest('GET', `${api}roles/names/Auditors`)).flush({ id: roleA, name: 'Auditors' });
+      await call;
+
+      expect(calls.map(c => c.operationName)).toEqual(['identityRoleDeleteRole']);
+      expect(calls[0].variables).toEqual({ rtId: roleA });
+    });
+
+    it('an unknown role is METHOD_TARGET_NOT_FOUND with the REST text, nothing is written', async () => {
+      const call = service.deleteRole('Ghost').catch(e => e);
+      (await expectRequest('GET', `${api}roles/names/Ghost`)).flush(null, { status: 404, statusText: 'Not Found' });
+
+      const error = await call;
+      expect(error).toBeInstanceOf(IdentityMethodError);
+      expect(error.code).toBe('METHOD_TARGET_NOT_FOUND');
+      expect(error.message).toBe('Role \'Ghost\' not found.');
+      expect(calls).toEqual([]);
+    });
+
+    it('ROLE_ALREADY_EXISTS with the REST text', async () => {
+      respond = () => methodError('ROLE_ALREADY_EXISTS');
+
+      const error = await service.createRole({ id: '', name: 'Auditors' }).catch(e => e);
+
+      expect(error.message).toBe('Role name \'Auditors\' is already taken.');
+      httpMock.expectNone(() => true);
+    });
+
+    it('falls back to REST on a schema without the method, with the role name in the route', async () => {
+      respond = () => schemaMismatch();
+
+      const call = service.updateRole('Auditors', { id: roleA, name: 'Reviewers' });
+      (await expectRequest('GET', `${api}roles/names/Auditors`)).flush({ id: roleA, name: 'Auditors' });
+      const request = await expectRequest('PUT', `${api}roles/Auditors`);
+      expect(request.request.body).toEqual({ id: roleA, name: 'Reviewers' });
+      request.flush(null);
+      await call;
+    });
+  });
 });

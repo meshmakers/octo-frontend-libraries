@@ -165,6 +165,22 @@ import {
   IdentityMappingDeleteMappingMutationVariablesDto
 } from '../graphQL/identityMappingDeleteMapping';
 
+import {
+  IdentityRoleCreateRoleDocumentDto,
+  IdentityRoleCreateRoleMutationDto,
+  IdentityRoleCreateRoleMutationVariablesDto
+} from '../graphQL/identityRoleCreateRole';
+import {
+  IdentityRoleUpdateRoleDocumentDto,
+  IdentityRoleUpdateRoleMutationDto,
+  IdentityRoleUpdateRoleMutationVariablesDto
+} from '../graphQL/identityRoleUpdateRole';
+import {
+  IdentityRoleDeleteRoleDocumentDto,
+  IdentityRoleDeleteRoleMutationDto,
+  IdentityRoleDeleteRoleMutationVariablesDto
+} from '../graphQL/identityRoleDeleteRole';
+
 /** Identity user operations that run a CK method through GraphQL and fall back to REST (AB#8864, AB#8863). */
 export type IdentityUserMethodOperation =
   'createUser' | 'resetPassword' | 'updateUserRoles' | 'addUserToRole' | 'removeRoleFromUser' | 'mergeUsers';
@@ -175,7 +191,8 @@ export type IdentityAdminMethodOperation =
   | 'addUserToGroup' | 'removeUserFromGroup' | 'addClientToGroup' | 'removeClientFromGroup'
   | 'addGroupToGroup' | 'removeGroupFromGroup'
   | 'provisionCurrentUser' | 'createAdminProvisioning' | 'createAdminProvisioningWithGroups' | 'deleteAdminProvisioning'
-  | 'createExternalTenantUserMapping' | 'deleteExternalTenantUserMapping';
+  | 'createExternalTenantUserMapping' | 'deleteExternalTenantUserMapping'
+  | 'createRole' | 'updateRole' | 'deleteRole';
 
 /** A 24-digit hex runtime id (OctoObjectId). */
 const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
@@ -188,6 +205,22 @@ function groupNotFoundMessage(rtId: string): string {
 /** Text of the group member REST endpoints for an unknown client. */
 function clientNotFoundMessage(clientId: string): string {
   return `Client '${clientId}' not found. Name the client by its client id or by its rtId.`;
+}
+
+/** Text of the role REST endpoints for an unknown role. */
+function roleNotFoundMessage(roleName: string): string {
+  return `Role '${roleName}' not found.`;
+}
+
+/**
+ * Texts of the role create/rename REST endpoints (ASP.NET Core Identity's error describer, which they answer as a `400`
+ * `OperationFailedErrorDto`).
+ */
+function roleNameMessages(roleName: string): IdentityMethodMessages {
+  return {
+    ROLE_ALREADY_EXISTS: `Role name '${roleName}' is already taken.`,
+    METHOD_VALIDATION_FAILED: `Role name '${roleName}' is invalid.`
+  };
 }
 
 /** The `AdminProvisioningResult` of the mapping methods in the shape of the REST answer (`ExternalTenantUserMappingDto`). */
@@ -1195,36 +1228,105 @@ export class IdentityService {
     return null;
   }
 
+  /**
+   * Creates a role. Runs the CK method `System.Identity/Role.CreateRole-1` (static) and falls back to `POST roles` where
+   * the method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @throws IdentityMethodError on the method path (`ROLE_ALREADY_EXISTS` with the REST text `Role name 'x' is already
+   *   taken.`, `METHOD_VALIDATION_FAILED`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async createRole(roleDto: RoleDto): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('createRole', async () => {
+      await this.mutate<IdentityRoleCreateRoleMutationDto, IdentityRoleCreateRoleMutationVariablesDto>(
+        IdentityRoleCreateRoleDocumentDto, {input: {name: roleDto.name}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.post<void>(baseUrl + 'roles', roleDto, {
           observe: 'response'
         })
       );
-    }
+    }, roleNameMessages(roleDto.name));
   }
 
+  /**
+   * Renames a role. Runs the CK method `System.Identity/Role.UpdateRole-1` on the role (its rtId read once with
+   * `GET roles/names/{roleName}`) and falls back to `PUT roles/{roleName}` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND` `Role 'x' not found.`,
+   *   `ROLE_ALREADY_EXISTS`, `METHOD_FORBIDDEN` for a built-in role, ...); the `HttpErrorResponse` on the REST path.
+   */
   async updateRole(roleName: string, roleDto: RoleDto): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('updateRole', async () => {
+      const rtId = await this.findRoleRtId(baseUrl, roleName);
+      await this.mutate<IdentityRoleUpdateRoleMutationDto, IdentityRoleUpdateRoleMutationVariablesDto>(
+        IdentityRoleUpdateRoleDocumentDto, {rtId, input: {name: roleDto.name}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `roles/${roleName}`, roleDto, {
           observe: 'response'
         })
       );
-    }
+    }, {...roleNameMessages(roleDto.name), [METHOD_TARGET_NOT_FOUND_CODE]: roleNotFoundMessage(roleName)});
   }
 
+  /**
+   * Deletes a role. Runs the CK method `System.Identity/Role.DeleteRole-1` on the role (its rtId read once with
+   * `GET roles/names/{roleName}`) and falls back to `DELETE roles/{roleName}` where the method is not available
+   * (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_TARGET_NOT_FOUND`, `METHOD_FORBIDDEN` for a built-in role,
+   *   ...); the `HttpErrorResponse` on the REST path.
+   */
   async deleteRole(roleName: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('deleteRole', async () => {
+      const rtId = await this.findRoleRtId(baseUrl, roleName);
+      await this.mutate<IdentityRoleDeleteRoleMutationDto, IdentityRoleDeleteRoleMutationVariablesDto>(
+        IdentityRoleDeleteRoleDocumentDto, {rtId});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `roles/${roleName}`, {
           observe: 'response'
         })
       );
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: roleNotFoundMessage(roleName)});
+  }
+
+  /**
+   * The rtId of a role by name (`GET roles/names/{roleName}`); an unknown role is an {@link IdentityMethodError}
+   * `METHOD_TARGET_NOT_FOUND` with the REST text `Role 'x' not found.` (no toast).
+   */
+  private async findRoleRtId(baseUrl: string, roleName: string): Promise<string> {
+    const notFound = (): IdentityMethodError => new IdentityMethodError({
+      code: METHOD_TARGET_NOT_FOUND_CODE, message: roleNotFoundMessage(roleName), parameters: {}, details: []
+    });
+    try {
+      const response = await firstValueFrom(
+        this.httpClient.get<RoleDto | null>(baseUrl + `roles/names/${encodeURIComponent(roleName)}`, {
+          observe: 'response',
+          context: new HttpContext().set(MM_CALLER_HANDLED_STATUSES, [404])
+        })
+      );
+      if (!response.body?.id) {
+        throw notFound();
+      }
+      return response.body.id;
+    } catch (error) {
+      if (isHttpErrorLike(error) && error.status === 404) {
+        throw notFound();
+      }
+      throw error;
     }
   }
 

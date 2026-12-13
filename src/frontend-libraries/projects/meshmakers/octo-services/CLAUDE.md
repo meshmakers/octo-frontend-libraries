@@ -264,6 +264,9 @@ and go away with F6.2 (AB#5707).
 | `deleteAdminProvisioning(targetTenantId, mappingRtId)` | `ExternalTenantUserMapping.RemoveAdminProvisioning-1` | `DELETE adminProvisioning/{targetTenantId}/{mappingRtId}` |
 | `createExternalTenantUserMapping(dto)` | `ExternalTenantUserMapping.CreateMapping-1` | `POST externalTenantUserMappings` |
 | `deleteExternalTenantUserMapping(rtId)` | `ExternalTenantUserMapping.DeleteMapping-1` | `DELETE externalTenantUserMappings/{rtId}` |
+| `createRole(roleDto)` | `Role.CreateRole-1` (static) | `POST roles` |
+| `updateRole(roleName, roleDto)` | `Role.UpdateRole-1` (rtId read once with `GET roles/names/{roleName}`) | `PUT roles/{roleName}` |
+| `deleteRole(roleName)` | `Role.DeleteRole-1` (rtId read once with `GET roles/names/{roleName}`) | `DELETE roles/{roleName}` |
 
 - **Rule** (`IdentityService.runAdminMethod`, shared `CkMethodFallback` of `shared/ck-method-fallback.ts`, the same rule
   as the communication writes): a schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request
@@ -277,7 +280,8 @@ and go away with F6.2 (AB#5707).
   (`self-grant`, `role-not-held`, `last-administrator`). Texts are worded like the replaced REST endpoint where it had
   one (`A group with name 'x' already exists.`, `Role with id 'x' not found.`, `A group cannot be a member of itself.`,
   `Adding this group would create a circular reference.`, `User 'x' not found.`, `Client 'x' not found. ...`,
-  `Child group not found.`); other codes keep the gateway's message. Helper: `identityMethodErrorOf(error, messages)`.
+  `Child group not found.`, `Role name 'x' is already taken.`, `Role 'x' not found.`); other codes keep the gateway's
+  message. Helper: `identityMethodErrorOf(error, messages)`.
 - **Role ids**: the REST routes name roles by id, the methods by name. `createGroup` and `updateGroupRoles` read the
   names once with `identityRoleNamesByIds` (`systemIdentityRole(rtIds:)`); an id that names no readable role is
   `ROLE_NOT_FOUND` (`Role with id 'x' not found.`) and nothing is written.

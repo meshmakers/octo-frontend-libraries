@@ -10,6 +10,10 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: role writes run their CK methods, with a REST fallback (AB#10949).** `IdentityService.createRole`,
+  `updateRole` and `deleteRole` call `System.Identity/Role.CreateRole/UpdateRole/DeleteRole`; update and delete read the
+  role's rtId once with `GET roles/names/{roleName}` (unknown role: `IdentityMethodError` `METHOD_TARGET_NOT_FOUND`,
+  `Role 'x' not found.`). Signatures unchanged.
 - **octo-services: admin provisioning and cross-tenant grant writes run their CK methods, with a REST fallback
   (AB#10949).** `IdentityService.provisionCurrentUser`, `createAdminProvisioning`, `createAdminProvisioningWithGroups`,
   `deleteAdminProvisioning`, `createExternalTenantUserMapping` and `deleteExternalTenantUserMapping` call

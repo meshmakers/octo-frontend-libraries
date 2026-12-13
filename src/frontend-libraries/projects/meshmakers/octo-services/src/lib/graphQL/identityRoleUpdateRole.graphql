@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Role.UpdateRole-1 (rename); replaces the deprecated REST endpoint PUT roles/{roleName}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityRoleUpdateRole($rtId: OctoObjectId!, $input: SystemIdentityRoleUpdateRoleMethodInput!) {
+  runtime {
+    systemIdentityRoles {
+      updateRole(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}
