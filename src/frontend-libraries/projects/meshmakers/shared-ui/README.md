@@ -337,6 +337,13 @@ Data binding directive for `ListViewComponent`, managing data source and paginat
 | `PascalCasePipe` | `{{ value \| pascalCase }}` | `"my_field"` → `"MyField"` |
 | `BytesToSizePipe` | `{{ value \| bytesToSize }}` | `1048576` → `"1.0 MB"` |
 
+The entry point `@meshmakers/shared-ui/assistant` (needs `marked`) adds two markdown pipes for `[innerHTML]` bindings:
+
+| Pipe | For | Renders |
+|------|-----|---------|
+| `AssistantMarkdownPipe` (`assistantMarkdown`) | answers of the Studio assistant | GFM; raw HTML as text, images as their alt text, http(s)/mailto/relative links only |
+| `TranscriptMarkdownPipe` (`transcriptMarkdown`) | content another party may have written (session transcripts, tool results) | bold, italic, inline code, code blocks and line breaks only; links of every kind, images, raw HTML, headings, lists, quotes, tables, rules and strike-through stay as their source text, so nothing is clickable and the browser fetches nothing |
+
 ## Models
 
 | Model | Description |

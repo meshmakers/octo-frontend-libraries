@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui/assistant: strict markdown for untrusted content (AB#10975).** New `renderTranscriptMarkdown` and pipe
+  `transcriptMarkdown` (`TranscriptMarkdownPipe`): only bold, italic, inline code, code blocks and line breaks render;
+  links (inline, reference, autolinks, bare URLs), images, raw HTML, headings, lists, quotes, tables, rules and
+  strike-through are shown as their source text. The output has no element with `href`, `src` or `style` and no event
+  handler. `assistantMarkdown` is unchanged.
 - **octo-services: a refused identity method names its reason (AB#10949).** `METHOD_FORBIDDEN` of an identity method
   (`identityMethodErrorOf`, `methodFailureOf`) no longer carries the gateway's bare `The CK method call failed:
   METHOD_FORBIDDEN`: its message is the role change guard's sentence for `parameters.reason` (the REST problem title),
