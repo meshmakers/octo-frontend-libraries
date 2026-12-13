@@ -10,6 +10,10 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: German terminology follows the Studio glossary (AB#6164).** `i18n/de.json` writes "Dienstkonto" /
+  "Dienstkonten" instead of "Servicekonto" (seeded service account form, MCP server form hints) and "Tenant-Kontext"
+  instead of "Mandantenkontext"; the SAP `client` field keeps "Mandant" (SAP's own term). Texts only, no key changes.
+
 - **octo-ui: translated list heading of `entityFormRoutes` (AB#6164).** New option `titleKey` (route data
   `entityListTitleKey`): a translation key of the list (and singleton) heading and the list breadcrumb label, resolved
   through the host's `MM_TRANSLATE` in the active language and again after a language switch; `title` stays the

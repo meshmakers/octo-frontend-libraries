@@ -689,14 +689,14 @@
           }
         },
         "form-service-account-configuration": {
-          "formTitle": "Servicekonten",
-          "formDescription": "Identitäten, unter denen die Pipelines der Adapter laufen; Secrets bearbeiten und rotieren Sie auf der Seite des Servicekontos.",
+          "formTitle": "Dienstkonten",
+          "formDescription": "Identitäten, unter denen die Pipelines der Adapter laufen; Secrets bearbeiten und rotieren Sie auf der Seite des Dienstkontos.",
           "field": {
             "rtwellknownname": "Name",
             "clientsecret": "Client-Secret"
           },
           "help": {
-            "rtwellknownname": "Eindeutiger Name der Servicekonto-Konfiguration."
+            "rtwellknownname": "Eindeutiger Name der Dienstkonto-Konfiguration."
           },
           "listColumn": {
             "rtwellknownname": "Name",
@@ -814,7 +814,7 @@
           "field": {
             "rtwellknownname": "Name",
             "serverurl": "MCP-Server-URL",
-            "serviceaccountconfigurationname": "Servicekonto",
+            "serviceaccountconfigurationname": "Dienstkonto",
             "accesstoken": "Zugriffstoken",
             "allowcallerdelegation": "Aufrufer-Delegation erlauben",
             "allowalltools": "Alle Tools erlauben",
@@ -824,8 +824,8 @@
             "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipeline-Nodes referenzieren sie in mcpConfigurationNames. Kann nach dem Anlegen nicht mehr geändert werden.",
             "serverurl": "Vollständige URL des MCP-Endpunkts, z. B. https://<host>/<tenant>/mcp für den OctoMesh-MCP-Server oder https://mcp.deepwiki.com/mcp. Muss mit https:// beginnen; http:// nur für localhost, 127.0.0.1 oder [::1]. Kein Benutzername (@), keine Query (?) und kein Fragment (#).",
             "serviceaccountconfigurationname": "Name der ServiceAccountConfiguration, mit der ein OctoMesh-Token für den OctoMesh-MCP-Server geholt wird. Auch die Aufrufer-Delegation braucht sie (das Token des Aufrufers wird über sie getauscht). Für öffentliche Server oder wenn ein Zugriffstoken gesetzt ist leer lassen; beides zu setzen ist ein Fehler.",
-            "accesstoken": "Wird als Bearer-Token an den MCP-Server gesendet (zum Beispiel ein API-Key). Für öffentliche Server oder wenn ein Servicekonto gesetzt ist leer lassen.",
-            "allowcallerdelegation": "Ein: Ein Pipeline-Node mit der Identität \"Caller\" ruft diesen MCP-Server als der Benutzer auf, der die Pipeline ausgelöst hat, mit dessen Rechten statt denen des Servicekontos. Braucht das Servicekonto oben (das Token des Benutzers wird über es getauscht); nur für den OctoMesh-MCP-Server. Aus: Ein solcher Node ruft diesen Server nicht auf.",
+            "accesstoken": "Wird als Bearer-Token an den MCP-Server gesendet (zum Beispiel ein API-Key). Für öffentliche Server oder wenn ein Dienstkonto gesetzt ist leer lassen.",
+            "allowcallerdelegation": "Ein: Ein Pipeline-Node mit der Identität \"Caller\" ruft diesen MCP-Server als der Benutzer auf, der die Pipeline ausgelöst hat, mit dessen Rechten statt denen des Dienstkontos. Braucht das Dienstkonto oben (das Token des Benutzers wird über es getauscht); nur für den OctoMesh-MCP-Server. Aus: Ein solcher Node ruft diesen Server nicht auf.",
             "allowalltools": "Ein: Jedes Tool des MCP-Servers ist erlaubt. Aus: nur die unten aufgeführten Tools. Ein Pipeline-Node kann die erlaubten Tools einschränken (mcpToolNames), aber nie erweitern.",
             "allowedtoolnames": "Die Tools des MCP-Servers, die die Nodes verwenden dürfen. Geben Sie einen Tool-Namen ein und drücken Sie Enter; wiederholen Sie das für jedes Tool, z. B. resolve-library-id. Leer = keine Tools; Pipeline-Läufe protokollieren dann eine Warnung."
           },
@@ -1398,7 +1398,7 @@
         "mapOne": "Zuordnen…",
         "pickValidationPipeline": "Wählen Sie zuerst eine Prüf-Pipeline.",
         "pickGenerationPipelineFirst": "Wählen Sie zuerst eine Erzeugungs-Pipeline.",
-        "tenantMissing": "Mandantenkontext fehlt — Ausführen ist nicht verfügbar.",
+        "tenantMissing": "Tenant-Kontext fehlt — Ausführen ist nicht verfügbar.",
         "noValidationOutput": "Die Pipeline hat noch kein Prüfergebnis — führen Sie die Pipeline zuerst aus.",
         "loadValidationFailed": "Der Prüfbericht konnte nicht geladen werden.",
         "loadSourceCandidatesFailed": "Die Quellkandidaten konnten nicht geladen werden.",
