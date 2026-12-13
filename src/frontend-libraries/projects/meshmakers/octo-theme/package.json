@@ -1,7 +1,7 @@
 {
   "name": "@meshmakers/octo-theme",
   "version": "0.0.1",
-  "description": "Deep Sea theme of OctoMesh as plain SCSS: dark and light --theme-* tokens, foundation tokens, Kendo Material bridge and the shared component styles, without Angular or @meshmakers runtime dependencies.",
+  "description": "Deep Sea theme of OctoMesh as plain SCSS: dark and light --theme-* tokens, foundation tokens, Kendo Material bridge and the shared component styles, the self-hosted Montserrat, Roboto and Roboto Mono fonts, without Angular or @meshmakers runtime dependencies.",
   "license": "MIT",
   "sass": "_index.scss",
   "style": "_index.scss",
@@ -20,12 +20,17 @@
       "sass": "./scss/*",
       "default": "./scss/*"
     },
+    "./fonts/*": {
+      "style": "./fonts/*",
+      "default": "./fonts/*"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "_index.scss",
     "_with-kendo.scss",
     "scss/",
+    "fonts/",
     "README.md"
   ],
   "peerDependencies": {

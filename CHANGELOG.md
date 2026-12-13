@@ -16,6 +16,9 @@ starts a new empty "Unreleased" section.
   import Kendo themselves). No runtime dependency; optional peer `@progress/kendo-theme-material` 14.x. The files are
   copied at build time from `octo-ui/src/lib/runtime-browser/styles` (one source, published twice); octo-ui's own
   styles and SCSS API are unchanged. The build and a node:test in CI compile both entry points standalone.
+  It also ships the self-hosted fonts (AB#8541): `@meshmakers/octo-theme/fonts/fonts.css` with Montserrat
+  400/500/600/700, Roboto 400/500/700 and Roboto Mono 400/500 (latin, latin-ext) and their OFL licences, copied at build
+  time from `shared-ui/fonts`, so a host app needs neither Google Fonts nor `@meshmakers/shared-ui`.
 - **octo-services: a refused identity method names its reason (AB#10949).** `METHOD_FORBIDDEN` of an identity method
   (`identityMethodErrorOf`, `methodFailureOf`) no longer carries the gateway's bare `The CK method call failed:
   METHOD_FORBIDDEN`: its message is the role change guard's sentence for `parameters.reason` (the REST problem title),

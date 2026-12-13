@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileThemeEntry } from './compile.mjs';
+import { FONT_LICENSES, isThemeFont } from '../fonts.mjs';
 
 const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const workspaceDir = resolve(projectDir, '../../..');
@@ -63,3 +64,20 @@ for (const entry of ['index', 'with-kendo']) {
     }
   });
 }
+
+test('the package ships the theme fonts from shared-ui with their licences (AB#8541)', () => {
+  const fontsSource = join(workspaceDir, 'projects/meshmakers/shared-ui/fonts');
+  const expected = readdirSync(fontsSource).filter(isThemeFont).sort();
+  assert.equal(expected.length, 18);
+  const shipped = readdirSync(join(distDir, 'fonts')).filter((name) => name.endsWith('.woff2')).sort();
+  assert.deepEqual(shipped, expected);
+  for (const name of shipped) {
+    assert.ok(readFileSync(join(distDir, 'fonts', name)).equals(readFileSync(join(fontsSource, name))), `${name} differs`);
+  }
+  assert.deepEqual(readdirSync(join(distDir, 'fonts/licenses')).sort(), [...FONT_LICENSES].sort());
+  const css = readFileSync(join(distDir, 'fonts/fonts.css'), 'utf8');
+  const urls = [...css.matchAll(/url\("\.\/([^"]+)"\)/g)].map((m) => m[1]).sort();
+  assert.deepEqual(urls, expected, 'every @font-face points at a shipped file, every file has one');
+  assert.ok(!/googleapis|gstatic/.test(css));
+  assert.ok(!/font-weight: 300/.test(css), 'weight 300 is not used by the theme');
+});

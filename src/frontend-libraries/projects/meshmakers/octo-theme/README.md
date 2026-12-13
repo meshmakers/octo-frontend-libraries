@@ -68,8 +68,19 @@ the wrong theme.
 
 ### Fonts
 
-The tokens name Montserrat (display), Roboto (UI) and Roboto Mono (mono). The package ships no font files; host apps
-self-host them (`@meshmakers/shared-ui` `fonts/fonts.css` or `@fontsource/*`, see `shared-ui/docs/fonts.md` in octo-frontend-libraries).
+The tokens name Montserrat (display), Roboto (UI) and Roboto Mono (mono). The package ships them self-hosted
+(AB#8541), so a sign-in page sends no request to Google: `fonts/fonts.css` with the `@font-face` rules (latin and
+latin-ext, `font-display: swap`) of exactly the weights the theme uses — Montserrat 400/500/600/700, Roboto 400/500/700,
+Roboto Mono 400/500 — the `.woff2` files next to it and the OFL licences in `fonts/licenses/`. The files are copied at
+build time from `@meshmakers/shared-ui` `fonts/` (one source, see `shared-ui/docs/fonts.md`); the build fails when a
+file or an `@font-face` block is missing. Angular host app (`angular.json`):
+
+```json
+"styles": ["node_modules/@meshmakers/octo-theme/fonts/fonts.css", "src/styles/styles.scss"],
+"assets": [{ "glob": "*.txt", "input": "node_modules/@meshmakers/octo-theme/fonts/licenses", "output": "/licenses" }]
+```
+
+The Angular build rewrites the relative `url()`s and emits the fonts with content-hashed names under `media/`.
 
 ## Accent tokens for OEM branding
 
