@@ -8,6 +8,7 @@
  * text.
  */
 import {isHttpErrorLike} from './crossTenantGrantError';
+import {CkMethodError} from './ck-method-error';
 
 /** The gateway answers this code when no handler serves the method, e.g. the password methods are switched off. */
 export const METHOD_HANDLER_NOT_AVAILABLE_CODE = 'METHOD_HANDLER_NOT_AVAILABLE';
@@ -70,16 +71,12 @@ export interface IdentityUserFailure {
  * `addUserToRole`, `removeRoleFromUser`, `mergeUsers`) for a refused call. `message` and the
  * fields are those of {@link identityUserFailureOf}; the error never carries a request variable (no password).
  */
-export class IdentityMethodError extends Error implements IdentityUserFailure {
-  readonly code: string;
-  readonly parameters: Record<string, string>;
+export class IdentityMethodError extends CkMethodError implements IdentityUserFailure {
   readonly details: IdentityUserFailureDetail[];
 
   constructor(failure: IdentityUserFailure) {
-    super(failure.message);
+    super(failure.code, failure.message, failure.parameters);
     this.name = 'IdentityMethodError';
-    this.code = failure.code;
-    this.parameters = failure.parameters;
     this.details = failure.details;
   }
 }
@@ -214,6 +211,35 @@ export function methodFailureOf(error: unknown, userName?: string, names: Identi
       // Every other code (METHOD_FORBIDDEN, METHOD_VALIDATION_FAILED, ...) keeps the gateway's language-neutral message.
       return { code, parameters, details: [], message: entry.message ?? code };
   }
+}
+
+/** Readable texts per method error code: a fixed text or one built from the error's `parameters`. */
+export type IdentityMethodMessages = Readonly<Record<string, string | ((parameters: Record<string, string>) => string)>>;
+
+/**
+ * The {@link IdentityMethodError} of a refused identity admin method (groups, roles, clients, providers, rules, data
+ * permissions, admin provisioning; AB#10949), or `null` when the error carries no GraphQL error with a code.
+ *
+ * `message` is the text of `messages` for the code (worded like the REST endpoint the method replaces, so a page shows
+ * the same text on both paths), else the error's `message` parameter, else the gateway's language-neutral message.
+ * `METHOD_FORBIDDEN` keeps its `reason` (`self-grant`, `role-not-held`, `last-administrator`, ...) in `parameters`.
+ */
+export function identityMethodErrorOf(error: unknown, messages: IdentityMethodMessages = {}): IdentityMethodError | null {
+  if (error instanceof IdentityMethodError) {
+    return error;
+  }
+  const entry = graphQlErrorsOf(error).find(e => typeof e.extensions?.['code'] === 'string');
+  if (!entry) {
+    return null;
+  }
+  const code = entry.extensions!['code'] as string;
+  const parameters = stringRecord(entry.extensions?.['parameters']);
+  const known = Object.hasOwn(messages, code) ? messages[code] : undefined;
+  const message = (typeof known === 'function' ? known(parameters) : known)
+    ?? parameters['message']
+    ?? entry.message
+    ?? code;
+  return new IdentityMethodError({ code, message, parameters, details: [] });
 }
 
 /**

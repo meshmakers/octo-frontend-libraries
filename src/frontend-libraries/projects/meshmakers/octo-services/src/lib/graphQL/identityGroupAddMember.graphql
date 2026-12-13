@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Group.AddMember-1 (memberKind USER or CLIENT); replaces the deprecated REST endpoints PUT groups/{rtId}/members/users|clients/{id}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityGroupAddMember($rtId: OctoObjectId!, $input: SystemIdentityGroupAddMemberMethodInput!) {
+  runtime {
+    systemIdentityGroups {
+      addMember(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

@@ -245,6 +245,41 @@ roles and the merge):
 - Specs: `identity-service.user-methods.spec.ts` (create, reset) and `identity-service.role-merge-methods.spec.ts`
   (roles, merge) — real Apollo client with an `InMemoryCache` on a scripted link.
 
+**Identity admin methods and REST fallback** (AB#10949, F6.1 AB#5706): the identity admin writes below run their
+`System.Identity` CK method through GraphQL first and use the REST route only as a fallback; the routes are deprecated
+and go away with F6.2 (AB#5707).
+
+| Library method | CK method (GraphQL mutation) | REST route it replaces |
+|----------------|------------------------------|------------------------|
+| `createGroup(dto, context?)` | `Group.CreateGroup-1` (static; role ids resolved to names; the new group read with `GET groups/{rtId}`) | `POST groups` |
+| `updateGroup(rtId, dto, context?)` | `Group.UpdateGroup-1` (the group read with `GET groups/{rtId}`) | `PUT groups/{rtId}` |
+| `deleteGroup(rtId)` | `Group.DeleteGroup-1` | `DELETE groups/{rtId}` |
+| `updateGroupRoles(rtId, roleIds, context?)` | `Group.SetRoles-1` (role ids resolved to names) | `PUT groups/{rtId}/roles` |
+| `addUserToGroup` / `removeUserFromGroup` | `Group.AddMember-1` / `RemoveMember-1` (`memberKind` `USER`, user rtId) | `PUT/DELETE groups/{rtId}/members/users/{userId}` |
+| `addClientToGroup` / `removeClientFromGroup` | `Group.AddMember-1` / `RemoveMember-1` (`memberKind` `CLIENT`, client id) | `PUT/DELETE groups/{rtId}/members/clients/{clientId}` |
+| `addGroupToGroup` / `removeGroupFromGroup` | `Group.AddChildGroup-1` / `RemoveChildGroup-1` | `PUT/DELETE groups/{rtId}/members/groups/{childGroupId}` |
+
+- **Rule** (`IdentityService.runAdminMethod`, shared `CkMethodFallback` of `shared/ck-method-fallback.ts`, the same rule
+  as the communication writes): a schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request
+  through REST and keeps that operation on REST for the tenant for the session (one `console.info` without request
+  values, no toast); every other method error rejects with `IdentityMethodError` and is never retried through REST.
+  Mutations run silently (`OCTO_SILENT_ERRORS`), without cache and with `errorPolicy: 'none'`. A host without Apollo uses
+  REST; the method goes to the current tenant of `TENANT_ID_PROVIDER`.
+- **Errors**: `IdentityMethodError` now extends `CkMethodError` (`code`, `parameters`, `message`), so
+  `ckMethodOrRestErrorMessageOf(error)` reads every method error and the REST `HttpErrorResponse` alike, and
+  `identityUserFailureOf` keeps working for pages that branch on `METHOD_FORBIDDEN` / `parameters.reason`
+  (`self-grant`, `role-not-held`, `last-administrator`). Texts are worded like the replaced REST endpoint where it had
+  one (`A group with name 'x' already exists.`, `Role with id 'x' not found.`, `A group cannot be a member of itself.`,
+  `Adding this group would create a circular reference.`, `User 'x' not found.`, `Client 'x' not found. ...`,
+  `Child group not found.`); other codes keep the gateway's message. Helper: `identityMethodErrorOf(error, messages)`.
+- **Role ids**: the REST routes name roles by id, the methods by name. `createGroup` and `updateGroupRoles` read the
+  names once with `identityRoleNamesByIds` (`systemIdentityRole(rtIds:)`); an id that names no readable role is
+  `ROLE_NOT_FOUND` (`Role with id 'x' not found.`) and nothing is written.
+- **Same outcome as REST**: a member or child group added twice, a non-member removed, an unknown user removed (and a
+  client rtId that names nothing removed) stay a success, as the REST routes answered `200` without a change (the
+  octo-cli does the same). The optional `context` (AB#10518) applies to the REST path only; method calls never toast.
+- Spec: `identity-service.admin-methods.spec.ts` (real Apollo client on a scripted link, one block per area).
+
 **Role Management:**
 
 | Method | Description |

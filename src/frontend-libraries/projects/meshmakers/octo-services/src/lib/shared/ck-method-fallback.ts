@@ -13,26 +13,10 @@
  */
 import {graphQlErrorsOf, isGraphQlSchemaMismatch, isMethodHandlerNotAvailable} from './identity-method-error';
 import {isHttpErrorLike} from './crossTenantGrantError';
+import {CkMethodError} from './ck-method-error';
 
 /** Maps a method error to the error the caller sees; `null` keeps the original error. */
 export type CkMethodErrorMapper = (error: unknown) => Error | null;
-
-/**
- * A refused CK method call (a declared error or a gateway refusal such as `METHOD_FORBIDDEN`). `message` is the
- * readable text: the error's `message` parameter (the service's own failure text, e.g. why a deploy failed) when it has
- * one, else the gateway's message. The error never carries a request variable.
- */
-export class CkMethodError extends Error {
-  readonly code: string;
-  readonly parameters: Record<string, string>;
-
-  constructor(code: string, message: string, parameters: Record<string, string> = {}) {
-    super(message);
-    this.name = 'CkMethodError';
-    this.code = code;
-    this.parameters = parameters;
-  }
-}
 
 function stringRecord(value: unknown): Record<string, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {

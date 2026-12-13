@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Group.AddChildGroup-1; replaces the deprecated REST endpoint PUT groups/{rtId}/members/groups/{child}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityGroupAddChildGroup($rtId: OctoObjectId!, $input: SystemIdentityGroupAddChildGroupMethodInput!) {
+  runtime {
+    systemIdentityGroups {
+      addChildGroup(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

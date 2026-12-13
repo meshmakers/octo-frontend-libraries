@@ -75,17 +75,86 @@ import {
 } from '../graphQL/identityUserMerge';
 import {
   IdentityMethodError,
+  identityMethodErrorOf,
+  IdentityMethodMessages,
   IdentityMethodNames,
   isGraphQlSchemaMismatch,
   isMethodHandlerNotAvailable,
   methodFailureOf,
   METHOD_TARGET_NOT_FOUND_CODE,
+  ROLE_NOT_FOUND_CODE,
   userNotFoundMessage
 } from '../shared/identity-method-error';
+import {CkMethodFallback} from '../shared/ck-method-fallback';
+import {SystemIdentityGroupMemberKindDto} from '../graphQL/globalTypes';
+import {
+  IdentityRoleNamesByIdsDocumentDto,
+  IdentityRoleNamesByIdsQueryDto,
+  IdentityRoleNamesByIdsQueryVariablesDto
+} from '../graphQL/identityRoleNamesByIds';
+import {
+  IdentityGroupCreateGroupDocumentDto,
+  IdentityGroupCreateGroupMutationDto,
+  IdentityGroupCreateGroupMutationVariablesDto
+} from '../graphQL/identityGroupCreateGroup';
+import {
+  IdentityGroupUpdateGroupDocumentDto,
+  IdentityGroupUpdateGroupMutationDto,
+  IdentityGroupUpdateGroupMutationVariablesDto
+} from '../graphQL/identityGroupUpdateGroup';
+import {
+  IdentityGroupDeleteGroupDocumentDto,
+  IdentityGroupDeleteGroupMutationDto,
+  IdentityGroupDeleteGroupMutationVariablesDto
+} from '../graphQL/identityGroupDeleteGroup';
+import {
+  IdentityGroupSetRolesDocumentDto,
+  IdentityGroupSetRolesMutationDto,
+  IdentityGroupSetRolesMutationVariablesDto
+} from '../graphQL/identityGroupSetRoles';
+import {
+  IdentityGroupAddMemberDocumentDto,
+  IdentityGroupAddMemberMutationDto,
+  IdentityGroupAddMemberMutationVariablesDto
+} from '../graphQL/identityGroupAddMember';
+import {
+  IdentityGroupRemoveMemberDocumentDto,
+  IdentityGroupRemoveMemberMutationDto,
+  IdentityGroupRemoveMemberMutationVariablesDto
+} from '../graphQL/identityGroupRemoveMember';
+import {
+  IdentityGroupAddChildGroupDocumentDto,
+  IdentityGroupAddChildGroupMutationDto,
+  IdentityGroupAddChildGroupMutationVariablesDto
+} from '../graphQL/identityGroupAddChildGroup';
+import {
+  IdentityGroupRemoveChildGroupDocumentDto,
+  IdentityGroupRemoveChildGroupMutationDto,
+  IdentityGroupRemoveChildGroupMutationVariablesDto
+} from '../graphQL/identityGroupRemoveChildGroup';
 
 /** Identity user operations that run a CK method through GraphQL and fall back to REST (AB#8864, AB#8863). */
 export type IdentityUserMethodOperation =
   'createUser' | 'resetPassword' | 'updateUserRoles' | 'addUserToRole' | 'removeRoleFromUser' | 'mergeUsers';
+
+/** Identity admin writes that run a CK method through GraphQL and fall back to REST (AB#10949). */
+export type IdentityAdminMethodOperation =
+  | 'createGroup' | 'updateGroup' | 'deleteGroup' | 'updateGroupRoles'
+  | 'addUserToGroup' | 'removeUserFromGroup' | 'addClientToGroup' | 'removeClientFromGroup'
+  | 'addGroupToGroup' | 'removeGroupFromGroup';
+
+/** A 24-digit hex runtime id (OctoObjectId). */
+const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
+
+/** Text of the group REST endpoints for an unknown group (they answer `404` without a body). */
+function groupNotFoundMessage(rtId: string): string {
+  return `Group '${rtId}' not found.`;
+}
+
+/** Text of the group member REST endpoints for an unknown client. */
+function clientNotFoundMessage(clientId: string): string {
+  return `Client '${clientId}' not found. Name the client by its client id or by its rtId.`;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -102,6 +171,8 @@ export class IdentityService {
   private readonly apollo: Apollo | null = inject(Apollo, {optional: true});
   /** `<tenantId>|<operation>` pairs that use REST for the rest of the session (AB#8864). */
   private readonly restFallbacks = new Set<string>();
+  /** The same rule for the identity admin writes (AB#10949). */
+  private readonly methodFallback = new CkMethodFallback('IdentityService');
 
   /** True when the host provides Apollo with a default client (`Apollo.client` throws without one). */
   private hasApolloClient(): boolean {
@@ -164,6 +235,84 @@ export class IdentityService {
         schemaMismatch ? 'the GraphQL schema has no such method' : 'METHOD_HANDLER_NOT_AVAILABLE'}).`);
       return rest();
     }
+  }
+
+  /**
+   * Runs an identity admin write (groups, admin provisioning, cross-tenant grants, roles, clients, providers, rules, data
+   * permissions; AB#10949) through its CK method and falls back to REST by the rules of {@link CkMethodFallback}: a
+   * schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request through REST and keeps the
+   * operation on REST for the tenant for the session (one `console.info` without values); every other method error
+   * rejects with an {@link IdentityMethodError} (`code`, `parameters`, `message` from `messages`, worded like the
+   * replaced REST endpoint) and is never retried through REST.
+   *
+   * The method goes to the tenant of the host's Apollo client, the current tenant of `TENANT_ID_PROVIDER`. A host
+   * without Apollo, or a call for another tenant (`tenantId` given and not the current one), uses REST.
+   */
+  private async runAdminMethod<T>(
+    operation: IdentityAdminMethodOperation,
+    method: () => Promise<T>,
+    rest: () => Promise<T>,
+    messages: IdentityMethodMessages = {},
+    tenantId?: string
+  ): Promise<T> {
+    const current = await this.currentTenantId();
+    if (!this.hasApolloClient() || (tenantId !== undefined && tenantId !== current)) {
+      return rest();
+    }
+    return this.methodFallback.run(current, operation, method, rest,
+      error => identityMethodErrorOf(error, messages));
+  }
+
+  /**
+   * Runs one method mutation silently, without the Apollo cache and with `errorPolicy: 'none'`, so a refusal rejects
+   * whatever default error policy the host sets and the caller shows its own message.
+   */
+  private async mutate<TData, TVariables extends Record<string, unknown> = Record<string, unknown>>(
+    mutation: DocumentNode,
+    variables: TVariables
+  ): Promise<TData | null> {
+    const result = await firstValueFrom(this.apollo!.mutate<TData, TVariables>({
+      mutation,
+      variables,
+      fetchPolicy: 'no-cache',
+      // Pinned: a host default of 'all' or 'ignore' would resolve a GraphQL error and skip the REST fallback.
+      errorPolicy: 'none',
+      context: {[OCTO_SILENT_ERRORS]: true}
+    }));
+    return (result.data ?? null) as TData | null;
+  }
+
+  /**
+   * The names of roles given by rtId, in the given order (AB#10949): the identity REST endpoints name roles by id, the
+   * methods by name. An id that names no role readable for the caller is an {@link IdentityMethodError}
+   * `ROLE_NOT_FOUND` with the text of the REST endpoints (`Role with id 'x' not found.`), and nothing is written.
+   */
+  private async roleNamesOf(roleIds: readonly string[]): Promise<string[]> {
+    if (roleIds.length === 0) {
+      return [];
+    }
+    const result = await firstValueFrom(this.apollo!.query<IdentityRoleNamesByIdsQueryDto, IdentityRoleNamesByIdsQueryVariablesDto>({
+      query: IdentityRoleNamesByIdsDocumentDto,
+      variables: {rtIds: [...roleIds], first: roleIds.length},
+      fetchPolicy: 'no-cache',
+      errorPolicy: 'none',
+      context: {[OCTO_SILENT_ERRORS]: true}
+    }));
+    const names = new Map<string, string>();
+    for (const item of result.data?.runtime?.systemIdentityRole?.items ?? []) {
+      if (item?.rtId && item.name) {
+        names.set(String(item.rtId), item.name);
+      }
+    }
+    return roleIds.map(roleId => {
+      const name = names.get(roleId);
+      if (!name) {
+        throw new IdentityMethodError({
+          code: ROLE_NOT_FOUND_CODE, message: `Role with id '${roleId}' not found.`, parameters: {}, details: []
+        });
+      }
+      return name;
+    });
   }
 
   private async getApiBaseUrl(): Promise<string | null> {
@@ -1200,11 +1349,38 @@ export class IdentityService {
     return null;
   }
 
-  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
-   * error interceptor shows no toast for them. */
+  /**
+   * Creates a group. Runs the CK method `System.Identity/Group.CreateGroup-1` (`runtime.systemIdentityGroups.createGroup`,
+   * the role **ids** resolved to names first) and reads the new group with `GET groups/{rtId}`; falls back to
+   * `POST groups` where the method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @param context Only for the REST path: lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`),
+   *   so the global error interceptor shows no toast for them (method calls never toast).
+   * @throws IdentityMethodError on the method path (`GROUP_ALREADY_EXISTS`, `ROLE_NOT_FOUND`, `METHOD_FORBIDDEN` with
+   *   `reason` `self-grant` / `role-not-held`, ...), with the texts of the REST endpoint; the `HttpErrorResponse` on the
+   *   REST path.
+   */
   async createGroup(dto: CreateGroupDto, context?: HttpContext): Promise<GroupDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    const roleIds = dto.roleIds ?? [];
+    let roleIdByName = new Map<string, string>();
+    return this.runAdminMethod('createGroup', async () => {
+      const roleNames = await this.roleNamesOf(roleIds);
+      roleIdByName = new Map(roleNames.map((name, index) => [name.toLowerCase(), roleIds[index]]));
+      const data = await this.mutate<IdentityGroupCreateGroupMutationDto, IdentityGroupCreateGroupMutationVariablesDto>(
+        IdentityGroupCreateGroupDocumentDto, {
+          input: {
+            groupName: dto.groupName,
+            groupDescription: dto.groupDescription ?? null,
+            roleNames: roleNames.length > 0 ? roleNames : null
+          }
+        });
+      const rtId = data?.runtime?.systemIdentityGroups?.createGroup?.result;
+      return rtId ? this.getGroupById(rtId) : null;
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.post<GroupDto>(baseUrl + 'groups', dto, {
           observe: 'response',
@@ -1212,15 +1388,35 @@ export class IdentityService {
         })
       );
       return response.body;
-    }
-    return null;
+    }, {
+      GROUP_ALREADY_EXISTS: `A group with name '${dto.groupName}' already exists.`,
+      ROLE_NOT_FOUND: parameters =>
+        `Role with id '${roleIdByName.get((parameters['roleName'] ?? '').toLowerCase()) ?? parameters['roleName'] ?? ''}' not found.`
+    });
   }
 
-  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
-   * error interceptor shows no toast for them. */
+  /**
+   * Updates the name and the description of a group (an omitted description is cleared). Runs the CK method
+   * `System.Identity/Group.UpdateGroup-1` and reads the group with `GET groups/{rtId}`; falls back to `PUT groups/{rtId}`
+   * where the method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @param context Only for the REST path (see {@link createGroup}).
+   * @throws IdentityMethodError on the method path (`GROUP_ALREADY_EXISTS`, `METHOD_TARGET_NOT_FOUND`, ...); the
+   *   `HttpErrorResponse` on the REST path.
+   */
   async updateGroup(rtId: string, dto: UpdateGroupDto, context?: HttpContext): Promise<GroupDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('updateGroup', async () => {
+      await this.mutate<IdentityGroupUpdateGroupMutationDto, IdentityGroupUpdateGroupMutationVariablesDto>(
+        IdentityGroupUpdateGroupDocumentDto, {
+          rtId,
+          input: {groupName: dto.groupName, groupDescription: dto.groupDescription ?? null}
+        });
+      return this.getGroupById(rtId);
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.put<GroupDto>(baseUrl + `groups/${rtId}`, dto, {
           observe: 'response',
@@ -1228,19 +1424,34 @@ export class IdentityService {
         })
       );
       return response.body;
-    }
-    return null;
+    }, {
+      GROUP_ALREADY_EXISTS: `A group with name '${dto.groupName}' already exists.`,
+      [METHOD_TARGET_NOT_FOUND_CODE]: groupNotFoundMessage(rtId)
+    });
   }
 
+  /**
+   * Deletes a group. Runs the CK method `System.Identity/Group.DeleteGroup-1`; falls back to `DELETE groups/{rtId}` where
+   * the method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @throws IdentityMethodError on the method path (`METHOD_FORBIDDEN` with `reason` `last-administrator`,
+   *   `METHOD_TARGET_NOT_FOUND`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async deleteGroup(rtId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('deleteGroup', async () => {
+      await this.mutate<IdentityGroupDeleteGroupMutationDto, IdentityGroupDeleteGroupMutationVariablesDto>(
+        IdentityGroupDeleteGroupDocumentDto, {rtId});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `groups/${rtId}`, {
           observe: 'response'
         })
       );
-    }
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: groupNotFoundMessage(rtId)});
   }
 
   async getGroupRoles(rtId: string): Promise<string[] | null> {
@@ -1256,95 +1467,196 @@ export class IdentityService {
     return null;
   }
 
-  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
-   * error interceptor shows no toast for them. */
+  /**
+   * Replaces the roles of a group. Runs the CK method `System.Identity/Group.SetRoles-1` with the role **names** (the ids
+   * resolved first, an unknown id changes nothing); falls back to `PUT groups/{rtId}/roles` (role **ids**) where the
+   * method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @param context Only for the REST path (see {@link createGroup}).
+   * @throws IdentityMethodError on the method path (`ROLE_NOT_FOUND`, `METHOD_FORBIDDEN` with `reason` `self-grant` /
+   *   `role-not-held` / `last-administrator`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async updateGroupRoles(rtId: string, roleIds: string[], context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    let roleIdByName = new Map<string, string>();
+    await this.runAdminMethod('updateGroupRoles', async () => {
+      const roleNames = await this.roleNamesOf(roleIds);
+      roleIdByName = new Map(roleNames.map((name, index) => [name.toLowerCase(), roleIds[index]]));
+      await this.mutate<IdentityGroupSetRolesMutationDto, IdentityGroupSetRolesMutationVariablesDto>(
+        IdentityGroupSetRolesDocumentDto, {rtId, input: {roleNames}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `groups/${rtId}/roles`, roleIds, {
           observe: 'response',
           context
         })
       );
-    }
+    }, {
+      ROLE_NOT_FOUND: parameters =>
+        `Role with id '${roleIdByName.get((parameters['roleName'] ?? '').toLowerCase()) ?? parameters['roleName'] ?? ''}' not found.`,
+      [METHOD_TARGET_NOT_FOUND_CODE]: groupNotFoundMessage(rtId)
+    });
   }
 
-  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
-   * error interceptor shows no toast for them. */
+  /**
+   * Adds a user (by rtId) to a group. Runs the CK method `System.Identity/Group.AddMember-1` (`memberKind` `USER`); falls
+   * back to `PUT groups/{rtId}/members/users/{userId}` where the method is not available (AB#10949). A user who already is
+   * a member is a success, as on REST.
+   *
+   * @param context Only for the REST path (see {@link createGroup}).
+   * @throws IdentityMethodError on the method path (`MEMBER_NOT_FOUND`, `METHOD_FORBIDDEN`, ...); the `HttpErrorResponse`
+   *   on the REST path.
+   */
   async addUserToGroup(rtId: string, userId: string, context?: HttpContext): Promise<void> {
-    const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
-      await firstValueFrom(
-        this.httpClient.put<void>(baseUrl + `groups/${rtId}/members/users/${userId}`, null, {
-          observe: 'response',
-          context
-        })
-      );
-    }
+    await this.changeGroupMember('addUserToGroup', rtId, 'USER', userId, `groups/${rtId}/members/users/${userId}`,
+      context, {MEMBER_NOT_FOUND: `User '${userId}' not found.`});
   }
 
-  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
-   * error interceptor shows no toast for them. */
+  /**
+   * Removes a user (by rtId) from a group. Runs the CK method `System.Identity/Group.RemoveMember-1`; falls back to
+   * `DELETE groups/{rtId}/members/users/{userId}` where the method is not available (AB#10949). A user who is no member,
+   * or no user at all, is a success, as on REST.
+   *
+   * @param context Only for the REST path (see {@link createGroup}).
+   */
   async removeUserFromGroup(rtId: string, userId: string, context?: HttpContext): Promise<void> {
-    const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
-      await firstValueFrom(
-        this.httpClient.delete<void>(baseUrl + `groups/${rtId}/members/users/${userId}`, {
-          observe: 'response',
-          context
-        })
-      );
-    }
+    await this.changeGroupMember('removeUserFromGroup', rtId, 'USER', userId, `groups/${rtId}/members/users/${userId}`,
+      context, {}, ['MEMBER_NOT_FOUND']);
   }
 
+  /**
+   * Adds a client (by client id) to a group. Runs the CK method `System.Identity/Group.AddMember-1` (`memberKind`
+   * `CLIENT`); falls back to `PUT groups/{rtId}/members/clients/{clientId}` where the method is not available
+   * (AB#10949). A client that already is a member is a success, as on REST.
+   */
   async addClientToGroup(rtId: string, clientId: string): Promise<void> {
-    const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
-      await firstValueFrom(
-        this.httpClient.put<void>(baseUrl + `groups/${rtId}/members/clients/${clientId}`, null, {
-          observe: 'response'
-        })
-      );
-    }
+    await this.changeGroupMember('addClientToGroup', rtId, 'CLIENT', clientId,
+      `groups/${rtId}/members/clients/${clientId}`, undefined, {MEMBER_NOT_FOUND: clientNotFoundMessage(clientId)});
   }
 
+  /**
+   * Removes a client (by client id) from a group. Runs the CK method `System.Identity/Group.RemoveMember-1`; falls back
+   * to `DELETE groups/{rtId}/members/clients/{clientId}` where the method is not available (AB#10949). A client that is
+   * no member is a success, as on REST; an unknown client id is `MEMBER_NOT_FOUND` (an rtId that names nothing is a
+   * success, as on REST).
+   */
   async removeClientFromGroup(rtId: string, clientId: string): Promise<void> {
-    const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
-      await firstValueFrom(
-        this.httpClient.delete<void>(baseUrl + `groups/${rtId}/members/clients/${clientId}`, {
-          observe: 'response'
-        })
-      );
-    }
+    await this.changeGroupMember('removeClientFromGroup', rtId, 'CLIENT', clientId,
+      `groups/${rtId}/members/clients/${clientId}`, undefined, {MEMBER_NOT_FOUND: clientNotFoundMessage(clientId)},
+      OBJECT_ID_PATTERN.test(clientId.trim()) ? ['MEMBER_NOT_FOUND'] : []);
   }
 
-  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
-   * error interceptor shows no toast for them. */
+  /**
+   * Adds a group (by rtId) as a child of a group. Runs the CK method `System.Identity/Group.AddChildGroup-1`; falls back
+   * to `PUT groups/{rtId}/members/groups/{childGroupId}` where the method is not available (AB#10949). A child that
+   * already is a member is a success, as on REST.
+   *
+   * @param context Only for the REST path (see {@link createGroup}).
+   * @throws IdentityMethodError on the method path (`GROUP_CYCLE` with the REST texts, `CHILD_GROUP_NOT_FOUND`, ...); the
+   *   `HttpErrorResponse` on the REST path.
+   */
   async addGroupToGroup(rtId: string, childGroupId: string, context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('addGroupToGroup', async () => {
+      await this.mutateTolerating(['CHILD_GROUP_ALREADY_IN_GROUP'], () =>
+        this.mutate<IdentityGroupAddChildGroupMutationDto, IdentityGroupAddChildGroupMutationVariablesDto>(
+          IdentityGroupAddChildGroupDocumentDto, {rtId, input: {childGroupId}}));
+    }, async () => {
       await firstValueFrom(
         this.httpClient.put<void>(baseUrl + `groups/${rtId}/members/groups/${childGroupId}`, null, {
           observe: 'response',
           context
         })
       );
-    }
+    }, {
+      CHILD_GROUP_NOT_FOUND: 'Child group not found.',
+      GROUP_CYCLE: parameters => parameters['cycle'] === 'self'
+        ? 'A group cannot be a member of itself.'
+        : 'Adding this group would create a circular reference.',
+      [METHOD_TARGET_NOT_FOUND_CODE]: groupNotFoundMessage(rtId)
+    });
   }
 
-  /** `context` lets the caller mark statuses it reports itself (`MM_CALLER_HANDLED_STATUSES`), so the global
-   * error interceptor shows no toast for them. */
+  /**
+   * Removes a child group from a group. Runs the CK method `System.Identity/Group.RemoveChildGroup-1`; falls back to
+   * `DELETE groups/{rtId}/members/groups/{childGroupId}` where the method is not available (AB#10949). A child that is no
+   * member is a success, as on REST.
+   *
+   * @param context Only for the REST path (see {@link createGroup}).
+   */
   async removeGroupFromGroup(rtId: string, childGroupId: string, context?: HttpContext): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('removeGroupFromGroup', async () => {
+      await this.mutateTolerating(['CHILD_GROUP_NOT_IN_GROUP'], () =>
+        this.mutate<IdentityGroupRemoveChildGroupMutationDto, IdentityGroupRemoveChildGroupMutationVariablesDto>(
+          IdentityGroupRemoveChildGroupDocumentDto, {rtId, input: {childGroupId}}));
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(baseUrl + `groups/${rtId}/members/groups/${childGroupId}`, {
           observe: 'response',
           context
         })
       );
+    }, {
+      CHILD_GROUP_NOT_FOUND: 'Child group not found.',
+      [METHOD_TARGET_NOT_FOUND_CODE]: groupNotFoundMessage(rtId)
+    });
+  }
+
+  /** Add/remove of a user or client member through `Group.AddMember-1` / `RemoveMember-1` with the REST route as fallback. */
+  private async changeGroupMember(
+    operation: 'addUserToGroup' | 'removeUserFromGroup' | 'addClientToGroup' | 'removeClientFromGroup',
+    rtId: string,
+    memberKind: 'USER' | 'CLIENT',
+    memberId: string,
+    route: string,
+    context: HttpContext | undefined,
+    messages: IdentityMethodMessages,
+    alsoTolerated: string[] = []
+  ): Promise<void> {
+    const baseUrl = await this.getApiBaseUrl();
+    if (!baseUrl) {
+      return;
+    }
+    const adding = operation === 'addUserToGroup' || operation === 'addClientToGroup';
+    const kind = memberKind === 'USER' ? SystemIdentityGroupMemberKindDto.UserDto : SystemIdentityGroupMemberKindDto.ClientDto;
+    await this.runAdminMethod(operation, async () => {
+      await this.mutateTolerating([adding ? 'MEMBER_ALREADY_IN_GROUP' : 'MEMBER_NOT_IN_GROUP', ...alsoTolerated], () =>
+        adding
+          ? this.mutate<IdentityGroupAddMemberMutationDto, IdentityGroupAddMemberMutationVariablesDto>(
+            IdentityGroupAddMemberDocumentDto, {rtId, input: {memberKind: kind, memberId}})
+          : this.mutate<IdentityGroupRemoveMemberMutationDto, IdentityGroupRemoveMemberMutationVariablesDto>(
+            IdentityGroupRemoveMemberDocumentDto, {rtId, input: {memberKind: kind, memberId}}));
+    }, async () => {
+      const request = adding
+        ? this.httpClient.put<void>(baseUrl + route, null, {observe: 'response', context})
+        : this.httpClient.delete<void>(baseUrl + route, {observe: 'response', context});
+      await firstValueFrom(request);
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: groupNotFoundMessage(rtId), ...messages});
+  }
+
+  /**
+   * Runs a mutation and treats the given method error codes as success: the answers the replaced REST endpoint gave as
+   * `200` without a change (a member added twice, a non-member removed), so a page sees the same outcome on both paths.
+   */
+  private async mutateTolerating(codes: readonly string[], run: () => Promise<unknown>): Promise<void> {
+    try {
+      await run();
+    } catch (error) {
+      const code = identityMethodErrorOf(error)?.code;
+      if (code && codes.includes(code)) {
+        return;
+      }
+      throw error;
     }
   }
 

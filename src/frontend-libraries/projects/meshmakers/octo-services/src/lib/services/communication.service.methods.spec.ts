@@ -10,7 +10,8 @@ import { CONFIGURATION_SERVICE } from './configuration.service';
 import { TENANT_ID_PROVIDER } from './tenant-provider';
 import { AddInConfiguration } from '../shared/addInConfiguration';
 import { OCTO_SILENT_ERRORS } from '../shared/octo-error-link';
-import { CkMethodError, ckMethodOrRestErrorMessageOf, ckMethodOrRestStatusOf } from '../shared/ck-method-fallback';
+import { ckMethodOrRestErrorMessageOf, ckMethodOrRestStatusOf } from '../shared/ck-method-fallback';
+import { CkMethodError } from '../shared/ck-method-error';
 import { METHOD_HANDLER_NOT_AVAILABLE_CODE } from '../shared/identity-method-error';
 
 /**

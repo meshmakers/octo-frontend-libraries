@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: the identity group writes run their CK methods, with a REST fallback (AB#10949).** `IdentityService`
+  `createGroup`, `updateGroup`, `deleteGroup`, `updateGroupRoles`, `addUserToGroup`, `removeUserFromGroup`,
+  `addClientToGroup`, `removeClientFromGroup`, `addGroupToGroup` and `removeGroupFromGroup` call `System.Identity/Group.*`
+  (`CreateGroup`, `UpdateGroup`, `DeleteGroup`, `SetRoles`, `AddMember`, `RemoveMember`, `AddChildGroup`,
+  `RemoveChildGroup`) instead of the deprecated REST routes, by the same fallback rule as the communication writes. Role
+  ids are resolved to names (`identityRoleNamesByIds`); `createGroup` / `updateGroup` still return the `GroupDto` (read
+  with `GET groups/{rtId}`). Refusals reject with `IdentityMethodError` with the REST texts; a member added twice or a
+  non-member removed stays a success, as on REST. `IdentityMethodError` now extends `CkMethodError`, which moved to
+  `shared/ck-method-error.ts` (still exported); new export `identityMethodErrorOf`, `IdentityMethodMessages`,
+  `IdentityAdminMethodOperation`.
 - **octo-services: the communication writes run their CK methods, with a REST fallback (AB#10949).** `CommunicationService`
   `deployPool`, `undeployPool`, `deployWorkload`, `undeployWorkload`, `wakeWorkload`, `deployDataFlow`, `undeployDataFlow`,
   `deployTrigger`, `deployAdapterConfigurationUpdate`, `rotateAdapterServiceAccountSecret`, `executePipeline` and

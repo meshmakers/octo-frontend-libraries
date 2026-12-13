@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Group.SetRoles-1 (role names); replaces the deprecated REST endpoint PUT groups/{rtId}/roles (role ids).
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityGroupSetRoles($rtId: OctoObjectId!, $input: SystemIdentityGroupSetRolesMethodInput!) {
+  runtime {
+    systemIdentityGroups {
+      setRoles(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

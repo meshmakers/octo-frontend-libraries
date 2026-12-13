@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/Group.CreateGroup-1 (static, result = rtId of the new group); replaces the deprecated REST endpoint POST groups.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityGroupCreateGroup($input: SystemIdentityGroupCreateGroupMethodInput!) {
+  runtime {
+    systemIdentityGroups {
+      createGroup(input: $input) {
+        invocationId
+        result
+      }
+    }
+  }
+}
