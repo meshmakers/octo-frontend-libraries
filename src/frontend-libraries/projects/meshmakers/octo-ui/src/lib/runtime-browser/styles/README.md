@@ -15,7 +15,7 @@ Theme styles for the runtime-browser and related components. Token values follow
 | `_styles.scss` | Main `styles` mixin – dockview, panels, Kendo overrides. Uses the button/input mixins. |
 | `_index.scss` | Entry point. Forwards `variables` and `styles`. No Kendo imports. |
 | `_kendo-theme.scss` | Optional. Imports Kendo Material theme and applies the theme color configuration. |
-| `_with-kendo.scss` | Optional entry point for apps that don't import Kendo. Loads Kendo + base styles. |
+| `../../../styles/_with-kendo.scss` | Optional entry point for apps that don't import Kendo. Loads Kendo + base styles. |
 
 ## Usage
 
@@ -50,6 +50,22 @@ Use the with-kendo entry to load Kendo Material + the Deep Sea theme:
   @include octo.styles();
 }
 ```
+
+### Apps without octo-ui (`@meshmakers/octo-theme`)
+
+An app that should not install `@meshmakers/octo-ui` (Angular, Apollo and Kendo component peers) imports the same
+files from the SCSS-only package `@meshmakers/octo-theme` (AB#8539; first consumer: the identity sign-in app):
+
+```scss
+@use "@meshmakers/octo-theme/with-kendo" as octo;   // or "@meshmakers/octo-theme" when the app imports Kendo
+@include octo.theme();
+```
+
+**This folder is the single source of that package.** `projects/meshmakers/octo-theme/build.mjs` copies every
+`*.scss` of this folder into the package at build time and compiles it standalone (only `sass` and
+`@progress/kendo-theme-material` on the load path). Keep the files self-contained: no import of octo-ui code,
+another `@meshmakers` package or a path outside this folder, or the octo-theme build fails. See
+`projects/meshmakers/octo-theme/README.md`.
 
 ## How it works
 

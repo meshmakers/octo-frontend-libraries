@@ -1,0 +1,10 @@
+// @meshmakers/octo-theme - entry point WITH the Kendo Material theme (AB#8539).
+// Use it when the host app does NOT import a Kendo theme itself:
+//
+//   @use "@meshmakers/octo-theme/with-kendo" as octo;
+//   @include octo.theme();
+//
+// Needs @progress/kendo-theme-material (14.x) next to this package. Same
+// content as @meshmakers/octo-ui's styles/_with-kendo.scss.
+@use "scss/kendo-theme";
+@forward "scss/index";
