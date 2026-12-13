@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/DataPermission.DeleteDataPermission-1; replaces the deprecated REST endpoint DELETE dataPermissions/{permissionId}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityDataPermissionDelete($rtId: OctoObjectId!) {
+  runtime {
+    systemIdentityDataPermissions {
+      deleteDataPermission(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}

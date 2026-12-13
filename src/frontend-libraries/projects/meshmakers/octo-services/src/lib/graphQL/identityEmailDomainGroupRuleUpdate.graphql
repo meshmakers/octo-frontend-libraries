@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/EmailDomainGroupRule.UpdateEmailDomainGroupRule-1; replaces the deprecated REST endpoint PUT emailDomainGroupRules/{rtId}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityEmailDomainGroupRuleUpdate($rtId: OctoObjectId!, $input: SystemIdentityEmailDomainGroupRuleUpdateEmailDomainGroupRuleMethodInput!) {
+  runtime {
+    systemIdentityEmailDomainGroupRules {
+      updateEmailDomainGroupRule(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Group.RemoveChildGroup-1; replaces the deprecated REST endpoint DELETE groups/{rtId}/members/groups/{child}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityGroupRemoveChildGroup($rtId: OctoObjectId!, $input: SystemIdentityGroupRemoveChildGroupMethodInput!) {
+  runtime {
+    systemIdentityGroups {
+      removeChildGroup(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

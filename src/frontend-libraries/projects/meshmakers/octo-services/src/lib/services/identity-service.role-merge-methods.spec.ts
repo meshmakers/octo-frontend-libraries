@@ -210,7 +210,9 @@ describe('IdentityService role and merge methods (AB#8863)', () => {
 
           expect(error).toBeInstanceOf(IdentityMethodError);
           expect(error.code).toBe(code);
-          expect(error.message).toBe(`The CK method call failed: ${code}`);
+          expect(error.message).toBe(code === 'METHOD_FORBIDDEN'
+            ? 'You cannot grant additional roles to yourself. (METHOD_FORBIDDEN: self-grant)'
+            : `The CK method call failed: ${code}`);
           expect(error.parameters).toEqual({ reason: 'self-grant' });
           httpMock.expectNone(op.rest.url);
           expect(info).not.toHaveBeenCalled();

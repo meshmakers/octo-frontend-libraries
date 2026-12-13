@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/ExternalTenantUserMapping.RemoveAdminProvisioning-1 (static); replaces the deprecated REST endpoint DELETE adminProvisioning/{targetTenantId}/{mappingRtId}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityMappingRemoveAdminProvisioning($input: SystemIdentityExternalTenantUserMappingRemoveAdminProvisioningMethodInput!) {
+  runtime {
+    systemIdentityExternalTenantUserMappings {
+      removeAdminProvisioning(input: $input) {
+        invocationId
+      }
+    }
+  }
+}

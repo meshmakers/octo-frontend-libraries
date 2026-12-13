@@ -1,0 +1,10 @@
+# AB#10949: CK method System.Communication/Application.Undeploy-1 (DeployableWorkload); replaces the deprecated REST endpoint POST deploymentsite/workloads/undeploy. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationApplicationUndeploy($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationApplications {
+      undeploy(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}

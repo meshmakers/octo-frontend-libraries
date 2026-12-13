@@ -1,0 +1,13 @@
+# AB#10949: CK method System.Communication/Adapter.Deploy-1 (DeployableWorkload); replaces the deprecated REST endpoint POST deploymentsite/workloads/deploy. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationAdapterDeploy($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationAdapters {
+      deploy(rtId: $rtId) {
+        invocationId
+        result {
+          warning
+        }
+      }
+    }
+  }
+}

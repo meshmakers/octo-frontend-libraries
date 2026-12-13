@@ -1,0 +1,15 @@
+# AB#10949: CK method System.Communication/Pipeline.Execute-1; replaces the deprecated REST endpoint POST pipeline/execute. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+# $input is sensitive (the execution input); it travels only in the variables.
+mutation communicationPipelineExecute($rtId: OctoObjectId!, $input: SystemCommunicationPipelineExecuteMethodInput) {
+  runtime {
+    systemCommunicationPipelines {
+      execute(rtId: $rtId, input: $input) {
+        invocationId
+        result {
+          executionId
+          startedAt
+        }
+      }
+    }
+  }
+}

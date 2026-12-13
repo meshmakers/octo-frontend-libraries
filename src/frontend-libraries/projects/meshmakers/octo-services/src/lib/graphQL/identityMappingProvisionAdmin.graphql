@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/ExternalTenantUserMapping.ProvisionAdmin-1 (static, in the caller's tenant); replaces the deprecated REST endpoint POST adminProvisioning/{targetTenantId}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityMappingProvisionAdmin($input: SystemIdentityExternalTenantUserMappingProvisionAdminMethodInput!) {
+  runtime {
+    systemIdentityExternalTenantUserMappings {
+      provisionAdmin(input: $input) {
+        invocationId
+        result { mappingRtId sourceTenantId sourceUserId sourceUserName roleIds groupNames outcome }
+      }
+    }
+  }
+}

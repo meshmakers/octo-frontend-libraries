@@ -1,0 +1,13 @@
+# AB#10949: reads the rtId of a data permission by its permission id. The data-permission REST endpoints name the permission by
+# its permission id, the CK methods (DataPermission.DeleteDataPermission-1, CreatePolicy-1, GrantToRole-1, RevokeFromRole-1)
+# take its rtId; IdentityService resolves it once per call.
+query identityDataPermissionByPermissionId($fieldFilter: [FieldFilter]) {
+  runtime {
+    systemIdentityDataPermission(fieldFilter: $fieldFilter, first: 2) {
+      items {
+        rtId
+        permissionId
+      }
+    }
+  }
+}

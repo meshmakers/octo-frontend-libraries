@@ -1,0 +1,10 @@
+# AB#10949: CK method System.Communication/Application.Wake-1 (DeployableWorkload); replaces the deprecated REST endpoint POST adapter/{id}/wake. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationApplicationWake($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationApplications {
+      wake(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}

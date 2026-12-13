@@ -22326,12 +22326,17 @@ export type OctoSubscriptionsDto = {
   systemCommunicationHelmRepositoryConfigurationEvents?: Maybe<SystemCommunicationHelmRepositoryConfigurationUpdateMessageDto>;
   systemCommunicationLentAdapterPoolEvents?: Maybe<SystemCommunicationLentAdapterPoolUpdateMessageDto>;
   systemCommunicationLoxoneConfigurationEvents?: Maybe<SystemCommunicationLoxoneConfigurationUpdateMessageDto>;
+  systemCommunicationMcpConfigurationEvents?: Maybe<SystemCommunicationMcpConfigurationUpdateMessageDto>;
   systemCommunicationMicrosoftGraphConfigurationEvents?: Maybe<SystemCommunicationMicrosoftGraphConfigurationUpdateMessageDto>;
+  systemCommunicationMqttConfigurationEvents?: Maybe<SystemCommunicationMqttConfigurationUpdateMessageDto>;
   systemCommunicationPipelineEvents?: Maybe<SystemCommunicationPipelineUpdateMessageDto>;
   systemCommunicationPipelineExecutionEvents?: Maybe<SystemCommunicationPipelineExecutionUpdateMessageDto>;
+  systemCommunicationPipelineRoleGrantEvents?: Maybe<SystemCommunicationPipelineRoleGrantUpdateMessageDto>;
   systemCommunicationPipelineStatisticsEvents?: Maybe<SystemCommunicationPipelineStatisticsUpdateMessageDto>;
   systemCommunicationPipelineTriggerEvents?: Maybe<SystemCommunicationPipelineTriggerUpdateMessageDto>;
+  systemCommunicationPostgreSqlConfigurationEvents?: Maybe<SystemCommunicationPostgreSqlConfigurationUpdateMessageDto>;
   systemCommunicationSapConfigurationEvents?: Maybe<SystemCommunicationSapConfigurationUpdateMessageDto>;
+  systemCommunicationSecretDefaultEvents?: Maybe<SystemCommunicationSecretDefaultUpdateMessageDto>;
   systemCommunicationServiceAccountConfigurationEvents?: Maybe<SystemCommunicationServiceAccountConfigurationUpdateMessageDto>;
   systemCommunicationSftpConfigurationEvents?: Maybe<SystemCommunicationSftpConfigurationUpdateMessageDto>;
   systemCommunicationSignalChannelEvents?: Maybe<SystemCommunicationSignalChannelUpdateMessageDto>;
@@ -23283,7 +23288,23 @@ export type OctoSubscriptionsSystemCommunicationLoxoneConfigurationEventsArgsDto
 };
 
 
+export type OctoSubscriptionsSystemCommunicationMcpConfigurationEventsArgsDto = {
+  beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  updateTypes: Array<InputMaybe<UpdateTypeDto>>;
+};
+
+
 export type OctoSubscriptionsSystemCommunicationMicrosoftGraphConfigurationEventsArgsDto = {
+  beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  updateTypes: Array<InputMaybe<UpdateTypeDto>>;
+};
+
+
+export type OctoSubscriptionsSystemCommunicationMqttConfigurationEventsArgsDto = {
   beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
   fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
   rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
@@ -23307,6 +23328,14 @@ export type OctoSubscriptionsSystemCommunicationPipelineExecutionEventsArgsDto =
 };
 
 
+export type OctoSubscriptionsSystemCommunicationPipelineRoleGrantEventsArgsDto = {
+  beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  updateTypes: Array<InputMaybe<UpdateTypeDto>>;
+};
+
+
 export type OctoSubscriptionsSystemCommunicationPipelineStatisticsEventsArgsDto = {
   beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
   fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
@@ -23323,7 +23352,23 @@ export type OctoSubscriptionsSystemCommunicationPipelineTriggerEventsArgsDto = {
 };
 
 
+export type OctoSubscriptionsSystemCommunicationPostgreSqlConfigurationEventsArgsDto = {
+  beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  updateTypes: Array<InputMaybe<UpdateTypeDto>>;
+};
+
+
 export type OctoSubscriptionsSystemCommunicationSapConfigurationEventsArgsDto = {
+  beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  updateTypes: Array<InputMaybe<UpdateTypeDto>>;
+};
+
+
+export type OctoSubscriptionsSystemCommunicationSecretDefaultEventsArgsDto = {
   beforeFieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
   fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
   rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
@@ -24955,18 +25000,28 @@ export type RuntimeDto = {
   systemCommunicationLentAdapterPools?: Maybe<SystemCommunicationLentAdapterPoolMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationLoxoneConfiguration'. */
   systemCommunicationLoxoneConfigurations?: Maybe<SystemCommunicationLoxoneConfigurationMutationsDto>;
+  /** Mutation for entities of type 'SystemCommunicationMcpConfiguration'. */
+  systemCommunicationMcpConfigurations?: Maybe<SystemCommunicationMcpConfigurationMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationMicrosoftGraphConfiguration'. */
   systemCommunicationMicrosoftGraphConfigurations?: Maybe<SystemCommunicationMicrosoftGraphConfigurationMutationsDto>;
+  /** Mutation for entities of type 'SystemCommunicationMqttConfiguration'. */
+  systemCommunicationMqttConfigurations?: Maybe<SystemCommunicationMqttConfigurationMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationPipelineExecution'. */
   systemCommunicationPipelineExecutions?: Maybe<SystemCommunicationPipelineExecutionMutationsDto>;
+  /** Mutation for entities of type 'SystemCommunicationPipelineRoleGrant'. */
+  systemCommunicationPipelineRoleGrants?: Maybe<SystemCommunicationPipelineRoleGrantMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationPipelineStatistics'. */
   systemCommunicationPipelineStatisticss?: Maybe<SystemCommunicationPipelineStatisticsMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationPipelineTrigger'. */
   systemCommunicationPipelineTriggers?: Maybe<SystemCommunicationPipelineTriggerMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationPipeline'. */
   systemCommunicationPipelines?: Maybe<SystemCommunicationPipelineMutationsDto>;
+  /** Mutation for entities of type 'SystemCommunicationPostgreSqlConfiguration'. */
+  systemCommunicationPostgreSqlConfigurations?: Maybe<SystemCommunicationPostgreSqlConfigurationMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationSapConfiguration'. */
   systemCommunicationSapConfigurations?: Maybe<SystemCommunicationSapConfigurationMutationsDto>;
+  /** Mutation for entities of type 'SystemCommunicationSecretDefault'. */
+  systemCommunicationSecretDefaults?: Maybe<SystemCommunicationSecretDefaultMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationServiceAccountConfiguration'. */
   systemCommunicationServiceAccountConfigurations?: Maybe<SystemCommunicationServiceAccountConfigurationMutationsDto>;
   /** Mutation for entities of type 'SystemCommunicationSftpConfiguration'. */
@@ -25221,12 +25276,17 @@ export type RuntimeModelQueryDto = {
   systemCommunicationHelmRepositoryConfiguration?: Maybe<SystemCommunicationHelmRepositoryConfigurationConnectionDto>;
   systemCommunicationLentAdapterPool?: Maybe<SystemCommunicationLentAdapterPoolConnectionDto>;
   systemCommunicationLoxoneConfiguration?: Maybe<SystemCommunicationLoxoneConfigurationConnectionDto>;
+  systemCommunicationMcpConfiguration?: Maybe<SystemCommunicationMcpConfigurationConnectionDto>;
   systemCommunicationMicrosoftGraphConfiguration?: Maybe<SystemCommunicationMicrosoftGraphConfigurationConnectionDto>;
+  systemCommunicationMqttConfiguration?: Maybe<SystemCommunicationMqttConfigurationConnectionDto>;
   systemCommunicationPipeline?: Maybe<SystemCommunicationPipelineConnectionDto>;
   systemCommunicationPipelineExecution?: Maybe<SystemCommunicationPipelineExecutionConnectionDto>;
+  systemCommunicationPipelineRoleGrant?: Maybe<SystemCommunicationPipelineRoleGrantConnectionDto>;
   systemCommunicationPipelineStatistics?: Maybe<SystemCommunicationPipelineStatisticsConnectionDto>;
   systemCommunicationPipelineTrigger?: Maybe<SystemCommunicationPipelineTriggerConnectionDto>;
+  systemCommunicationPostgreSqlConfiguration?: Maybe<SystemCommunicationPostgreSqlConfigurationConnectionDto>;
   systemCommunicationSapConfiguration?: Maybe<SystemCommunicationSapConfigurationConnectionDto>;
+  systemCommunicationSecretDefault?: Maybe<SystemCommunicationSecretDefaultConnectionDto>;
   systemCommunicationServiceAccountConfiguration?: Maybe<SystemCommunicationServiceAccountConfigurationConnectionDto>;
   systemCommunicationSftpConfiguration?: Maybe<SystemCommunicationSftpConfigurationConnectionDto>;
   systemCommunicationSignalChannel?: Maybe<SystemCommunicationSignalChannelConnectionDto>;
@@ -26866,7 +26926,35 @@ export type RuntimeModelQuerySystemCommunicationLoxoneConfigurationArgsDto = {
 };
 
 
+export type RuntimeModelQuerySystemCommunicationMcpConfigurationArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  geoNearFilter?: InputMaybe<NearGeospatialFilterDto>;
+  options?: InputMaybe<GlobalQueryOptionsDto>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
 export type RuntimeModelQuerySystemCommunicationMicrosoftGraphConfigurationArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  geoNearFilter?: InputMaybe<NearGeospatialFilterDto>;
+  options?: InputMaybe<GlobalQueryOptionsDto>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+export type RuntimeModelQuerySystemCommunicationMqttConfigurationArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
   fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
@@ -26908,6 +26996,20 @@ export type RuntimeModelQuerySystemCommunicationPipelineExecutionArgsDto = {
 };
 
 
+export type RuntimeModelQuerySystemCommunicationPipelineRoleGrantArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  geoNearFilter?: InputMaybe<NearGeospatialFilterDto>;
+  options?: InputMaybe<GlobalQueryOptionsDto>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
 export type RuntimeModelQuerySystemCommunicationPipelineStatisticsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -26936,7 +27038,35 @@ export type RuntimeModelQuerySystemCommunicationPipelineTriggerArgsDto = {
 };
 
 
+export type RuntimeModelQuerySystemCommunicationPostgreSqlConfigurationArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  geoNearFilter?: InputMaybe<NearGeospatialFilterDto>;
+  options?: InputMaybe<GlobalQueryOptionsDto>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
 export type RuntimeModelQuerySystemCommunicationSapConfigurationArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  geoNearFilter?: InputMaybe<NearGeospatialFilterDto>;
+  options?: InputMaybe<GlobalQueryOptionsDto>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+export type RuntimeModelQuerySystemCommunicationSecretDefaultArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
   fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
@@ -33883,8 +34013,8 @@ export type SystemBotFixupUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemBotFixupUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
-export type SystemCommunicationAdapterDto = SystemCommunicationDeployableEntityInterfaceDto & SystemCommunicationDeployableWorkloadInterfaceDto & SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
+export type SystemCommunicationAdapterDto = SystemCommunicationDeployableEntityInterfaceDto & SystemCommunicationDeployableWorkloadInterfaceDto & SystemDescribableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationAdapter';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   chartName?: Maybe<Scalars['String']['output']>;
@@ -33897,6 +34027,9 @@ export type SystemCommunicationAdapterDto = SystemCommunicationDeployableEntityI
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   consecutiveStatusFailures?: Maybe<Scalars['Int']['output']>;
   constructionKitType?: Maybe<CkTypeDto>;
+  cpuLimit?: Maybe<Scalars['String']['output']>;
+  cpuRequest?: Maybe<Scalars['String']['output']>;
+  deployedChartVersion?: Maybe<Scalars['String']['output']>;
   deploymentState: SystemCommunicationDeploymentStateDto;
   description?: Maybe<Scalars['String']['output']>;
   executes?: Maybe<SystemCommunicationPipeline_ExecutesUnionConnectionDto>;
@@ -33911,6 +34044,7 @@ export type SystemCommunicationAdapterDto = SystemCommunicationDeployableEntityI
   lastConfigurationErrorTimestamp?: Maybe<Scalars['DateTime']['output']>;
   lastDeploymentError?: Maybe<Scalars['String']['output']>;
   lastDeploymentErrorTimestamp?: Maybe<Scalars['DateTime']['output']>;
+  lastDeploymentWarning?: Maybe<Scalars['String']['output']>;
   lastSuccessfulStatusAt?: Maybe<Scalars['DateTime']['output']>;
   lastSyncedSequenceNumber: Scalars['Int']['output'];
   lentFrom?: Maybe<SystemCommunicationLentAdapterPool_LentFromUnionConnectionDto>;
@@ -33918,6 +34052,8 @@ export type SystemCommunicationAdapterDto = SystemCommunicationDeployableEntityI
   lifecycleState: SystemCommunicationLifecycleStateDto;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  memoryLimit?: Maybe<Scalars['String']['output']>;
+  memoryRequest?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   onDemandBlockingReasons?: Maybe<Scalars['String']['output']>;
   onDemandCapable: Scalars['Boolean']['output'];
@@ -33937,6 +34073,7 @@ export type SystemCommunicationAdapterDto = SystemCommunicationDeployableEntityI
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   statusMessage?: Maybe<Scalars['String']['output']>;
@@ -33946,7 +34083,7 @@ export type SystemCommunicationAdapterDto = SystemCommunicationDeployableEntityI
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -33961,7 +34098,7 @@ export type SystemCommunicationAdapterAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -33975,7 +34112,7 @@ export type SystemCommunicationAdapterConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterExecutesArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -33989,7 +34126,7 @@ export type SystemCommunicationAdapterExecutesArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterExecutingAdapterArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34003,7 +34140,7 @@ export type SystemCommunicationAdapterExecutingAdapterArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterHelmRepositoryArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34017,7 +34154,7 @@ export type SystemCommunicationAdapterHelmRepositoryArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterHostedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34031,7 +34168,7 @@ export type SystemCommunicationAdapterHostedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterLentFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34045,7 +34182,7 @@ export type SystemCommunicationAdapterLentFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34059,7 +34196,7 @@ export type SystemCommunicationAdapterMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34073,7 +34210,7 @@ export type SystemCommunicationAdapterMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterPipelineServiceAccountArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34087,7 +34224,7 @@ export type SystemCommunicationAdapterPipelineServiceAccountArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34101,7 +34238,7 @@ export type SystemCommunicationAdapterRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34115,7 +34252,7 @@ export type SystemCommunicationAdapterRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Adapter-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Adapter-1' */
 export type SystemCommunicationAdapterTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34145,6 +34282,13 @@ export type SystemCommunicationAdapterConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Result of a successful call of the CK method 'System.Communication/Adapter.DeployUpdate-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterDeployUpdateMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterDeployUpdateMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemCommunicationAdapter`. */
 export type SystemCommunicationAdapterEdgeDto = {
   __typename?: 'SystemCommunicationAdapterEdge';
@@ -34163,6 +34307,8 @@ export type SystemCommunicationAdapterInputDto = {
   configurationState?: InputMaybe<SystemCommunicationConfigurationStateDto>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   consecutiveStatusFailures?: InputMaybe<Scalars['Int']['input']>;
+  cpuLimit?: InputMaybe<Scalars['String']['input']>;
+  cpuRequest?: InputMaybe<Scalars['String']['input']>;
   deploymentState?: InputMaybe<SystemCommunicationDeploymentStateDto>;
   description?: InputMaybe<Scalars['String']['input']>;
   executes?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -34177,6 +34323,7 @@ export type SystemCommunicationAdapterInputDto = {
   lastConfigurationErrorTimestamp?: InputMaybe<Scalars['DateTime']['input']>;
   lastDeploymentError?: InputMaybe<Scalars['String']['input']>;
   lastDeploymentErrorTimestamp?: InputMaybe<Scalars['DateTime']['input']>;
+  lastDeploymentWarning?: InputMaybe<Scalars['String']['input']>;
   lastSuccessfulStatusAt?: InputMaybe<Scalars['DateTime']['input']>;
   lastSyncedSequenceNumber?: InputMaybe<Scalars['Int']['input']>;
   lentFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -34184,6 +34331,8 @@ export type SystemCommunicationAdapterInputDto = {
   lifecycleState?: InputMaybe<SystemCommunicationLifecycleStateDto>;
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  memoryLimit?: InputMaybe<Scalars['String']['input']>;
+  memoryRequest?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   onDemandBlockingReasons?: InputMaybe<Scalars['String']['input']>;
   onDemandCapable?: InputMaybe<Scalars['Boolean']['input']>;
@@ -34194,6 +34343,7 @@ export type SystemCommunicationAdapterInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   statusMessage?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -34213,8 +34363,22 @@ export type SystemCommunicationAdapterMutationsDto = {
   __typename?: 'SystemCommunicationAdapterMutations';
   /** Creates new entities of type 'SystemCommunicationAdapter'. */
   create?: Maybe<Array<Maybe<SystemCommunicationAdapterDto>>>;
+  /** Deploys the workload (REST POST DeploymentSite/workloads/deploy?workloadRtId=): provisions the pipeline service account of an adapter, asks the operator of its deployment site to install or upgrade the Helm release and sets the workload Pending. The result carries a warning when an explicit Helm value overrode a typed CPU/memory setting. Calls the CK method 'System.Communication/DeployableWorkload.Deploy-1'. */
+  deploy?: Maybe<SystemCommunicationDeployableWorkloadDeployMethodResultDto>;
+  /** Pushes the current pipeline configuration to the running adapter (REST POST Adapter/deployUpdate). Wakes a hibernated OnDemand adapter first. Fails when the adapter has no live connection. Calls the CK method 'System.Communication/Adapter.DeployUpdate-1'. */
+  deployUpdate?: Maybe<SystemCommunicationAdapterDeployUpdateMethodResultDto>;
+  /** Reconciles the pipeline service account of the adapter against its declaration (REST POST Adapter/{adapterRtId}/serviceAccount/reconcile). The declared roles are materialised only when the caller holds UserManagement. Never rotates an existing secret. Calls the CK method 'System.Communication/Adapter.ReconcileServiceAccount-1'. */
+  reconcileServiceAccount?: Maybe<SystemCommunicationAdapterReconcileServiceAccountMethodResultDto>;
+  /** Rotates the client secret of the pipeline service account of the adapter (REST POST Adapter/{adapterRtId}/serviceAccount/rotateSecret). The new secret is written into the ServiceAccountConfiguration only and is never part of the result; it takes effect when the pipelines of the adapter are redeployed. Calls the CK method 'System.Communication/Adapter.RotateServiceAccountSecret-1'. */
+  rotateServiceAccountSecret?: Maybe<SystemCommunicationAdapterRotateServiceAccountSecretMethodResultDto>;
+  /** Sets the Helm chart version of the workload (REST PATCH Workload/{workloadRtId}/chart-version). Empty or absent means: the newest chart of the configured repository. Does not deploy; deploy the workload afterwards. Calls the CK method 'System.Communication/DeployableWorkload.SetChartVersion-1'. */
+  setChartVersion?: Maybe<SystemCommunicationDeployableWorkloadSetChartVersionMethodResultDto>;
+  /** Undeploys the workload (REST POST DeploymentSite/workloads/undeploy?workloadRtId=): asks the operator of its deployment site to uninstall the Helm release. Allowed while Communication is disabled, so remediation always works. Calls the CK method 'System.Communication/DeployableWorkload.Undeploy-1'. */
+  undeploy?: Maybe<SystemCommunicationDeployableWorkloadUndeployMethodResultDto>;
   /** Updates existing entity of type 'SystemCommunicationAdapter'. */
   update?: Maybe<Array<Maybe<SystemCommunicationAdapterDto>>>;
+  /** Wakes a hibernated OnDemand workload: scales it to one replica and waits until it is registered and configured (budget LifecycleWakeBudgetSeconds, default 60 s). No-op for AlwaysOn workloads, for tenants without scale-to-zero and for running workloads (REST POST Adapter/{workloadRtId}/wake). Calls the CK method 'System.Communication/DeployableWorkload.Wake-1'. */
+  wake?: Maybe<SystemCommunicationDeployableWorkloadWakeMethodResultDto>;
 };
 
 
@@ -34223,12 +34387,55 @@ export type SystemCommunicationAdapterMutationsCreateArgsDto = {
 };
 
 
+export type SystemCommunicationAdapterMutationsDeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterMutationsDeployUpdateArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterMutationsReconcileServiceAccountArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterMutationsRotateServiceAccountSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterMutationsSetChartVersionArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemCommunicationDeployableWorkloadSetChartVersionMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterMutationsUndeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemCommunicationAdapterMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationAdapterInputUpdateDto>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
-export type SystemCommunicationAdapterPoolDto = SystemCommunicationDeployableEntityInterfaceDto & SystemCommunicationDeployableWorkloadInterfaceDto & SystemEntityInterfaceDto & {
+
+export type SystemCommunicationAdapterMutationsWakeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
+export type SystemCommunicationAdapterPoolDto = SystemCommunicationDeployableEntityInterfaceDto & SystemCommunicationDeployableWorkloadInterfaceDto & SystemDescribableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationAdapterPool';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   chartName?: Maybe<Scalars['String']['output']>;
@@ -34237,6 +34444,9 @@ export type SystemCommunicationAdapterPoolDto = SystemCommunicationDeployableEnt
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   consecutiveStatusFailures?: Maybe<Scalars['Int']['output']>;
   constructionKitType?: Maybe<CkTypeDto>;
+  cpuLimit?: Maybe<Scalars['String']['output']>;
+  cpuRequest?: Maybe<Scalars['String']['output']>;
+  deployedChartVersion?: Maybe<Scalars['String']['output']>;
   deploymentState: SystemCommunicationDeploymentStateDto;
   description?: Maybe<Scalars['String']['output']>;
   helmRepository?: Maybe<SystemCommunicationHelmRepositoryConfiguration_HelmRepositoryUnionConnectionDto>;
@@ -34247,6 +34457,7 @@ export type SystemCommunicationAdapterPoolDto = SystemCommunicationDeployableEnt
   lastActivityAt?: Maybe<Scalars['DateTime']['output']>;
   lastDeploymentError?: Maybe<Scalars['String']['output']>;
   lastDeploymentErrorTimestamp?: Maybe<Scalars['DateTime']['output']>;
+  lastDeploymentWarning?: Maybe<Scalars['String']['output']>;
   lastSuccessfulStatusAt?: Maybe<Scalars['DateTime']['output']>;
   lendingAllowedTenantIds?: Maybe<Array<Scalars['String']['output']>>;
   lendingMaxConcurrentLeasesPerTenant?: Maybe<Scalars['Int']['output']>;
@@ -34255,6 +34466,8 @@ export type SystemCommunicationAdapterPoolDto = SystemCommunicationDeployableEnt
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
   maxReplicas: Scalars['Int']['output'];
+  memoryLimit?: Maybe<Scalars['String']['output']>;
+  memoryRequest?: Maybe<Scalars['String']['output']>;
   minReplicas: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
   onDemandBlockingReasons?: Maybe<Scalars['String']['output']>;
@@ -34279,6 +34492,7 @@ export type SystemCommunicationAdapterPoolDto = SystemCommunicationDeployableEnt
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   scaleUpPolicy: SystemCommunicationPoolScaleUpPolicyDto;
@@ -34292,7 +34506,7 @@ export type SystemCommunicationAdapterPoolDto = SystemCommunicationDeployableEnt
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34307,7 +34521,7 @@ export type SystemCommunicationAdapterPoolAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34321,7 +34535,7 @@ export type SystemCommunicationAdapterPoolConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolHelmRepositoryArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34335,7 +34549,7 @@ export type SystemCommunicationAdapterPoolHelmRepositoryArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolHostedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34349,7 +34563,7 @@ export type SystemCommunicationAdapterPoolHostedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34363,7 +34577,7 @@ export type SystemCommunicationAdapterPoolMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34377,7 +34591,7 @@ export type SystemCommunicationAdapterPoolMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolPoolServiceAccountArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34391,7 +34605,7 @@ export type SystemCommunicationAdapterPoolPoolServiceAccountArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34405,7 +34619,7 @@ export type SystemCommunicationAdapterPoolRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34419,7 +34633,7 @@ export type SystemCommunicationAdapterPoolRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AdapterPool-1' */
 export type SystemCommunicationAdapterPoolTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34430,6 +34644,19 @@ export type SystemCommunicationAdapterPoolTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Parameters of the CK method 'System.Communication/AdapterPool.CancelQueuedExecution-1'. */
+export type SystemCommunicationAdapterPoolCancelQueuedExecutionMethodInputDto = {
+  /** The queued execution to cancel. */
+  executionId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Communication/AdapterPool.CancelQueuedExecution-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterPoolCancelQueuedExecutionMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolCancelQueuedExecutionMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** A connection to `SystemCommunicationAdapterPool`. */
@@ -34458,11 +34685,34 @@ export type SystemCommunicationAdapterPoolEdgeDto = {
   node?: Maybe<SystemCommunicationAdapterPoolDto>;
 };
 
+/** Parameters of the CK method 'System.Communication/AdapterPool.GrantLease-1'. */
+export type SystemCommunicationAdapterPoolGrantLeaseMethodInputDto = {
+  /** RtId (24 hexadecimal characters) of the Leased adapter in the borrowing tenant. */
+  adapterRtId: Scalars['String']['input'];
+  /** The borrowing tenant; it must be in the lending scope of the pool. */
+  borrowerTenantId: Scalars['String']['input'];
+  /** The queued execution the lease is for. */
+  executionId?: InputMaybe<Scalars['String']['input']>;
+  /** Lease lifetime in seconds (1-3600); without it the default applies. */
+  ttlSeconds?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/AdapterPool.GrantLease-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterPoolGrantLeaseMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolGrantLeaseMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationAdapterPoolLeaseResultDto>;
+};
+
 export type SystemCommunicationAdapterPoolInputDto = {
   chartName?: InputMaybe<Scalars['String']['input']>;
   chartVersion?: InputMaybe<Scalars['String']['input']>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   consecutiveStatusFailures?: InputMaybe<Scalars['Int']['input']>;
+  cpuLimit?: InputMaybe<Scalars['String']['input']>;
+  cpuRequest?: InputMaybe<Scalars['String']['input']>;
   deploymentState?: InputMaybe<SystemCommunicationDeploymentStateDto>;
   description?: InputMaybe<Scalars['String']['input']>;
   helmRepository?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -34473,6 +34723,7 @@ export type SystemCommunicationAdapterPoolInputDto = {
   lastActivityAt?: InputMaybe<Scalars['DateTime']['input']>;
   lastDeploymentError?: InputMaybe<Scalars['String']['input']>;
   lastDeploymentErrorTimestamp?: InputMaybe<Scalars['DateTime']['input']>;
+  lastDeploymentWarning?: InputMaybe<Scalars['String']['input']>;
   lastSuccessfulStatusAt?: InputMaybe<Scalars['DateTime']['input']>;
   lendingAllowedTenantIds?: InputMaybe<Array<Scalars['String']['input']>>;
   lendingMaxConcurrentLeasesPerTenant?: InputMaybe<Scalars['Int']['input']>;
@@ -34481,6 +34732,8 @@ export type SystemCommunicationAdapterPoolInputDto = {
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   maxReplicas?: InputMaybe<Scalars['Int']['input']>;
+  memoryLimit?: InputMaybe<Scalars['String']['input']>;
+  memoryRequest?: InputMaybe<Scalars['String']['input']>;
   minReplicas?: InputMaybe<Scalars['Int']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   onDemandBlockingReasons?: InputMaybe<Scalars['String']['input']>;
@@ -34496,6 +34749,7 @@ export type SystemCommunicationAdapterPoolInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   scaleUpPolicy?: InputMaybe<SystemCommunicationPoolScaleUpPolicyDto>;
   scaleUpQueueDepthThreshold?: InputMaybe<Scalars['Int']['input']>;
@@ -34515,12 +34769,75 @@ export type SystemCommunicationAdapterPoolInputUpdateDto = {
   rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
 };
 
+/** Runtime entities of construction kit record 'System.Communication/AdapterPoolLeaseResult' */
+export type SystemCommunicationAdapterPoolLeaseResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolLeaseResult';
+  constructionKitType?: Maybe<CkTypeDto>;
+  granted: Scalars['Boolean']['output'];
+  leaseId?: Maybe<Scalars['String']['output']>;
+  memberId?: Maybe<Scalars['String']['output']>;
+  statusMessage?: Maybe<Scalars['String']['output']>;
+};
+
+export type SystemCommunicationAdapterPoolLeaseResultInputDto = {
+  granted?: InputMaybe<Scalars['Boolean']['input']>;
+  leaseId?: InputMaybe<Scalars['String']['input']>;
+  memberId?: InputMaybe<Scalars['String']['input']>;
+  statusMessage?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Runtime entities of construction kit record 'System.Communication/AdapterPoolMirrorSyncResult' */
+export type SystemCommunicationAdapterPoolMirrorSyncResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolMirrorSyncResult';
+  adaptersRelinked: Scalars['Int']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  isNoOp: Scalars['Boolean']['output'];
+  lendersUnreadable: Scalars['Int']['output'];
+  mirrorsCreatedOrUpdated: Scalars['Int']['output'];
+  mirrorsRemoved: Scalars['Int']['output'];
+  tenantsReconciled: Scalars['Int']['output'];
+};
+
+export type SystemCommunicationAdapterPoolMirrorSyncResultInputDto = {
+  adaptersRelinked?: InputMaybe<Scalars['Int']['input']>;
+  isNoOp?: InputMaybe<Scalars['Boolean']['input']>;
+  lendersUnreadable?: InputMaybe<Scalars['Int']['input']>;
+  mirrorsCreatedOrUpdated?: InputMaybe<Scalars['Int']['input']>;
+  mirrorsRemoved?: InputMaybe<Scalars['Int']['input']>;
+  tenantsReconciled?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type SystemCommunicationAdapterPoolMutationsDto = {
   __typename?: 'SystemCommunicationAdapterPoolMutations';
+  /** Cancels one execution that is still waiting in the queue of this pool for a lease (REST DELETE AdapterPool/{adapterPoolRtId}/queue/{executionId}). It never interrupts a running pipeline. Calls the CK method 'System.Communication/AdapterPool.CancelQueuedExecution-1'. */
+  cancelQueuedExecution?: Maybe<SystemCommunicationAdapterPoolCancelQueuedExecutionMethodResultDto>;
   /** Creates new entities of type 'SystemCommunicationAdapterPool'. */
   create?: Maybe<Array<Maybe<SystemCommunicationAdapterPoolDto>>>;
+  /** Deploys the workload (REST POST DeploymentSite/workloads/deploy?workloadRtId=): provisions the pipeline service account of an adapter, asks the operator of its deployment site to install or upgrade the Helm release and sets the workload Pending. The result carries a warning when an explicit Helm value overrode a typed CPU/memory setting. Calls the CK method 'System.Communication/DeployableWorkload.Deploy-1'. */
+  deploy?: Maybe<SystemCommunicationDeployableWorkloadDeployMethodResultDto>;
+  /** Grants a lease on a member of this pool to a borrowing tenant (REST POST AdapterPool/{adapterPoolRtId}/lease; a test and diagnostic surface, production leasing is the scheduler's). A refused lease is a normal result with granted false and a status message. Calls the CK method 'System.Communication/AdapterPool.GrantLease-1'. */
+  grantLease?: Maybe<SystemCommunicationAdapterPoolGrantLeaseMethodResultDto>;
+  /** Pushes the adapter pools of the calling tenant (the lender) out to every tenant that may borrow from them (REST POST AdapterPool/mirrors/publish). Calls the CK method 'System.Communication/AdapterPool.PublishMirrors-1'. */
+  publishMirrors?: Maybe<SystemCommunicationAdapterPoolPublishMirrorsMethodResultDto>;
+  /** Reconciles the LentAdapterPool mirrors of the calling tenant (the borrower) against what its ancestors and siblings lend it (REST POST AdapterPool/mirrors/refresh). Calls the CK method 'System.Communication/AdapterPool.RefreshMirrors-1'. */
+  refreshMirrors?: Maybe<SystemCommunicationAdapterPoolRefreshMirrorsMethodResultDto>;
+  /** Scales the deployed adapter pool to the requested number of members (REST POST DeploymentSite/workloads/adapter-pool/scale?workloadRtId=&replicas=). The request is held inside the pool's MinReplicas..MaxReplicas range; the result carries the member count actually requested from the operator. Calls the CK method 'System.Communication/AdapterPool.Scale-1'. */
+  scale?: Maybe<SystemCommunicationAdapterPoolScaleMethodResultDto>;
+  /** Sets the Helm chart version of the workload (REST PATCH Workload/{workloadRtId}/chart-version). Empty or absent means: the newest chart of the configured repository. Does not deploy; deploy the workload afterwards. Calls the CK method 'System.Communication/DeployableWorkload.SetChartVersion-1'. */
+  setChartVersion?: Maybe<SystemCommunicationDeployableWorkloadSetChartVersionMethodResultDto>;
+  /** Undeploys the workload (REST POST DeploymentSite/workloads/undeploy?workloadRtId=): asks the operator of its deployment site to uninstall the Helm release. Allowed while Communication is disabled, so remediation always works. Calls the CK method 'System.Communication/DeployableWorkload.Undeploy-1'. */
+  undeploy?: Maybe<SystemCommunicationDeployableWorkloadUndeployMethodResultDto>;
   /** Updates existing entity of type 'SystemCommunicationAdapterPool'. */
   update?: Maybe<Array<Maybe<SystemCommunicationAdapterPoolDto>>>;
+  /** Wakes a hibernated OnDemand workload: scales it to one replica and waits until it is registered and configured (budget LifecycleWakeBudgetSeconds, default 60 s). No-op for AlwaysOn workloads, for tenants without scale-to-zero and for running workloads (REST POST Adapter/{workloadRtId}/wake). Calls the CK method 'System.Communication/DeployableWorkload.Wake-1'. */
+  wake?: Maybe<SystemCommunicationDeployableWorkloadWakeMethodResultDto>;
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsCancelQueuedExecutionArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemCommunicationAdapterPoolCancelQueuedExecutionMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -34529,8 +34846,101 @@ export type SystemCommunicationAdapterPoolMutationsCreateArgsDto = {
 };
 
 
+export type SystemCommunicationAdapterPoolMutationsDeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsGrantLeaseArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemCommunicationAdapterPoolGrantLeaseMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsPublishMirrorsArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsRefreshMirrorsArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsScaleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemCommunicationAdapterPoolScaleMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsSetChartVersionArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemCommunicationDeployableWorkloadSetChartVersionMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsUndeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemCommunicationAdapterPoolMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationAdapterPoolInputUpdateDto>>;
+};
+
+
+export type SystemCommunicationAdapterPoolMutationsWakeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Communication/AdapterPool.PublishMirrors-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterPoolPublishMirrorsMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolPublishMirrorsMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationAdapterPoolMirrorSyncResultDto>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/AdapterPool.RefreshMirrors-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterPoolRefreshMirrorsMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolRefreshMirrorsMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationAdapterPoolMirrorSyncResultDto>;
+};
+
+/** Parameters of the CK method 'System.Communication/AdapterPool.Scale-1'. */
+export type SystemCommunicationAdapterPoolScaleMethodInputDto = {
+  /** Desired member count (0 or more); clamped to MinReplicas..MaxReplicas. */
+  replicas: Scalars['Int']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Communication/AdapterPool.Scale-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterPoolScaleMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolScaleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationAdapterPoolScaleResultDto>;
+};
+
+/** Runtime entities of construction kit record 'System.Communication/AdapterPoolScaleResult' */
+export type SystemCommunicationAdapterPoolScaleResultDto = {
+  __typename?: 'SystemCommunicationAdapterPoolScaleResult';
+  constructionKitType?: Maybe<CkTypeDto>;
+  replicas: Scalars['Int']['output'];
+};
+
+export type SystemCommunicationAdapterPoolScaleResultInputDto = {
+  replicas?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type SystemCommunicationAdapterPoolUpdateDto = {
@@ -34573,6 +34983,24 @@ export type SystemCommunicationAdapterPool_PoolServiceAccountOfUnionEdgeDto = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
   node?: Maybe<SystemCommunicationAdapterPool_PoolServiceAccountOfUnionDto>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/Adapter.ReconcileServiceAccount-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterReconcileServiceAccountMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterReconcileServiceAccountMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationServiceAccountReconcileResultDto>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/Adapter.RotateServiceAccountSecret-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationAdapterRotateServiceAccountSecretMethodResultDto = {
+  __typename?: 'SystemCommunicationAdapterRotateServiceAccountSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationServiceAccountSecretRotationResultDto>;
 };
 
 /** Runtime entities of construction kit enum 'System.Communication/AdapterSharingMode' */
@@ -34711,12 +35139,13 @@ export type SystemCommunicationAdapter_PipelineServiceAccountOfUnionEdgeDto = {
   node?: Maybe<SystemCommunicationAdapter_PipelineServiceAccountOfUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationAiConfiguration';
   aiModel: Scalars['String']['output'];
-  apiKey: Scalars['String']['output'];
+  apiKey?: Maybe<OctoSecretStateDto>;
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
+  baseUrl?: Maybe<Scalars['String']['output']>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   constructionKitType?: Maybe<CkTypeDto>;
@@ -34724,6 +35153,7 @@ export type SystemCommunicationAiConfigurationDto = SystemConfigurationInterface
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
   maxTokens?: Maybe<Scalars['Int']['output']>;
   mcpServerUrl?: Maybe<Scalars['String']['output']>;
+  providerEndpoint?: Maybe<OctoSecretStateDto>;
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
   relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
   rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -34738,6 +35168,7 @@ export type SystemCommunicationAiConfigurationDto = SystemConfigurationInterface
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -34746,7 +35177,7 @@ export type SystemCommunicationAiConfigurationDto = SystemConfigurationInterface
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34761,7 +35192,7 @@ export type SystemCommunicationAiConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34775,7 +35206,7 @@ export type SystemCommunicationAiConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34789,7 +35220,7 @@ export type SystemCommunicationAiConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34803,7 +35234,7 @@ export type SystemCommunicationAiConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34817,7 +35248,7 @@ export type SystemCommunicationAiConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34831,7 +35262,7 @@ export type SystemCommunicationAiConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34845,7 +35276,7 @@ export type SystemCommunicationAiConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/AiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/AiConfiguration-1' */
 export type SystemCommunicationAiConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -34887,16 +35318,19 @@ export type SystemCommunicationAiConfigurationEdgeDto = {
 export type SystemCommunicationAiConfigurationInputDto = {
   aiModel?: InputMaybe<Scalars['String']['input']>;
   apiKey?: InputMaybe<Scalars['String']['input']>;
+  baseUrl?: InputMaybe<Scalars['String']['input']>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   maxTokens?: InputMaybe<Scalars['Int']['input']>;
   mcpServerUrl?: InputMaybe<Scalars['String']['input']>;
+  providerEndpoint?: InputMaybe<Scalars['String']['input']>;
   relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   temperature?: InputMaybe<Scalars['Decimal']['input']>;
@@ -34942,8 +35376,8 @@ export type SystemCommunicationAiConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationAiConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
-export type SystemCommunicationApplicationDto = SystemCommunicationDeployableEntityInterfaceDto & SystemCommunicationDeployableWorkloadInterfaceDto & SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
+export type SystemCommunicationApplicationDto = SystemCommunicationDeployableEntityInterfaceDto & SystemCommunicationDeployableWorkloadInterfaceDto & SystemDescribableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationApplication';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   chartName?: Maybe<Scalars['String']['output']>;
@@ -34952,6 +35386,9 @@ export type SystemCommunicationApplicationDto = SystemCommunicationDeployableEnt
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   consecutiveStatusFailures?: Maybe<Scalars['Int']['output']>;
   constructionKitType?: Maybe<CkTypeDto>;
+  cpuLimit?: Maybe<Scalars['String']['output']>;
+  cpuRequest?: Maybe<Scalars['String']['output']>;
+  deployedChartVersion?: Maybe<Scalars['String']['output']>;
   deploymentState: SystemCommunicationDeploymentStateDto;
   description?: Maybe<Scalars['String']['output']>;
   helmRepository?: Maybe<SystemCommunicationHelmRepositoryConfiguration_HelmRepositoryUnionConnectionDto>;
@@ -34962,11 +35399,14 @@ export type SystemCommunicationApplicationDto = SystemCommunicationDeployableEnt
   lastActivityAt?: Maybe<Scalars['DateTime']['output']>;
   lastDeploymentError?: Maybe<Scalars['String']['output']>;
   lastDeploymentErrorTimestamp?: Maybe<Scalars['DateTime']['output']>;
+  lastDeploymentWarning?: Maybe<Scalars['String']['output']>;
   lastSuccessfulStatusAt?: Maybe<Scalars['DateTime']['output']>;
   lifecycleMode: SystemCommunicationLifecycleModeDto;
   lifecycleState: SystemCommunicationLifecycleStateDto;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  memoryLimit?: Maybe<Scalars['String']['output']>;
+  memoryRequest?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   onDemandBlockingReasons?: Maybe<Scalars['String']['output']>;
   onDemandCapable: Scalars['Boolean']['output'];
@@ -34985,8 +35425,10 @@ export type SystemCommunicationApplicationDto = SystemCommunicationDeployableEnt
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  secretDefaults?: Maybe<Array<SystemCommunicationSecretDefaultProjectionDto>>;
   statusMessage?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
   values?: Maybe<Array<SystemCommunicationValueOverrideDto>>;
@@ -34994,7 +35436,7 @@ export type SystemCommunicationApplicationDto = SystemCommunicationDeployableEnt
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35009,7 +35451,7 @@ export type SystemCommunicationApplicationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35023,7 +35465,7 @@ export type SystemCommunicationApplicationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationHelmRepositoryArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35037,7 +35479,7 @@ export type SystemCommunicationApplicationHelmRepositoryArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationHostedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35051,7 +35493,7 @@ export type SystemCommunicationApplicationHostedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35065,7 +35507,7 @@ export type SystemCommunicationApplicationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35079,7 +35521,7 @@ export type SystemCommunicationApplicationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35093,7 +35535,7 @@ export type SystemCommunicationApplicationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35107,7 +35549,7 @@ export type SystemCommunicationApplicationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Application-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Application-1' */
 export type SystemCommunicationApplicationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35151,6 +35593,8 @@ export type SystemCommunicationApplicationInputDto = {
   chartVersion?: InputMaybe<Scalars['String']['input']>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   consecutiveStatusFailures?: InputMaybe<Scalars['Int']['input']>;
+  cpuLimit?: InputMaybe<Scalars['String']['input']>;
+  cpuRequest?: InputMaybe<Scalars['String']['input']>;
   deploymentState?: InputMaybe<SystemCommunicationDeploymentStateDto>;
   description?: InputMaybe<Scalars['String']['input']>;
   helmRepository?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -35161,11 +35605,14 @@ export type SystemCommunicationApplicationInputDto = {
   lastActivityAt?: InputMaybe<Scalars['DateTime']['input']>;
   lastDeploymentError?: InputMaybe<Scalars['String']['input']>;
   lastDeploymentErrorTimestamp?: InputMaybe<Scalars['DateTime']['input']>;
+  lastDeploymentWarning?: InputMaybe<Scalars['String']['input']>;
   lastSuccessfulStatusAt?: InputMaybe<Scalars['DateTime']['input']>;
   lifecycleMode?: InputMaybe<SystemCommunicationLifecycleModeDto>;
   lifecycleState?: InputMaybe<SystemCommunicationLifecycleStateDto>;
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  memoryLimit?: InputMaybe<Scalars['String']['input']>;
+  memoryRequest?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   onDemandBlockingReasons?: InputMaybe<Scalars['String']['input']>;
   onDemandCapable?: InputMaybe<Scalars['Boolean']['input']>;
@@ -35175,7 +35622,9 @@ export type SystemCommunicationApplicationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  secretDefaults?: InputMaybe<Array<InputMaybe<SystemCommunicationSecretDefaultProjectionInputDto>>>;
   statusMessage?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   values?: InputMaybe<Array<InputMaybe<SystemCommunicationValueOverrideInputDto>>>;
@@ -35194,8 +35643,16 @@ export type SystemCommunicationApplicationMutationsDto = {
   __typename?: 'SystemCommunicationApplicationMutations';
   /** Creates new entities of type 'SystemCommunicationApplication'. */
   create?: Maybe<Array<Maybe<SystemCommunicationApplicationDto>>>;
+  /** Deploys the workload (REST POST DeploymentSite/workloads/deploy?workloadRtId=): provisions the pipeline service account of an adapter, asks the operator of its deployment site to install or upgrade the Helm release and sets the workload Pending. The result carries a warning when an explicit Helm value overrode a typed CPU/memory setting. Calls the CK method 'System.Communication/DeployableWorkload.Deploy-1'. */
+  deploy?: Maybe<SystemCommunicationDeployableWorkloadDeployMethodResultDto>;
+  /** Sets the Helm chart version of the workload (REST PATCH Workload/{workloadRtId}/chart-version). Empty or absent means: the newest chart of the configured repository. Does not deploy; deploy the workload afterwards. Calls the CK method 'System.Communication/DeployableWorkload.SetChartVersion-1'. */
+  setChartVersion?: Maybe<SystemCommunicationDeployableWorkloadSetChartVersionMethodResultDto>;
+  /** Undeploys the workload (REST POST DeploymentSite/workloads/undeploy?workloadRtId=): asks the operator of its deployment site to uninstall the Helm release. Allowed while Communication is disabled, so remediation always works. Calls the CK method 'System.Communication/DeployableWorkload.Undeploy-1'. */
+  undeploy?: Maybe<SystemCommunicationDeployableWorkloadUndeployMethodResultDto>;
   /** Updates existing entity of type 'SystemCommunicationApplication'. */
   update?: Maybe<Array<Maybe<SystemCommunicationApplicationDto>>>;
+  /** Wakes a hibernated OnDemand workload: scales it to one replica and waits until it is registered and configured (budget LifecycleWakeBudgetSeconds, default 60 s). No-op for AlwaysOn workloads, for tenants without scale-to-zero and for running workloads (REST POST Adapter/{workloadRtId}/wake). Calls the CK method 'System.Communication/DeployableWorkload.Wake-1'. */
+  wake?: Maybe<SystemCommunicationDeployableWorkloadWakeMethodResultDto>;
 };
 
 
@@ -35204,8 +35661,33 @@ export type SystemCommunicationApplicationMutationsCreateArgsDto = {
 };
 
 
+export type SystemCommunicationApplicationMutationsDeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationApplicationMutationsSetChartVersionArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemCommunicationDeployableWorkloadSetChartVersionMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationApplicationMutationsUndeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemCommunicationApplicationMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationApplicationInputUpdateDto>>;
+};
+
+
+export type SystemCommunicationApplicationMutationsWakeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemCommunicationApplicationUpdateDto = {
@@ -35236,8 +35718,8 @@ export enum SystemCommunicationConfigurationStateDto {
   UnconfiguredDto = 'UNCONFIGURED'
 }
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
-export type SystemCommunicationDataFlowDto = SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
+export type SystemCommunicationDataFlowDto = SystemDescribableDto & SystemEntityInterfaceDto & SystemNamedDto & {
   __typename?: 'SystemCommunicationDataFlow';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   children?: Maybe<SystemCommunicationPipeline_ChildrenUnionConnectionDto>;
@@ -35262,13 +35744,14 @@ export type SystemCommunicationDataFlowDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35283,7 +35766,7 @@ export type SystemCommunicationDataFlowAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowChildrenArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35297,7 +35780,7 @@ export type SystemCommunicationDataFlowChildrenArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35311,7 +35794,7 @@ export type SystemCommunicationDataFlowConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35325,7 +35808,7 @@ export type SystemCommunicationDataFlowMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35339,7 +35822,7 @@ export type SystemCommunicationDataFlowMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35353,7 +35836,7 @@ export type SystemCommunicationDataFlowRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35367,7 +35850,7 @@ export type SystemCommunicationDataFlowRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataFlow-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataFlow-1' */
 export type SystemCommunicationDataFlowTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35397,6 +35880,13 @@ export type SystemCommunicationDataFlowConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Result of a successful call of the CK method 'System.Communication/DataFlow.Deploy-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDataFlowDeployMethodResultDto = {
+  __typename?: 'SystemCommunicationDataFlowDeployMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemCommunicationDataFlow`. */
 export type SystemCommunicationDataFlowEdgeDto = {
   __typename?: 'SystemCommunicationDataFlowEdge';
@@ -35418,6 +35908,7 @@ export type SystemCommunicationDataFlowInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -35434,6 +35925,10 @@ export type SystemCommunicationDataFlowMutationsDto = {
   __typename?: 'SystemCommunicationDataFlowMutations';
   /** Creates new entities of type 'SystemCommunicationDataFlow'. */
   create?: Maybe<Array<Maybe<SystemCommunicationDataFlowDto>>>;
+  /** Deploys every enabled pipeline of the data flow to its adapter (REST POST DataFlow/deploy). Wakes hibernated OnDemand adapters first. Calls the CK method 'System.Communication/DataFlow.Deploy-1'. */
+  deploy?: Maybe<SystemCommunicationDataFlowDeployMethodResultDto>;
+  /** Removes the pipelines of the data flow from their adapters (REST POST DataFlow/undeploy). Calls the CK method 'System.Communication/DataFlow.Undeploy-1'. */
+  undeploy?: Maybe<SystemCommunicationDataFlowUndeployMethodResultDto>;
   /** Updates existing entity of type 'SystemCommunicationDataFlow'. */
   update?: Maybe<Array<Maybe<SystemCommunicationDataFlowDto>>>;
 };
@@ -35444,8 +35939,27 @@ export type SystemCommunicationDataFlowMutationsCreateArgsDto = {
 };
 
 
+export type SystemCommunicationDataFlowMutationsDeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationDataFlowMutationsUndeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemCommunicationDataFlowMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationDataFlowInputUpdateDto>>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/DataFlow.Undeploy-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDataFlowUndeployMethodResultDto = {
+  __typename?: 'SystemCommunicationDataFlowUndeployMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemCommunicationDataFlowUpdateDto = {
@@ -35507,8 +36021,8 @@ export type SystemCommunicationDataPointInputDto = {
   name?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
-export type SystemCommunicationDataPointMappingDto = SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
+export type SystemCommunicationDataPointMappingDto = SystemEnableableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationDataPointMapping';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -35535,6 +36049,7 @@ export type SystemCommunicationDataPointMappingDto = SystemEntityInterfaceDto & 
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   sourceAttributePath?: Maybe<Scalars['String']['output']>;
@@ -35543,7 +36058,7 @@ export type SystemCommunicationDataPointMappingDto = SystemEntityInterfaceDto & 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35558,7 +36073,7 @@ export type SystemCommunicationDataPointMappingAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35572,7 +36087,7 @@ export type SystemCommunicationDataPointMappingConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingMappedAsSourceArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35586,7 +36101,7 @@ export type SystemCommunicationDataPointMappingMappedAsSourceArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingMappedAsTargetArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35600,7 +36115,7 @@ export type SystemCommunicationDataPointMappingMappedAsTargetArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35614,7 +36129,7 @@ export type SystemCommunicationDataPointMappingMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35628,7 +36143,7 @@ export type SystemCommunicationDataPointMappingMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35642,7 +36157,7 @@ export type SystemCommunicationDataPointMappingRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35656,7 +36171,7 @@ export type SystemCommunicationDataPointMappingRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DataPointMapping-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DataPointMapping-1' */
 export type SystemCommunicationDataPointMappingTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35709,6 +36224,7 @@ export type SystemCommunicationDataPointMappingInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   sourceAttributePath?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -35812,8 +36328,8 @@ export type SystemCommunicationDataPointMapping_MapsToUnionEdgeDto = {
   node?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
-export type SystemCommunicationDeployableEntityDto = SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
+export type SystemCommunicationDeployableEntityDto = SystemDescribableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationDeployableEntity';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -35842,6 +36358,7 @@ export type SystemCommunicationDeployableEntityDto = SystemEntityInterfaceDto & 
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   statusMessage?: Maybe<Scalars['String']['output']>;
@@ -35849,7 +36366,7 @@ export type SystemCommunicationDeployableEntityDto = SystemEntityInterfaceDto & 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35864,7 +36381,7 @@ export type SystemCommunicationDeployableEntityAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35878,7 +36395,7 @@ export type SystemCommunicationDeployableEntityConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35892,7 +36409,7 @@ export type SystemCommunicationDeployableEntityMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35906,7 +36423,7 @@ export type SystemCommunicationDeployableEntityMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35920,7 +36437,7 @@ export type SystemCommunicationDeployableEntityRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35934,7 +36451,7 @@ export type SystemCommunicationDeployableEntityRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -35973,7 +36490,7 @@ export type SystemCommunicationDeployableEntityEdgeDto = {
   node?: Maybe<SystemCommunicationDeployableEntityDto>;
 };
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityInterfaceDto = {
   ckTypeId: Scalars['RtCkTypeId']['output'];
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
@@ -36000,6 +36517,7 @@ export type SystemCommunicationDeployableEntityInterfaceDto = {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   statusMessage?: Maybe<Scalars['String']['output']>;
@@ -36007,7 +36525,7 @@ export type SystemCommunicationDeployableEntityInterfaceDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityInterfaceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36021,7 +36539,7 @@ export type SystemCommunicationDeployableEntityInterfaceConfiguredByArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityInterfaceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36035,7 +36553,7 @@ export type SystemCommunicationDeployableEntityInterfaceMapsFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityInterfaceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36049,7 +36567,7 @@ export type SystemCommunicationDeployableEntityInterfaceMapsToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityInterfaceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36063,7 +36581,7 @@ export type SystemCommunicationDeployableEntityInterfaceRelatesFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityInterfaceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36077,7 +36595,7 @@ export type SystemCommunicationDeployableEntityInterfaceRelatesToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableEntity-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableEntity-1' */
 export type SystemCommunicationDeployableEntityInterfaceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36103,8 +36621,8 @@ export type SystemCommunicationDeployableEntityUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationDeployableEntityUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
-export type SystemCommunicationDeployableWorkloadDto = SystemCommunicationDeployableEntityInterfaceDto & SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
+export type SystemCommunicationDeployableWorkloadDto = SystemCommunicationDeployableEntityInterfaceDto & SystemDescribableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationDeployableWorkload';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   chartName?: Maybe<Scalars['String']['output']>;
@@ -36113,6 +36631,9 @@ export type SystemCommunicationDeployableWorkloadDto = SystemCommunicationDeploy
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   consecutiveStatusFailures?: Maybe<Scalars['Int']['output']>;
   constructionKitType?: Maybe<CkTypeDto>;
+  cpuLimit?: Maybe<Scalars['String']['output']>;
+  cpuRequest?: Maybe<Scalars['String']['output']>;
+  deployedChartVersion?: Maybe<Scalars['String']['output']>;
   deploymentState: SystemCommunicationDeploymentStateDto;
   description?: Maybe<Scalars['String']['output']>;
   helmRepository?: Maybe<SystemCommunicationHelmRepositoryConfiguration_HelmRepositoryUnionConnectionDto>;
@@ -36123,11 +36644,14 @@ export type SystemCommunicationDeployableWorkloadDto = SystemCommunicationDeploy
   lastActivityAt?: Maybe<Scalars['DateTime']['output']>;
   lastDeploymentError?: Maybe<Scalars['String']['output']>;
   lastDeploymentErrorTimestamp?: Maybe<Scalars['DateTime']['output']>;
+  lastDeploymentWarning?: Maybe<Scalars['String']['output']>;
   lastSuccessfulStatusAt?: Maybe<Scalars['DateTime']['output']>;
   lifecycleMode: SystemCommunicationLifecycleModeDto;
   lifecycleState: SystemCommunicationLifecycleStateDto;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  memoryLimit?: Maybe<Scalars['String']['output']>;
+  memoryRequest?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   onDemandBlockingReasons?: Maybe<Scalars['String']['output']>;
   onDemandCapable: Scalars['Boolean']['output'];
@@ -36146,6 +36670,7 @@ export type SystemCommunicationDeployableWorkloadDto = SystemCommunicationDeploy
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   statusMessage?: Maybe<Scalars['String']['output']>;
@@ -36155,7 +36680,7 @@ export type SystemCommunicationDeployableWorkloadDto = SystemCommunicationDeploy
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36170,7 +36695,7 @@ export type SystemCommunicationDeployableWorkloadAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36184,7 +36709,7 @@ export type SystemCommunicationDeployableWorkloadConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadHelmRepositoryArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36198,7 +36723,7 @@ export type SystemCommunicationDeployableWorkloadHelmRepositoryArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadHostedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36212,7 +36737,7 @@ export type SystemCommunicationDeployableWorkloadHostedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36226,7 +36751,7 @@ export type SystemCommunicationDeployableWorkloadMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36240,7 +36765,7 @@ export type SystemCommunicationDeployableWorkloadMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36254,7 +36779,7 @@ export type SystemCommunicationDeployableWorkloadRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36268,7 +36793,7 @@ export type SystemCommunicationDeployableWorkloadRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36298,6 +36823,15 @@ export type SystemCommunicationDeployableWorkloadConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Result of a successful call of the CK method 'System.Communication/DeployableWorkload.Deploy-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDeployableWorkloadDeployMethodResultDto = {
+  __typename?: 'SystemCommunicationDeployableWorkloadDeployMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationWorkloadDeployResultDto>;
+};
+
 /** An edge in a connection from an object to another object of type `SystemCommunicationDeployableWorkload`. */
 export type SystemCommunicationDeployableWorkloadEdgeDto = {
   __typename?: 'SystemCommunicationDeployableWorkloadEdge';
@@ -36307,13 +36841,16 @@ export type SystemCommunicationDeployableWorkloadEdgeDto = {
   node?: Maybe<SystemCommunicationDeployableWorkloadDto>;
 };
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceDto = {
   chartName?: Maybe<Scalars['String']['output']>;
   chartVersion?: Maybe<Scalars['String']['output']>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   consecutiveStatusFailures?: Maybe<Scalars['Int']['output']>;
+  cpuLimit?: Maybe<Scalars['String']['output']>;
+  cpuRequest?: Maybe<Scalars['String']['output']>;
+  deployedChartVersion?: Maybe<Scalars['String']['output']>;
   deploymentState: SystemCommunicationDeploymentStateDto;
   description?: Maybe<Scalars['String']['output']>;
   helmRepository?: Maybe<SystemCommunicationHelmRepositoryConfiguration_HelmRepositoryUnionConnectionDto>;
@@ -36324,11 +36861,14 @@ export type SystemCommunicationDeployableWorkloadInterfaceDto = {
   lastActivityAt?: Maybe<Scalars['DateTime']['output']>;
   lastDeploymentError?: Maybe<Scalars['String']['output']>;
   lastDeploymentErrorTimestamp?: Maybe<Scalars['DateTime']['output']>;
+  lastDeploymentWarning?: Maybe<Scalars['String']['output']>;
   lastSuccessfulStatusAt?: Maybe<Scalars['DateTime']['output']>;
   lifecycleMode: SystemCommunicationLifecycleModeDto;
   lifecycleState: SystemCommunicationLifecycleStateDto;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  memoryLimit?: Maybe<Scalars['String']['output']>;
+  memoryRequest?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   onDemandBlockingReasons?: Maybe<Scalars['String']['output']>;
   onDemandCapable: Scalars['Boolean']['output'];
@@ -36347,6 +36887,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceDto = {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   statusMessage?: Maybe<Scalars['String']['output']>;
@@ -36356,7 +36897,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36370,7 +36911,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceConfiguredByArgsDto = 
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceHelmRepositoryArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36384,7 +36925,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceHelmRepositoryArgsDto 
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceHostedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36398,7 +36939,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceHostedByArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36412,7 +36953,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceMapsFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36426,7 +36967,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceMapsToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36440,7 +36981,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceRelatesFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36454,7 +36995,7 @@ export type SystemCommunicationDeployableWorkloadInterfaceRelatesToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Communication-4.6.0/DeployableWorkload-1' */
+/** Interface for runtime entities of construction kit type 'System.Communication-4.28.0/DeployableWorkload-1' */
 export type SystemCommunicationDeployableWorkloadInterfaceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36465,6 +37006,26 @@ export type SystemCommunicationDeployableWorkloadInterfaceTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Parameters of the CK method 'System.Communication/DeployableWorkload.SetChartVersion-1'. */
+export type SystemCommunicationDeployableWorkloadSetChartVersionMethodInputDto = {
+  /** A SemVer (1.2.3, 1.2.3-beta.1); empty or absent = the newest chart in the configured repository. */
+  chartVersion?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/DeployableWorkload.SetChartVersion-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDeployableWorkloadSetChartVersionMethodResultDto = {
+  __typename?: 'SystemCommunicationDeployableWorkloadSetChartVersionMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Result of a successful call of the CK method 'System.Communication/DeployableWorkload.Undeploy-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDeployableWorkloadUndeployMethodResultDto = {
+  __typename?: 'SystemCommunicationDeployableWorkloadUndeployMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemCommunicationDeployableWorkloadUpdateDto = {
@@ -36478,6 +37039,13 @@ export type SystemCommunicationDeployableWorkloadUpdateMessageDto = {
   __typename?: 'SystemCommunicationDeployableWorkloadUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemCommunicationDeployableWorkloadUpdateDto>>>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/DeployableWorkload.Wake-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDeployableWorkloadWakeMethodResultDto = {
+  __typename?: 'SystemCommunicationDeployableWorkloadWakeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** Union of types derived from System.Communication/DeployableWorkload for HelmRepositoryUsedBy association */
@@ -36538,8 +37106,8 @@ export type SystemCommunicationDeployableWorkload_HostsUnionEdgeDto = {
   node?: Maybe<SystemCommunicationDeployableWorkload_HostsUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
-export type SystemCommunicationDeploymentSiteDto = SystemCommunicationDeployableEntityInterfaceDto & SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
+export type SystemCommunicationDeploymentSiteDto = SystemCommunicationDeployableEntityInterfaceDto & SystemDescribableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationDeploymentSite';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -36575,6 +37143,7 @@ export type SystemCommunicationDeploymentSiteDto = SystemCommunicationDeployable
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   statusMessage?: Maybe<Scalars['String']['output']>;
@@ -36582,7 +37151,7 @@ export type SystemCommunicationDeploymentSiteDto = SystemCommunicationDeployable
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36597,7 +37166,7 @@ export type SystemCommunicationDeploymentSiteAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36611,7 +37180,7 @@ export type SystemCommunicationDeploymentSiteConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteHostsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36625,7 +37194,7 @@ export type SystemCommunicationDeploymentSiteHostsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36639,7 +37208,7 @@ export type SystemCommunicationDeploymentSiteMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36653,7 +37222,7 @@ export type SystemCommunicationDeploymentSiteMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36667,7 +37236,7 @@ export type SystemCommunicationDeploymentSiteRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36681,7 +37250,7 @@ export type SystemCommunicationDeploymentSiteRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DeploymentSite-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DeploymentSite-1' */
 export type SystemCommunicationDeploymentSiteTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36709,6 +37278,13 @@ export type SystemCommunicationDeploymentSiteConnectionDto = {
   pageInfo?: Maybe<PageInfoDto>;
   /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
   totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/DeploymentSite.Deploy-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDeploymentSiteDeployMethodResultDto = {
+  __typename?: 'SystemCommunicationDeploymentSiteDeployMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** An edge in a connection from an object to another object of type `SystemCommunicationDeploymentSite`. */
@@ -36743,6 +37319,7 @@ export type SystemCommunicationDeploymentSiteInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   statusMessage?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -36760,6 +37337,10 @@ export type SystemCommunicationDeploymentSiteMutationsDto = {
   __typename?: 'SystemCommunicationDeploymentSiteMutations';
   /** Creates new entities of type 'SystemCommunicationDeploymentSite'. */
   create?: Maybe<Array<Maybe<SystemCommunicationDeploymentSiteDto>>>;
+  /** Deploys the deployment site (REST POST DeploymentSite/deploy?deploymentSiteRtId=): a Cloud site asks the central Communication Operator to provision the site (DeploymentSite CR, broker secret) and is set Deployed. An Edge site is refused. Workloads are not deployed; deploy them one by one afterwards. Calls the CK method 'System.Communication/DeploymentSite.Deploy-1'. */
+  deploy?: Maybe<SystemCommunicationDeploymentSiteDeployMethodResultDto>;
+  /** Undeploys the deployment site (REST POST DeploymentSite/undeploy?deploymentSiteRtId=): uninstalls every workload it hosts, asks the operator to remove the site and sets it Undeployed (Edge: Disabled). Allowed while Communication is disabled, so remediation always works. Calls the CK method 'System.Communication/DeploymentSite.Undeploy-1'. */
+  undeploy?: Maybe<SystemCommunicationDeploymentSiteUndeployMethodResultDto>;
   /** Updates existing entity of type 'SystemCommunicationDeploymentSite'. */
   update?: Maybe<Array<Maybe<SystemCommunicationDeploymentSiteDto>>>;
 };
@@ -36770,8 +37351,27 @@ export type SystemCommunicationDeploymentSiteMutationsCreateArgsDto = {
 };
 
 
+export type SystemCommunicationDeploymentSiteMutationsDeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationDeploymentSiteMutationsUndeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemCommunicationDeploymentSiteMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationDeploymentSiteInputUpdateDto>>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/DeploymentSite.Undeploy-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationDeploymentSiteUndeployMethodResultDto = {
+  __typename?: 'SystemCommunicationDeploymentSiteUndeployMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemCommunicationDeploymentSiteUpdateDto = {
@@ -36821,15 +37421,16 @@ export enum SystemCommunicationDeploymentStateDto {
   DeployedDto = 'DEPLOYED',
   DisabledDto = 'DISABLED',
   ErrorDto = 'ERROR',
+  PausedDto = 'PAUSED',
   PendingDto = 'PENDING',
   UndeployedDto = 'UNDEPLOYED'
 }
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationDiscordConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
-  botToken: Scalars['String']['output'];
+  botToken?: Maybe<OctoSecretStateDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   constructionKitType?: Maybe<CkTypeDto>;
@@ -36850,6 +37451,7 @@ export type SystemCommunicationDiscordConfigurationDto = SystemConfigurationInte
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -36857,7 +37459,7 @@ export type SystemCommunicationDiscordConfigurationDto = SystemConfigurationInte
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36872,7 +37474,7 @@ export type SystemCommunicationDiscordConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36886,7 +37488,7 @@ export type SystemCommunicationDiscordConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36900,7 +37502,7 @@ export type SystemCommunicationDiscordConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36914,7 +37516,7 @@ export type SystemCommunicationDiscordConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36928,7 +37530,7 @@ export type SystemCommunicationDiscordConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36942,7 +37544,7 @@ export type SystemCommunicationDiscordConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -36956,7 +37558,7 @@ export type SystemCommunicationDiscordConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/DiscordConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/DiscordConfiguration-1' */
 export type SystemCommunicationDiscordConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37006,6 +37608,7 @@ export type SystemCommunicationDiscordConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -37050,7 +37653,7 @@ export type SystemCommunicationDiscordConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationDiscordConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationEMailReceiverConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -37062,7 +37665,7 @@ export type SystemCommunicationEMailReceiverConfigurationDto = SystemConfigurati
   isSslEnabled: Scalars['Boolean']['output'];
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
-  password: Scalars['String']['output'];
+  password?: Maybe<OctoSecretStateDto>;
   port: Scalars['Int']['output'];
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
   relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
@@ -37078,6 +37681,7 @@ export type SystemCommunicationEMailReceiverConfigurationDto = SystemConfigurati
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -37086,7 +37690,7 @@ export type SystemCommunicationEMailReceiverConfigurationDto = SystemConfigurati
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37101,7 +37705,7 @@ export type SystemCommunicationEMailReceiverConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37115,7 +37719,7 @@ export type SystemCommunicationEMailReceiverConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37129,7 +37733,7 @@ export type SystemCommunicationEMailReceiverConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37143,7 +37747,7 @@ export type SystemCommunicationEMailReceiverConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37157,7 +37761,7 @@ export type SystemCommunicationEMailReceiverConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37171,7 +37775,7 @@ export type SystemCommunicationEMailReceiverConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37185,7 +37789,7 @@ export type SystemCommunicationEMailReceiverConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailReceiverConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailReceiverConfiguration-1' */
 export type SystemCommunicationEMailReceiverConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37238,6 +37842,7 @@ export type SystemCommunicationEMailReceiverConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -37283,7 +37888,7 @@ export type SystemCommunicationEMailReceiverConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationEMailReceiverConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationEMailSenderConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -37294,7 +37899,7 @@ export type SystemCommunicationEMailSenderConfigurationDto = SystemConfiguration
   isSslEnabled: Scalars['Boolean']['output'];
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
-  password: Scalars['String']['output'];
+  password?: Maybe<OctoSecretStateDto>;
   port: Scalars['Int']['output'];
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
   relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
@@ -37310,6 +37915,7 @@ export type SystemCommunicationEMailSenderConfigurationDto = SystemConfiguration
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   senderEmail?: Maybe<Scalars['String']['output']>;
@@ -37319,7 +37925,7 @@ export type SystemCommunicationEMailSenderConfigurationDto = SystemConfiguration
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37334,7 +37940,7 @@ export type SystemCommunicationEMailSenderConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37348,7 +37954,7 @@ export type SystemCommunicationEMailSenderConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37362,7 +37968,7 @@ export type SystemCommunicationEMailSenderConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37376,7 +37982,7 @@ export type SystemCommunicationEMailSenderConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37390,7 +37996,7 @@ export type SystemCommunicationEMailSenderConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37404,7 +38010,7 @@ export type SystemCommunicationEMailSenderConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37418,7 +38024,7 @@ export type SystemCommunicationEMailSenderConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EMailSenderConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EMailSenderConfiguration-1' */
 export type SystemCommunicationEMailSenderConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37470,6 +38076,7 @@ export type SystemCommunicationEMailSenderConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   senderEmail?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -37516,7 +38123,7 @@ export type SystemCommunicationEMailSenderConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationEMailSenderConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationEdaConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -37541,6 +38148,7 @@ export type SystemCommunicationEdaConfigurationDto = SystemConfigurationInterfac
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -37548,7 +38156,7 @@ export type SystemCommunicationEdaConfigurationDto = SystemConfigurationInterfac
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37563,7 +38171,7 @@ export type SystemCommunicationEdaConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37577,7 +38185,7 @@ export type SystemCommunicationEdaConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37591,7 +38199,7 @@ export type SystemCommunicationEdaConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37605,7 +38213,7 @@ export type SystemCommunicationEdaConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37619,7 +38227,7 @@ export type SystemCommunicationEdaConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37633,7 +38241,7 @@ export type SystemCommunicationEdaConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37647,7 +38255,7 @@ export type SystemCommunicationEdaConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EdaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EdaConfiguration-1' */
 export type SystemCommunicationEdaConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37697,6 +38305,7 @@ export type SystemCommunicationEdaConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -37741,7 +38350,7 @@ export type SystemCommunicationEdaConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationEdaConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationEnergyCommunityConfiguration';
   appHeading?: Maybe<Scalars['String']['output']>;
@@ -37789,6 +38398,7 @@ export type SystemCommunicationEnergyCommunityConfigurationDto = SystemConfigura
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -37797,7 +38407,7 @@ export type SystemCommunicationEnergyCommunityConfigurationDto = SystemConfigura
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37812,7 +38422,7 @@ export type SystemCommunicationEnergyCommunityConfigurationAssociationsArgsDto =
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37826,7 +38436,7 @@ export type SystemCommunicationEnergyCommunityConfigurationConfiguredByArgsDto =
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37840,7 +38450,7 @@ export type SystemCommunicationEnergyCommunityConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37854,7 +38464,7 @@ export type SystemCommunicationEnergyCommunityConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37868,7 +38478,7 @@ export type SystemCommunicationEnergyCommunityConfigurationRelatesFromArgsDto = 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37882,7 +38492,7 @@ export type SystemCommunicationEnergyCommunityConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37896,7 +38506,7 @@ export type SystemCommunicationEnergyCommunityConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/EnergyCommunityConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/EnergyCommunityConfiguration-1' */
 export type SystemCommunicationEnergyCommunityConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -37969,6 +38579,7 @@ export type SystemCommunicationEnergyCommunityConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   taxRate?: InputMaybe<Scalars['Decimal']['input']>;
@@ -38020,20 +38631,20 @@ export enum SystemCommunicationEnvironmentDto {
   EdgeDto = 'EDGE'
 }
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationFinApiConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   baseUrl: Scalars['String']['output'];
   ckTypeId: Scalars['RtCkTypeId']['output'];
   clientId: Scalars['String']['output'];
-  clientSecret: Scalars['String']['output'];
+  clientSecret?: Maybe<OctoSecretStateDto>;
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   constructionKitType?: Maybe<CkTypeDto>;
   isSandbox?: Maybe<Scalars['Boolean']['output']>;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
-  password: Scalars['String']['output'];
+  password?: Maybe<OctoSecretStateDto>;
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
   relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
   rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -38048,6 +38659,7 @@ export type SystemCommunicationFinApiConfigurationDto = SystemConfigurationInter
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -38056,7 +38668,7 @@ export type SystemCommunicationFinApiConfigurationDto = SystemConfigurationInter
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38071,7 +38683,7 @@ export type SystemCommunicationFinApiConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38085,7 +38697,7 @@ export type SystemCommunicationFinApiConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38099,7 +38711,7 @@ export type SystemCommunicationFinApiConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38113,7 +38725,7 @@ export type SystemCommunicationFinApiConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38127,7 +38739,7 @@ export type SystemCommunicationFinApiConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38141,7 +38753,7 @@ export type SystemCommunicationFinApiConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38155,7 +38767,7 @@ export type SystemCommunicationFinApiConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/FinApiConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/FinApiConfiguration-1' */
 export type SystemCommunicationFinApiConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38208,6 +38820,7 @@ export type SystemCommunicationFinApiConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -38253,10 +38866,10 @@ export type SystemCommunicationFinApiConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationFinApiConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationGrafanaConfiguration';
-  adminPassword: Scalars['String']['output'];
+  adminPassword?: Maybe<OctoSecretStateDto>;
   adminUser: Scalars['String']['output'];
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -38282,6 +38895,7 @@ export type SystemCommunicationGrafanaConfigurationDto = SystemConfigurationInte
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -38289,7 +38903,7 @@ export type SystemCommunicationGrafanaConfigurationDto = SystemConfigurationInte
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38304,7 +38918,7 @@ export type SystemCommunicationGrafanaConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38318,7 +38932,7 @@ export type SystemCommunicationGrafanaConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38332,7 +38946,7 @@ export type SystemCommunicationGrafanaConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38346,7 +38960,7 @@ export type SystemCommunicationGrafanaConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38360,7 +38974,7 @@ export type SystemCommunicationGrafanaConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38374,7 +38988,7 @@ export type SystemCommunicationGrafanaConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38388,7 +39002,7 @@ export type SystemCommunicationGrafanaConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/GrafanaConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/GrafanaConfiguration-1' */
 export type SystemCommunicationGrafanaConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38442,6 +39056,7 @@ export type SystemCommunicationGrafanaConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -38492,7 +39107,7 @@ export enum SystemCommunicationHelmChannelDto {
   ReleaseDto = 'RELEASE'
 }
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationHelmRepositoryConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -38503,7 +39118,7 @@ export type SystemCommunicationHelmRepositoryConfigurationDto = SystemConfigurat
   helmRepositoryUsedBy?: Maybe<SystemCommunicationDeployableWorkload_HelmRepositoryUsedByUnionConnectionDto>;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
-  password?: Maybe<Scalars['String']['output']>;
+  password?: Maybe<OctoSecretStateDto>;
   purpose?: Maybe<SystemCommunicationHelmRepositoryPurposeDto>;
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
   relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
@@ -38520,6 +39135,7 @@ export type SystemCommunicationHelmRepositoryConfigurationDto = SystemConfigurat
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -38528,7 +39144,7 @@ export type SystemCommunicationHelmRepositoryConfigurationDto = SystemConfigurat
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38543,7 +39159,7 @@ export type SystemCommunicationHelmRepositoryConfigurationAssociationsArgsDto = 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38557,7 +39173,7 @@ export type SystemCommunicationHelmRepositoryConfigurationConfiguredByArgsDto = 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationHelmRepositoryUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38571,7 +39187,7 @@ export type SystemCommunicationHelmRepositoryConfigurationHelmRepositoryUsedByAr
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38585,7 +39201,7 @@ export type SystemCommunicationHelmRepositoryConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38599,7 +39215,7 @@ export type SystemCommunicationHelmRepositoryConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38613,7 +39229,7 @@ export type SystemCommunicationHelmRepositoryConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38627,7 +39243,7 @@ export type SystemCommunicationHelmRepositoryConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38641,7 +39257,7 @@ export type SystemCommunicationHelmRepositoryConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/HelmRepositoryConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/HelmRepositoryConfiguration-1' */
 export type SystemCommunicationHelmRepositoryConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38694,6 +39310,7 @@ export type SystemCommunicationHelmRepositoryConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -38787,8 +39404,8 @@ export type SystemCommunicationLenderReferenceInputDto = {
   lenderTenantId?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
-export type SystemCommunicationLentAdapterPoolDto = SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
+export type SystemCommunicationLentAdapterPoolDto = SystemDescribableDto & SystemEntityInterfaceDto & SystemNamedDto & {
   __typename?: 'SystemCommunicationLentAdapterPool';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -38817,6 +39434,7 @@ export type SystemCommunicationLentAdapterPoolDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   sharingMode: SystemCommunicationAdapterSharingModeDto;
@@ -38824,7 +39442,7 @@ export type SystemCommunicationLentAdapterPoolDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38839,7 +39457,7 @@ export type SystemCommunicationLentAdapterPoolAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38853,7 +39471,7 @@ export type SystemCommunicationLentAdapterPoolConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolLentToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38867,7 +39485,7 @@ export type SystemCommunicationLentAdapterPoolLentToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38881,7 +39499,7 @@ export type SystemCommunicationLentAdapterPoolMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38895,7 +39513,7 @@ export type SystemCommunicationLentAdapterPoolMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38909,7 +39527,7 @@ export type SystemCommunicationLentAdapterPoolRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38923,7 +39541,7 @@ export type SystemCommunicationLentAdapterPoolRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LentAdapterPool-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LentAdapterPool-1' */
 export type SystemCommunicationLentAdapterPoolTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -38978,6 +39596,7 @@ export type SystemCommunicationLentAdapterPoolInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   sharingMode?: InputMaybe<SystemCommunicationAdapterSharingModeDto>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -39067,7 +39686,7 @@ export enum SystemCommunicationLifecycleStateDto {
   WakingDto = 'WAKING'
 }
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationLoxoneConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -39079,7 +39698,7 @@ export type SystemCommunicationLoxoneConfigurationDto = SystemConfigurationInter
   mappingTargets?: Maybe<Array<SystemCommunicationMappingTargetDto>>;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
-  password: Scalars['String']['output'];
+  password?: Maybe<OctoSecretStateDto>;
   pollIntervalSeconds?: Maybe<Scalars['Int']['output']>;
   port: Scalars['Int']['output'];
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
@@ -39096,6 +39715,7 @@ export type SystemCommunicationLoxoneConfigurationDto = SystemConfigurationInter
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -39104,7 +39724,7 @@ export type SystemCommunicationLoxoneConfigurationDto = SystemConfigurationInter
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39119,7 +39739,7 @@ export type SystemCommunicationLoxoneConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39133,7 +39753,7 @@ export type SystemCommunicationLoxoneConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39147,7 +39767,7 @@ export type SystemCommunicationLoxoneConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39161,7 +39781,7 @@ export type SystemCommunicationLoxoneConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39175,7 +39795,7 @@ export type SystemCommunicationLoxoneConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39189,7 +39809,7 @@ export type SystemCommunicationLoxoneConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39203,7 +39823,7 @@ export type SystemCommunicationLoxoneConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/LoxoneConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/LoxoneConfiguration-1' */
 export type SystemCommunicationLoxoneConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39257,6 +39877,7 @@ export type SystemCommunicationLoxoneConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -39317,14 +39938,15 @@ export type SystemCommunicationMappingTargetInputDto = {
   sourceIdentifier?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
-export type SystemCommunicationMicrosoftGraphConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
-  __typename?: 'SystemCommunicationMicrosoftGraphConfiguration';
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
+  __typename?: 'SystemCommunicationMcpConfiguration';
+  accessToken?: Maybe<OctoSecretStateDto>;
+  allowAllTools?: Maybe<Scalars['Boolean']['output']>;
+  allowCallerDelegation?: Maybe<Scalars['Boolean']['output']>;
+  allowedToolNames?: Maybe<Array<Scalars['String']['output']>>;
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
-  azureTenantId: Scalars['String']['output'];
   ckTypeId: Scalars['RtCkTypeId']['output'];
-  clientId: Scalars['String']['output'];
-  clientSecret: Scalars['String']['output'];
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   constructionKitType?: Maybe<CkTypeDto>;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
@@ -39343,6 +39965,241 @@ export type SystemCommunicationMicrosoftGraphConfigurationDto = SystemConfigurat
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  serverUrl: Scalars['String']['output'];
+  serviceAccountConfigurationName?: Maybe<Scalars['String']['output']>;
+  taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
+  usedBy?: Maybe<SystemCommunicationPipeline_UsedByUnionConnectionDto>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationAssociationsArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckId: Scalars['String']['input'];
+  direction: GraphDirectionDto;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  includeIndirect?: InputMaybe<Scalars['Boolean']['input']>;
+  roleId: Scalars['String']['input'];
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationConfiguredByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationMapsFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationMapsToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationRelatesFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationRelatesToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationTaggedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/McpConfiguration-1' */
+export type SystemCommunicationMcpConfigurationUsedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** A connection to `SystemCommunicationMcpConfiguration`. */
+export type SystemCommunicationMcpConfigurationConnectionDto = {
+  __typename?: 'SystemCommunicationMcpConfigurationConnection';
+  /** Result of aggregating the items of the result set. */
+  aggregation?: Maybe<AggregationDto>;
+  /** Information to aid in pagination. */
+  edges?: Maybe<Array<Maybe<SystemCommunicationMcpConfigurationEdgeDto>>>;
+  /** Result of aggregating the items by fields. */
+  fieldAggregations?: Maybe<Array<Maybe<FieldAggregationDto>>>;
+  /** A list of all of the objects returned in the connection. This is a convenience field provided for quickly exploring the API; rather than querying for "{ edges { node } }" when no edge data is needed, this field can be used instead. Note that when clients like Relay need to fetch the "cursor" field on the edge to enable efficient pagination, this shortcut cannot be used, and the full "{ edges { node } } " version should be used instead. */
+  items?: Maybe<Array<Maybe<SystemCommunicationMcpConfigurationDto>>>;
+  /** Information to aid in pagination. */
+  pageInfo?: Maybe<PageInfoDto>;
+  /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
+  totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** An edge in a connection from an object to another object of type `SystemCommunicationMcpConfiguration`. */
+export type SystemCommunicationMcpConfigurationEdgeDto = {
+  __typename?: 'SystemCommunicationMcpConfigurationEdge';
+  /** A cursor for use in pagination */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge */
+  node?: Maybe<SystemCommunicationMcpConfigurationDto>;
+};
+
+export type SystemCommunicationMcpConfigurationInputDto = {
+  accessToken?: InputMaybe<Scalars['String']['input']>;
+  allowAllTools?: InputMaybe<Scalars['Boolean']['input']>;
+  allowCallerDelegation?: InputMaybe<Scalars['Boolean']['input']>;
+  allowedToolNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
+  rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
+  rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  serverUrl?: InputMaybe<Scalars['String']['input']>;
+  serviceAccountConfigurationName?: InputMaybe<Scalars['String']['input']>;
+  taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+};
+
+export type SystemCommunicationMcpConfigurationInputUpdateDto = {
+  /** Names of Secret attributes to clear (camelCase, like the item's attribute fields). Clearing is always explicit: a secret that is omitted, null or "" in the item stays unchanged. Clearing a required secret is an error. */
+  clearSecretAttributes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Item to update */
+  item: SystemCommunicationMcpConfigurationInputDto;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+};
+
+export type SystemCommunicationMcpConfigurationMutationsDto = {
+  __typename?: 'SystemCommunicationMcpConfigurationMutations';
+  /** Creates new entities of type 'SystemCommunicationMcpConfiguration'. */
+  create?: Maybe<Array<Maybe<SystemCommunicationMcpConfigurationDto>>>;
+  /** Updates existing entity of type 'SystemCommunicationMcpConfiguration'. */
+  update?: Maybe<Array<Maybe<SystemCommunicationMcpConfigurationDto>>>;
+};
+
+
+export type SystemCommunicationMcpConfigurationMutationsCreateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationMcpConfigurationInputDto>>;
+};
+
+
+export type SystemCommunicationMcpConfigurationMutationsUpdateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationMcpConfigurationInputUpdateDto>>;
+};
+
+export type SystemCommunicationMcpConfigurationUpdateDto = {
+  __typename?: 'SystemCommunicationMcpConfigurationUpdate';
+  /** The corresponding item */
+  item?: Maybe<SystemCommunicationMcpConfigurationDto>;
+  updateState?: Maybe<UpdateTypeDto>;
+};
+
+export type SystemCommunicationMcpConfigurationUpdateMessageDto = {
+  __typename?: 'SystemCommunicationMcpConfigurationUpdateMessage';
+  /** The corresponding items */
+  items?: Maybe<Array<Maybe<SystemCommunicationMcpConfigurationUpdateDto>>>;
+};
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
+export type SystemCommunicationMicrosoftGraphConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
+  __typename?: 'SystemCommunicationMicrosoftGraphConfiguration';
+  associations?: Maybe<RtEntityGenericDtoConnectionDto>;
+  azureTenantId: Scalars['String']['output'];
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  clientId: Scalars['String']['output'];
+  clientSecret?: Maybe<OctoSecretStateDto>;
+  configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
+  mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
+  relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
+  rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
+  rtBlueprintLocked?: Maybe<Scalars['Boolean']['output']>;
+  rtBlueprintSource?: Maybe<Scalars['String']['output']>;
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -39350,7 +40207,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationDto = SystemConfigurat
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39365,7 +40222,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationAssociationsArgsDto = 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39379,7 +40236,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationConfiguredByArgsDto = 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39393,7 +40250,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39407,7 +40264,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39421,7 +40278,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39435,7 +40292,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39449,7 +40306,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/MicrosoftGraphConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MicrosoftGraphConfiguration-1' */
 export type SystemCommunicationMicrosoftGraphConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39500,6 +40357,7 @@ export type SystemCommunicationMicrosoftGraphConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -39544,8 +40402,241 @@ export type SystemCommunicationMicrosoftGraphConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationMicrosoftGraphConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
-export type SystemCommunicationPipelineDto = SystemCommunicationDeployableEntityInterfaceDto & SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
+  __typename?: 'SystemCommunicationMqttConfiguration';
+  associations?: Maybe<RtEntityGenericDtoConnectionDto>;
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  host: Scalars['String']['output'];
+  isSslEnabled: Scalars['Boolean']['output'];
+  mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
+  mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  password?: Maybe<OctoSecretStateDto>;
+  port: Scalars['Int']['output'];
+  relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
+  relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
+  rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
+  rtBlueprintLocked?: Maybe<Scalars['Boolean']['output']>;
+  rtBlueprintSource?: Maybe<Scalars['String']['output']>;
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
+  usedBy?: Maybe<SystemCommunicationPipeline_UsedByUnionConnectionDto>;
+  username: Scalars['String']['output'];
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationAssociationsArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckId: Scalars['String']['input'];
+  direction: GraphDirectionDto;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  includeIndirect?: InputMaybe<Scalars['Boolean']['input']>;
+  roleId: Scalars['String']['input'];
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationConfiguredByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationMapsFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationMapsToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationRelatesFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationRelatesToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationTaggedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/MqttConfiguration-1' */
+export type SystemCommunicationMqttConfigurationUsedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** A connection to `SystemCommunicationMqttConfiguration`. */
+export type SystemCommunicationMqttConfigurationConnectionDto = {
+  __typename?: 'SystemCommunicationMqttConfigurationConnection';
+  /** Result of aggregating the items of the result set. */
+  aggregation?: Maybe<AggregationDto>;
+  /** Information to aid in pagination. */
+  edges?: Maybe<Array<Maybe<SystemCommunicationMqttConfigurationEdgeDto>>>;
+  /** Result of aggregating the items by fields. */
+  fieldAggregations?: Maybe<Array<Maybe<FieldAggregationDto>>>;
+  /** A list of all of the objects returned in the connection. This is a convenience field provided for quickly exploring the API; rather than querying for "{ edges { node } }" when no edge data is needed, this field can be used instead. Note that when clients like Relay need to fetch the "cursor" field on the edge to enable efficient pagination, this shortcut cannot be used, and the full "{ edges { node } } " version should be used instead. */
+  items?: Maybe<Array<Maybe<SystemCommunicationMqttConfigurationDto>>>;
+  /** Information to aid in pagination. */
+  pageInfo?: Maybe<PageInfoDto>;
+  /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
+  totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** An edge in a connection from an object to another object of type `SystemCommunicationMqttConfiguration`. */
+export type SystemCommunicationMqttConfigurationEdgeDto = {
+  __typename?: 'SystemCommunicationMqttConfigurationEdge';
+  /** A cursor for use in pagination */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge */
+  node?: Maybe<SystemCommunicationMqttConfigurationDto>;
+};
+
+export type SystemCommunicationMqttConfigurationInputDto = {
+  configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  host?: InputMaybe<Scalars['String']['input']>;
+  isSslEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  password?: InputMaybe<Scalars['String']['input']>;
+  port?: InputMaybe<Scalars['Int']['input']>;
+  relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
+  rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
+  rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  username?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SystemCommunicationMqttConfigurationInputUpdateDto = {
+  /** Names of Secret attributes to clear (camelCase, like the item's attribute fields). Clearing is always explicit: a secret that is omitted, null or "" in the item stays unchanged. Clearing a required secret is an error. */
+  clearSecretAttributes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Item to update */
+  item: SystemCommunicationMqttConfigurationInputDto;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+};
+
+export type SystemCommunicationMqttConfigurationMutationsDto = {
+  __typename?: 'SystemCommunicationMqttConfigurationMutations';
+  /** Creates new entities of type 'SystemCommunicationMqttConfiguration'. */
+  create?: Maybe<Array<Maybe<SystemCommunicationMqttConfigurationDto>>>;
+  /** Updates existing entity of type 'SystemCommunicationMqttConfiguration'. */
+  update?: Maybe<Array<Maybe<SystemCommunicationMqttConfigurationDto>>>;
+};
+
+
+export type SystemCommunicationMqttConfigurationMutationsCreateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationMqttConfigurationInputDto>>;
+};
+
+
+export type SystemCommunicationMqttConfigurationMutationsUpdateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationMqttConfigurationInputUpdateDto>>;
+};
+
+export type SystemCommunicationMqttConfigurationUpdateDto = {
+  __typename?: 'SystemCommunicationMqttConfigurationUpdate';
+  /** The corresponding item */
+  item?: Maybe<SystemCommunicationMqttConfigurationDto>;
+  updateState?: Maybe<UpdateTypeDto>;
+};
+
+export type SystemCommunicationMqttConfigurationUpdateMessageDto = {
+  __typename?: 'SystemCommunicationMqttConfigurationUpdateMessage';
+  /** The corresponding items */
+  items?: Maybe<Array<Maybe<SystemCommunicationMqttConfigurationUpdateDto>>>;
+};
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
+export type SystemCommunicationPipelineDto = SystemCommunicationDeployableEntityInterfaceDto & SystemDescribableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationPipeline';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -39583,6 +40674,7 @@ export type SystemCommunicationPipelineDto = SystemCommunicationDeployableEntity
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   sendsDataTo?: Maybe<SystemCommunicationPipeline_SendsDataToUnionConnectionDto>;
@@ -39593,7 +40685,7 @@ export type SystemCommunicationPipelineDto = SystemCommunicationDeployableEntity
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39608,7 +40700,7 @@ export type SystemCommunicationPipelineAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39622,7 +40714,7 @@ export type SystemCommunicationPipelineConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineExecutedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39636,7 +40728,7 @@ export type SystemCommunicationPipelineExecutedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineExecutedPipelineArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39650,7 +40742,7 @@ export type SystemCommunicationPipelineExecutedPipelineArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineIsUsingArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39664,7 +40756,7 @@ export type SystemCommunicationPipelineIsUsingArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39678,7 +40770,7 @@ export type SystemCommunicationPipelineMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39692,7 +40784,7 @@ export type SystemCommunicationPipelineMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineParentArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39706,7 +40798,7 @@ export type SystemCommunicationPipelineParentArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineReceivesDataFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39720,7 +40812,7 @@ export type SystemCommunicationPipelineReceivesDataFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39734,7 +40826,7 @@ export type SystemCommunicationPipelineRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39748,7 +40840,7 @@ export type SystemCommunicationPipelineRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineSendsDataToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39762,7 +40854,7 @@ export type SystemCommunicationPipelineSendsDataToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineStatisticsForPipelineArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39776,7 +40868,7 @@ export type SystemCommunicationPipelineStatisticsForPipelineArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39790,7 +40882,7 @@ export type SystemCommunicationPipelineTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Pipeline-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Pipeline-1' */
 export type SystemCommunicationPipelineTriggersArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39820,6 +40912,34 @@ export type SystemCommunicationPipelineConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Runtime entities of construction kit record 'System.Communication/PipelineDebugResult' */
+export type SystemCommunicationPipelineDebugResultDto = {
+  __typename?: 'SystemCommunicationPipelineDebugResult';
+  appliedToRunningAdapter: Scalars['Boolean']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  enabled: Scalars['Boolean']['output'];
+};
+
+export type SystemCommunicationPipelineDebugResultInputDto = {
+  appliedToRunningAdapter?: InputMaybe<Scalars['Boolean']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Parameters of the CK method 'System.Communication/Pipeline.Deploy-1'. */
+export type SystemCommunicationPipelineDeployMethodInputDto = {
+  /** RtId (24 hexadecimal characters) of the adapter to deploy to. Default: the adapter the pipeline is assigned to. */
+  adapterRtId?: InputMaybe<Scalars['String']['input']>;
+  /** A pipeline definition (YAML) that replaces the stored one before the deploy. Default: the stored definition. Sensitive: a definition can carry credentials, so it is never logged, audited or traced. */
+  pipelineDefinition?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/Pipeline.Deploy-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationPipelineDeployMethodResultDto = {
+  __typename?: 'SystemCommunicationPipelineDeployMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemCommunicationPipeline`. */
 export type SystemCommunicationPipelineEdgeDto = {
   __typename?: 'SystemCommunicationPipelineEdge';
@@ -39829,7 +40949,24 @@ export type SystemCommunicationPipelineEdgeDto = {
   node?: Maybe<SystemCommunicationPipelineDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Parameters of the CK method 'System.Communication/Pipeline.Execute-1'. */
+export type SystemCommunicationPipelineExecuteMethodInputDto = {
+  /** Input of the execution (the REST request body). Sensitive: input data is never logged, audited or traced. For an execution on a Leased adapter (not a dry run) the input is stored in the PipelineExecution entity of the tenant and stays there after the run (a retry copies it into the new execution), exactly as with REST. */
+  input?: InputMaybe<Scalars['String']['input']>;
+  /** True runs the pipeline with every dry-run-honouring Load node suppressing its side effect. Default false. */
+  isDryRun?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/Pipeline.Execute-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationPipelineExecuteMethodResultDto = {
+  __typename?: 'SystemCommunicationPipelineExecuteMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationPipelineExecutionStartResultDto>;
+};
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationPipelineExecution';
   adapterExecutions?: Maybe<SystemCommunicationAdapter_AdapterExecutionsUnionConnectionDto>;
@@ -39848,6 +40985,7 @@ export type SystemCommunicationPipelineExecutionDto = SystemEntityInterfaceDto &
   durationMs?: Maybe<Scalars['Int']['output']>;
   errorMessage?: Maybe<Scalars['String']['output']>;
   executionId: Scalars['String']['output'];
+  failureKind?: Maybe<SystemCommunicationPipelineExecutionFailureKindDto>;
   inputData?: Maybe<Scalars['String']['output']>;
   leaseGrantedAt?: Maybe<Scalars['DateTime']['output']>;
   leaseReleasedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -39874,8 +41012,10 @@ export type SystemCommunicationPipelineExecutionDto = SystemEntityInterfaceDto &
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  sealedCaller?: Maybe<Scalars['String']['output']>;
   startedAt?: Maybe<Scalars['DateTime']['output']>;
   status: SystemCommunicationPipelineExecutionStatusDto;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -39883,7 +41023,7 @@ export type SystemCommunicationPipelineExecutionDto = SystemEntityInterfaceDto &
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionAdapterExecutionsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39897,7 +41037,7 @@ export type SystemCommunicationPipelineExecutionAdapterExecutionsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39912,7 +41052,7 @@ export type SystemCommunicationPipelineExecutionAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39926,7 +41066,7 @@ export type SystemCommunicationPipelineExecutionConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39940,7 +41080,7 @@ export type SystemCommunicationPipelineExecutionMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39954,7 +41094,7 @@ export type SystemCommunicationPipelineExecutionMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionPipelineExecutionsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39968,7 +41108,7 @@ export type SystemCommunicationPipelineExecutionPipelineExecutionsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39982,7 +41122,7 @@ export type SystemCommunicationPipelineExecutionRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -39996,7 +41136,7 @@ export type SystemCommunicationPipelineExecutionRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineExecution-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineExecution-1' */
 export type SystemCommunicationPipelineExecutionTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40041,6 +41181,12 @@ export type SystemCommunicationPipelineExecutionEdgeDto = {
   node?: Maybe<SystemCommunicationPipelineExecutionDto>;
 };
 
+/** Runtime entities of construction kit enum 'System.Communication/PipelineExecutionFailureKind' */
+export enum SystemCommunicationPipelineExecutionFailureKindDto {
+  FailedDto = 'FAILED',
+  OutcomeUnknownDto = 'OUTCOME_UNKNOWN'
+}
+
 export type SystemCommunicationPipelineExecutionInputDto = {
   adapterExecutions?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   callerAccessToken?: InputMaybe<Scalars['String']['input']>;
@@ -40055,6 +41201,7 @@ export type SystemCommunicationPipelineExecutionInputDto = {
   durationMs?: InputMaybe<Scalars['Int']['input']>;
   errorMessage?: InputMaybe<Scalars['String']['input']>;
   executionId?: InputMaybe<Scalars['String']['input']>;
+  failureKind?: InputMaybe<SystemCommunicationPipelineExecutionFailureKindDto>;
   inputData?: InputMaybe<Scalars['String']['input']>;
   leaseGrantedAt?: InputMaybe<Scalars['DateTime']['input']>;
   leaseReleasedAt?: InputMaybe<Scalars['DateTime']['input']>;
@@ -40072,7 +41219,9 @@ export type SystemCommunicationPipelineExecutionInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  sealedCaller?: InputMaybe<Scalars['String']['input']>;
   startedAt?: InputMaybe<Scalars['DateTime']['input']>;
   status?: InputMaybe<SystemCommunicationPipelineExecutionStatusDto>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -40103,6 +41252,19 @@ export type SystemCommunicationPipelineExecutionMutationsCreateArgsDto = {
 
 export type SystemCommunicationPipelineExecutionMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationPipelineExecutionInputUpdateDto>>;
+};
+
+/** Runtime entities of construction kit record 'System.Communication/PipelineExecutionStartResult' */
+export type SystemCommunicationPipelineExecutionStartResultDto = {
+  __typename?: 'SystemCommunicationPipelineExecutionStartResult';
+  constructionKitType?: Maybe<CkTypeDto>;
+  executionId: Scalars['String']['output'];
+  startedAt: Scalars['DateTime']['output'];
+};
+
+export type SystemCommunicationPipelineExecutionStartResultInputDto = {
+  executionId?: InputMaybe<Scalars['String']['input']>;
+  startedAt?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 /** Runtime entities of construction kit enum 'System.Communication/PipelineExecutionStatus' */
@@ -40211,6 +41373,7 @@ export type SystemCommunicationPipelineInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   sendsDataTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   statisticsForPipeline?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -40227,10 +41390,50 @@ export type SystemCommunicationPipelineInputUpdateDto = {
   rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
 };
 
+/** Runtime entities of construction kit record 'System.Communication/PipelineMoveResult' */
+export type SystemCommunicationPipelineMoveResultDto = {
+  __typename?: 'SystemCommunicationPipelineMoveResult';
+  constructionKitType?: Maybe<CkTypeDto>;
+  newAdapterRtId: Scalars['String']['output'];
+  oldAdapterRtId: Scalars['String']['output'];
+  warning?: Maybe<Scalars['String']['output']>;
+};
+
+export type SystemCommunicationPipelineMoveResultInputDto = {
+  newAdapterRtId?: InputMaybe<Scalars['String']['input']>;
+  oldAdapterRtId?: InputMaybe<Scalars['String']['input']>;
+  warning?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Parameters of the CK method 'System.Communication/Pipeline.MoveToAdapter-1'. */
+export type SystemCommunicationPipelineMoveToAdapterMethodInputDto = {
+  /** True redeploys the pipeline on the new adapter after the move. Default false. */
+  redeploy?: InputMaybe<Scalars['Boolean']['input']>;
+  /** RtId (24 hexadecimal characters) of the new adapter. */
+  targetAdapterRtId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Communication/Pipeline.MoveToAdapter-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationPipelineMoveToAdapterMethodResultDto = {
+  __typename?: 'SystemCommunicationPipelineMoveToAdapterMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationPipelineMoveResultDto>;
+};
+
 export type SystemCommunicationPipelineMutationsDto = {
   __typename?: 'SystemCommunicationPipelineMutations';
   /** Creates new entities of type 'SystemCommunicationPipeline'. */
   create?: Maybe<Array<Maybe<SystemCommunicationPipelineDto>>>;
+  /** Validates, persists and deploys the pipeline to its adapter (REST POST Pipeline/deploy). Wakes a hibernated OnDemand adapter first; a Leased adapter receives the definition with its next lease. Calls the CK method 'System.Communication/Pipeline.Deploy-1'. */
+  deploy?: Maybe<SystemCommunicationPipelineDeployMethodResultDto>;
+  /** Starts one execution of the pipeline on its adapter and returns its id without waiting for the end (REST POST Pipeline/execute). The caller is passed to a FromExecutePipelineCommand pipeline as with REST. Calls the CK method 'System.Communication/Pipeline.Execute-1'. */
+  execute?: Maybe<SystemCommunicationPipelineExecuteMethodResultDto>;
+  /** Assigns the pipeline to another adapter and optionally redeploys it there (REST PATCH Pipeline/move-to-adapter, one pipeline per call). A failed redeploy does not roll the move back; the result carries a warning. Unlike REST, redeploy also runs when the pipeline already points at the target adapter, so a retried call still deploys. Calls the CK method 'System.Communication/Pipeline.MoveToAdapter-1'. */
+  moveToAdapter?: Maybe<SystemCommunicationPipelineMoveToAdapterMethodResultDto>;
+  /** Switches debug capture of the pipeline on or off, persists it and re-pushes the data flow when the adapter is online (REST PATCH Pipeline/{pipelineRtId}/debug). An offline adapter receives the change with its next deploy. Calls the CK method 'System.Communication/Pipeline.SetDebugging-1'. */
+  setDebugging?: Maybe<SystemCommunicationPipelineSetDebuggingMethodResultDto>;
   /** Updates existing entity of type 'SystemCommunicationPipeline'. */
   update?: Maybe<Array<Maybe<SystemCommunicationPipelineDto>>>;
 };
@@ -40241,11 +41444,275 @@ export type SystemCommunicationPipelineMutationsCreateArgsDto = {
 };
 
 
+export type SystemCommunicationPipelineMutationsDeployArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemCommunicationPipelineDeployMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationPipelineMutationsExecuteArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemCommunicationPipelineExecuteMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationPipelineMutationsMoveToAdapterArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemCommunicationPipelineMoveToAdapterMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemCommunicationPipelineMutationsSetDebuggingArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemCommunicationPipelineSetDebuggingMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemCommunicationPipelineMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationPipelineInputUpdateDto>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantDto = SystemEntityInterfaceDto & {
+  __typename?: 'SystemCommunicationPipelineRoleGrant';
+  adapterReferences?: Maybe<Array<Scalars['String']['output']>>;
+  associations?: Maybe<RtEntityGenericDtoConnectionDto>;
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  enabled?: Maybe<Scalars['Boolean']['output']>;
+  grantScope?: Maybe<SystemCommunicationPipelineRoleGrantScopeDto>;
+  grantedRoleNames: Array<Scalars['String']['output']>;
+  mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
+  mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
+  relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
+  rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
+  rtBlueprintLocked?: Maybe<Scalars['Boolean']['output']>;
+  rtBlueprintSource?: Maybe<Scalars['String']['output']>;
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantAssociationsArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckId: Scalars['String']['input'];
+  direction: GraphDirectionDto;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  includeIndirect?: InputMaybe<Scalars['Boolean']['input']>;
+  roleId: Scalars['String']['input'];
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantConfiguredByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantMapsFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantMapsToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantRelatesFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantRelatesToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineRoleGrant-1' */
+export type SystemCommunicationPipelineRoleGrantTaggedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** A connection to `SystemCommunicationPipelineRoleGrant`. */
+export type SystemCommunicationPipelineRoleGrantConnectionDto = {
+  __typename?: 'SystemCommunicationPipelineRoleGrantConnection';
+  /** Result of aggregating the items of the result set. */
+  aggregation?: Maybe<AggregationDto>;
+  /** Information to aid in pagination. */
+  edges?: Maybe<Array<Maybe<SystemCommunicationPipelineRoleGrantEdgeDto>>>;
+  /** Result of aggregating the items by fields. */
+  fieldAggregations?: Maybe<Array<Maybe<FieldAggregationDto>>>;
+  /** A list of all of the objects returned in the connection. This is a convenience field provided for quickly exploring the API; rather than querying for "{ edges { node } }" when no edge data is needed, this field can be used instead. Note that when clients like Relay need to fetch the "cursor" field on the edge to enable efficient pagination, this shortcut cannot be used, and the full "{ edges { node } } " version should be used instead. */
+  items?: Maybe<Array<Maybe<SystemCommunicationPipelineRoleGrantDto>>>;
+  /** Information to aid in pagination. */
+  pageInfo?: Maybe<PageInfoDto>;
+  /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
+  totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** An edge in a connection from an object to another object of type `SystemCommunicationPipelineRoleGrant`. */
+export type SystemCommunicationPipelineRoleGrantEdgeDto = {
+  __typename?: 'SystemCommunicationPipelineRoleGrantEdge';
+  /** A cursor for use in pagination */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge */
+  node?: Maybe<SystemCommunicationPipelineRoleGrantDto>;
+};
+
+export type SystemCommunicationPipelineRoleGrantInputDto = {
+  adapterReferences?: InputMaybe<Array<Scalars['String']['input']>>;
+  configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  grantScope?: InputMaybe<SystemCommunicationPipelineRoleGrantScopeDto>;
+  grantedRoleNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
+  rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
+  rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+};
+
+export type SystemCommunicationPipelineRoleGrantInputUpdateDto = {
+  /** Names of Secret attributes to clear (camelCase, like the item's attribute fields). Clearing is always explicit: a secret that is omitted, null or "" in the item stays unchanged. Clearing a required secret is an error. */
+  clearSecretAttributes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Item to update */
+  item: SystemCommunicationPipelineRoleGrantInputDto;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+};
+
+export type SystemCommunicationPipelineRoleGrantMutationsDto = {
+  __typename?: 'SystemCommunicationPipelineRoleGrantMutations';
+  /** Creates new entities of type 'SystemCommunicationPipelineRoleGrant'. */
+  create?: Maybe<Array<Maybe<SystemCommunicationPipelineRoleGrantDto>>>;
+  /** Updates existing entity of type 'SystemCommunicationPipelineRoleGrant'. */
+  update?: Maybe<Array<Maybe<SystemCommunicationPipelineRoleGrantDto>>>;
+};
+
+
+export type SystemCommunicationPipelineRoleGrantMutationsCreateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationPipelineRoleGrantInputDto>>;
+};
+
+
+export type SystemCommunicationPipelineRoleGrantMutationsUpdateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationPipelineRoleGrantInputUpdateDto>>;
+};
+
+/** Runtime entities of construction kit enum 'System.Communication/PipelineRoleGrantScope' */
+export enum SystemCommunicationPipelineRoleGrantScopeDto {
+  AllAdaptersDto = 'ALL_ADAPTERS',
+  ListedAdaptersDto = 'LISTED_ADAPTERS'
+}
+
+export type SystemCommunicationPipelineRoleGrantUpdateDto = {
+  __typename?: 'SystemCommunicationPipelineRoleGrantUpdate';
+  /** The corresponding item */
+  item?: Maybe<SystemCommunicationPipelineRoleGrantDto>;
+  updateState?: Maybe<UpdateTypeDto>;
+};
+
+export type SystemCommunicationPipelineRoleGrantUpdateMessageDto = {
+  __typename?: 'SystemCommunicationPipelineRoleGrantUpdateMessage';
+  /** The corresponding items */
+  items?: Maybe<Array<Maybe<SystemCommunicationPipelineRoleGrantUpdateDto>>>;
+};
+
+/** Parameters of the CK method 'System.Communication/Pipeline.SetDebugging-1'. */
+export type SystemCommunicationPipelineSetDebuggingMethodInputDto = {
+  /** The desired debug state. */
+  enabled: Scalars['Boolean']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Communication/Pipeline.SetDebugging-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationPipelineSetDebuggingMethodResultDto = {
+  __typename?: 'SystemCommunicationPipelineSetDebuggingMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemCommunicationPipelineDebugResultDto>;
+};
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationPipelineStatistics';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -40285,13 +41752,14 @@ export type SystemCommunicationPipelineStatisticsDto = SystemEntityInterfaceDto 
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40306,7 +41774,7 @@ export type SystemCommunicationPipelineStatisticsAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40320,7 +41788,7 @@ export type SystemCommunicationPipelineStatisticsConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40334,7 +41802,7 @@ export type SystemCommunicationPipelineStatisticsMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40348,7 +41816,7 @@ export type SystemCommunicationPipelineStatisticsMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsPipelineStatisticsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40362,7 +41830,7 @@ export type SystemCommunicationPipelineStatisticsPipelineStatisticsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40376,7 +41844,7 @@ export type SystemCommunicationPipelineStatisticsRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40390,7 +41858,7 @@ export type SystemCommunicationPipelineStatisticsRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineStatistics-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineStatistics-1' */
 export type SystemCommunicationPipelineStatisticsTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40474,6 +41942,7 @@ export type SystemCommunicationPipelineStatisticsInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -40546,8 +42015,8 @@ export type SystemCommunicationPipelineStatistics_StatisticsForPipelineUnionEdge
   node?: Maybe<SystemCommunicationPipelineStatistics_StatisticsForPipelineUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
-export type SystemCommunicationPipelineTriggerDto = SystemCommunicationDeployableEntityInterfaceDto & SystemEntityInterfaceDto & {
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
+export type SystemCommunicationPipelineTriggerDto = SystemCommunicationDeployableEntityInterfaceDto & SystemDescribableDto & SystemEnableableDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationPipelineTrigger';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -40579,6 +42048,7 @@ export type SystemCommunicationPipelineTriggerDto = SystemCommunicationDeployabl
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   statusMessage?: Maybe<Scalars['String']['output']>;
@@ -40587,7 +42057,7 @@ export type SystemCommunicationPipelineTriggerDto = SystemCommunicationDeployabl
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40602,7 +42072,7 @@ export type SystemCommunicationPipelineTriggerAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40616,7 +42086,7 @@ export type SystemCommunicationPipelineTriggerConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40630,7 +42100,7 @@ export type SystemCommunicationPipelineTriggerMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40644,7 +42114,7 @@ export type SystemCommunicationPipelineTriggerMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerParentArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40658,7 +42128,7 @@ export type SystemCommunicationPipelineTriggerParentArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40672,7 +42142,7 @@ export type SystemCommunicationPipelineTriggerRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40686,7 +42156,7 @@ export type SystemCommunicationPipelineTriggerRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40700,7 +42170,7 @@ export type SystemCommunicationPipelineTriggerTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/PipelineTrigger-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PipelineTrigger-1' */
 export type SystemCommunicationPipelineTriggerTriggeredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -40728,6 +42198,23 @@ export type SystemCommunicationPipelineTriggerConnectionDto = {
   pageInfo?: Maybe<PageInfoDto>;
   /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
   totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** Parameters of the CK method 'System.Communication/PipelineTrigger.DeployAll-1'. */
+export type SystemCommunicationPipelineTriggerDeployAllMethodInputDto = {
+  /** Selection (AB#9387): only the triggers of this data flow of the calling tenant. */
+  dataFlowRtId?: InputMaybe<Scalars['String']['input']>;
+  /** Selection (AB#9387): only the triggers that trigger this pipeline of the calling tenant. */
+  pipelineRtId?: InputMaybe<Scalars['String']['input']>;
+  /** Selection (AB#9387): only these pipeline triggers of the calling tenant (RtIds, 24 hexadecimal characters each). At most one of triggerRtIds, pipelineRtId and dataFlowRtId. Default (none of them): every trigger of the tenant. */
+  triggerRtIds?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/PipelineTrigger.DeployAll-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationPipelineTriggerDeployAllMethodResultDto = {
+  __typename?: 'SystemCommunicationPipelineTriggerDeployAllMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** An edge in a connection from an object to another object of type `SystemCommunicationPipelineTrigger`. */
@@ -40758,6 +42245,7 @@ export type SystemCommunicationPipelineTriggerInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   statusMessage?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -40776,6 +42264,10 @@ export type SystemCommunicationPipelineTriggerMutationsDto = {
   __typename?: 'SystemCommunicationPipelineTriggerMutations';
   /** Creates new entities of type 'SystemCommunicationPipelineTrigger'. */
   create?: Maybe<Array<Maybe<SystemCommunicationPipelineTriggerDto>>>;
+  /** Deploys the schedules of the pipeline triggers of the calling tenant (REST POST PipelineTrigger/deploy). Without a selection: removes the tenant's schedules, then schedules each enabled trigger with its pipelines. With a selection (AB#9387): removes and schedules only the selected triggers; every other trigger and its schedule stays untouched. A refused selection (more than one kind, an empty or malformed id list, an id that is no trigger, pipeline or data flow of the tenant) or a pipeline or data flow without triggers answers PIPELINE_TRIGGERS_DEPLOY_FAILED with parameter reason selection-invalid or selection-empty before anything changes. A trigger without pipelines is set to Error and skipped. Calls the CK method 'System.Communication/PipelineTrigger.DeployAll-1'. */
+  deployAll?: Maybe<SystemCommunicationPipelineTriggerDeployAllMethodResultDto>;
+  /** Removes the schedules of the pipeline triggers of the calling tenant and sets them Paused (REST POST PipelineTrigger/undeploy). Blueprint installs and updates, tenant stops and starts keep the pause; DeployAll or a data-flow deploy ends it. Without a selection: every trigger of the tenant. With a selection (AB#9387): only the selected triggers; every other trigger and its schedule stays untouched. A refused or empty selection answers PIPELINE_TRIGGERS_UNDEPLOY_FAILED with parameter reason selection-invalid or selection-empty before anything changes. Calls the CK method 'System.Communication/PipelineTrigger.UndeployAll-1'. */
+  undeployAll?: Maybe<SystemCommunicationPipelineTriggerUndeployAllMethodResultDto>;
   /** Updates existing entity of type 'SystemCommunicationPipelineTrigger'. */
   update?: Maybe<Array<Maybe<SystemCommunicationPipelineTriggerDto>>>;
 };
@@ -40783,6 +42275,18 @@ export type SystemCommunicationPipelineTriggerMutationsDto = {
 
 export type SystemCommunicationPipelineTriggerMutationsCreateArgsDto = {
   entities: Array<InputMaybe<SystemCommunicationPipelineTriggerInputDto>>;
+};
+
+
+export type SystemCommunicationPipelineTriggerMutationsDeployAllArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemCommunicationPipelineTriggerDeployAllMethodInputDto>;
+};
+
+
+export type SystemCommunicationPipelineTriggerMutationsUndeployAllArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemCommunicationPipelineTriggerUndeployAllMethodInputDto>;
 };
 
 
@@ -40797,6 +42301,23 @@ export enum SystemCommunicationPipelineTriggerTypeDto {
   ScheduledDto = 'SCHEDULED',
   StartupDto = 'STARTUP'
 }
+
+/** Parameters of the CK method 'System.Communication/PipelineTrigger.UndeployAll-1'. */
+export type SystemCommunicationPipelineTriggerUndeployAllMethodInputDto = {
+  /** Selection (AB#9387): only the triggers of this data flow of the calling tenant. */
+  dataFlowRtId?: InputMaybe<Scalars['String']['input']>;
+  /** Selection (AB#9387): only the triggers that trigger this pipeline of the calling tenant. */
+  pipelineRtId?: InputMaybe<Scalars['String']['input']>;
+  /** Selection (AB#9387): only these pipeline triggers of the calling tenant (RtIds, 24 hexadecimal characters each). At most one of triggerRtIds, pipelineRtId and dataFlowRtId. Default (none of them): every trigger of the tenant. */
+  triggerRtIds?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Communication/PipelineTrigger.UndeployAll-1'. A failed call is one GraphQL error. */
+export type SystemCommunicationPipelineTriggerUndeployAllMethodResultDto = {
+  __typename?: 'SystemCommunicationPipelineTriggerUndeployAllMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
 
 export type SystemCommunicationPipelineTriggerUpdateDto = {
   __typename?: 'SystemCommunicationPipelineTriggerUpdate';
@@ -41092,7 +42613,249 @@ export enum SystemCommunicationPoolScaleUpPolicyDto {
   QueueWaitSecondsDto = 'QUEUE_WAIT_SECONDS'
 }
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
+  __typename?: 'SystemCommunicationPostgreSqlConfiguration';
+  associations?: Maybe<RtEntityGenericDtoConnectionDto>;
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  database: Scalars['String']['output'];
+  host: Scalars['String']['output'];
+  mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
+  mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  password?: Maybe<OctoSecretStateDto>;
+  port: Scalars['Int']['output'];
+  relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
+  relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
+  rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
+  rtBlueprintLocked?: Maybe<Scalars['Boolean']['output']>;
+  rtBlueprintSource?: Maybe<Scalars['String']['output']>;
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
+  tlsMode: SystemCommunicationPostgreSqlTlsModeDto;
+  usedBy?: Maybe<SystemCommunicationPipeline_UsedByUnionConnectionDto>;
+  username: Scalars['String']['output'];
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationAssociationsArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckId: Scalars['String']['input'];
+  direction: GraphDirectionDto;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  includeIndirect?: InputMaybe<Scalars['Boolean']['input']>;
+  roleId: Scalars['String']['input'];
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationConfiguredByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationMapsFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationMapsToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationRelatesFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationRelatesToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationTaggedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/PostgreSqlConfiguration-1' */
+export type SystemCommunicationPostgreSqlConfigurationUsedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** A connection to `SystemCommunicationPostgreSqlConfiguration`. */
+export type SystemCommunicationPostgreSqlConfigurationConnectionDto = {
+  __typename?: 'SystemCommunicationPostgreSqlConfigurationConnection';
+  /** Result of aggregating the items of the result set. */
+  aggregation?: Maybe<AggregationDto>;
+  /** Information to aid in pagination. */
+  edges?: Maybe<Array<Maybe<SystemCommunicationPostgreSqlConfigurationEdgeDto>>>;
+  /** Result of aggregating the items by fields. */
+  fieldAggregations?: Maybe<Array<Maybe<FieldAggregationDto>>>;
+  /** A list of all of the objects returned in the connection. This is a convenience field provided for quickly exploring the API; rather than querying for "{ edges { node } }" when no edge data is needed, this field can be used instead. Note that when clients like Relay need to fetch the "cursor" field on the edge to enable efficient pagination, this shortcut cannot be used, and the full "{ edges { node } } " version should be used instead. */
+  items?: Maybe<Array<Maybe<SystemCommunicationPostgreSqlConfigurationDto>>>;
+  /** Information to aid in pagination. */
+  pageInfo?: Maybe<PageInfoDto>;
+  /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
+  totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** An edge in a connection from an object to another object of type `SystemCommunicationPostgreSqlConfiguration`. */
+export type SystemCommunicationPostgreSqlConfigurationEdgeDto = {
+  __typename?: 'SystemCommunicationPostgreSqlConfigurationEdge';
+  /** A cursor for use in pagination */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge */
+  node?: Maybe<SystemCommunicationPostgreSqlConfigurationDto>;
+};
+
+export type SystemCommunicationPostgreSqlConfigurationInputDto = {
+  configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  database?: InputMaybe<Scalars['String']['input']>;
+  host?: InputMaybe<Scalars['String']['input']>;
+  mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  password?: InputMaybe<Scalars['String']['input']>;
+  port?: InputMaybe<Scalars['Int']['input']>;
+  relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
+  rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
+  rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  tlsMode?: InputMaybe<SystemCommunicationPostgreSqlTlsModeDto>;
+  usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  username?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SystemCommunicationPostgreSqlConfigurationInputUpdateDto = {
+  /** Names of Secret attributes to clear (camelCase, like the item's attribute fields). Clearing is always explicit: a secret that is omitted, null or "" in the item stays unchanged. Clearing a required secret is an error. */
+  clearSecretAttributes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Item to update */
+  item: SystemCommunicationPostgreSqlConfigurationInputDto;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+};
+
+export type SystemCommunicationPostgreSqlConfigurationMutationsDto = {
+  __typename?: 'SystemCommunicationPostgreSqlConfigurationMutations';
+  /** Creates new entities of type 'SystemCommunicationPostgreSqlConfiguration'. */
+  create?: Maybe<Array<Maybe<SystemCommunicationPostgreSqlConfigurationDto>>>;
+  /** Updates existing entity of type 'SystemCommunicationPostgreSqlConfiguration'. */
+  update?: Maybe<Array<Maybe<SystemCommunicationPostgreSqlConfigurationDto>>>;
+};
+
+
+export type SystemCommunicationPostgreSqlConfigurationMutationsCreateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationPostgreSqlConfigurationInputDto>>;
+};
+
+
+export type SystemCommunicationPostgreSqlConfigurationMutationsUpdateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationPostgreSqlConfigurationInputUpdateDto>>;
+};
+
+export type SystemCommunicationPostgreSqlConfigurationUpdateDto = {
+  __typename?: 'SystemCommunicationPostgreSqlConfigurationUpdate';
+  /** The corresponding item */
+  item?: Maybe<SystemCommunicationPostgreSqlConfigurationDto>;
+  updateState?: Maybe<UpdateTypeDto>;
+};
+
+export type SystemCommunicationPostgreSqlConfigurationUpdateMessageDto = {
+  __typename?: 'SystemCommunicationPostgreSqlConfigurationUpdateMessage';
+  /** The corresponding items */
+  items?: Maybe<Array<Maybe<SystemCommunicationPostgreSqlConfigurationUpdateDto>>>;
+};
+
+/** Runtime entities of construction kit enum 'System.Communication/PostgreSqlTlsMode' */
+export enum SystemCommunicationPostgreSqlTlsModeDto {
+  DisableDto = 'DISABLE',
+  RequireDto = 'REQUIRE',
+  VerifyFullDto = 'VERIFY_FULL'
+}
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationSapConfiguration';
   appServerHost: Scalars['String']['output'];
@@ -41106,7 +42869,7 @@ export type SystemCommunicationSapConfigurationDto = SystemConfigurationInterfac
   language: Scalars['String']['output'];
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
-  password: Scalars['String']['output'];
+  password?: Maybe<OctoSecretStateDto>;
   programId?: Maybe<Scalars['String']['output']>;
   registrationCount?: Maybe<Scalars['Int']['output']>;
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
@@ -41123,6 +42886,7 @@ export type SystemCommunicationSapConfigurationDto = SystemConfigurationInterfac
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   systemId?: Maybe<Scalars['String']['output']>;
@@ -41134,7 +42898,7 @@ export type SystemCommunicationSapConfigurationDto = SystemConfigurationInterfac
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41149,7 +42913,7 @@ export type SystemCommunicationSapConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41163,7 +42927,7 @@ export type SystemCommunicationSapConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41177,7 +42941,7 @@ export type SystemCommunicationSapConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41191,7 +42955,7 @@ export type SystemCommunicationSapConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41205,7 +42969,7 @@ export type SystemCommunicationSapConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41219,7 +42983,7 @@ export type SystemCommunicationSapConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41233,7 +42997,7 @@ export type SystemCommunicationSapConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SapConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SapConfiguration-1' */
 export type SystemCommunicationSapConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41289,6 +43053,7 @@ export type SystemCommunicationSapConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   systemId?: InputMaybe<Scalars['String']['input']>;
   systemNumber?: InputMaybe<Scalars['String']['input']>;
@@ -41337,15 +43102,249 @@ export type SystemCommunicationSapConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationSapConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultDto = SystemEntityInterfaceDto & {
+  __typename?: 'SystemCommunicationSecretDefault';
+  associations?: Maybe<RtEntityGenericDtoConnectionDto>;
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  lastProjectedAt?: Maybe<Scalars['DateTime']['output']>;
+  mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
+  mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
+  name: Scalars['String']['output'];
+  relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
+  relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
+  rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
+  rtBlueprintLocked?: Maybe<Scalars['Boolean']['output']>;
+  rtBlueprintSource?: Maybe<Scalars['String']['output']>;
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
+  sourceTenantId?: Maybe<Scalars['String']['output']>;
+  sourceWorkloadRtId?: Maybe<Scalars['String']['output']>;
+  taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultAssociationsArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckId: Scalars['String']['input'];
+  direction: GraphDirectionDto;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  includeIndirect?: InputMaybe<Scalars['Boolean']['input']>;
+  roleId: Scalars['String']['input'];
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultConfiguredByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultMapsFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultMapsToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultRelatesFromArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultRelatesToArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SecretDefault-1' */
+export type SystemCommunicationSecretDefaultTaggedByArgsDto = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  aggregations?: InputMaybe<ResultAggregationInputDto>;
+  ckTypeIds: Array<Scalars['String']['input']>;
+  fieldFilter?: InputMaybe<Array<InputMaybe<FieldFilterDto>>>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+  rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
+  searchFilter?: InputMaybe<SearchFilterDto>;
+  sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** A connection to `SystemCommunicationSecretDefault`. */
+export type SystemCommunicationSecretDefaultConnectionDto = {
+  __typename?: 'SystemCommunicationSecretDefaultConnection';
+  /** Result of aggregating the items of the result set. */
+  aggregation?: Maybe<AggregationDto>;
+  /** Information to aid in pagination. */
+  edges?: Maybe<Array<Maybe<SystemCommunicationSecretDefaultEdgeDto>>>;
+  /** Result of aggregating the items by fields. */
+  fieldAggregations?: Maybe<Array<Maybe<FieldAggregationDto>>>;
+  /** A list of all of the objects returned in the connection. This is a convenience field provided for quickly exploring the API; rather than querying for "{ edges { node } }" when no edge data is needed, this field can be used instead. Note that when clients like Relay need to fetch the "cursor" field on the edge to enable efficient pagination, this shortcut cannot be used, and the full "{ edges { node } } " version should be used instead. */
+  items?: Maybe<Array<Maybe<SystemCommunicationSecretDefaultDto>>>;
+  /** Information to aid in pagination. */
+  pageInfo?: Maybe<PageInfoDto>;
+  /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
+  totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** An edge in a connection from an object to another object of type `SystemCommunicationSecretDefault`. */
+export type SystemCommunicationSecretDefaultEdgeDto = {
+  __typename?: 'SystemCommunicationSecretDefaultEdge';
+  /** A cursor for use in pagination */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge */
+  node?: Maybe<SystemCommunicationSecretDefaultDto>;
+};
+
+export type SystemCommunicationSecretDefaultInputDto = {
+  configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  lastProjectedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
+  rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
+  rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  sourceTenantId?: InputMaybe<Scalars['String']['input']>;
+  sourceWorkloadRtId?: InputMaybe<Scalars['String']['input']>;
+  taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+};
+
+export type SystemCommunicationSecretDefaultInputUpdateDto = {
+  /** Names of Secret attributes to clear (camelCase, like the item's attribute fields). Clearing is always explicit: a secret that is omitted, null or "" in the item stays unchanged. Clearing a required secret is an error. */
+  clearSecretAttributes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Item to update */
+  item: SystemCommunicationSecretDefaultInputDto;
+  rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
+};
+
+export type SystemCommunicationSecretDefaultMutationsDto = {
+  __typename?: 'SystemCommunicationSecretDefaultMutations';
+  /** Creates new entities of type 'SystemCommunicationSecretDefault'. */
+  create?: Maybe<Array<Maybe<SystemCommunicationSecretDefaultDto>>>;
+  /** Updates existing entity of type 'SystemCommunicationSecretDefault'. */
+  update?: Maybe<Array<Maybe<SystemCommunicationSecretDefaultDto>>>;
+};
+
+
+export type SystemCommunicationSecretDefaultMutationsCreateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationSecretDefaultInputDto>>;
+};
+
+
+export type SystemCommunicationSecretDefaultMutationsUpdateArgsDto = {
+  entities: Array<InputMaybe<SystemCommunicationSecretDefaultInputUpdateDto>>;
+};
+
+/** Runtime entities of construction kit record 'System.Communication/SecretDefaultProjection' */
+export type SystemCommunicationSecretDefaultProjectionDto = {
+  __typename?: 'SystemCommunicationSecretDefaultProjection';
+  allowedTenantIds?: Maybe<Array<Scalars['String']['output']>>;
+  constructionKitType?: Maybe<CkTypeDto>;
+  description?: Maybe<Scalars['String']['output']>;
+  key: Scalars['String']['output'];
+  secretValue?: Maybe<OctoSecretStateDto>;
+};
+
+export type SystemCommunicationSecretDefaultProjectionInputDto = {
+  allowedTenantIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  key?: InputMaybe<Scalars['String']['input']>;
+  secretValue?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SystemCommunicationSecretDefaultUpdateDto = {
+  __typename?: 'SystemCommunicationSecretDefaultUpdate';
+  /** The corresponding item */
+  item?: Maybe<SystemCommunicationSecretDefaultDto>;
+  updateState?: Maybe<UpdateTypeDto>;
+};
+
+export type SystemCommunicationSecretDefaultUpdateMessageDto = {
+  __typename?: 'SystemCommunicationSecretDefaultUpdateMessage';
+  /** The corresponding items */
+  items?: Maybe<Array<Maybe<SystemCommunicationSecretDefaultUpdateDto>>>;
+};
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationServiceAccountConfiguration';
   allowDelegation?: Maybe<Scalars['Boolean']['output']>;
   assignedRoleNames?: Maybe<Array<Scalars['String']['output']>>;
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
+  blueprintGrantSources?: Maybe<Array<Scalars['String']['output']>>;
+  blueprintGrantedRoleNames?: Maybe<Array<Scalars['String']['output']>>;
   ckTypeId: Scalars['RtCkTypeId']['output'];
   clientId: Scalars['String']['output'];
-  clientSecret?: Maybe<Scalars['String']['output']>;
+  clientSecret?: Maybe<OctoSecretStateDto>;
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   constructionKitType?: Maybe<CkTypeDto>;
   issuerUri?: Maybe<Scalars['String']['output']>;
@@ -41367,6 +43366,7 @@ export type SystemCommunicationServiceAccountConfigurationDto = SystemConfigurat
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -41375,7 +43375,7 @@ export type SystemCommunicationServiceAccountConfigurationDto = SystemConfigurat
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41390,7 +43390,7 @@ export type SystemCommunicationServiceAccountConfigurationAssociationsArgsDto = 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41404,7 +43404,7 @@ export type SystemCommunicationServiceAccountConfigurationConfiguredByArgsDto = 
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41418,7 +43418,7 @@ export type SystemCommunicationServiceAccountConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41432,7 +43432,7 @@ export type SystemCommunicationServiceAccountConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationPipelineServiceAccountOfArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41446,7 +43446,7 @@ export type SystemCommunicationServiceAccountConfigurationPipelineServiceAccount
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationPoolServiceAccountOfArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41460,7 +43460,7 @@ export type SystemCommunicationServiceAccountConfigurationPoolServiceAccountOfAr
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41474,7 +43474,7 @@ export type SystemCommunicationServiceAccountConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41488,7 +43488,7 @@ export type SystemCommunicationServiceAccountConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41502,7 +43502,7 @@ export type SystemCommunicationServiceAccountConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/ServiceAccountConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/ServiceAccountConfiguration-1' */
 export type SystemCommunicationServiceAccountConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41544,6 +43544,8 @@ export type SystemCommunicationServiceAccountConfigurationEdgeDto = {
 export type SystemCommunicationServiceAccountConfigurationInputDto = {
   allowDelegation?: InputMaybe<Scalars['Boolean']['input']>;
   assignedRoleNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  blueprintGrantSources?: InputMaybe<Array<Scalars['String']['input']>>;
+  blueprintGrantedRoleNames?: InputMaybe<Array<Scalars['String']['input']>>;
   clientId?: InputMaybe<Scalars['String']['input']>;
   clientSecret?: InputMaybe<Scalars['String']['input']>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -41557,6 +43559,7 @@ export type SystemCommunicationServiceAccountConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   tenantId?: InputMaybe<Scalars['String']['input']>;
@@ -41660,7 +43663,45 @@ export type SystemCommunicationServiceAccountConfiguration_PoolServiceAccountUni
   node?: Maybe<SystemCommunicationServiceAccountConfiguration_PoolServiceAccountUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit record 'System.Communication/ServiceAccountReconcileResult' */
+export type SystemCommunicationServiceAccountReconcileResultDto = {
+  __typename?: 'SystemCommunicationServiceAccountReconcileResult';
+  clientId: Scalars['String']['output'];
+  configurationWellKnownName: Scalars['String']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  message: Scalars['String']['output'];
+  outcome: Scalars['String']['output'];
+  roleChangesSkipped: Scalars['Boolean']['output'];
+};
+
+export type SystemCommunicationServiceAccountReconcileResultInputDto = {
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  configurationWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  message?: InputMaybe<Scalars['String']['input']>;
+  outcome?: InputMaybe<Scalars['String']['input']>;
+  roleChangesSkipped?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Runtime entities of construction kit record 'System.Communication/ServiceAccountSecretRotationResult' */
+export type SystemCommunicationServiceAccountSecretRotationResultDto = {
+  __typename?: 'SystemCommunicationServiceAccountSecretRotationResult';
+  clientId: Scalars['String']['output'];
+  configurationWellKnownName: Scalars['String']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  message: Scalars['String']['output'];
+  requiresPipelineRedeploy: Scalars['Boolean']['output'];
+  wasCreated: Scalars['Boolean']['output'];
+};
+
+export type SystemCommunicationServiceAccountSecretRotationResultInputDto = {
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  configurationWellKnownName?: InputMaybe<Scalars['String']['input']>;
+  message?: InputMaybe<Scalars['String']['input']>;
+  requiresPipelineRedeploy?: InputMaybe<Scalars['Boolean']['input']>;
+  wasCreated?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationSftpConfiguration';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -41671,10 +43712,10 @@ export type SystemCommunicationSftpConfigurationDto = SystemConfigurationInterfa
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
   maxConcurrentConnections?: Maybe<Scalars['Int']['output']>;
-  password?: Maybe<Scalars['String']['output']>;
+  password?: Maybe<OctoSecretStateDto>;
   port: Scalars['Int']['output'];
-  privateKey?: Maybe<Scalars['String']['output']>;
-  privateKeyPassphrase?: Maybe<Scalars['String']['output']>;
+  privateKey?: Maybe<OctoSecretStateDto>;
+  privateKeyPassphrase?: Maybe<OctoSecretStateDto>;
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
   relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
   rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -41689,6 +43730,7 @@ export type SystemCommunicationSftpConfigurationDto = SystemConfigurationInterfa
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -41697,7 +43739,7 @@ export type SystemCommunicationSftpConfigurationDto = SystemConfigurationInterfa
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41712,7 +43754,7 @@ export type SystemCommunicationSftpConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41726,7 +43768,7 @@ export type SystemCommunicationSftpConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41740,7 +43782,7 @@ export type SystemCommunicationSftpConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41754,7 +43796,7 @@ export type SystemCommunicationSftpConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41768,7 +43810,7 @@ export type SystemCommunicationSftpConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41782,7 +43824,7 @@ export type SystemCommunicationSftpConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41796,7 +43838,7 @@ export type SystemCommunicationSftpConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SftpConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SftpConfiguration-1' */
 export type SystemCommunicationSftpConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41850,6 +43892,7 @@ export type SystemCommunicationSftpConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -41895,7 +43938,7 @@ export type SystemCommunicationSftpConfigurationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemCommunicationSftpConfigurationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationSignalChannel';
   apiUrl: Scalars['String']['output'];
@@ -41925,6 +43968,7 @@ export type SystemCommunicationSignalChannelDto = SystemConfigurationInterfaceDt
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -41932,7 +43976,7 @@ export type SystemCommunicationSignalChannelDto = SystemConfigurationInterfaceDt
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41947,7 +43991,7 @@ export type SystemCommunicationSignalChannelAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41961,7 +44005,7 @@ export type SystemCommunicationSignalChannelConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41975,7 +44019,7 @@ export type SystemCommunicationSignalChannelMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -41989,7 +44033,7 @@ export type SystemCommunicationSignalChannelMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42003,7 +44047,7 @@ export type SystemCommunicationSignalChannelRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42017,7 +44061,7 @@ export type SystemCommunicationSignalChannelRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42031,7 +44075,7 @@ export type SystemCommunicationSignalChannelTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/SignalChannel-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/SignalChannel-1' */
 export type SystemCommunicationSignalChannelUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42086,6 +44130,7 @@ export type SystemCommunicationSignalChannelInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -42167,7 +44212,7 @@ export enum SystemCommunicationSignalRegistrationStateDto {
   UnregisteredDto = 'UNREGISTERED'
 }
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationTag';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -42192,6 +44237,7 @@ export type SystemCommunicationTagDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   tag: Scalars['String']['output'];
@@ -42199,7 +44245,7 @@ export type SystemCommunicationTagDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42214,7 +44260,7 @@ export type SystemCommunicationTagAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42228,7 +44274,7 @@ export type SystemCommunicationTagConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagIsTaggingArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42242,7 +44288,7 @@ export type SystemCommunicationTagIsTaggingArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42256,7 +44302,7 @@ export type SystemCommunicationTagMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42270,7 +44316,7 @@ export type SystemCommunicationTagMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42284,7 +44330,7 @@ export type SystemCommunicationTagRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42298,7 +44344,7 @@ export type SystemCommunicationTagRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/Tag-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/Tag-1' */
 export type SystemCommunicationTagTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42348,6 +44394,7 @@ export type SystemCommunicationTagInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   tag?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -42444,19 +44491,21 @@ export type SystemCommunicationValueOverrideDto = {
   constructionKitType?: Maybe<CkTypeDto>;
   isSecret: Scalars['Boolean']['output'];
   path: Scalars['String']['output'];
+  secretValue?: Maybe<OctoSecretStateDto>;
   value: Scalars['String']['output'];
 };
 
 export type SystemCommunicationValueOverrideInputDto = {
   isSecret?: InputMaybe<Scalars['Boolean']['input']>;
   path?: InputMaybe<Scalars['String']['input']>;
+  secretValue?: InputMaybe<Scalars['String']['input']>;
   value?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationDto = SystemConfigurationInterfaceDto & SystemEntityInterfaceDto & {
   __typename?: 'SystemCommunicationWeClappConfiguration';
-  apiKey: Scalars['String']['output'];
+  apiKey?: Maybe<OctoSecretStateDto>;
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
   baseUrl: Scalars['String']['output'];
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -42478,6 +44527,7 @@ export type SystemCommunicationWeClappConfigurationDto = SystemConfigurationInte
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -42485,7 +44535,7 @@ export type SystemCommunicationWeClappConfigurationDto = SystemConfigurationInte
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42500,7 +44550,7 @@ export type SystemCommunicationWeClappConfigurationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42514,7 +44564,7 @@ export type SystemCommunicationWeClappConfigurationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42528,7 +44578,7 @@ export type SystemCommunicationWeClappConfigurationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42542,7 +44592,7 @@ export type SystemCommunicationWeClappConfigurationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42556,7 +44606,7 @@ export type SystemCommunicationWeClappConfigurationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42570,7 +44620,7 @@ export type SystemCommunicationWeClappConfigurationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42584,7 +44634,7 @@ export type SystemCommunicationWeClappConfigurationTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Communication-4.6.0/WeClappConfiguration-1' */
+/** Runtime entities of construction kit type 'System.Communication-4.28.0/WeClappConfiguration-1' */
 export type SystemCommunicationWeClappConfigurationUsedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -42634,6 +44684,7 @@ export type SystemCommunicationWeClappConfigurationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   usedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -42676,6 +44727,17 @@ export type SystemCommunicationWeClappConfigurationUpdateMessageDto = {
   __typename?: 'SystemCommunicationWeClappConfigurationUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemCommunicationWeClappConfigurationUpdateDto>>>;
+};
+
+/** Runtime entities of construction kit record 'System.Communication/WorkloadDeployResult' */
+export type SystemCommunicationWorkloadDeployResultDto = {
+  __typename?: 'SystemCommunicationWorkloadDeployResult';
+  constructionKitType?: Maybe<CkTypeDto>;
+  warning?: Maybe<Scalars['String']['output']>;
+};
+
+export type SystemCommunicationWorkloadDeployResultInputDto = {
+  warning?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Runtime entities of construction kit type 'System-2.5.0/Configuration-1' */
@@ -42984,7 +45046,7 @@ export type SystemConfigurationUpdateMessageDto = {
 };
 
 /** Union of types derived from System/Configuration for IsUsing association */
-export type SystemConfiguration_IsUsingUnionDto = SystemAiAiAgentConfigDto | SystemAiAiCredentialBindingDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiToolPolicyDto | SystemCommunicationAiConfigurationDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationWeClappConfigurationDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationMailNotificationConfigurationDto | SystemReportingConnectionInfoDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto;
+export type SystemConfiguration_IsUsingUnionDto = SystemAiAiAgentConfigDto | SystemAiAiCredentialBindingDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiToolPolicyDto | SystemCommunicationAiConfigurationDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMcpConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationMqttConfigurationDto | SystemCommunicationPostgreSqlConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationWeClappConfigurationDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationMailNotificationConfigurationDto | SystemReportingConnectionInfoDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto;
 
 /** A connection to `SystemConfiguration_IsUsingUnion`. */
 export type SystemConfiguration_IsUsingUnionConnectionDto = {
@@ -43010,6 +45072,23 @@ export type SystemConfiguration_IsUsingUnionEdgeDto = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
   node?: Maybe<SystemConfiguration_IsUsingUnionDto>;
+};
+
+/** Anything that carries a free-text description. */
+export type SystemDescribableDto = {
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
 };
 
 /** Runtime entities of construction kit type 'System-2.5.0/DownsamplingSdQuery-1' */
@@ -43253,6 +45332,23 @@ export type SystemDownsamplingSdQueryUpdateMessageDto = {
   __typename?: 'SystemDownsamplingSdQueryUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemDownsamplingSdQueryUpdateDto>>>;
+};
+
+/** Anything that can be switched on and off. */
+export type SystemEnableableDto = {
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  enabled: Scalars['Boolean']['output'];
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
 };
 
 /** Runtime entities of construction kit type 'System-2.5.0/Entity-1' */
@@ -43531,7 +45627,7 @@ export type SystemEntityUpdateMessageDto = {
 };
 
 /** Union of types derived from System/Entity for Configures association */
-export type SystemEntity_ConfiguresUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
+export type SystemEntity_ConfiguresUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMcpConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationMqttConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineRoleGrantDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationPostgreSqlConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationSecretDefaultDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
 
 /** A connection to `SystemEntity_ConfiguresUnion`. */
 export type SystemEntity_ConfiguresUnionConnectionDto = {
@@ -43560,7 +45656,7 @@ export type SystemEntity_ConfiguresUnionEdgeDto = {
 };
 
 /** Union of types derived from System/Entity for IsTagging association */
-export type SystemEntity_IsTaggingUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
+export type SystemEntity_IsTaggingUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMcpConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationMqttConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineRoleGrantDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationPostgreSqlConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationSecretDefaultDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
 
 /** A connection to `SystemEntity_IsTaggingUnion`. */
 export type SystemEntity_IsTaggingUnionConnectionDto = {
@@ -43589,7 +45685,7 @@ export type SystemEntity_IsTaggingUnionEdgeDto = {
 };
 
 /** Union of types derived from System/Entity for MappedAsSource association */
-export type SystemEntity_MappedAsSourceUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
+export type SystemEntity_MappedAsSourceUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMcpConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationMqttConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineRoleGrantDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationPostgreSqlConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationSecretDefaultDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
 
 /** A connection to `SystemEntity_MappedAsSourceUnion`. */
 export type SystemEntity_MappedAsSourceUnionConnectionDto = {
@@ -43618,7 +45714,7 @@ export type SystemEntity_MappedAsSourceUnionEdgeDto = {
 };
 
 /** Union of types derived from System/Entity for MappedAsTarget association */
-export type SystemEntity_MappedAsTargetUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
+export type SystemEntity_MappedAsTargetUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMcpConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationMqttConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineRoleGrantDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationPostgreSqlConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationSecretDefaultDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
 
 /** A connection to `SystemEntity_MappedAsTargetUnion`. */
 export type SystemEntity_MappedAsTargetUnionConnectionDto = {
@@ -43647,7 +45743,7 @@ export type SystemEntity_MappedAsTargetUnionEdgeDto = {
 };
 
 /** Union of types derived from System/Entity for RelatesFrom association */
-export type SystemEntity_RelatesFromUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
+export type SystemEntity_RelatesFromUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMcpConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationMqttConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineRoleGrantDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationPostgreSqlConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationSecretDefaultDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
 
 /** A connection to `SystemEntity_RelatesFromUnion`. */
 export type SystemEntity_RelatesFromUnionConnectionDto = {
@@ -43676,7 +45772,7 @@ export type SystemEntity_RelatesFromUnionEdgeDto = {
 };
 
 /** Union of types derived from System/Entity for RelatesTo association */
-export type SystemEntity_RelatesToUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationSapConfigurationDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
+export type SystemEntity_RelatesToUnionDto = BasicAssetDto | BasicCityDto | BasicCountryDto | BasicDistrictDto | BasicEmployeeDto | BasicEnergyConsentPeriodDto | BasicEnergyConsumerDto | BasicEnergyEdaMessageDto | BasicEnergyEdaMeteringPointDto | BasicEnergyEdaProcessDto | BasicEnergyEnergyMeasurementDto | BasicEnergyOperatingFacilityDto | BasicEnergyProducerDto | BasicStateDto | BasicTreeDto | BasicTreeNodeDto | EnergyCommunityBillingDocumentDto | EnergyCommunityBillingDocumentLineItemDto | EnergyCommunityConsumerDto | EnergyCommunityCustomerDto | EnergyCommunityEnergyPriceDto | EnergyCommunityParticipationPeriodDto | EnergyCommunityProducerDto | EnvironmentCarbonBudgetDto | EnvironmentCarbonEmissionDto | EnvironmentCertificateOfOriginDto | EnvironmentComplianceRecordDto | EnvironmentEnvironmentalGoalDto | EnvironmentWasteMeterDto | IndustryBasicAlarmDto | IndustryBasicEventDto | IndustryBasicMachineDto | IndustryBasicRuntimeVariableDto | IndustryEnergyDemandResponseEventDto | IndustryEnergyEnergyConsumerDto | IndustryEnergyEnergyCostDto | IndustryEnergyEnergyForecastDto | IndustryEnergyEnergyMeterDto | IndustryEnergyEnergyPerformanceIndicatorDto | IndustryEnergyEnergyStorageDto | IndustryEnergyInverterDto | IndustryEnergyPhotovoltaicSystemDto | IndustryEnergyPhotovoltaicSystemModuleDto | IndustryEnergyPhotovoltaicSystemStringDto | IndustryFluidHeatMeterDto | IndustryFluidWaterMeterDto | IndustryMaintenanceAccountDto | IndustryMaintenanceCostCenterDto | IndustryMaintenanceEmployeeDto | IndustryMaintenanceEnergyBalanceDto | IndustryMaintenanceJournalEntryDto | IndustryMaintenanceOrderDto | IndustryMaintenanceOrderCostsDto | IndustryMaintenanceOrderFeedbackDto | IndustryMaintenanceWorkplaceDto | IndustryManufacturingPartialFeedbackDto | IndustryManufacturingProductionOrderDto | IndustryManufacturingProductionOrderItemDto | IndustryManufacturingShiftDto | IndustryManufacturingShiftMachineDto | IndustryManufacturingShiftOrderItemDto | IndustryManufacturingShiftTemplateDto | OctoSdkDemoCustomerDto | OctoSdkDemoMeteringPointDto | OctoSdkDemoOperatingFacilityDto | SystemAggregationRtQueryDto | SystemAggregationSdQueryDto | SystemAiAiAgentConfigDto | SystemAiAiAgentJobDto | SystemAiAiAgentSessionDto | SystemAiAiApprovalRequestDto | SystemAiAiAuditEventDto | SystemAiAiCredentialBindingDto | SystemAiAiCredentialTicketDto | SystemAiAiKnowledgeSourceDto | SystemAiAiPromptTemplateDto | SystemAiAiQuotaLimitDto | SystemAiAiSessionEventDto | SystemAiAiTokenLeaseDto | SystemAiAiToolPolicyDto | SystemAiAiUsageRecordDto | SystemAutoIncrementDto | SystemBlueprintBackupDto | SystemBlueprintHistoryDto | SystemBlueprintInstallationDto | SystemBotAttributeAggregateConfigurationDto | SystemBotFixupDto | SystemCommunicationAdapterDto | SystemCommunicationAdapterPoolDto | SystemCommunicationAiConfigurationDto | SystemCommunicationApplicationDto | SystemCommunicationDataFlowDto | SystemCommunicationDataPointMappingDto | SystemCommunicationDeploymentSiteDto | SystemCommunicationDiscordConfigurationDto | SystemCommunicationEMailReceiverConfigurationDto | SystemCommunicationEMailSenderConfigurationDto | SystemCommunicationEdaConfigurationDto | SystemCommunicationEnergyCommunityConfigurationDto | SystemCommunicationFinApiConfigurationDto | SystemCommunicationGrafanaConfigurationDto | SystemCommunicationHelmRepositoryConfigurationDto | SystemCommunicationLentAdapterPoolDto | SystemCommunicationLoxoneConfigurationDto | SystemCommunicationMcpConfigurationDto | SystemCommunicationMicrosoftGraphConfigurationDto | SystemCommunicationMqttConfigurationDto | SystemCommunicationPipelineDto | SystemCommunicationPipelineExecutionDto | SystemCommunicationPipelineRoleGrantDto | SystemCommunicationPipelineStatisticsDto | SystemCommunicationPipelineTriggerDto | SystemCommunicationPostgreSqlConfigurationDto | SystemCommunicationSapConfigurationDto | SystemCommunicationSecretDefaultDto | SystemCommunicationServiceAccountConfigurationDto | SystemCommunicationSftpConfigurationDto | SystemCommunicationSignalChannelDto | SystemCommunicationTagDto | SystemCommunicationWeClappConfigurationDto | SystemDownsamplingSdQueryDto | SystemGroupingAggregationRtQueryDto | SystemGroupingAggregationSdQueryDto | SystemIdentityApiResourceDto | SystemIdentityApiScopeDto | SystemIdentityAzureEntraIdIdentityProviderDto | SystemIdentityClientDto | SystemIdentityClientMirrorDto | SystemIdentityDataPermissionDto | SystemIdentityDataPolicyDto | SystemIdentityDataProtectionKeyDto | SystemIdentityEmailDomainGroupRuleDto | SystemIdentityExternalTenantUserMappingDto | SystemIdentityFacebookIdentityProviderDto | SystemIdentityGoogleIdentityProviderDto | SystemIdentityGroupDto | SystemIdentityIdentityResourceDto | SystemIdentityMicrosoftAdIdentityProviderDto | SystemIdentityMicrosoftIdentityProviderDto | SystemIdentityOAuthAuthorizationDto | SystemIdentityOAuthTokenDto | SystemIdentityOctoTenantIdentityProviderDto | SystemIdentityOpenLdapIdentityProviderDto | SystemIdentityPermissionDto | SystemIdentityPermissionRoleDto | SystemIdentityPersistedGrantDto | SystemIdentityRoleDto | SystemIdentityServerSideSessionDto | SystemIdentityUserDto | SystemIdentityVerifiedExternalIdentifierDto | SystemMigrationHistoryDto | SystemNotificationCssTemplateConfigurationDto | SystemNotificationEventDto | SystemNotificationMailNotificationConfigurationDto | SystemNotificationNotificationDeliveryStateDto | SystemNotificationNotificationPreferenceDto | SystemNotificationNotificationSubscriptionDto | SystemNotificationNotificationTemplateDto | SystemNotificationStatefulEventDto | SystemReportingConnectionInfoDto | SystemReportingFileSystemItemDto | SystemReportingFolderDto | SystemReportingFolderRootDto | SystemSimpleRtQueryDto | SystemSimpleSdQueryDto | SystemStreamDataRawArchiveDto | SystemStreamDataRecomputeJobDto | SystemStreamDataRollupArchiveDto | SystemStreamDataTimeRangeArchiveDto | SystemTenantDto | SystemTenantConfigurationDto | SystemTenantModeConfigurationDto | SystemUiBrandingDto | SystemUiDashboardDto | SystemUiDashboardWidgetDto | SystemUiEntityFormDto | SystemUiMappingCoverageConfigurationDto | SystemUiProcessDiagramDto | SystemUiSymbolDefinitionDto | SystemUiSymbolLibraryDto | SystemUiTreeNavigationConfigurationDto;
 
 /** A connection to `SystemEntity_RelatesToUnion`. */
 export type SystemEntity_RelatesToUnionConnectionDto = {
@@ -44245,7 +46341,30 @@ export type SystemGroupingAggregationSdQueryUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemGroupingAggregationSdQueryUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit record 'System.Identity/AdminProvisioningResult' */
+export type SystemIdentityAdminProvisioningResultDto = {
+  __typename?: 'SystemIdentityAdminProvisioningResult';
+  constructionKitType?: Maybe<CkTypeDto>;
+  groupNames: Array<Scalars['String']['output']>;
+  mappingRtId: Scalars['String']['output'];
+  outcome?: Maybe<Scalars['String']['output']>;
+  roleIds: Array<Scalars['String']['output']>;
+  sourceTenantId: Scalars['String']['output'];
+  sourceUserId: Scalars['String']['output'];
+  sourceUserName: Scalars['String']['output'];
+};
+
+export type SystemIdentityAdminProvisioningResultInputDto = {
+  groupNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  mappingRtId?: InputMaybe<Scalars['String']['input']>;
+  outcome?: InputMaybe<Scalars['String']['input']>;
+  roleIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  sourceTenantId?: InputMaybe<Scalars['String']['input']>;
+  sourceUserId?: InputMaybe<Scalars['String']['input']>;
+  sourceUserName?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceDto = SystemEntityInterfaceDto & SystemIdentityResourceInterfaceDto & {
   __typename?: 'SystemIdentityApiResource';
   allowedAccessTokenSigningAlgorithms: Array<Scalars['String']['output']>;
@@ -44276,6 +46395,7 @@ export type SystemIdentityApiResourceDto = SystemEntityInterfaceDto & SystemIden
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   scopes: Array<Scalars['String']['output']>;
@@ -44284,7 +46404,7 @@ export type SystemIdentityApiResourceDto = SystemEntityInterfaceDto & SystemIden
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44299,7 +46419,7 @@ export type SystemIdentityApiResourceAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44313,7 +46433,7 @@ export type SystemIdentityApiResourceConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44327,7 +46447,7 @@ export type SystemIdentityApiResourceMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44341,7 +46461,7 @@ export type SystemIdentityApiResourceMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44355,7 +46475,7 @@ export type SystemIdentityApiResourceRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44369,7 +46489,7 @@ export type SystemIdentityApiResourceRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiResource-1' */
 export type SystemIdentityApiResourceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44380,6 +46500,23 @@ export type SystemIdentityApiResourceTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Parameters of the CK method 'System.Identity/ApiResource.AddSecret-1'. */
+export type SystemIdentityApiResourceAddSecretMethodInputDto = {
+  /** Free text shown in the list of secrets. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Expiration of the secret; without it the secret does not expire. */
+  expirationDate?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiResource.AddSecret-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiResourceAddSecretMethodResultDto = {
+  __typename?: 'SystemIdentityApiResourceAddSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
 };
 
 /** A connection to `SystemIdentityApiResource`. */
@@ -44397,6 +46534,41 @@ export type SystemIdentityApiResourceConnectionDto = {
   pageInfo?: Maybe<PageInfoDto>;
   /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
   totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** Parameters of the CK method 'System.Identity/ApiResource.CreateApiResource-1'. */
+export type SystemIdentityApiResourceCreateApiResourceMethodInputDto = {
+  /** Omitted is the server default (empty). */
+  allowedAccessTokenSigningAlgorithms?: InputMaybe<Array<Scalars['String']['input']>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted is false, as in the REST body. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  name: Scalars['String']['input'];
+  /** Omitted is false. */
+  requireResourceIndicator?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted leaves the scopes unchanged (empty on create). */
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Omitted is false, as in the REST body. */
+  showInDiscoveryDocument?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted leaves the user claims unchanged (empty on create). */
+  userClaims?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiResource.CreateApiResource-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiResourceCreateApiResourceMethodResultDto = {
+  __typename?: 'SystemIdentityApiResourceCreateApiResourceMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiResource.DeleteApiResource-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiResourceDeleteApiResourceMethodResultDto = {
+  __typename?: 'SystemIdentityApiResourceDeleteApiResourceMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** An edge in a connection from an object to another object of type `SystemIdentityApiResource`. */
@@ -44425,6 +46597,7 @@ export type SystemIdentityApiResourceInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
   showInDiscoveryDocument?: InputMaybe<Scalars['Boolean']['input']>;
@@ -44441,10 +46614,29 @@ export type SystemIdentityApiResourceInputUpdateDto = {
 
 export type SystemIdentityApiResourceMutationsDto = {
   __typename?: 'SystemIdentityApiResourceMutations';
+  /** Generates a new secret for the API resource. The generated value is the result and is shown exactly once; only its hash is stored. Calls the CK method 'System.Identity/ApiResource.AddSecret-1'. */
+  addSecret?: Maybe<SystemIdentityApiResourceAddSecretMethodResultDto>;
   /** Creates new entities of type 'SystemIdentityApiResource'. */
   create?: Maybe<Array<Maybe<SystemIdentityApiResourceDto>>>;
+  /** Creates an API resource without secrets. The result is the rtId of the new resource. Calls the CK method 'System.Identity/ApiResource.CreateApiResource-1'. */
+  createApiResource?: Maybe<SystemIdentityApiResourceCreateApiResourceMethodResultDto>;
+  /** Deletes the API resource with its secrets. Calls the CK method 'System.Identity/ApiResource.DeleteApiResource-1'. */
+  deleteApiResource?: Maybe<SystemIdentityApiResourceDeleteApiResourceMethodResultDto>;
+  /** Removes a secret of the API resource, identified by its stored value (as the list of secrets shows it) or its clear text. Calls the CK method 'System.Identity/ApiResource.RemoveSecret-1'. */
+  removeSecret?: Maybe<SystemIdentityApiResourceRemoveSecretMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityApiResource'. */
   update?: Maybe<Array<Maybe<SystemIdentityApiResourceDto>>>;
+  /** Replaces the definition of the API resource, as the REST PUT does; its secrets stay. Calls the CK method 'System.Identity/ApiResource.UpdateApiResource-1'. */
+  updateApiResource?: Maybe<SystemIdentityApiResourceUpdateApiResourceMethodResultDto>;
+  /** Replaces the description and the expiration date of a secret of the API resource, identified by its stored value or its clear text. The secret value itself never changes; an omitted description or expiration date is cleared. Calls the CK method 'System.Identity/ApiResource.UpdateSecret-1'. */
+  updateSecret?: Maybe<SystemIdentityApiResourceUpdateSecretMethodResultDto>;
+};
+
+
+export type SystemIdentityApiResourceMutationsAddSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemIdentityApiResourceAddSecretMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -44453,8 +46645,54 @@ export type SystemIdentityApiResourceMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityApiResourceMutationsCreateApiResourceArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityApiResourceCreateApiResourceMethodInputDto;
+};
+
+
+export type SystemIdentityApiResourceMutationsDeleteApiResourceArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityApiResourceMutationsRemoveSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityApiResourceRemoveSecretMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityApiResourceMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityApiResourceInputUpdateDto>>;
+};
+
+
+export type SystemIdentityApiResourceMutationsUpdateApiResourceArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityApiResourceUpdateApiResourceMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityApiResourceMutationsUpdateSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityApiResourceUpdateSecretMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+/** Parameters of the CK method 'System.Identity/ApiResource.RemoveSecret-1'. */
+export type SystemIdentityApiResourceRemoveSecretMethodInputDto = {
+  /** The stored value (or the clear text) of the secret that is removed. */
+  secretValue: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiResource.RemoveSecret-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiResourceRemoveSecretMethodResultDto = {
+  __typename?: 'SystemIdentityApiResourceRemoveSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemIdentityApiResourceUpdateDto = {
@@ -44464,13 +46702,56 @@ export type SystemIdentityApiResourceUpdateDto = {
   updateState?: Maybe<UpdateTypeDto>;
 };
 
+/** Parameters of the CK method 'System.Identity/ApiResource.UpdateApiResource-1'. */
+export type SystemIdentityApiResourceUpdateApiResourceMethodInputDto = {
+  /** Omitted is the server default (empty). */
+  allowedAccessTokenSigningAlgorithms?: InputMaybe<Array<Scalars['String']['input']>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted is false, as in the REST body. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  name: Scalars['String']['input'];
+  /** Omitted is false. */
+  requireResourceIndicator?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted leaves the scopes unchanged (empty on create). */
+  scopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Omitted is false, as in the REST body. */
+  showInDiscoveryDocument?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted leaves the user claims unchanged (empty on create). */
+  userClaims?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiResource.UpdateApiResource-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiResourceUpdateApiResourceMethodResultDto = {
+  __typename?: 'SystemIdentityApiResourceUpdateApiResourceMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 export type SystemIdentityApiResourceUpdateMessageDto = {
   __typename?: 'SystemIdentityApiResourceUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemIdentityApiResourceUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Parameters of the CK method 'System.Identity/ApiResource.UpdateSecret-1'. */
+export type SystemIdentityApiResourceUpdateSecretMethodInputDto = {
+  /** Free text shown in the list of secrets; omitted clears it. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Expiration of the secret; omitted means the secret does not expire. */
+  expirationDate?: InputMaybe<Scalars['DateTime']['input']>;
+  /** The stored value (or the clear text) of the secret that is updated. */
+  secretValue: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiResource.UpdateSecret-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiResourceUpdateSecretMethodResultDto = {
+  __typename?: 'SystemIdentityApiResourceUpdateSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeDto = SystemEntityInterfaceDto & SystemIdentityResourceInterfaceDto & {
   __typename?: 'SystemIdentityApiScope';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -44500,6 +46781,7 @@ export type SystemIdentityApiScopeDto = SystemEntityInterfaceDto & SystemIdentit
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   showInDiscoveryDocument: Scalars['Boolean']['output'];
@@ -44507,7 +46789,7 @@ export type SystemIdentityApiScopeDto = SystemEntityInterfaceDto & SystemIdentit
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44522,7 +46804,7 @@ export type SystemIdentityApiScopeAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44536,7 +46818,7 @@ export type SystemIdentityApiScopeConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44550,7 +46832,7 @@ export type SystemIdentityApiScopeMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44564,7 +46846,7 @@ export type SystemIdentityApiScopeMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44578,7 +46860,7 @@ export type SystemIdentityApiScopeRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44592,7 +46874,7 @@ export type SystemIdentityApiScopeRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ApiScope-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ApiScope-1' */
 export type SystemIdentityApiScopeTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44622,6 +46904,39 @@ export type SystemIdentityApiScopeConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.Identity/ApiScope.CreateApiScope-1'. */
+export type SystemIdentityApiScopeCreateApiScopeMethodInputDto = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted is false. */
+  emphasized?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted is false, as in the REST body. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  name: Scalars['String']['input'];
+  /** Omitted is false. */
+  required?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted is false, as in the REST body. */
+  showInDiscoveryDocument?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted leaves the user claims unchanged (empty on create). */
+  userClaims?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiScope.CreateApiScope-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiScopeCreateApiScopeMethodResultDto = {
+  __typename?: 'SystemIdentityApiScopeCreateApiScopeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiScope.DeleteApiScope-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiScopeDeleteApiScopeMethodResultDto = {
+  __typename?: 'SystemIdentityApiScopeDeleteApiScopeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityApiScope`. */
 export type SystemIdentityApiScopeEdgeDto = {
   __typename?: 'SystemIdentityApiScopeEdge';
@@ -44647,6 +46962,7 @@ export type SystemIdentityApiScopeInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   showInDiscoveryDocument?: InputMaybe<Scalars['Boolean']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -44664,8 +46980,14 @@ export type SystemIdentityApiScopeMutationsDto = {
   __typename?: 'SystemIdentityApiScopeMutations';
   /** Creates new entities of type 'SystemIdentityApiScope'. */
   create?: Maybe<Array<Maybe<SystemIdentityApiScopeDto>>>;
+  /** Creates an API scope. The result is the rtId of the new scope. Calls the CK method 'System.Identity/ApiScope.CreateApiScope-1'. */
+  createApiScope?: Maybe<SystemIdentityApiScopeCreateApiScopeMethodResultDto>;
+  /** Deletes the API scope. Calls the CK method 'System.Identity/ApiScope.DeleteApiScope-1'. */
+  deleteApiScope?: Maybe<SystemIdentityApiScopeDeleteApiScopeMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityApiScope'. */
   update?: Maybe<Array<Maybe<SystemIdentityApiScopeDto>>>;
+  /** Replaces the definition of the API scope, as the REST PUT does. Calls the CK method 'System.Identity/ApiScope.UpdateApiScope-1'. */
+  updateApiScope?: Maybe<SystemIdentityApiScopeUpdateApiScopeMethodResultDto>;
 };
 
 
@@ -44674,8 +46996,27 @@ export type SystemIdentityApiScopeMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityApiScopeMutationsCreateApiScopeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityApiScopeCreateApiScopeMethodInputDto;
+};
+
+
+export type SystemIdentityApiScopeMutationsDeleteApiScopeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityApiScopeMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityApiScopeInputUpdateDto>>;
+};
+
+
+export type SystemIdentityApiScopeMutationsUpdateApiScopeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityApiScopeUpdateApiScopeMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityApiScopeUpdateDto = {
@@ -44685,13 +47026,37 @@ export type SystemIdentityApiScopeUpdateDto = {
   updateState?: Maybe<UpdateTypeDto>;
 };
 
+/** Parameters of the CK method 'System.Identity/ApiScope.UpdateApiScope-1'. */
+export type SystemIdentityApiScopeUpdateApiScopeMethodInputDto = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted is false. */
+  emphasized?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted is false, as in the REST body. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  name: Scalars['String']['input'];
+  /** Omitted is false. */
+  required?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted is false, as in the REST body. */
+  showInDiscoveryDocument?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Omitted leaves the user claims unchanged (empty on create). */
+  userClaims?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ApiScope.UpdateApiScope-1'. A failed call is one GraphQL error. */
+export type SystemIdentityApiScopeUpdateApiScopeMethodResultDto = {
+  __typename?: 'SystemIdentityApiScopeUpdateApiScopeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 export type SystemIdentityApiScopeUpdateMessageDto = {
   __typename?: 'SystemIdentityApiScopeUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemIdentityApiScopeUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderDto = SystemEntityInterfaceDto & SystemIdentityIdentityProviderInterfaceDto & {
   __typename?: 'SystemIdentityAzureEntraIdIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -44723,6 +47088,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderDto = SystemEntityInterfac
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -44730,7 +47096,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderDto = SystemEntityInterfac
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44745,7 +47111,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44759,7 +47125,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44773,7 +47139,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44787,7 +47153,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44801,7 +47167,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44815,7 +47181,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/AzureEntraIdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/AzureEntraIdIdentityProvider-1' */
 export type SystemIdentityAzureEntraIdIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -44872,6 +47238,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   tenantId?: InputMaybe<Scalars['String']['input']>;
@@ -44889,8 +47256,14 @@ export type SystemIdentityAzureEntraIdIdentityProviderMutationsDto = {
   __typename?: 'SystemIdentityAzureEntraIdIdentityProviderMutations';
   /** Creates new entities of type 'SystemIdentityAzureEntraIdIdentityProvider'. */
   create?: Maybe<Array<Maybe<SystemIdentityAzureEntraIdIdentityProviderDto>>>;
+  /** Creates an identity provider of the concrete type the method is called on. The result is the rtId of the new provider; the client secret is never returned. Calls the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+  createIdentityProvider?: Maybe<SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto>;
+  /** Deletes the provider. Calls the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. */
+  deleteIdentityProvider?: Maybe<SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityAzureEntraIdIdentityProvider'. */
   update?: Maybe<Array<Maybe<SystemIdentityAzureEntraIdIdentityProviderDto>>>;
+  /** Replaces the provider with the given configuration (same parameters as the create). An omitted or empty client secret keeps the stored one. Called on another concrete type than the provider's, the target is not found. Calls the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+  updateIdentityProvider?: Maybe<SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto>;
 };
 
 
@@ -44899,8 +47272,27 @@ export type SystemIdentityAzureEntraIdIdentityProviderMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityAzureEntraIdIdentityProviderMutationsCreateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto;
+};
+
+
+export type SystemIdentityAzureEntraIdIdentityProviderMutationsDeleteIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityAzureEntraIdIdentityProviderMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityAzureEntraIdIdentityProviderInputUpdateDto>>;
+};
+
+
+export type SystemIdentityAzureEntraIdIdentityProviderMutationsUpdateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityAzureEntraIdIdentityProviderUpdateDto = {
@@ -44916,7 +47308,7 @@ export type SystemIdentityAzureEntraIdIdentityProviderUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityAzureEntraIdIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityClient';
   absoluteRefreshTokenLifetime: Scalars['Int']['output'];
@@ -44970,10 +47362,12 @@ export type SystemIdentityClientDto = SystemEntityInterfaceDto & {
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
   mayActAs?: Maybe<SystemIdentityClient_MayActAsUnionConnectionDto>;
   memberOfGroups?: Maybe<SystemIdentityGroup_MemberOfGroupsUnionConnectionDto>;
+  mirrorRoleNames?: Maybe<Array<Scalars['String']['output']>>;
   pairWiseSubjectSalt?: Maybe<Scalars['String']['output']>;
   pollingInterval?: Maybe<Scalars['Int']['output']>;
   postLogoutRedirectUris: Array<SystemIdentityClientUriEntryDto>;
   protocolType: Scalars['String']['output'];
+  provisionedByClientId?: Maybe<Scalars['String']['output']>;
   provisionedByParentTenantId?: Maybe<Scalars['String']['output']>;
   redirectUris: Array<SystemIdentityClientUriEntryDto>;
   refreshTokenExpiration: SystemIdentityTokenExpirationDto;
@@ -44996,6 +47390,7 @@ export type SystemIdentityClientDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   slidingRefreshTokenLifetime: Scalars['Int']['output'];
@@ -45006,7 +47401,7 @@ export type SystemIdentityClientDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientAssignedRolesArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45020,7 +47415,7 @@ export type SystemIdentityClientAssignedRolesArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45035,7 +47430,7 @@ export type SystemIdentityClientAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45049,7 +47444,7 @@ export type SystemIdentityClientConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientImpersonatorsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45063,7 +47458,7 @@ export type SystemIdentityClientImpersonatorsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45077,7 +47472,7 @@ export type SystemIdentityClientMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45091,7 +47486,7 @@ export type SystemIdentityClientMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientMayActAsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45105,7 +47500,7 @@ export type SystemIdentityClientMayActAsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientMemberOfGroupsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45119,7 +47514,7 @@ export type SystemIdentityClientMemberOfGroupsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45133,7 +47528,7 @@ export type SystemIdentityClientRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45147,7 +47542,7 @@ export type SystemIdentityClientRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Client-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Client-1' */
 export type SystemIdentityClientTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45158,6 +47553,53 @@ export type SystemIdentityClientTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.AddRole-1'. */
+export type SystemIdentityClientAddRoleMethodInputDto = {
+  roleName: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.AddRole-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientAddRoleMethodResultDto = {
+  __typename?: 'SystemIdentityClientAddRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Client.AddSecret-1'. */
+export type SystemIdentityClientAddSecretMethodInputDto = {
+  /** Free text shown in the list of secrets. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Expiration of the secret; without it the secret does not expire. */
+  expirationDate?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.AddSecret-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientAddSecretMethodResultDto = {
+  __typename?: 'SystemIdentityClientAddSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.ApplyOverlayUris-1'. */
+export type SystemIdentityClientApplyOverlayUrisMethodInputDto = {
+  allowedCorsOrigins?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Overlay name: letters, digits, '.', '-' and '_'. */
+  overlayName: Scalars['String']['input'];
+  postLogoutRedirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.ApplyOverlayUris-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientApplyOverlayUrisMethodResultDto = {
+  __typename?: 'SystemIdentityClientApplyOverlayUrisMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityClientOverlayUrisResultDto>;
 };
 
 /** Runtime entities of construction kit record 'System.Identity/ClientClaim' */
@@ -45175,6 +47617,21 @@ export type SystemIdentityClientClaimInputDto = {
   claimValueType?: InputMaybe<Scalars['String']['input']>;
 };
 
+/** Parameters of the CK method 'System.Identity/Client.CleanOverlayEntries-1'. */
+export type SystemIdentityClientCleanOverlayEntriesMethodInputDto = {
+  /** Without it every overlay:* entry is removed. */
+  overlayName?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.CleanOverlayEntries-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientCleanOverlayEntriesMethodResultDto = {
+  __typename?: 'SystemIdentityClientCleanOverlayEntriesMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityClientOverlayCleanResultDto>;
+};
+
 /** A connection to `SystemIdentityClient`. */
 export type SystemIdentityClientConnectionDto = {
   __typename?: 'SystemIdentityClientConnection';
@@ -45190,6 +47647,50 @@ export type SystemIdentityClientConnectionDto = {
   pageInfo?: Maybe<PageInfoDto>;
   /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
   totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.CreateClient-1'. */
+export type SystemIdentityClientCreateClientMethodInputDto = {
+  /** Lifetime of the access tokens of the client in seconds (60-3600). Omitted keeps the default of 3600. */
+  accessTokenLifetime?: InputMaybe<Scalars['Int']['input']>;
+  allowOfflineAccess?: InputMaybe<Scalars['Boolean']['input']>;
+  allowedCorsOrigins?: InputMaybe<Array<Scalars['String']['input']>>;
+  allowedGrantTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Added to the octo default scopes. */
+  allowedScopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  autoProvisionInChildTenants?: InputMaybe<Scalars['Boolean']['input']>;
+  backChannelLogoutSessionRequired?: InputMaybe<Scalars['Boolean']['input']>;
+  backChannelLogoutUri?: InputMaybe<Scalars['String']['input']>;
+  /** The OAuth client id, unique per tenant. */
+  clientId: Scalars['String']['input'];
+  clientName?: InputMaybe<Scalars['String']['input']>;
+  /** Sets the only secret of the client (stored as a hash). Needs SecretManagement. Write-only. */
+  clientSecret?: InputMaybe<Scalars['String']['input']>;
+  clientUri?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted is true. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  frontChannelLogoutSessionRequired?: InputMaybe<Scalars['Boolean']['input']>;
+  frontChannelLogoutUri?: InputMaybe<Scalars['String']['input']>;
+  postLogoutRedirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Omitted is false. */
+  requireClientSecret?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.CreateClient-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientCreateClientMethodResultDto = {
+  __typename?: 'SystemIdentityClientCreateClientMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.DeleteClient-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientDeleteClientMethodResultDto = {
+  __typename?: 'SystemIdentityClientDeleteClientMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** An edge in a connection from an object to another object of type `SystemIdentityClient`. */
@@ -45250,10 +47751,12 @@ export type SystemIdentityClientInputDto = {
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mayActAs?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   memberOfGroups?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  mirrorRoleNames?: InputMaybe<Array<Scalars['String']['input']>>;
   pairWiseSubjectSalt?: InputMaybe<Scalars['String']['input']>;
   pollingInterval?: InputMaybe<Scalars['Int']['input']>;
   postLogoutRedirectUris?: InputMaybe<Array<InputMaybe<SystemIdentityClientUriEntryInputDto>>>;
   protocolType?: InputMaybe<Scalars['String']['input']>;
+  provisionedByClientId?: InputMaybe<Scalars['String']['input']>;
   provisionedByParentTenantId?: InputMaybe<Scalars['String']['input']>;
   redirectUris?: InputMaybe<Array<InputMaybe<SystemIdentityClientUriEntryInputDto>>>;
   refreshTokenExpiration?: InputMaybe<SystemIdentityTokenExpirationDto>;
@@ -45267,6 +47770,7 @@ export type SystemIdentityClientInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   slidingRefreshTokenLifetime?: InputMaybe<Scalars['Int']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -45283,7 +47787,7 @@ export type SystemIdentityClientInputUpdateDto = {
   rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityClientMirror';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -45291,6 +47795,9 @@ export type SystemIdentityClientMirrorDto = SystemEntityInterfaceDto & {
   ckTypeId: Scalars['RtCkTypeId']['output'];
   configuredBy?: Maybe<SystemBotAttributeAggregateConfiguration_ConfiguredByUnionConnectionDto>;
   constructionKitType?: Maybe<CkTypeDto>;
+  declinedRoleNames?: Maybe<Array<Scalars['String']['output']>>;
+  managedMirrorRtId?: Maybe<Scalars['String']['output']>;
+  managedRoleNames?: Maybe<Array<Scalars['String']['output']>>;
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
   parentClientId: Scalars['String']['output'];
@@ -45310,6 +47817,7 @@ export type SystemIdentityClientMirrorDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   secretHashVersion: Scalars['Int']['output'];
@@ -45317,7 +47825,7 @@ export type SystemIdentityClientMirrorDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45332,7 +47840,7 @@ export type SystemIdentityClientMirrorAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45346,7 +47854,7 @@ export type SystemIdentityClientMirrorConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45360,7 +47868,7 @@ export type SystemIdentityClientMirrorMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45374,7 +47882,7 @@ export type SystemIdentityClientMirrorMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45388,7 +47896,7 @@ export type SystemIdentityClientMirrorRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45402,7 +47910,7 @@ export type SystemIdentityClientMirrorRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ClientMirror-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ClientMirror-1' */
 export type SystemIdentityClientMirrorTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45413,6 +47921,21 @@ export type SystemIdentityClientMirrorTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Runtime entities of construction kit record 'System.Identity/ClientMirrorBackfillResult' */
+export type SystemIdentityClientMirrorBackfillResultDto = {
+  __typename?: 'SystemIdentityClientMirrorBackfillResult';
+  alreadyPresent: Scalars['Int']['output'];
+  childTenantsConsidered: Scalars['Int']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  newlyProvisioned: Scalars['Int']['output'];
+};
+
+export type SystemIdentityClientMirrorBackfillResultInputDto = {
+  alreadyPresent?: InputMaybe<Scalars['Int']['input']>;
+  childTenantsConsidered?: InputMaybe<Scalars['Int']['input']>;
+  newlyProvisioned?: InputMaybe<Scalars['Int']['input']>;
 };
 
 /** A connection to `SystemIdentityClientMirror`. */
@@ -45444,6 +47967,9 @@ export type SystemIdentityClientMirrorEdgeDto = {
 export type SystemIdentityClientMirrorInputDto = {
   childTenantId?: InputMaybe<Scalars['String']['input']>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  declinedRoleNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  managedMirrorRtId?: InputMaybe<Scalars['String']['input']>;
+  managedRoleNames?: InputMaybe<Array<Scalars['String']['input']>>;
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   parentClientId?: InputMaybe<Scalars['String']['input']>;
@@ -45454,6 +47980,7 @@ export type SystemIdentityClientMirrorInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   secretHashVersion?: InputMaybe<Scalars['Int']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -45485,6 +48012,65 @@ export type SystemIdentityClientMirrorMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityClientMirrorInputUpdateDto>>;
 };
 
+/** Runtime entities of construction kit record 'System.Identity/ClientMirrorProvisionResult' */
+export type SystemIdentityClientMirrorProvisionResultDto = {
+  __typename?: 'SystemIdentityClientMirrorProvisionResult';
+  alreadyPresent: Scalars['Int']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  flaggedClientsConsidered: Scalars['Int']['output'];
+  newlyProvisioned: Scalars['Int']['output'];
+};
+
+export type SystemIdentityClientMirrorProvisionResultInputDto = {
+  alreadyPresent?: InputMaybe<Scalars['Int']['input']>;
+  flaggedClientsConsidered?: InputMaybe<Scalars['Int']['input']>;
+  newlyProvisioned?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** Runtime entities of construction kit record 'System.Identity/ClientMirrorRoleTenantResult' */
+export type SystemIdentityClientMirrorRoleTenantResultDto = {
+  __typename?: 'SystemIdentityClientMirrorRoleTenantResult';
+  added: Array<Scalars['String']['output']>;
+  adopted: Array<Scalars['String']['output']>;
+  alreadyPresent: Array<Scalars['String']['output']>;
+  childTenantId: Scalars['String']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  declined: Array<Scalars['String']['output']>;
+  handSet: Array<Scalars['String']['output']>;
+  outcome: Scalars['String']['output'];
+  removed: Array<Scalars['String']['output']>;
+  roleMissing: Array<Scalars['String']['output']>;
+  roleRefused: Array<Scalars['String']['output']>;
+};
+
+export type SystemIdentityClientMirrorRoleTenantResultInputDto = {
+  added?: InputMaybe<Array<Scalars['String']['input']>>;
+  adopted?: InputMaybe<Array<Scalars['String']['input']>>;
+  alreadyPresent?: InputMaybe<Array<Scalars['String']['input']>>;
+  childTenantId?: InputMaybe<Scalars['String']['input']>;
+  declined?: InputMaybe<Array<Scalars['String']['input']>>;
+  handSet?: InputMaybe<Array<Scalars['String']['input']>>;
+  outcome?: InputMaybe<Scalars['String']['input']>;
+  removed?: InputMaybe<Array<Scalars['String']['input']>>;
+  roleMissing?: InputMaybe<Array<Scalars['String']['input']>>;
+  roleRefused?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Runtime entities of construction kit record 'System.Identity/ClientMirrorRolesResult' */
+export type SystemIdentityClientMirrorRolesResultDto = {
+  __typename?: 'SystemIdentityClientMirrorRolesResult';
+  constructionKitType?: Maybe<CkTypeDto>;
+  dryRun: Scalars['Boolean']['output'];
+  roleNames: Array<Scalars['String']['output']>;
+  tenants: Array<SystemIdentityClientMirrorRoleTenantResultDto>;
+};
+
+export type SystemIdentityClientMirrorRolesResultInputDto = {
+  dryRun?: InputMaybe<Scalars['Boolean']['input']>;
+  roleNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  tenants?: InputMaybe<Array<InputMaybe<SystemIdentityClientMirrorRoleTenantResultInputDto>>>;
+};
+
 export type SystemIdentityClientMirrorUpdateDto = {
   __typename?: 'SystemIdentityClientMirrorUpdate';
   /** The corresponding item */
@@ -45500,10 +48086,71 @@ export type SystemIdentityClientMirrorUpdateMessageDto = {
 
 export type SystemIdentityClientMutationsDto = {
   __typename?: 'SystemIdentityClientMutations';
+  /** Assigns a role to the client. A role the client already holds directly changes nothing. Calls the CK method 'System.Identity/Client.AddRole-1'. */
+  addRole?: Maybe<SystemIdentityClientAddRoleMethodResultDto>;
+  /** Generates a new secret for the client. The generated value is the result and is shown exactly once; only its hash is stored. Calls the CK method 'System.Identity/Client.AddSecret-1'. */
+  addSecret?: Maybe<SystemIdentityClientAddSecretMethodResultDto>;
+  /** Appends overlay URIs (source overlay:<overlayName>) to the redirect, post-logout redirect and CORS lists of the client; a URI already in a list (any source) is skipped. Calls the CK method 'System.Identity/Client.ApplyOverlayUris-1'. */
+  applyOverlayUris?: Maybe<SystemIdentityClientApplyOverlayUrisMethodResultDto>;
+  /** Removes the overlay URI entries (all overlay:* sources, or only overlay:<overlayName>) from every client of the tenant. Calls the CK method 'System.Identity/Client.CleanOverlayEntries-1'. */
+  cleanOverlayEntries?: Maybe<SystemIdentityClientCleanOverlayEntriesMethodResultDto>;
   /** Creates new entities of type 'SystemIdentityClient'. */
   create?: Maybe<Array<Maybe<SystemIdentityClientDto>>>;
+  /** Creates a client with the protocol defaults of a new client. The result is the rtId of the new client; a client secret is stored as a hash and never returned. Calls the CK method 'System.Identity/Client.CreateClient-1'. */
+  createClient?: Maybe<SystemIdentityClientCreateClientMethodResultDto>;
+  /** Deletes the client. Calls the CK method 'System.Identity/Client.DeleteClient-1'. */
+  deleteClient?: Maybe<SystemIdentityClientDeleteClientMethodResultDto>;
+  /** Provisions the flagged clients of this tenant into one child tenant. The target client must carry AutoProvisionInChildTenants. Idempotent. Calls the CK method 'System.Identity/Client.ProvisionMirrorInTenant-1'. */
+  provisionMirrorInTenant?: Maybe<SystemIdentityClientProvisionMirrorInTenantMethodResultDto>;
+  /** Backfill: provisions every client of this tenant that has AutoProvisionInChildTenants into every existing child tenant. The target client must carry the flag. Idempotent. Calls the CK method 'System.Identity/Client.ProvisionMirrors-1'. */
+  provisionMirrors?: Maybe<SystemIdentityClientProvisionMirrorsMethodResultDto>;
+  /** Removes the mirror of the client in one child tenant (the client in the child tenant and the tracking row). Calls the CK method 'System.Identity/Client.RemoveMirror-1'. */
+  removeMirror?: Maybe<SystemIdentityClientRemoveMirrorMethodResultDto>;
+  /** Removes a directly assigned role from the client. A role the client does not hold changes nothing. Calls the CK method 'System.Identity/Client.RemoveRole-1'. */
+  removeRole?: Maybe<SystemIdentityClientRemoveRoleMethodResultDto>;
+  /** Removes a secret of the client, identified by its value (the REST parity: DELETE apiSecrets/client/{clientId}/{secretValue}). Calls the CK method 'System.Identity/Client.RemoveSecret-1'. */
+  removeSecret?: Maybe<SystemIdentityClientRemoveSecretMethodResultDto>;
+  /** Issues a fresh secret for the mirror of the client in one child tenant and returns it once; only its hash is stored and the previous mirror secret stops working. Calls the CK method 'System.Identity/Client.RotateMirrorSecret-1'. */
+  rotateMirrorSecret?: Maybe<SystemIdentityClientRotateMirrorSecretMethodResultDto>;
+  /** Sets AutoProvisionInChildTenants of the client. Switching it off leaves existing mirrors in place. Calls the CK method 'System.Identity/Client.SetMirrorAutoProvision-1'. */
+  setMirrorAutoProvision?: Maybe<SystemIdentityClientSetMirrorAutoProvisionMethodResultDto>;
+  /** Sets the roles identity assigns to every tracked mirror of the client in its child tenants and reconciles the existing mirrors: listed roles are added (a listed role a mirror already holds becomes managed), roles identity managed and the list no longer names are removed, roles set by hand are left alone. dryRun returns the same per-tenant plan and writes nothing. Calls the CK method 'System.Identity/Client.SetMirrorRoles-1'. */
+  setMirrorRoles?: Maybe<SystemIdentityClientSetMirrorRolesMethodResultDto>;
+  /** Replaces the directly assigned roles of the client by the given role names; only the difference is written. Calls the CK method 'System.Identity/Client.SetRoles-1'. */
+  setRoles?: Maybe<SystemIdentityClientSetRolesMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityClient'. */
   update?: Maybe<Array<Maybe<SystemIdentityClientDto>>>;
+  /** Changes the client; an omitted parameter leaves the value unchanged. allowedScopes, when given, replaces the scopes (the octo default scopes are always kept). A client secret replaces all secrets of the client and needs SecretManagement. Calls the CK method 'System.Identity/Client.UpdateClient-1'. */
+  updateClient?: Maybe<SystemIdentityClientUpdateClientMethodResultDto>;
+  /** Replaces the description and the expiration date of a secret of the client, identified by its stored value (as the list of secrets shows it) or its clear text. The secret value itself never changes; an omitted description or expiration date is cleared (REST parity: PUT apiSecrets/client/{clientId}). Calls the CK method 'System.Identity/Client.UpdateSecret-1'. */
+  updateSecret?: Maybe<SystemIdentityClientUpdateSecretMethodResultDto>;
+};
+
+
+export type SystemIdentityClientMutationsAddRoleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientAddRoleMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsAddSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemIdentityClientAddSecretMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsApplyOverlayUrisArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientApplyOverlayUrisMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsCleanOverlayEntriesArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemIdentityClientCleanOverlayEntriesMethodInputDto>;
 };
 
 
@@ -45512,8 +48159,274 @@ export type SystemIdentityClientMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityClientMutationsCreateClientArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientCreateClientMethodInputDto;
+};
+
+
+export type SystemIdentityClientMutationsDeleteClientArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsProvisionMirrorInTenantArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientProvisionMirrorInTenantMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsProvisionMirrorsArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsRemoveMirrorArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientRemoveMirrorMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsRemoveRoleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientRemoveRoleMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsRemoveSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientRemoveSecretMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsRotateMirrorSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientRotateMirrorSecretMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsSetMirrorAutoProvisionArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientSetMirrorAutoProvisionMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsSetMirrorRolesArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientSetMirrorRolesMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsSetRolesArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientSetRolesMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityClientMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityClientInputUpdateDto>>;
+};
+
+
+export type SystemIdentityClientMutationsUpdateClientArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemIdentityClientUpdateClientMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityClientMutationsUpdateSecretArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityClientUpdateSecretMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+/** Runtime entities of construction kit record 'System.Identity/ClientOverlayCleanEntry' */
+export type SystemIdentityClientOverlayCleanEntryDto = {
+  __typename?: 'SystemIdentityClientOverlayCleanEntry';
+  allowedCorsOriginsRemoved: Scalars['Int']['output'];
+  clientId: Scalars['String']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  postLogoutRedirectUrisRemoved: Scalars['Int']['output'];
+  redirectUrisRemoved: Scalars['Int']['output'];
+};
+
+export type SystemIdentityClientOverlayCleanEntryInputDto = {
+  allowedCorsOriginsRemoved?: InputMaybe<Scalars['Int']['input']>;
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  postLogoutRedirectUrisRemoved?: InputMaybe<Scalars['Int']['input']>;
+  redirectUrisRemoved?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** Runtime entities of construction kit record 'System.Identity/ClientOverlayCleanResult' */
+export type SystemIdentityClientOverlayCleanResultDto = {
+  __typename?: 'SystemIdentityClientOverlayCleanResult';
+  clientResults: Array<SystemIdentityClientOverlayCleanEntryDto>;
+  clientsAffected: Scalars['Int']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  overlayName?: Maybe<Scalars['String']['output']>;
+  totalEntriesRemoved: Scalars['Int']['output'];
+};
+
+export type SystemIdentityClientOverlayCleanResultInputDto = {
+  clientResults?: InputMaybe<Array<InputMaybe<SystemIdentityClientOverlayCleanEntryInputDto>>>;
+  clientsAffected?: InputMaybe<Scalars['Int']['input']>;
+  overlayName?: InputMaybe<Scalars['String']['input']>;
+  totalEntriesRemoved?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** Runtime entities of construction kit record 'System.Identity/ClientOverlayUrisResult' */
+export type SystemIdentityClientOverlayUrisResultDto = {
+  __typename?: 'SystemIdentityClientOverlayUrisResult';
+  allowedCorsOriginsAdded: Scalars['Int']['output'];
+  allowedCorsOriginsSkipped: Scalars['Int']['output'];
+  clientId: Scalars['String']['output'];
+  constructionKitType?: Maybe<CkTypeDto>;
+  overlayName: Scalars['String']['output'];
+  postLogoutRedirectUrisAdded: Scalars['Int']['output'];
+  postLogoutRedirectUrisSkipped: Scalars['Int']['output'];
+  redirectUrisAdded: Scalars['Int']['output'];
+  redirectUrisSkipped: Scalars['Int']['output'];
+};
+
+export type SystemIdentityClientOverlayUrisResultInputDto = {
+  allowedCorsOriginsAdded?: InputMaybe<Scalars['Int']['input']>;
+  allowedCorsOriginsSkipped?: InputMaybe<Scalars['Int']['input']>;
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  overlayName?: InputMaybe<Scalars['String']['input']>;
+  postLogoutRedirectUrisAdded?: InputMaybe<Scalars['Int']['input']>;
+  postLogoutRedirectUrisSkipped?: InputMaybe<Scalars['Int']['input']>;
+  redirectUrisAdded?: InputMaybe<Scalars['Int']['input']>;
+  redirectUrisSkipped?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.ProvisionMirrorInTenant-1'. */
+export type SystemIdentityClientProvisionMirrorInTenantMethodInputDto = {
+  /** The child tenant to provision into; it must lie in the caller's tenant subtree. */
+  childTenantId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.ProvisionMirrorInTenant-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientProvisionMirrorInTenantMethodResultDto = {
+  __typename?: 'SystemIdentityClientProvisionMirrorInTenantMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityClientMirrorProvisionResultDto>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.ProvisionMirrors-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientProvisionMirrorsMethodResultDto = {
+  __typename?: 'SystemIdentityClientProvisionMirrorsMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityClientMirrorBackfillResultDto>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.RemoveMirror-1'. */
+export type SystemIdentityClientRemoveMirrorMethodInputDto = {
+  /** The child tenant to remove the mirror from. */
+  childTenantId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.RemoveMirror-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientRemoveMirrorMethodResultDto = {
+  __typename?: 'SystemIdentityClientRemoveMirrorMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Client.RemoveRole-1'. */
+export type SystemIdentityClientRemoveRoleMethodInputDto = {
+  roleName: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.RemoveRole-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientRemoveRoleMethodResultDto = {
+  __typename?: 'SystemIdentityClientRemoveRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Client.RemoveSecret-1'. */
+export type SystemIdentityClientRemoveSecretMethodInputDto = {
+  /** The secret value that is removed. */
+  secretValue: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.RemoveSecret-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientRemoveSecretMethodResultDto = {
+  __typename?: 'SystemIdentityClientRemoveSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Client.RotateMirrorSecret-1'. */
+export type SystemIdentityClientRotateMirrorSecretMethodInputDto = {
+  /** The child tenant whose mirror gets the new secret. */
+  childTenantId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.RotateMirrorSecret-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientRotateMirrorSecretMethodResultDto = {
+  __typename?: 'SystemIdentityClientRotateMirrorSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.SetMirrorAutoProvision-1'. */
+export type SystemIdentityClientSetMirrorAutoProvisionMethodInputDto = {
+  enabled: Scalars['Boolean']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.SetMirrorAutoProvision-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientSetMirrorAutoProvisionMethodResultDto = {
+  __typename?: 'SystemIdentityClientSetMirrorAutoProvisionMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Client.SetMirrorRoles-1'. */
+export type SystemIdentityClientSetMirrorRolesMethodInputDto = {
+  /** true: compute the plan per child tenant and write nothing. Omitted is false. */
+  dryRun?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The complete list of role names; an empty list removes every role identity manages on the mirrors. */
+  roleNames: Array<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.SetMirrorRoles-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientSetMirrorRolesMethodResultDto = {
+  __typename?: 'SystemIdentityClientSetMirrorRolesMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityClientMirrorRolesResultDto>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.SetRoles-1'. */
+export type SystemIdentityClientSetRolesMethodInputDto = {
+  /** The complete list of role names. */
+  roleNames: Array<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.SetRoles-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientSetRolesMethodResultDto = {
+  __typename?: 'SystemIdentityClientSetRolesMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemIdentityClientUpdateDto = {
@@ -45523,10 +48436,59 @@ export type SystemIdentityClientUpdateDto = {
   updateState?: Maybe<UpdateTypeDto>;
 };
 
+/** Parameters of the CK method 'System.Identity/Client.UpdateClient-1'. */
+export type SystemIdentityClientUpdateClientMethodInputDto = {
+  /** Lifetime of the access tokens of the client in seconds (60-3600); omitted leaves it unchanged. Tokens already issued keep their lifetime. */
+  accessTokenLifetime?: InputMaybe<Scalars['Int']['input']>;
+  allowOfflineAccess?: InputMaybe<Scalars['Boolean']['input']>;
+  allowedCorsOrigins?: InputMaybe<Array<Scalars['String']['input']>>;
+  allowedGrantTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+  allowedScopes?: InputMaybe<Array<Scalars['String']['input']>>;
+  autoProvisionInChildTenants?: InputMaybe<Scalars['Boolean']['input']>;
+  backChannelLogoutSessionRequired?: InputMaybe<Scalars['Boolean']['input']>;
+  backChannelLogoutUri?: InputMaybe<Scalars['String']['input']>;
+  /** A new client id; omitted or empty keeps it. */
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  clientName?: InputMaybe<Scalars['String']['input']>;
+  /** Replaces the secrets of the client (stored as a hash). Needs SecretManagement. Write-only. */
+  clientSecret?: InputMaybe<Scalars['String']['input']>;
+  clientUri?: InputMaybe<Scalars['String']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  frontChannelLogoutSessionRequired?: InputMaybe<Scalars['Boolean']['input']>;
+  frontChannelLogoutUri?: InputMaybe<Scalars['String']['input']>;
+  postLogoutRedirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  redirectUris?: InputMaybe<Array<Scalars['String']['input']>>;
+  requireClientSecret?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.UpdateClient-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientUpdateClientMethodResultDto = {
+  __typename?: 'SystemIdentityClientUpdateClientMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 export type SystemIdentityClientUpdateMessageDto = {
   __typename?: 'SystemIdentityClientUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemIdentityClientUpdateDto>>>;
+};
+
+/** Parameters of the CK method 'System.Identity/Client.UpdateSecret-1'. */
+export type SystemIdentityClientUpdateSecretMethodInputDto = {
+  /** Free text shown in the list of secrets; omitted clears it. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Expiration of the secret; omitted means the secret does not expire. */
+  expirationDate?: InputMaybe<Scalars['DateTime']['input']>;
+  /** The stored value (or the clear text) of the secret that is updated. */
+  secretValue: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Client.UpdateSecret-1'. A failed call is one GraphQL error. */
+export type SystemIdentityClientUpdateSecretMethodResultDto = {
+  __typename?: 'SystemIdentityClientUpdateSecretMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** Runtime entities of construction kit record 'System.Identity/ClientUriEntry' */
@@ -45629,7 +48591,7 @@ export type SystemIdentityClient_MayActAsUnionEdgeDto = {
   node?: Maybe<SystemIdentityClient_MayActAsUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityDataPermission';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -45656,13 +48618,14 @@ export type SystemIdentityDataPermissionDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45677,7 +48640,7 @@ export type SystemIdentityDataPermissionAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45691,7 +48654,7 @@ export type SystemIdentityDataPermissionConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionGrantedToRolesArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45705,7 +48668,7 @@ export type SystemIdentityDataPermissionGrantedToRolesArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45719,7 +48682,7 @@ export type SystemIdentityDataPermissionMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45733,7 +48696,7 @@ export type SystemIdentityDataPermissionMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionPoliciesArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45747,7 +48710,7 @@ export type SystemIdentityDataPermissionPoliciesArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45761,7 +48724,7 @@ export type SystemIdentityDataPermissionRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45775,7 +48738,7 @@ export type SystemIdentityDataPermissionRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPermission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPermission-1' */
 export type SystemIdentityDataPermissionTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45805,6 +48768,48 @@ export type SystemIdentityDataPermissionConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.Identity/DataPermission.CreateDataPermission-1'. */
+export type SystemIdentityDataPermissionCreateDataPermissionMethodInputDto = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The dot-namespaced permission id, unique per tenant. */
+  permissionId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/DataPermission.CreateDataPermission-1'. A failed call is one GraphQL error. */
+export type SystemIdentityDataPermissionCreateDataPermissionMethodResultDto = {
+  __typename?: 'SystemIdentityDataPermissionCreateDataPermissionMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Parameters of the CK method 'System.Identity/DataPermission.CreatePolicy-1'. */
+export type SystemIdentityDataPermissionCreatePolicyMethodInputDto = {
+  /** The actions the policy grants; omitted is none. */
+  actions?: InputMaybe<Array<Scalars['String']['input']>>;
+  enforcementMode: SystemIdentityDataPolicyEnforcementModeDto;
+  scope: SystemIdentityDataPolicyScopeDto;
+  /** The CK types the policy protects; not empty. */
+  targetCkTypeIds: Array<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/DataPermission.CreatePolicy-1'. A failed call is one GraphQL error. */
+export type SystemIdentityDataPermissionCreatePolicyMethodResultDto = {
+  __typename?: 'SystemIdentityDataPermissionCreatePolicyMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/DataPermission.DeleteDataPermission-1'. A failed call is one GraphQL error. */
+export type SystemIdentityDataPermissionDeleteDataPermissionMethodResultDto = {
+  __typename?: 'SystemIdentityDataPermissionDeleteDataPermissionMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityDataPermission`. */
 export type SystemIdentityDataPermissionEdgeDto = {
   __typename?: 'SystemIdentityDataPermissionEdge';
@@ -45812,6 +48817,18 @@ export type SystemIdentityDataPermissionEdgeDto = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
   node?: Maybe<SystemIdentityDataPermissionDto>;
+};
+
+/** Parameters of the CK method 'System.Identity/DataPermission.GrantToRole-1'. */
+export type SystemIdentityDataPermissionGrantToRoleMethodInputDto = {
+  roleName: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/DataPermission.GrantToRole-1'. A failed call is one GraphQL error. */
+export type SystemIdentityDataPermissionGrantToRoleMethodResultDto = {
+  __typename?: 'SystemIdentityDataPermissionGrantToRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemIdentityDataPermissionInputDto = {
@@ -45827,6 +48844,7 @@ export type SystemIdentityDataPermissionInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -45843,6 +48861,16 @@ export type SystemIdentityDataPermissionMutationsDto = {
   __typename?: 'SystemIdentityDataPermissionMutations';
   /** Creates new entities of type 'SystemIdentityDataPermission'. */
   create?: Maybe<Array<Maybe<SystemIdentityDataPermissionDto>>>;
+  /** Creates a data permission. The result is the rtId of the new permission. Calls the CK method 'System.Identity/DataPermission.CreateDataPermission-1'. */
+  createDataPermission?: Maybe<SystemIdentityDataPermissionCreateDataPermissionMethodResultDto>;
+  /** Creates a policy that binds this permission to CK types. The result is the rtId of the new policy. Calls the CK method 'System.Identity/DataPermission.CreatePolicy-1'. */
+  createPolicy?: Maybe<SystemIdentityDataPermissionCreatePolicyMethodResultDto>;
+  /** Deletes the permission together with its policies (a policy without a permission would still protect its targets). Calls the CK method 'System.Identity/DataPermission.DeleteDataPermission-1'. */
+  deleteDataPermission?: Maybe<SystemIdentityDataPermissionDeleteDataPermissionMethodResultDto>;
+  /** Grants the permission to a role. Calls the CK method 'System.Identity/DataPermission.GrantToRole-1'. */
+  grantToRole?: Maybe<SystemIdentityDataPermissionGrantToRoleMethodResultDto>;
+  /** Revokes the permission from a role. Calls the CK method 'System.Identity/DataPermission.RevokeFromRole-1'. */
+  revokeFromRole?: Maybe<SystemIdentityDataPermissionRevokeFromRoleMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityDataPermission'. */
   update?: Maybe<Array<Maybe<SystemIdentityDataPermissionDto>>>;
 };
@@ -45853,8 +48881,53 @@ export type SystemIdentityDataPermissionMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityDataPermissionMutationsCreateDataPermissionArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityDataPermissionCreateDataPermissionMethodInputDto;
+};
+
+
+export type SystemIdentityDataPermissionMutationsCreatePolicyArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityDataPermissionCreatePolicyMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityDataPermissionMutationsDeleteDataPermissionArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityDataPermissionMutationsGrantToRoleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityDataPermissionGrantToRoleMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityDataPermissionMutationsRevokeFromRoleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityDataPermissionRevokeFromRoleMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityDataPermissionMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityDataPermissionInputUpdateDto>>;
+};
+
+/** Parameters of the CK method 'System.Identity/DataPermission.RevokeFromRole-1'. */
+export type SystemIdentityDataPermissionRevokeFromRoleMethodInputDto = {
+  roleName: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/DataPermission.RevokeFromRole-1'. A failed call is one GraphQL error. */
+export type SystemIdentityDataPermissionRevokeFromRoleMethodResultDto = {
+  __typename?: 'SystemIdentityDataPermissionRevokeFromRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemIdentityDataPermissionUpdateDto = {
@@ -45928,7 +49001,7 @@ export type SystemIdentityDataPermission_PermissionUnionEdgeDto = {
   node?: Maybe<SystemIdentityDataPermission_PermissionUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityDataPolicy';
   actions: Array<Scalars['String']['output']>;
@@ -45940,6 +49013,7 @@ export type SystemIdentityDataPolicyDto = SystemEntityInterfaceDto & {
   mapsFrom?: Maybe<SystemCommunicationDataPointMapping_MapsFromUnionConnectionDto>;
   mapsTo?: Maybe<SystemCommunicationDataPointMapping_MapsToUnionConnectionDto>;
   permission?: Maybe<SystemIdentityDataPermission_PermissionUnionConnectionDto>;
+  protectBlueprintLocked: Scalars['Boolean']['output'];
   relatesFrom?: Maybe<SystemEntity_RelatesFromUnionConnectionDto>;
   relatesTo?: Maybe<SystemEntity_RelatesToUnionConnectionDto>;
   rtBlueprintAppliedAt?: Maybe<Scalars['DateTime']['output']>;
@@ -45954,6 +49028,7 @@ export type SystemIdentityDataPolicyDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   scope: SystemIdentityDataPolicyScopeDto;
@@ -45962,7 +49037,7 @@ export type SystemIdentityDataPolicyDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45977,7 +49052,7 @@ export type SystemIdentityDataPolicyAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -45991,7 +49066,7 @@ export type SystemIdentityDataPolicyConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46005,7 +49080,7 @@ export type SystemIdentityDataPolicyMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46019,7 +49094,7 @@ export type SystemIdentityDataPolicyMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyPermissionArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46033,7 +49108,7 @@ export type SystemIdentityDataPolicyPermissionArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46047,7 +49122,7 @@ export type SystemIdentityDataPolicyRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46061,7 +49136,7 @@ export type SystemIdentityDataPolicyRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataPolicy-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataPolicy-1' */
 export type SystemIdentityDataPolicyTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46091,6 +49166,13 @@ export type SystemIdentityDataPolicyConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Result of a successful call of the CK method 'System.Identity/DataPolicy.DeleteDataPolicy-1'. A failed call is one GraphQL error. */
+export type SystemIdentityDataPolicyDeleteDataPolicyMethodResultDto = {
+  __typename?: 'SystemIdentityDataPolicyDeleteDataPolicyMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityDataPolicy`. */
 export type SystemIdentityDataPolicyEdgeDto = {
   __typename?: 'SystemIdentityDataPolicyEdge';
@@ -46113,11 +49195,13 @@ export type SystemIdentityDataPolicyInputDto = {
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   permission?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
+  protectBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   scope?: InputMaybe<SystemIdentityDataPolicyScopeDto>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -46136,6 +49220,10 @@ export type SystemIdentityDataPolicyMutationsDto = {
   __typename?: 'SystemIdentityDataPolicyMutations';
   /** Creates new entities of type 'SystemIdentityDataPolicy'. */
   create?: Maybe<Array<Maybe<SystemIdentityDataPolicyDto>>>;
+  /** Deletes the policy. Its CK types are no longer protected by it. Calls the CK method 'System.Identity/DataPolicy.DeleteDataPolicy-1'. */
+  deleteDataPolicy?: Maybe<SystemIdentityDataPolicyDeleteDataPolicyMethodResultDto>;
+  /** Switches the policy between Enforce and AuditOnly (the operator flip after the audit review). Setting the mode the policy already has changes nothing. Calls the CK method 'System.Identity/DataPolicy.SetEnforcementMode-1'. */
+  setEnforcementMode?: Maybe<SystemIdentityDataPolicySetEnforcementModeMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityDataPolicy'. */
   update?: Maybe<Array<Maybe<SystemIdentityDataPolicyDto>>>;
 };
@@ -46143,6 +49231,19 @@ export type SystemIdentityDataPolicyMutationsDto = {
 
 export type SystemIdentityDataPolicyMutationsCreateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityDataPolicyInputDto>>;
+};
+
+
+export type SystemIdentityDataPolicyMutationsDeleteDataPolicyArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityDataPolicyMutationsSetEnforcementModeArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityDataPolicySetEnforcementModeMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -46155,6 +49256,18 @@ export enum SystemIdentityDataPolicyScopeDto {
   AllDto = 'ALL',
   OwnedOnlyDto = 'OWNED_ONLY'
 }
+
+/** Parameters of the CK method 'System.Identity/DataPolicy.SetEnforcementMode-1'. */
+export type SystemIdentityDataPolicySetEnforcementModeMethodInputDto = {
+  enforcementMode: SystemIdentityDataPolicyEnforcementModeDto;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/DataPolicy.SetEnforcementMode-1'. A failed call is one GraphQL error. */
+export type SystemIdentityDataPolicySetEnforcementModeMethodResultDto = {
+  __typename?: 'SystemIdentityDataPolicySetEnforcementModeMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
 
 export type SystemIdentityDataPolicyUpdateDto = {
   __typename?: 'SystemIdentityDataPolicyUpdate';
@@ -46198,7 +49311,7 @@ export type SystemIdentityDataPolicy_PoliciesUnionEdgeDto = {
   node?: Maybe<SystemIdentityDataPolicy_PoliciesUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityDataProtectionKey';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -46223,6 +49336,7 @@ export type SystemIdentityDataProtectionKeyDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -46230,7 +49344,7 @@ export type SystemIdentityDataProtectionKeyDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46245,7 +49359,7 @@ export type SystemIdentityDataProtectionKeyAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46259,7 +49373,7 @@ export type SystemIdentityDataProtectionKeyConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46273,7 +49387,7 @@ export type SystemIdentityDataProtectionKeyMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46287,7 +49401,7 @@ export type SystemIdentityDataProtectionKeyMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46301,7 +49415,7 @@ export type SystemIdentityDataProtectionKeyRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46315,7 +49429,7 @@ export type SystemIdentityDataProtectionKeyRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/DataProtectionKey-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/DataProtectionKey-1' */
 export type SystemIdentityDataProtectionKeyTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46365,6 +49479,7 @@ export type SystemIdentityDataProtectionKeyInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   xmlData?: InputMaybe<Scalars['String']['input']>;
@@ -46409,7 +49524,7 @@ export type SystemIdentityDataProtectionKeyUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityDataProtectionKeyUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityEmailDomainGroupRule';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -46434,6 +49549,7 @@ export type SystemIdentityEmailDomainGroupRuleDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -46441,7 +49557,7 @@ export type SystemIdentityEmailDomainGroupRuleDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46456,7 +49572,7 @@ export type SystemIdentityEmailDomainGroupRuleAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46470,7 +49586,7 @@ export type SystemIdentityEmailDomainGroupRuleConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46484,7 +49600,7 @@ export type SystemIdentityEmailDomainGroupRuleMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46498,7 +49614,7 @@ export type SystemIdentityEmailDomainGroupRuleMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46512,7 +49628,7 @@ export type SystemIdentityEmailDomainGroupRuleRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46526,7 +49642,7 @@ export type SystemIdentityEmailDomainGroupRuleRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/EmailDomainGroupRule-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/EmailDomainGroupRule-1' */
 export type SystemIdentityEmailDomainGroupRuleTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46556,6 +49672,31 @@ export type SystemIdentityEmailDomainGroupRuleConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.Identity/EmailDomainGroupRule.CreateEmailDomainGroupRule-1'. */
+export type SystemIdentityEmailDomainGroupRuleCreateEmailDomainGroupRuleMethodInputDto = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The e-mail domain pattern, unique per tenant. */
+  emailDomainPattern: Scalars['String']['input'];
+  /** The rtId of the group the user joins. */
+  targetGroupRtId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/EmailDomainGroupRule.CreateEmailDomainGroupRule-1'. A failed call is one GraphQL error. */
+export type SystemIdentityEmailDomainGroupRuleCreateEmailDomainGroupRuleMethodResultDto = {
+  __typename?: 'SystemIdentityEmailDomainGroupRuleCreateEmailDomainGroupRuleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/EmailDomainGroupRule.DeleteEmailDomainGroupRule-1'. A failed call is one GraphQL error. */
+export type SystemIdentityEmailDomainGroupRuleDeleteEmailDomainGroupRuleMethodResultDto = {
+  __typename?: 'SystemIdentityEmailDomainGroupRuleDeleteEmailDomainGroupRuleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityEmailDomainGroupRule`. */
 export type SystemIdentityEmailDomainGroupRuleEdgeDto = {
   __typename?: 'SystemIdentityEmailDomainGroupRuleEdge';
@@ -46576,6 +49717,7 @@ export type SystemIdentityEmailDomainGroupRuleInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   targetGroupRtId?: InputMaybe<Scalars['String']['input']>;
@@ -46593,8 +49735,14 @@ export type SystemIdentityEmailDomainGroupRuleMutationsDto = {
   __typename?: 'SystemIdentityEmailDomainGroupRuleMutations';
   /** Creates new entities of type 'SystemIdentityEmailDomainGroupRule'. */
   create?: Maybe<Array<Maybe<SystemIdentityEmailDomainGroupRuleDto>>>;
+  /** Creates a rule that adds users whose e-mail matches the domain pattern to the target group on login. The result is the rtId of the new rule. Calls the CK method 'System.Identity/EmailDomainGroupRule.CreateEmailDomainGroupRule-1'. */
+  createEmailDomainGroupRule?: Maybe<SystemIdentityEmailDomainGroupRuleCreateEmailDomainGroupRuleMethodResultDto>;
+  /** Deletes the rule. Calls the CK method 'System.Identity/EmailDomainGroupRule.DeleteEmailDomainGroupRule-1'. */
+  deleteEmailDomainGroupRule?: Maybe<SystemIdentityEmailDomainGroupRuleDeleteEmailDomainGroupRuleMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityEmailDomainGroupRule'. */
   update?: Maybe<Array<Maybe<SystemIdentityEmailDomainGroupRuleDto>>>;
+  /** Replaces the rule's domain pattern, target group and description. Calls the CK method 'System.Identity/EmailDomainGroupRule.UpdateEmailDomainGroupRule-1'. */
+  updateEmailDomainGroupRule?: Maybe<SystemIdentityEmailDomainGroupRuleUpdateEmailDomainGroupRuleMethodResultDto>;
 };
 
 
@@ -46603,8 +49751,27 @@ export type SystemIdentityEmailDomainGroupRuleMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityEmailDomainGroupRuleMutationsCreateEmailDomainGroupRuleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityEmailDomainGroupRuleCreateEmailDomainGroupRuleMethodInputDto;
+};
+
+
+export type SystemIdentityEmailDomainGroupRuleMutationsDeleteEmailDomainGroupRuleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityEmailDomainGroupRuleMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityEmailDomainGroupRuleInputUpdateDto>>;
+};
+
+
+export type SystemIdentityEmailDomainGroupRuleMutationsUpdateEmailDomainGroupRuleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityEmailDomainGroupRuleUpdateEmailDomainGroupRuleMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityEmailDomainGroupRuleUpdateDto = {
@@ -46614,13 +49781,28 @@ export type SystemIdentityEmailDomainGroupRuleUpdateDto = {
   updateState?: Maybe<UpdateTypeDto>;
 };
 
+/** Parameters of the CK method 'System.Identity/EmailDomainGroupRule.UpdateEmailDomainGroupRule-1'. */
+export type SystemIdentityEmailDomainGroupRuleUpdateEmailDomainGroupRuleMethodInputDto = {
+  /** Omitted clears it, as in the REST body. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  emailDomainPattern: Scalars['String']['input'];
+  targetGroupRtId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/EmailDomainGroupRule.UpdateEmailDomainGroupRule-1'. A failed call is one GraphQL error. */
+export type SystemIdentityEmailDomainGroupRuleUpdateEmailDomainGroupRuleMethodResultDto = {
+  __typename?: 'SystemIdentityEmailDomainGroupRuleUpdateEmailDomainGroupRuleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 export type SystemIdentityEmailDomainGroupRuleUpdateMessageDto = {
   __typename?: 'SystemIdentityEmailDomainGroupRuleUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemIdentityEmailDomainGroupRuleUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityExternalTenantUserMapping';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -46645,6 +49827,7 @@ export type SystemIdentityExternalTenantUserMappingDto = SystemEntityInterfaceDt
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   sourceTenantId: Scalars['String']['output'];
@@ -46654,7 +49837,7 @@ export type SystemIdentityExternalTenantUserMappingDto = SystemEntityInterfaceDt
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46669,7 +49852,7 @@ export type SystemIdentityExternalTenantUserMappingAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46683,7 +49866,7 @@ export type SystemIdentityExternalTenantUserMappingConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46697,7 +49880,7 @@ export type SystemIdentityExternalTenantUserMappingMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46711,7 +49894,7 @@ export type SystemIdentityExternalTenantUserMappingMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingMemberOfGroupsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46725,7 +49908,7 @@ export type SystemIdentityExternalTenantUserMappingMemberOfGroupsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46739,7 +49922,7 @@ export type SystemIdentityExternalTenantUserMappingRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46753,7 +49936,7 @@ export type SystemIdentityExternalTenantUserMappingRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ExternalTenantUserMapping-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ExternalTenantUserMapping-1' */
 export type SystemIdentityExternalTenantUserMappingTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46783,6 +49966,34 @@ export type SystemIdentityExternalTenantUserMappingConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.Identity/ExternalTenantUserMapping.CreateMapping-1'. */
+export type SystemIdentityExternalTenantUserMappingCreateMappingMethodInputDto = {
+  /** Group ids of this tenant. */
+  groupIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Role ids of this tenant. */
+  roleIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  sourceTenantId: Scalars['String']['input'];
+  sourceUserId: Scalars['String']['input'];
+  /** Informational; the user name of the source tenant's user record is stored. */
+  sourceUserName: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ExternalTenantUserMapping.CreateMapping-1'. A failed call is one GraphQL error. */
+export type SystemIdentityExternalTenantUserMappingCreateMappingMethodResultDto = {
+  __typename?: 'SystemIdentityExternalTenantUserMappingCreateMappingMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityAdminProvisioningResultDto>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ExternalTenantUserMapping.DeleteMapping-1'. A failed call is one GraphQL error. */
+export type SystemIdentityExternalTenantUserMappingDeleteMappingMethodResultDto = {
+  __typename?: 'SystemIdentityExternalTenantUserMappingDeleteMappingMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityExternalTenantUserMapping`. */
 export type SystemIdentityExternalTenantUserMappingEdgeDto = {
   __typename?: 'SystemIdentityExternalTenantUserMappingEdge';
@@ -46803,6 +50014,7 @@ export type SystemIdentityExternalTenantUserMappingInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   sourceTenantId?: InputMaybe<Scalars['String']['input']>;
   sourceUserId?: InputMaybe<Scalars['String']['input']>;
@@ -46822,8 +50034,22 @@ export type SystemIdentityExternalTenantUserMappingMutationsDto = {
   __typename?: 'SystemIdentityExternalTenantUserMappingMutations';
   /** Creates new entities of type 'SystemIdentityExternalTenantUserMapping'. */
   create?: Maybe<Array<Maybe<SystemIdentityExternalTenantUserMappingDto>>>;
+  /** Creates a mapping of a source-tenant user in this tenant with roles and groups of this tenant, with the cross-tenant checks of the REST create: the source tenant must be a registry ancestor or permit this tenant and the user must exist there; the stored user name is the source tenant's. Calls the CK method 'System.Identity/ExternalTenantUserMapping.CreateMapping-1'. */
+  createMapping?: Maybe<SystemIdentityExternalTenantUserMappingCreateMappingMethodResultDto>;
+  /** Deletes the mapping; its group memberships go with it. Calls the CK method 'System.Identity/ExternalTenantUserMapping.DeleteMapping-1'. */
+  deleteMapping?: Maybe<SystemIdentityExternalTenantUserMappingDeleteMappingMethodResultDto>;
+  /** Creates a mapping of a source-tenant user in the target tenant with the given roles; a mapping that carries TenantManagement also joins TenantOwners. Registers the source tenant as the target's login parent. Calls the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionAdmin-1'. */
+  provisionAdmin?: Maybe<SystemIdentityExternalTenantUserMappingProvisionAdminMethodResultDto>;
+  /** Creates a mapping of a source-tenant user in the target tenant as a member of the given target-tenant groups (unknown group ids are skipped). Registers the source tenant as the target's login parent. Calls the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionAdminWithGroups-1'. */
+  provisionAdminWithGroups?: Maybe<SystemIdentityExternalTenantUserMappingProvisionAdminWithGroupsMethodResultDto>;
+  /** Provisions the calling user (a cross-tenant shadow user as its home identity) in the target tenant as an administrator. Idempotent and self-healing: the result outcome is created, repaired or already-provisioned. Calls the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionCurrentUser-1'. */
+  provisionCurrentUser?: Maybe<SystemIdentityExternalTenantUserMappingProvisionCurrentUserMethodResultDto>;
+  /** Deletes a mapping in the target tenant. Calls the CK method 'System.Identity/ExternalTenantUserMapping.RemoveAdminProvisioning-1'. */
+  removeAdminProvisioning?: Maybe<SystemIdentityExternalTenantUserMappingRemoveAdminProvisioningMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityExternalTenantUserMapping'. */
   update?: Maybe<Array<Maybe<SystemIdentityExternalTenantUserMappingDto>>>;
+  /** Replaces the roles of the mapping (null or omitted clears them, as in the REST body). The source user and the groups are unchanged. Calls the CK method 'System.Identity/ExternalTenantUserMapping.UpdateMapping-1'. */
+  updateMapping?: Maybe<SystemIdentityExternalTenantUserMappingUpdateMappingMethodResultDto>;
 };
 
 
@@ -46832,8 +50058,123 @@ export type SystemIdentityExternalTenantUserMappingMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityExternalTenantUserMappingMutationsCreateMappingArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityExternalTenantUserMappingCreateMappingMethodInputDto;
+};
+
+
+export type SystemIdentityExternalTenantUserMappingMutationsDeleteMappingArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityExternalTenantUserMappingMutationsProvisionAdminArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityExternalTenantUserMappingProvisionAdminMethodInputDto;
+};
+
+
+export type SystemIdentityExternalTenantUserMappingMutationsProvisionAdminWithGroupsArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityExternalTenantUserMappingProvisionAdminWithGroupsMethodInputDto;
+};
+
+
+export type SystemIdentityExternalTenantUserMappingMutationsProvisionCurrentUserArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityExternalTenantUserMappingProvisionCurrentUserMethodInputDto;
+};
+
+
+export type SystemIdentityExternalTenantUserMappingMutationsRemoveAdminProvisioningArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityExternalTenantUserMappingRemoveAdminProvisioningMethodInputDto;
+};
+
+
 export type SystemIdentityExternalTenantUserMappingMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityExternalTenantUserMappingInputUpdateDto>>;
+};
+
+
+export type SystemIdentityExternalTenantUserMappingMutationsUpdateMappingArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input?: InputMaybe<SystemIdentityExternalTenantUserMappingUpdateMappingMethodInputDto>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+/** Parameters of the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionAdmin-1'. */
+export type SystemIdentityExternalTenantUserMappingProvisionAdminMethodInputDto = {
+  /** Role ids of the target tenant. */
+  roleIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** The tenant of the user; it must be a registry ancestor of the target. */
+  sourceTenantId: Scalars['String']['input'];
+  sourceUserId: Scalars['String']['input'];
+  sourceUserName: Scalars['String']['input'];
+  /** The tenant the mapping is written to: the caller's tenant or one of its descendants. */
+  targetTenantId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionAdmin-1'. A failed call is one GraphQL error. */
+export type SystemIdentityExternalTenantUserMappingProvisionAdminMethodResultDto = {
+  __typename?: 'SystemIdentityExternalTenantUserMappingProvisionAdminMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityAdminProvisioningResultDto>;
+};
+
+/** Parameters of the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionAdminWithGroups-1'. */
+export type SystemIdentityExternalTenantUserMappingProvisionAdminWithGroupsMethodInputDto = {
+  /** Group ids of the target tenant. */
+  groupIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** The tenant of the user; it must be a registry ancestor of the target. */
+  sourceTenantId: Scalars['String']['input'];
+  sourceUserId: Scalars['String']['input'];
+  sourceUserName: Scalars['String']['input'];
+  /** The tenant the mapping is written to: the caller's tenant or one of its descendants. */
+  targetTenantId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionAdminWithGroups-1'. A failed call is one GraphQL error. */
+export type SystemIdentityExternalTenantUserMappingProvisionAdminWithGroupsMethodResultDto = {
+  __typename?: 'SystemIdentityExternalTenantUserMappingProvisionAdminWithGroupsMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityAdminProvisioningResultDto>;
+};
+
+/** Parameters of the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionCurrentUser-1'. */
+export type SystemIdentityExternalTenantUserMappingProvisionCurrentUserMethodInputDto = {
+  /** The tenant the caller is provisioned in: the caller's tenant or one of its descendants. */
+  targetTenantId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ExternalTenantUserMapping.ProvisionCurrentUser-1'. A failed call is one GraphQL error. */
+export type SystemIdentityExternalTenantUserMappingProvisionCurrentUserMethodResultDto = {
+  __typename?: 'SystemIdentityExternalTenantUserMappingProvisionCurrentUserMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<SystemIdentityAdminProvisioningResultDto>;
+};
+
+/** Parameters of the CK method 'System.Identity/ExternalTenantUserMapping.RemoveAdminProvisioning-1'. */
+export type SystemIdentityExternalTenantUserMappingRemoveAdminProvisioningMethodInputDto = {
+  /** The runtime id of the mapping in the target tenant. */
+  mappingRtId: Scalars['String']['input'];
+  /** The tenant of the mapping: the caller's tenant or one of its descendants. */
+  targetTenantId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ExternalTenantUserMapping.RemoveAdminProvisioning-1'. A failed call is one GraphQL error. */
+export type SystemIdentityExternalTenantUserMappingRemoveAdminProvisioningMethodResultDto = {
+  __typename?: 'SystemIdentityExternalTenantUserMappingRemoveAdminProvisioningMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemIdentityExternalTenantUserMappingUpdateDto = {
@@ -46843,13 +50184,26 @@ export type SystemIdentityExternalTenantUserMappingUpdateDto = {
   updateState?: Maybe<UpdateTypeDto>;
 };
 
+/** Parameters of the CK method 'System.Identity/ExternalTenantUserMapping.UpdateMapping-1'. */
+export type SystemIdentityExternalTenantUserMappingUpdateMappingMethodInputDto = {
+  /** Role ids of this tenant. */
+  roleIds?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/ExternalTenantUserMapping.UpdateMapping-1'. A failed call is one GraphQL error. */
+export type SystemIdentityExternalTenantUserMappingUpdateMappingMethodResultDto = {
+  __typename?: 'SystemIdentityExternalTenantUserMappingUpdateMappingMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 export type SystemIdentityExternalTenantUserMappingUpdateMessageDto = {
   __typename?: 'SystemIdentityExternalTenantUserMappingUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemIdentityExternalTenantUserMappingUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderDto = SystemEntityInterfaceDto & SystemIdentityIdentityProviderInterfaceDto & {
   __typename?: 'SystemIdentityFacebookIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -46880,13 +50234,14 @@ export type SystemIdentityFacebookIdentityProviderDto = SystemEntityInterfaceDto
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46901,7 +50256,7 @@ export type SystemIdentityFacebookIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46915,7 +50270,7 @@ export type SystemIdentityFacebookIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46929,7 +50284,7 @@ export type SystemIdentityFacebookIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46943,7 +50298,7 @@ export type SystemIdentityFacebookIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46957,7 +50312,7 @@ export type SystemIdentityFacebookIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -46971,7 +50326,7 @@ export type SystemIdentityFacebookIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/FacebookIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/FacebookIdentityProvider-1' */
 export type SystemIdentityFacebookIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47027,6 +50382,7 @@ export type SystemIdentityFacebookIdentityProviderInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -47043,8 +50399,14 @@ export type SystemIdentityFacebookIdentityProviderMutationsDto = {
   __typename?: 'SystemIdentityFacebookIdentityProviderMutations';
   /** Creates new entities of type 'SystemIdentityFacebookIdentityProvider'. */
   create?: Maybe<Array<Maybe<SystemIdentityFacebookIdentityProviderDto>>>;
+  /** Creates an identity provider of the concrete type the method is called on. The result is the rtId of the new provider; the client secret is never returned. Calls the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+  createIdentityProvider?: Maybe<SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto>;
+  /** Deletes the provider. Calls the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. */
+  deleteIdentityProvider?: Maybe<SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityFacebookIdentityProvider'. */
   update?: Maybe<Array<Maybe<SystemIdentityFacebookIdentityProviderDto>>>;
+  /** Replaces the provider with the given configuration (same parameters as the create). An omitted or empty client secret keeps the stored one. Called on another concrete type than the provider's, the target is not found. Calls the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+  updateIdentityProvider?: Maybe<SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto>;
 };
 
 
@@ -47053,8 +50415,27 @@ export type SystemIdentityFacebookIdentityProviderMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityFacebookIdentityProviderMutationsCreateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto;
+};
+
+
+export type SystemIdentityFacebookIdentityProviderMutationsDeleteIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityFacebookIdentityProviderMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityFacebookIdentityProviderInputUpdateDto>>;
+};
+
+
+export type SystemIdentityFacebookIdentityProviderMutationsUpdateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityFacebookIdentityProviderUpdateDto = {
@@ -47070,7 +50451,7 @@ export type SystemIdentityFacebookIdentityProviderUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityFacebookIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderDto = SystemEntityInterfaceDto & SystemIdentityIdentityProviderInterfaceDto & {
   __typename?: 'SystemIdentityGoogleIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -47101,13 +50482,14 @@ export type SystemIdentityGoogleIdentityProviderDto = SystemEntityInterfaceDto &
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47122,7 +50504,7 @@ export type SystemIdentityGoogleIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47136,7 +50518,7 @@ export type SystemIdentityGoogleIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47150,7 +50532,7 @@ export type SystemIdentityGoogleIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47164,7 +50546,7 @@ export type SystemIdentityGoogleIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47178,7 +50560,7 @@ export type SystemIdentityGoogleIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47192,7 +50574,7 @@ export type SystemIdentityGoogleIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/GoogleIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/GoogleIdentityProvider-1' */
 export type SystemIdentityGoogleIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47248,6 +50630,7 @@ export type SystemIdentityGoogleIdentityProviderInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -47264,8 +50647,14 @@ export type SystemIdentityGoogleIdentityProviderMutationsDto = {
   __typename?: 'SystemIdentityGoogleIdentityProviderMutations';
   /** Creates new entities of type 'SystemIdentityGoogleIdentityProvider'. */
   create?: Maybe<Array<Maybe<SystemIdentityGoogleIdentityProviderDto>>>;
+  /** Creates an identity provider of the concrete type the method is called on. The result is the rtId of the new provider; the client secret is never returned. Calls the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+  createIdentityProvider?: Maybe<SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto>;
+  /** Deletes the provider. Calls the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. */
+  deleteIdentityProvider?: Maybe<SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityGoogleIdentityProvider'. */
   update?: Maybe<Array<Maybe<SystemIdentityGoogleIdentityProviderDto>>>;
+  /** Replaces the provider with the given configuration (same parameters as the create). An omitted or empty client secret keeps the stored one. Called on another concrete type than the provider's, the target is not found. Calls the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+  updateIdentityProvider?: Maybe<SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto>;
 };
 
 
@@ -47274,8 +50663,27 @@ export type SystemIdentityGoogleIdentityProviderMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityGoogleIdentityProviderMutationsCreateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto;
+};
+
+
+export type SystemIdentityGoogleIdentityProviderMutationsDeleteIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityGoogleIdentityProviderMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityGoogleIdentityProviderInputUpdateDto>>;
+};
+
+
+export type SystemIdentityGoogleIdentityProviderMutationsUpdateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityGoogleIdentityProviderUpdateDto = {
@@ -47291,7 +50699,7 @@ export type SystemIdentityGoogleIdentityProviderUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityGoogleIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityGroup';
   assignedRoles?: Maybe<SystemIdentityRole_AssignedRolesUnionConnectionDto>;
@@ -47321,13 +50729,14 @@ export type SystemIdentityGroupDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupAssignedRolesArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47341,7 +50750,7 @@ export type SystemIdentityGroupAssignedRolesArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47356,7 +50765,7 @@ export type SystemIdentityGroupAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupChildGroupsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47370,7 +50779,7 @@ export type SystemIdentityGroupChildGroupsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47384,7 +50793,7 @@ export type SystemIdentityGroupConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47398,7 +50807,7 @@ export type SystemIdentityGroupMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47412,7 +50821,7 @@ export type SystemIdentityGroupMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupMembersArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47426,7 +50835,7 @@ export type SystemIdentityGroupMembersArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupParentGroupsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47440,7 +50849,7 @@ export type SystemIdentityGroupParentGroupsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47454,7 +50863,7 @@ export type SystemIdentityGroupRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47468,7 +50877,7 @@ export type SystemIdentityGroupRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Group-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Group-1' */
 export type SystemIdentityGroupTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47479,6 +50888,33 @@ export type SystemIdentityGroupTaggedByArgsDto = {
   rtIds?: InputMaybe<Array<InputMaybe<Scalars['OctoObjectId']['input']>>>;
   searchFilter?: InputMaybe<SearchFilterDto>;
   sortOrder?: InputMaybe<Array<InputMaybe<SortDto>>>;
+};
+
+/** Parameters of the CK method 'System.Identity/Group.AddChildGroup-1'. */
+export type SystemIdentityGroupAddChildGroupMethodInputDto = {
+  /** The rtId of the child group. */
+  childGroupId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.AddChildGroup-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupAddChildGroupMethodResultDto = {
+  __typename?: 'SystemIdentityGroupAddChildGroupMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Group.AddMember-1'. */
+export type SystemIdentityGroupAddMemberMethodInputDto = {
+  /** The rtId of the user, or the client id of the client. */
+  memberId: Scalars['String']['input'];
+  memberKind: SystemIdentityGroupMemberKindDto;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.AddMember-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupAddMemberMethodResultDto = {
+  __typename?: 'SystemIdentityGroupAddMemberMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** A connection to `SystemIdentityGroup`. */
@@ -47496,6 +50932,30 @@ export type SystemIdentityGroupConnectionDto = {
   pageInfo?: Maybe<PageInfoDto>;
   /** A count of the total number of objects in this connection, ignoring pagination. This allows a client to fetch the first five objects by passing "5" as the argument to `first`, then fetch the total count so it could display "5 of 83", for example. In cases where we employ infinite scrolling or don't have an exact count of entries, this field will return `null`. */
   totalCount?: Maybe<Scalars['Int']['output']>;
+};
+
+/** Parameters of the CK method 'System.Identity/Group.CreateGroup-1'. */
+export type SystemIdentityGroupCreateGroupMethodInputDto = {
+  groupDescription?: InputMaybe<Scalars['String']['input']>;
+  groupName: Scalars['String']['input'];
+  /** Initial roles by name. */
+  roleNames?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.CreateGroup-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupCreateGroupMethodResultDto = {
+  __typename?: 'SystemIdentityGroupCreateGroupMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.DeleteGroup-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupDeleteGroupMethodResultDto = {
+  __typename?: 'SystemIdentityGroupDeleteGroupMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** An edge in a connection from an object to another object of type `SystemIdentityGroup`. */
@@ -47523,6 +50983,7 @@ export type SystemIdentityGroupInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -47535,12 +50996,48 @@ export type SystemIdentityGroupInputUpdateDto = {
   rtId?: InputMaybe<Scalars['OctoObjectId']['input']>;
 };
 
+/** Runtime entities of construction kit enum 'System.Identity/GroupMemberKind' */
+export enum SystemIdentityGroupMemberKindDto {
+  ClientDto = 'CLIENT',
+  UserDto = 'USER'
+}
+
 export type SystemIdentityGroupMutationsDto = {
   __typename?: 'SystemIdentityGroupMutations';
+  /** Adds a group as a nested member (child group) of the group. Refuses a group in itself and a cycle. Calls the CK method 'System.Identity/Group.AddChildGroup-1'. */
+  addChildGroup?: Maybe<SystemIdentityGroupAddChildGroupMethodResultDto>;
+  /** Adds a user or a client to the group. Calls the CK method 'System.Identity/Group.AddMember-1'. */
+  addMember?: Maybe<SystemIdentityGroupAddMemberMethodResultDto>;
   /** Creates new entities of type 'SystemIdentityGroup'. */
   create?: Maybe<Array<Maybe<SystemIdentityGroupDto>>>;
+  /** Creates a group, optionally with initial roles. The result is the rtId of the new group. Calls the CK method 'System.Identity/Group.CreateGroup-1'. */
+  createGroup?: Maybe<SystemIdentityGroupCreateGroupMethodResultDto>;
+  /** Deletes the group. Refused when it would remove the last user administrator (METHOD_FORBIDDEN). Calls the CK method 'System.Identity/Group.DeleteGroup-1'. */
+  deleteGroup?: Maybe<SystemIdentityGroupDeleteGroupMethodResultDto>;
+  /** Removes a nested member (child group) from the group. Calls the CK method 'System.Identity/Group.RemoveChildGroup-1'. */
+  removeChildGroup?: Maybe<SystemIdentityGroupRemoveChildGroupMethodResultDto>;
+  /** Removes a user or a client from the group. Calls the CK method 'System.Identity/Group.RemoveMember-1'. */
+  removeMember?: Maybe<SystemIdentityGroupRemoveMemberMethodResultDto>;
+  /** Replaces the roles of the group by the given role names. Calls the CK method 'System.Identity/Group.SetRoles-1'. */
+  setRoles?: Maybe<SystemIdentityGroupSetRolesMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityGroup'. */
   update?: Maybe<Array<Maybe<SystemIdentityGroupDto>>>;
+  /** Replaces the name and the description of the group (an omitted description is cleared). Calls the CK method 'System.Identity/Group.UpdateGroup-1'. */
+  updateGroup?: Maybe<SystemIdentityGroupUpdateGroupMethodResultDto>;
+};
+
+
+export type SystemIdentityGroupMutationsAddChildGroupArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityGroupAddChildGroupMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityGroupMutationsAddMemberArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityGroupAddMemberMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -47549,8 +51046,88 @@ export type SystemIdentityGroupMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityGroupMutationsCreateGroupArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityGroupCreateGroupMethodInputDto;
+};
+
+
+export type SystemIdentityGroupMutationsDeleteGroupArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityGroupMutationsRemoveChildGroupArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityGroupRemoveChildGroupMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityGroupMutationsRemoveMemberArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityGroupRemoveMemberMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityGroupMutationsSetRolesArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityGroupSetRolesMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityGroupMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityGroupInputUpdateDto>>;
+};
+
+
+export type SystemIdentityGroupMutationsUpdateGroupArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityGroupUpdateGroupMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+/** Parameters of the CK method 'System.Identity/Group.RemoveChildGroup-1'. */
+export type SystemIdentityGroupRemoveChildGroupMethodInputDto = {
+  /** The rtId of the child group. */
+  childGroupId: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.RemoveChildGroup-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupRemoveChildGroupMethodResultDto = {
+  __typename?: 'SystemIdentityGroupRemoveChildGroupMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Group.RemoveMember-1'. */
+export type SystemIdentityGroupRemoveMemberMethodInputDto = {
+  /** The rtId of the user, or the client id of the client. */
+  memberId: Scalars['String']['input'];
+  memberKind: SystemIdentityGroupMemberKindDto;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.RemoveMember-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupRemoveMemberMethodResultDto = {
+  __typename?: 'SystemIdentityGroupRemoveMemberMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/Group.SetRoles-1'. */
+export type SystemIdentityGroupSetRolesMethodInputDto = {
+  /** The complete list of role names. */
+  roleNames: Array<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.SetRoles-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupSetRolesMethodResultDto = {
+  __typename?: 'SystemIdentityGroupSetRolesMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemIdentityGroupUpdateDto = {
@@ -47558,6 +51135,19 @@ export type SystemIdentityGroupUpdateDto = {
   /** The corresponding item */
   item?: Maybe<SystemIdentityGroupDto>;
   updateState?: Maybe<UpdateTypeDto>;
+};
+
+/** Parameters of the CK method 'System.Identity/Group.UpdateGroup-1'. */
+export type SystemIdentityGroupUpdateGroupMethodInputDto = {
+  groupDescription?: InputMaybe<Scalars['String']['input']>;
+  groupName: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Group.UpdateGroup-1'. A failed call is one GraphQL error. */
+export type SystemIdentityGroupUpdateGroupMethodResultDto = {
+  __typename?: 'SystemIdentityGroupUpdateGroupMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 export type SystemIdentityGroupUpdateMessageDto = {
@@ -47668,7 +51258,7 @@ export enum SystemIdentityIdentifierSourceDto {
   SelfServiceDto = 'SELF_SERVICE'
 }
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -47697,13 +51287,14 @@ export type SystemIdentityIdentityProviderDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47718,7 +51309,7 @@ export type SystemIdentityIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47732,7 +51323,7 @@ export type SystemIdentityIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47746,7 +51337,7 @@ export type SystemIdentityIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47760,7 +51351,7 @@ export type SystemIdentityIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47774,7 +51365,7 @@ export type SystemIdentityIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47788,7 +51379,7 @@ export type SystemIdentityIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47818,6 +51409,55 @@ export type SystemIdentityIdentityProviderConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+export type SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto = {
+  /** Omitted is true, as in the REST body. */
+  allowSelfRegistration?: InputMaybe<Scalars['Boolean']['input']>;
+  /** AzureEntraId: optional authority. */
+  authority?: InputMaybe<Scalars['String']['input']>;
+  /** Google, Microsoft, Facebook, AzureEntraId: required. */
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** Google, Microsoft, Facebook, AzureEntraId: required on create. Write-only. */
+  clientSecret?: InputMaybe<Scalars['String']['input']>;
+  /** Group a self-registered user joins. */
+  defaultGroupRtId?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted is false, as in the REST body. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  /** MicrosoftAd, OpenLdap: required. */
+  host?: InputMaybe<Scalars['String']['input']>;
+  /** Unique provider name: ASCII letters, digits, '.', '_' and '-'; not 'xt' or 'xt_...'. */
+  name: Scalars['String']['input'];
+  /** OctoTenant: required, must be a trusted ancestor of this tenant. */
+  parentTenantId?: InputMaybe<Scalars['String']['input']>;
+  /** MicrosoftAd, OpenLdap: 1-65535, omitted is 636. */
+  port?: InputMaybe<Scalars['Int']['input']>;
+  /** AzureEntraId: the Entra tenant id (required). */
+  tenantId?: InputMaybe<Scalars['String']['input']>;
+  /** MicrosoftAd (omitted false), OpenLdap (omitted true). */
+  useTls?: InputMaybe<Scalars['Boolean']['input']>;
+  /** OpenLdap: required; MicrosoftAd: ignored, as in REST. */
+  userBaseDn?: InputMaybe<Scalars['String']['input']>;
+  /** OpenLdap: omitted is 'uid'. */
+  userNameAttribute?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. A failed call is one GraphQL error. */
+export type SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto = {
+  __typename?: 'SystemIdentityIdentityProviderCreateIdentityProviderMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. A failed call is one GraphQL error. */
+export type SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto = {
+  __typename?: 'SystemIdentityIdentityProviderDeleteIdentityProviderMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityIdentityProvider`. */
 export type SystemIdentityIdentityProviderEdgeDto = {
   __typename?: 'SystemIdentityIdentityProviderEdge';
@@ -47827,7 +51467,7 @@ export type SystemIdentityIdentityProviderEdgeDto = {
   node?: Maybe<SystemIdentityIdentityProviderDto>;
 };
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderInterfaceDto = {
   allowSelfRegistration: Scalars['Boolean']['output'];
   ckTypeId: Scalars['RtCkTypeId']['output'];
@@ -47853,13 +51493,14 @@ export type SystemIdentityIdentityProviderInterfaceDto = {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderInterfaceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47873,7 +51514,7 @@ export type SystemIdentityIdentityProviderInterfaceConfiguredByArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderInterfaceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47887,7 +51528,7 @@ export type SystemIdentityIdentityProviderInterfaceMapsFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderInterfaceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47901,7 +51542,7 @@ export type SystemIdentityIdentityProviderInterfaceMapsToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderInterfaceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47915,7 +51556,7 @@ export type SystemIdentityIdentityProviderInterfaceRelatesFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderInterfaceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47929,7 +51570,7 @@ export type SystemIdentityIdentityProviderInterfaceRelatesToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/IdentityProvider-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/IdentityProvider-1' */
 export type SystemIdentityIdentityProviderInterfaceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -47949,13 +51590,43 @@ export type SystemIdentityIdentityProviderUpdateDto = {
   updateState?: Maybe<UpdateTypeDto>;
 };
 
+/** Parameters of the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+export type SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto = {
+  /** Omitted keeps the stored value (the create defaults an omitted value to true). */
+  allowSelfRegistration?: InputMaybe<Scalars['Boolean']['input']>;
+  authority?: InputMaybe<Scalars['String']['input']>;
+  clientId?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted or empty keeps the stored secret. Write-only. */
+  clientSecret?: InputMaybe<Scalars['String']['input']>;
+  defaultGroupRtId?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Omitted is false, as in the REST body. */
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  host?: InputMaybe<Scalars['String']['input']>;
+  /** Unique provider name (same rule as on create). */
+  name: Scalars['String']['input'];
+  parentTenantId?: InputMaybe<Scalars['String']['input']>;
+  port?: InputMaybe<Scalars['Int']['input']>;
+  tenantId?: InputMaybe<Scalars['String']['input']>;
+  useTls?: InputMaybe<Scalars['Boolean']['input']>;
+  userBaseDn?: InputMaybe<Scalars['String']['input']>;
+  userNameAttribute?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. A failed call is one GraphQL error. */
+export type SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto = {
+  __typename?: 'SystemIdentityIdentityProviderUpdateIdentityProviderMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 export type SystemIdentityIdentityProviderUpdateMessageDto = {
   __typename?: 'SystemIdentityIdentityProviderUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemIdentityIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceDto = SystemEntityInterfaceDto & SystemIdentityResourceInterfaceDto & {
   __typename?: 'SystemIdentityIdentityResource';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -47985,6 +51656,7 @@ export type SystemIdentityIdentityResourceDto = SystemEntityInterfaceDto & Syste
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   showInDiscoveryDocument: Scalars['Boolean']['output'];
@@ -47992,7 +51664,7 @@ export type SystemIdentityIdentityResourceDto = SystemEntityInterfaceDto & Syste
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48007,7 +51679,7 @@ export type SystemIdentityIdentityResourceAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48021,7 +51693,7 @@ export type SystemIdentityIdentityResourceConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48035,7 +51707,7 @@ export type SystemIdentityIdentityResourceMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48049,7 +51721,7 @@ export type SystemIdentityIdentityResourceMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48063,7 +51735,7 @@ export type SystemIdentityIdentityResourceRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48077,7 +51749,7 @@ export type SystemIdentityIdentityResourceRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/IdentityResource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/IdentityResource-1' */
 export type SystemIdentityIdentityResourceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48132,6 +51804,7 @@ export type SystemIdentityIdentityResourceInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   showInDiscoveryDocument?: InputMaybe<Scalars['Boolean']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -48176,7 +51849,7 @@ export type SystemIdentityIdentityResourceUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityIdentityResourceUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderDto = SystemEntityInterfaceDto & SystemIdentityIdentityProviderInterfaceDto & {
   __typename?: 'SystemIdentityMicrosoftAdIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -48207,6 +51880,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderDto = SystemEntityInterface
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -48216,7 +51890,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderDto = SystemEntityInterface
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48231,7 +51905,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48245,7 +51919,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48259,7 +51933,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48273,7 +51947,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48287,7 +51961,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48301,7 +51975,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftAdIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftAdIdentityProvider-1' */
 export type SystemIdentityMicrosoftAdIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48357,6 +52031,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   useTls?: InputMaybe<Scalars['Boolean']['input']>;
@@ -48376,8 +52051,14 @@ export type SystemIdentityMicrosoftAdIdentityProviderMutationsDto = {
   __typename?: 'SystemIdentityMicrosoftAdIdentityProviderMutations';
   /** Creates new entities of type 'SystemIdentityMicrosoftAdIdentityProvider'. */
   create?: Maybe<Array<Maybe<SystemIdentityMicrosoftAdIdentityProviderDto>>>;
+  /** Creates an identity provider of the concrete type the method is called on. The result is the rtId of the new provider; the client secret is never returned. Calls the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+  createIdentityProvider?: Maybe<SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto>;
+  /** Deletes the provider. Calls the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. */
+  deleteIdentityProvider?: Maybe<SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityMicrosoftAdIdentityProvider'. */
   update?: Maybe<Array<Maybe<SystemIdentityMicrosoftAdIdentityProviderDto>>>;
+  /** Replaces the provider with the given configuration (same parameters as the create). An omitted or empty client secret keeps the stored one. Called on another concrete type than the provider's, the target is not found. Calls the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+  updateIdentityProvider?: Maybe<SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto>;
 };
 
 
@@ -48386,8 +52067,27 @@ export type SystemIdentityMicrosoftAdIdentityProviderMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityMicrosoftAdIdentityProviderMutationsCreateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto;
+};
+
+
+export type SystemIdentityMicrosoftAdIdentityProviderMutationsDeleteIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityMicrosoftAdIdentityProviderMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityMicrosoftAdIdentityProviderInputUpdateDto>>;
+};
+
+
+export type SystemIdentityMicrosoftAdIdentityProviderMutationsUpdateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityMicrosoftAdIdentityProviderUpdateDto = {
@@ -48403,7 +52103,7 @@ export type SystemIdentityMicrosoftAdIdentityProviderUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityMicrosoftAdIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderDto = SystemEntityInterfaceDto & SystemIdentityIdentityProviderInterfaceDto & {
   __typename?: 'SystemIdentityMicrosoftIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -48434,13 +52134,14 @@ export type SystemIdentityMicrosoftIdentityProviderDto = SystemEntityInterfaceDt
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48455,7 +52156,7 @@ export type SystemIdentityMicrosoftIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48469,7 +52170,7 @@ export type SystemIdentityMicrosoftIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48483,7 +52184,7 @@ export type SystemIdentityMicrosoftIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48497,7 +52198,7 @@ export type SystemIdentityMicrosoftIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48511,7 +52212,7 @@ export type SystemIdentityMicrosoftIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48525,7 +52226,7 @@ export type SystemIdentityMicrosoftIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/MicrosoftIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/MicrosoftIdentityProvider-1' */
 export type SystemIdentityMicrosoftIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48581,6 +52282,7 @@ export type SystemIdentityMicrosoftIdentityProviderInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -48597,8 +52299,14 @@ export type SystemIdentityMicrosoftIdentityProviderMutationsDto = {
   __typename?: 'SystemIdentityMicrosoftIdentityProviderMutations';
   /** Creates new entities of type 'SystemIdentityMicrosoftIdentityProvider'. */
   create?: Maybe<Array<Maybe<SystemIdentityMicrosoftIdentityProviderDto>>>;
+  /** Creates an identity provider of the concrete type the method is called on. The result is the rtId of the new provider; the client secret is never returned. Calls the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+  createIdentityProvider?: Maybe<SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto>;
+  /** Deletes the provider. Calls the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. */
+  deleteIdentityProvider?: Maybe<SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityMicrosoftIdentityProvider'. */
   update?: Maybe<Array<Maybe<SystemIdentityMicrosoftIdentityProviderDto>>>;
+  /** Replaces the provider with the given configuration (same parameters as the create). An omitted or empty client secret keeps the stored one. Called on another concrete type than the provider's, the target is not found. Calls the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+  updateIdentityProvider?: Maybe<SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto>;
 };
 
 
@@ -48607,8 +52315,27 @@ export type SystemIdentityMicrosoftIdentityProviderMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityMicrosoftIdentityProviderMutationsCreateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto;
+};
+
+
+export type SystemIdentityMicrosoftIdentityProviderMutationsDeleteIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityMicrosoftIdentityProviderMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityMicrosoftIdentityProviderInputUpdateDto>>;
+};
+
+
+export type SystemIdentityMicrosoftIdentityProviderMutationsUpdateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityMicrosoftIdentityProviderUpdateDto = {
@@ -48624,7 +52351,7 @@ export type SystemIdentityMicrosoftIdentityProviderUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityMicrosoftIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityOAuthAuthorization';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -48651,6 +52378,7 @@ export type SystemIdentityOAuthAuthorizationDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   scopes: Array<Scalars['String']['output']>;
@@ -48660,7 +52388,7 @@ export type SystemIdentityOAuthAuthorizationDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48675,7 +52403,7 @@ export type SystemIdentityOAuthAuthorizationAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48689,7 +52417,7 @@ export type SystemIdentityOAuthAuthorizationConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48703,7 +52431,7 @@ export type SystemIdentityOAuthAuthorizationMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48717,7 +52445,7 @@ export type SystemIdentityOAuthAuthorizationMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48731,7 +52459,7 @@ export type SystemIdentityOAuthAuthorizationRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48745,7 +52473,7 @@ export type SystemIdentityOAuthAuthorizationRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthAuthorization-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthAuthorization-1' */
 export type SystemIdentityOAuthAuthorizationTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48797,6 +52525,7 @@ export type SystemIdentityOAuthAuthorizationInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
   status?: InputMaybe<Scalars['String']['input']>;
@@ -48843,7 +52572,7 @@ export type SystemIdentityOAuthAuthorizationUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityOAuthAuthorizationUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityOAuthToken';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -48874,6 +52603,7 @@ export type SystemIdentityOAuthTokenDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   status?: Maybe<Scalars['String']['output']>;
@@ -48883,7 +52613,7 @@ export type SystemIdentityOAuthTokenDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48898,7 +52628,7 @@ export type SystemIdentityOAuthTokenAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48912,7 +52642,7 @@ export type SystemIdentityOAuthTokenConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48926,7 +52656,7 @@ export type SystemIdentityOAuthTokenMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48940,7 +52670,7 @@ export type SystemIdentityOAuthTokenMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48954,7 +52684,7 @@ export type SystemIdentityOAuthTokenRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -48968,7 +52698,7 @@ export type SystemIdentityOAuthTokenRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OAuthToken-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OAuthToken-1' */
 export type SystemIdentityOAuthTokenTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49024,6 +52754,7 @@ export type SystemIdentityOAuthTokenInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
   subjectId?: InputMaybe<Scalars['String']['input']>;
@@ -49070,7 +52801,7 @@ export type SystemIdentityOAuthTokenUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityOAuthTokenUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderDto = SystemEntityInterfaceDto & SystemIdentityIdentityProviderInterfaceDto & {
   __typename?: 'SystemIdentityOctoTenantIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -49100,13 +52831,14 @@ export type SystemIdentityOctoTenantIdentityProviderDto = SystemEntityInterfaceD
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49121,7 +52853,7 @@ export type SystemIdentityOctoTenantIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49135,7 +52867,7 @@ export type SystemIdentityOctoTenantIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49149,7 +52881,7 @@ export type SystemIdentityOctoTenantIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49163,7 +52895,7 @@ export type SystemIdentityOctoTenantIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49177,7 +52909,7 @@ export type SystemIdentityOctoTenantIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49191,7 +52923,7 @@ export type SystemIdentityOctoTenantIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OctoTenantIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OctoTenantIdentityProvider-1' */
 export type SystemIdentityOctoTenantIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49246,6 +52978,7 @@ export type SystemIdentityOctoTenantIdentityProviderInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -49262,8 +52995,14 @@ export type SystemIdentityOctoTenantIdentityProviderMutationsDto = {
   __typename?: 'SystemIdentityOctoTenantIdentityProviderMutations';
   /** Creates new entities of type 'SystemIdentityOctoTenantIdentityProvider'. */
   create?: Maybe<Array<Maybe<SystemIdentityOctoTenantIdentityProviderDto>>>;
+  /** Creates an identity provider of the concrete type the method is called on. The result is the rtId of the new provider; the client secret is never returned. Calls the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+  createIdentityProvider?: Maybe<SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto>;
+  /** Deletes the provider. Calls the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. */
+  deleteIdentityProvider?: Maybe<SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityOctoTenantIdentityProvider'. */
   update?: Maybe<Array<Maybe<SystemIdentityOctoTenantIdentityProviderDto>>>;
+  /** Replaces the provider with the given configuration (same parameters as the create). An omitted or empty client secret keeps the stored one. Called on another concrete type than the provider's, the target is not found. Calls the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+  updateIdentityProvider?: Maybe<SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto>;
 };
 
 
@@ -49272,8 +53011,27 @@ export type SystemIdentityOctoTenantIdentityProviderMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityOctoTenantIdentityProviderMutationsCreateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto;
+};
+
+
+export type SystemIdentityOctoTenantIdentityProviderMutationsDeleteIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityOctoTenantIdentityProviderMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityOctoTenantIdentityProviderInputUpdateDto>>;
+};
+
+
+export type SystemIdentityOctoTenantIdentityProviderMutationsUpdateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityOctoTenantIdentityProviderUpdateDto = {
@@ -49289,7 +53047,7 @@ export type SystemIdentityOctoTenantIdentityProviderUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityOctoTenantIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderDto = SystemEntityInterfaceDto & SystemIdentityIdentityProviderInterfaceDto & {
   __typename?: 'SystemIdentityOpenLdapIdentityProvider';
   allowSelfRegistration: Scalars['Boolean']['output'];
@@ -49320,6 +53078,7 @@ export type SystemIdentityOpenLdapIdentityProviderDto = SystemEntityInterfaceDto
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
@@ -49329,7 +53088,7 @@ export type SystemIdentityOpenLdapIdentityProviderDto = SystemEntityInterfaceDto
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49344,7 +53103,7 @@ export type SystemIdentityOpenLdapIdentityProviderAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49358,7 +53117,7 @@ export type SystemIdentityOpenLdapIdentityProviderConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49372,7 +53131,7 @@ export type SystemIdentityOpenLdapIdentityProviderMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49386,7 +53145,7 @@ export type SystemIdentityOpenLdapIdentityProviderMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49400,7 +53159,7 @@ export type SystemIdentityOpenLdapIdentityProviderRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49414,7 +53173,7 @@ export type SystemIdentityOpenLdapIdentityProviderRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/OpenLdapIdentityProvider-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/OpenLdapIdentityProvider-1' */
 export type SystemIdentityOpenLdapIdentityProviderTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49470,6 +53229,7 @@ export type SystemIdentityOpenLdapIdentityProviderInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   useTls?: InputMaybe<Scalars['Boolean']['input']>;
@@ -49489,8 +53249,14 @@ export type SystemIdentityOpenLdapIdentityProviderMutationsDto = {
   __typename?: 'SystemIdentityOpenLdapIdentityProviderMutations';
   /** Creates new entities of type 'SystemIdentityOpenLdapIdentityProvider'. */
   create?: Maybe<Array<Maybe<SystemIdentityOpenLdapIdentityProviderDto>>>;
+  /** Creates an identity provider of the concrete type the method is called on. The result is the rtId of the new provider; the client secret is never returned. Calls the CK method 'System.Identity/IdentityProvider.CreateIdentityProvider-1'. */
+  createIdentityProvider?: Maybe<SystemIdentityIdentityProviderCreateIdentityProviderMethodResultDto>;
+  /** Deletes the provider. Calls the CK method 'System.Identity/IdentityProvider.DeleteIdentityProvider-1'. */
+  deleteIdentityProvider?: Maybe<SystemIdentityIdentityProviderDeleteIdentityProviderMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityOpenLdapIdentityProvider'. */
   update?: Maybe<Array<Maybe<SystemIdentityOpenLdapIdentityProviderDto>>>;
+  /** Replaces the provider with the given configuration (same parameters as the create). An omitted or empty client secret keeps the stored one. Called on another concrete type than the provider's, the target is not found. Calls the CK method 'System.Identity/IdentityProvider.UpdateIdentityProvider-1'. */
+  updateIdentityProvider?: Maybe<SystemIdentityIdentityProviderUpdateIdentityProviderMethodResultDto>;
 };
 
 
@@ -49499,8 +53265,27 @@ export type SystemIdentityOpenLdapIdentityProviderMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityOpenLdapIdentityProviderMutationsCreateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderCreateIdentityProviderMethodInputDto;
+};
+
+
+export type SystemIdentityOpenLdapIdentityProviderMutationsDeleteIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityOpenLdapIdentityProviderMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityOpenLdapIdentityProviderInputUpdateDto>>;
+};
+
+
+export type SystemIdentityOpenLdapIdentityProviderMutationsUpdateIdentityProviderArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityIdentityProviderUpdateIdentityProviderMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityOpenLdapIdentityProviderUpdateDto = {
@@ -49516,7 +53301,7 @@ export type SystemIdentityOpenLdapIdentityProviderUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityOpenLdapIdentityProviderUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityPermission';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -49541,13 +53326,14 @@ export type SystemIdentityPermissionDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49562,7 +53348,7 @@ export type SystemIdentityPermissionAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49576,7 +53362,7 @@ export type SystemIdentityPermissionConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49590,7 +53376,7 @@ export type SystemIdentityPermissionMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49604,7 +53390,7 @@ export type SystemIdentityPermissionMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49618,7 +53404,7 @@ export type SystemIdentityPermissionRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49632,7 +53418,7 @@ export type SystemIdentityPermissionRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Permission-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Permission-1' */
 export type SystemIdentityPermissionTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49682,6 +53468,7 @@ export type SystemIdentityPermissionInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
@@ -49712,7 +53499,7 @@ export type SystemIdentityPermissionMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityPermissionInputUpdateDto>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityPermissionRole';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -49738,6 +53525,7 @@ export type SystemIdentityPermissionRoleDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   subjectIds: Array<Scalars['String']['output']>;
@@ -49745,7 +53533,7 @@ export type SystemIdentityPermissionRoleDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49760,7 +53548,7 @@ export type SystemIdentityPermissionRoleAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49774,7 +53562,7 @@ export type SystemIdentityPermissionRoleConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49788,7 +53576,7 @@ export type SystemIdentityPermissionRoleMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49802,7 +53590,7 @@ export type SystemIdentityPermissionRoleMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49816,7 +53604,7 @@ export type SystemIdentityPermissionRoleRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49830,7 +53618,7 @@ export type SystemIdentityPermissionRoleRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PermissionRole-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PermissionRole-1' */
 export type SystemIdentityPermissionRoleTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49881,6 +53669,7 @@ export type SystemIdentityPermissionRoleInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   subjectIds?: InputMaybe<Array<Scalars['String']['input']>>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -49938,7 +53727,7 @@ export type SystemIdentityPermissionUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityPermissionUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityPersistedGrant';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -49969,6 +53758,7 @@ export type SystemIdentityPersistedGrantDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   sessionId?: Maybe<Scalars['String']['output']>;
@@ -49977,7 +53767,7 @@ export type SystemIdentityPersistedGrantDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -49992,7 +53782,7 @@ export type SystemIdentityPersistedGrantAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50006,7 +53796,7 @@ export type SystemIdentityPersistedGrantConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50020,7 +53810,7 @@ export type SystemIdentityPersistedGrantMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50034,7 +53824,7 @@ export type SystemIdentityPersistedGrantMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50048,7 +53838,7 @@ export type SystemIdentityPersistedGrantRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50062,7 +53852,7 @@ export type SystemIdentityPersistedGrantRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/PersistedGrant-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/PersistedGrant-1' */
 export type SystemIdentityPersistedGrantTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50118,6 +53908,7 @@ export type SystemIdentityPersistedGrantInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   sessionId?: InputMaybe<Scalars['String']['input']>;
   subjectId?: InputMaybe<Scalars['String']['input']>;
@@ -50163,7 +53954,7 @@ export type SystemIdentityPersistedGrantUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityPersistedGrantUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityResource';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -50191,6 +53982,7 @@ export type SystemIdentityResourceDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   showInDiscoveryDocument: Scalars['Boolean']['output'];
@@ -50198,7 +53990,7 @@ export type SystemIdentityResourceDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50213,7 +54005,7 @@ export type SystemIdentityResourceAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50227,7 +54019,7 @@ export type SystemIdentityResourceConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50241,7 +54033,7 @@ export type SystemIdentityResourceMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50255,7 +54047,7 @@ export type SystemIdentityResourceMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50269,7 +54061,7 @@ export type SystemIdentityResourceRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50283,7 +54075,7 @@ export type SystemIdentityResourceRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50322,7 +54114,7 @@ export type SystemIdentityResourceEdgeDto = {
   node?: Maybe<SystemIdentityResourceDto>;
 };
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceInterfaceDto = {
   ckTypeId: Scalars['RtCkTypeId']['output'];
   claims: Array<Scalars['String']['output']>;
@@ -50347,6 +54139,7 @@ export type SystemIdentityResourceInterfaceDto = {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   showInDiscoveryDocument: Scalars['Boolean']['output'];
@@ -50354,7 +54147,7 @@ export type SystemIdentityResourceInterfaceDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceInterfaceConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50368,7 +54161,7 @@ export type SystemIdentityResourceInterfaceConfiguredByArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceInterfaceMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50382,7 +54175,7 @@ export type SystemIdentityResourceInterfaceMapsFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceInterfaceMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50396,7 +54189,7 @@ export type SystemIdentityResourceInterfaceMapsToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceInterfaceRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50410,7 +54203,7 @@ export type SystemIdentityResourceInterfaceRelatesFromArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceInterfaceRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50424,7 +54217,7 @@ export type SystemIdentityResourceInterfaceRelatesToArgsDto = {
 };
 
 
-/** Interface for runtime entities of construction kit type 'System.Identity-2.22.0/Resource-1' */
+/** Interface for runtime entities of construction kit type 'System.Identity-3.11.0/Resource-1' */
 export type SystemIdentityResourceInterfaceTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50450,7 +54243,7 @@ export type SystemIdentityResourceUpdateMessageDto = {
   items?: Maybe<Array<Maybe<SystemIdentityResourceUpdateDto>>>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityRole';
   assignedEntities?: Maybe<SystemIdentityClient_AssignedEntitiesUnionConnectionDto>;
@@ -50479,6 +54272,7 @@ export type SystemIdentityRoleDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   subjectIds: Array<Scalars['String']['output']>;
@@ -50486,7 +54280,7 @@ export type SystemIdentityRoleDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleAssignedEntitiesArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50500,7 +54294,7 @@ export type SystemIdentityRoleAssignedEntitiesArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50515,7 +54309,7 @@ export type SystemIdentityRoleAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50529,7 +54323,7 @@ export type SystemIdentityRoleConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleGrantedPermissionsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50543,7 +54337,7 @@ export type SystemIdentityRoleGrantedPermissionsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50557,7 +54351,7 @@ export type SystemIdentityRoleMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50571,7 +54365,7 @@ export type SystemIdentityRoleMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50585,7 +54379,7 @@ export type SystemIdentityRoleRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50599,7 +54393,7 @@ export type SystemIdentityRoleRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/Role-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/Role-1' */
 export type SystemIdentityRoleTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50642,6 +54436,28 @@ export type SystemIdentityRoleConnectionDto = {
   totalCount?: Maybe<Scalars['Int']['output']>;
 };
 
+/** Parameters of the CK method 'System.Identity/Role.CreateRole-1'. */
+export type SystemIdentityRoleCreateRoleMethodInputDto = {
+  /** The role name. */
+  name: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Role.CreateRole-1'. A failed call is one GraphQL error. */
+export type SystemIdentityRoleCreateRoleMethodResultDto = {
+  __typename?: 'SystemIdentityRoleCreateRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+  /** The declared result of the method. */
+  result?: Maybe<Scalars['String']['output']>;
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Role.DeleteRole-1'. A failed call is one GraphQL error. */
+export type SystemIdentityRoleDeleteRoleMethodResultDto = {
+  __typename?: 'SystemIdentityRoleDeleteRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityRole`. */
 export type SystemIdentityRoleEdgeDto = {
   __typename?: 'SystemIdentityRoleEdge';
@@ -50666,6 +54482,7 @@ export type SystemIdentityRoleInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   subjectIds?: InputMaybe<Array<Scalars['String']['input']>>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -50683,8 +54500,14 @@ export type SystemIdentityRoleMutationsDto = {
   __typename?: 'SystemIdentityRoleMutations';
   /** Creates new entities of type 'SystemIdentityRole'. */
   create?: Maybe<Array<Maybe<SystemIdentityRoleDto>>>;
+  /** Creates a role. The result is the rtId of the new role. Calls the CK method 'System.Identity/Role.CreateRole-1'. */
+  createRole?: Maybe<SystemIdentityRoleCreateRoleMethodResultDto>;
+  /** Deletes the role. A built-in role cannot be deleted (METHOD_FORBIDDEN, reason built-in-role). Calls the CK method 'System.Identity/Role.DeleteRole-1'. */
+  deleteRole?: Maybe<SystemIdentityRoleDeleteRoleMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityRole'. */
   update?: Maybe<Array<Maybe<SystemIdentityRoleDto>>>;
+  /** Renames the role. A built-in role cannot be renamed (METHOD_FORBIDDEN, reason built-in-role). Calls the CK method 'System.Identity/Role.UpdateRole-1'. */
+  updateRole?: Maybe<SystemIdentityRoleUpdateRoleMethodResultDto>;
 };
 
 
@@ -50693,8 +54516,27 @@ export type SystemIdentityRoleMutationsCreateArgsDto = {
 };
 
 
+export type SystemIdentityRoleMutationsCreateRoleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityRoleCreateRoleMethodInputDto;
+};
+
+
+export type SystemIdentityRoleMutationsDeleteRoleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityRoleMutationsUpdateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityRoleInputUpdateDto>>;
+};
+
+
+export type SystemIdentityRoleMutationsUpdateRoleArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityRoleUpdateRoleMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 export type SystemIdentityRoleUpdateDto = {
@@ -50708,6 +54550,19 @@ export type SystemIdentityRoleUpdateMessageDto = {
   __typename?: 'SystemIdentityRoleUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemIdentityRoleUpdateDto>>>;
+};
+
+/** Parameters of the CK method 'System.Identity/Role.UpdateRole-1'. */
+export type SystemIdentityRoleUpdateRoleMethodInputDto = {
+  /** The new role name. */
+  name: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/Role.UpdateRole-1'. A failed call is one GraphQL error. */
+export type SystemIdentityRoleUpdateRoleMethodResultDto = {
+  __typename?: 'SystemIdentityRoleUpdateRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
 };
 
 /** Union of types derived from System.Identity/Role for AssignedRoles association */
@@ -50775,7 +54630,6 @@ export type SystemIdentitySecretDto = {
   description?: Maybe<Scalars['String']['output']>;
   expirationDateTime?: Maybe<Scalars['DateTime']['output']>;
   type: Scalars['String']['output'];
-  value?: Maybe<Scalars['String']['output']>;
 };
 
 export type SystemIdentitySecretInputDto = {
@@ -50785,7 +54639,7 @@ export type SystemIdentitySecretInputDto = {
   value?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityServerSideSession';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -50812,6 +54666,7 @@ export type SystemIdentityServerSideSessionDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   scheme: Scalars['String']['output'];
@@ -50823,7 +54678,7 @@ export type SystemIdentityServerSideSessionDto = SystemEntityInterfaceDto & {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50838,7 +54693,7 @@ export type SystemIdentityServerSideSessionAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50852,7 +54707,7 @@ export type SystemIdentityServerSideSessionConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50866,7 +54721,7 @@ export type SystemIdentityServerSideSessionMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50880,7 +54735,7 @@ export type SystemIdentityServerSideSessionMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50894,7 +54749,7 @@ export type SystemIdentityServerSideSessionRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50908,7 +54763,7 @@ export type SystemIdentityServerSideSessionRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/ServerSideSession-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/ServerSideSession-1' */
 export type SystemIdentityServerSideSessionTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -50960,6 +54815,7 @@ export type SystemIdentityServerSideSessionInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   scheme?: InputMaybe<Scalars['String']['input']>;
   sessionId?: InputMaybe<Scalars['String']['input']>;
@@ -51033,7 +54889,7 @@ export enum SystemIdentityTrustLevelDto {
   WeakDto = 'WEAK'
 }
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityUser';
   accessFailedCount: Scalars['Int']['output'];
@@ -51055,7 +54911,6 @@ export type SystemIdentityUserDto = SystemEntityInterfaceDto & {
   memberOfGroups?: Maybe<SystemIdentityGroup_MemberOfGroupsUnionConnectionDto>;
   normalizedEmail?: Maybe<Scalars['String']['output']>;
   normalizedUserName?: Maybe<Scalars['String']['output']>;
-  passwordHash?: Maybe<Scalars['String']['output']>;
   phoneNumber?: Maybe<Scalars['String']['output']>;
   phoneNumberConfirmed: Scalars['Boolean']['output'];
   preferredChannelBindingId?: Maybe<Scalars['String']['output']>;
@@ -51074,19 +54929,18 @@ export type SystemIdentityUserDto = SystemEntityInterfaceDto & {
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
-  securityStamp?: Maybe<Scalars['String']['output']>;
   taggedBy?: Maybe<SystemCommunicationTag_TaggedByUnionConnectionDto>;
   twoFactorEnabled: Scalars['Boolean']['output'];
   userLogins?: Maybe<Array<SystemIdentityUserLoginDto>>;
   userName?: Maybe<Scalars['String']['output']>;
-  userTokens?: Maybe<Array<SystemIdentityUserTokenDto>>;
   verifiedExternalIdentifiers?: Maybe<SystemIdentityVerifiedExternalIdentifier_VerifiedExternalIdentifiersUnionConnectionDto>;
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserAssignedRolesArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51100,7 +54954,7 @@ export type SystemIdentityUserAssignedRolesArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51115,7 +54969,7 @@ export type SystemIdentityUserAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51129,7 +54983,7 @@ export type SystemIdentityUserConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51143,7 +54997,7 @@ export type SystemIdentityUserMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51157,7 +55011,7 @@ export type SystemIdentityUserMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserMemberOfGroupsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51171,7 +55025,7 @@ export type SystemIdentityUserMemberOfGroupsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51185,7 +55039,7 @@ export type SystemIdentityUserRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51199,7 +55053,7 @@ export type SystemIdentityUserRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51213,7 +55067,7 @@ export type SystemIdentityUserTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/User-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/User-1' */
 export type SystemIdentityUserVerifiedExternalIdentifiersArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51234,6 +55088,21 @@ export type SystemIdentityUserAddRoleMethodInputDto = {
 /** Result of a successful call of the CK method 'System.Identity/User.AddRole-1'. A failed call is one GraphQL error. */
 export type SystemIdentityUserAddRoleMethodResultDto = {
   __typename?: 'SystemIdentityUserAddRoleMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
+/** Parameters of the CK method 'System.Identity/User.ChangePassword-1'. */
+export type SystemIdentityUserChangePasswordMethodInputDto = {
+  /** The current password of the caller. */
+  currentPassword: Scalars['String']['input'];
+  /** The new password; must satisfy the password policy of the tenant. */
+  newPassword: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/User.ChangePassword-1'. A failed call is one GraphQL error. */
+export type SystemIdentityUserChangePasswordMethodResultDto = {
+  __typename?: 'SystemIdentityUserChangePasswordMethodResult';
   /** Id of the invocation, for correlation with the handler log. */
   invocationId: Scalars['ID']['output'];
 };
@@ -51289,6 +55158,13 @@ export type SystemIdentityUserCreateUserMethodResultDto = {
   result?: Maybe<Scalars['String']['output']>;
 };
 
+/** Result of a successful call of the CK method 'System.Identity/User.DisableTwoFactor-1'. A failed call is one GraphQL error. */
+export type SystemIdentityUserDisableTwoFactorMethodResultDto = {
+  __typename?: 'SystemIdentityUserDisableTwoFactorMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** An edge in a connection from an object to another object of type `SystemIdentityUser`. */
 export type SystemIdentityUserEdgeDto = {
   __typename?: 'SystemIdentityUserEdge';
@@ -51299,39 +55175,23 @@ export type SystemIdentityUserEdgeDto = {
 };
 
 export type SystemIdentityUserInputDto = {
-  accessFailedCount?: InputMaybe<Scalars['Int']['input']>;
   assignedRoles?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
-  claims?: InputMaybe<Array<InputMaybe<SystemIdentityUserClaimInputDto>>>;
   configuredBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   description?: InputMaybe<Scalars['String']['input']>;
-  email?: InputMaybe<Scalars['String']['input']>;
-  emailConfirmed?: InputMaybe<Scalars['Boolean']['input']>;
   firstName?: InputMaybe<Scalars['String']['input']>;
   lastName?: InputMaybe<Scalars['String']['input']>;
-  lockoutEnabled?: InputMaybe<Scalars['Boolean']['input']>;
-  lockoutEnd?: InputMaybe<Scalars['DateTimeOffset']['input']>;
   mapsFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   mapsTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   memberOfGroups?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
-  normalizedEmail?: InputMaybe<Scalars['String']['input']>;
-  normalizedUserName?: InputMaybe<Scalars['String']['input']>;
-  passwordHash?: InputMaybe<Scalars['String']['input']>;
   phoneNumber?: InputMaybe<Scalars['String']['input']>;
-  phoneNumberConfirmed?: InputMaybe<Scalars['Boolean']['input']>;
-  preferredChannelBindingId?: InputMaybe<Scalars['String']['input']>;
   relatesFrom?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
   relatesTo?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
-  resetPasswordOnLogin?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
-  securityStamp?: InputMaybe<Scalars['String']['input']>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
-  twoFactorEnabled?: InputMaybe<Scalars['Boolean']['input']>;
-  userLogins?: InputMaybe<Array<InputMaybe<SystemIdentityUserLoginInputDto>>>;
-  userName?: InputMaybe<Scalars['String']['input']>;
-  userTokens?: InputMaybe<Array<InputMaybe<SystemIdentityUserTokenInputDto>>>;
   verifiedExternalIdentifiers?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
 };
 
@@ -51377,16 +55237,22 @@ export type SystemIdentityUserMutationsDto = {
   __typename?: 'SystemIdentityUserMutations';
   /** Adds one direct role to the user. Calls the CK method 'System.Identity/User.AddRole-1'. */
   addRole?: Maybe<SystemIdentityUserAddRoleMethodResultDto>;
+  /** The signed-in user changes their own password. Needs the current password; an administrator uses ResetPassword. Calls the CK method 'System.Identity/User.ChangePassword-1'. */
+  changePassword?: Maybe<SystemIdentityUserChangePasswordMethodResultDto>;
   /** Creates new entities of type 'SystemIdentityUser'. */
   create?: Maybe<Array<Maybe<SystemIdentityUserDto>>>;
   /** Creates a user (REST user creation is unchanged). Calls the CK method 'System.Identity/User.CreateUser-1'. */
   createUser?: Maybe<SystemIdentityUserCreateUserMethodResultDto>;
+  /** An administrator switches off the second factor of the user: removes the authenticator key and the recovery codes, rotates the security stamp and revokes the user's refresh tokens. The user signs in with the password and enrols again. Calls the CK method 'System.Identity/User.DisableTwoFactor-1'. */
+  disableTwoFactor?: Maybe<SystemIdentityUserDisableTwoFactorMethodResultDto>;
   /** Moves the external logins of the source user to this user (the target) and deletes the source user. Calls the CK method 'System.Identity/User.Merge-1'. */
   merge?: Maybe<SystemIdentityUserMergeMethodResultDto>;
   /** Removes one direct role from the user. Calls the CK method 'System.Identity/User.RemoveRole-1'. */
   removeRole?: Maybe<SystemIdentityUserRemoveRoleMethodResultDto>;
   /** An administrator sets a new password without the current one. Lifts a lockout; the user is notified. Calls the CK method 'System.Identity/User.ResetPassword-1'. */
   resetPassword?: Maybe<SystemIdentityUserResetPasswordMethodResultDto>;
+  /** The signed-in user who has no local password yet (external logins only) sets one. Refused when the user already has a password; that user uses ChangePassword. Calls the CK method 'System.Identity/User.SetPassword-1'. */
+  setPassword?: Maybe<SystemIdentityUserSetPasswordMethodResultDto>;
   /** Replaces the direct roles of the user by the given role names. Calls the CK method 'System.Identity/User.SetRoles-1'. */
   setRoles?: Maybe<SystemIdentityUserSetRolesMethodResultDto>;
   /** Updates existing entity of type 'SystemIdentityUser'. */
@@ -51401,6 +55267,13 @@ export type SystemIdentityUserMutationsAddRoleArgsDto = {
 };
 
 
+export type SystemIdentityUserMutationsChangePasswordArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityUserChangePasswordMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
 export type SystemIdentityUserMutationsCreateArgsDto = {
   entities: Array<InputMaybe<SystemIdentityUserInputDto>>;
 };
@@ -51409,6 +55282,12 @@ export type SystemIdentityUserMutationsCreateArgsDto = {
 export type SystemIdentityUserMutationsCreateUserArgsDto = {
   idempotencyKey?: InputMaybe<Scalars['String']['input']>;
   input: SystemIdentityUserCreateUserMethodInputDto;
+};
+
+
+export type SystemIdentityUserMutationsDisableTwoFactorArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  rtId: Scalars['OctoObjectId']['input'];
 };
 
 
@@ -51429,6 +55308,13 @@ export type SystemIdentityUserMutationsRemoveRoleArgsDto = {
 export type SystemIdentityUserMutationsResetPasswordArgsDto = {
   idempotencyKey?: InputMaybe<Scalars['String']['input']>;
   input: SystemIdentityUserResetPasswordMethodInputDto;
+  rtId: Scalars['OctoObjectId']['input'];
+};
+
+
+export type SystemIdentityUserMutationsSetPasswordArgsDto = {
+  idempotencyKey?: InputMaybe<Scalars['String']['input']>;
+  input: SystemIdentityUserSetPasswordMethodInputDto;
   rtId: Scalars['OctoObjectId']['input'];
 };
 
@@ -51469,6 +55355,19 @@ export type SystemIdentityUserResetPasswordMethodResultDto = {
   invocationId: Scalars['ID']['output'];
 };
 
+/** Parameters of the CK method 'System.Identity/User.SetPassword-1'. */
+export type SystemIdentityUserSetPasswordMethodInputDto = {
+  /** The new password; must satisfy the password policy of the tenant. */
+  newPassword: Scalars['String']['input'];
+};
+
+/** Result of a successful call of the CK method 'System.Identity/User.SetPassword-1'. A failed call is one GraphQL error. */
+export type SystemIdentityUserSetPasswordMethodResultDto = {
+  __typename?: 'SystemIdentityUserSetPasswordMethodResult';
+  /** Id of the invocation, for correlation with the handler log. */
+  invocationId: Scalars['ID']['output'];
+};
+
 /** Parameters of the CK method 'System.Identity/User.SetRoles-1'. */
 export type SystemIdentityUserSetRolesMethodInputDto = {
   /** The complete list of direct role names. */
@@ -51489,7 +55388,6 @@ export type SystemIdentityUserTokenDto = {
   loginProvider: Scalars['String']['output'];
   name: Scalars['String']['output'];
   userId: Scalars['String']['output'];
-  value?: Maybe<Scalars['String']['output']>;
 };
 
 export type SystemIdentityUserTokenInputDto = {
@@ -51570,7 +55468,7 @@ export type SystemIdentityUser_UserUnionEdgeDto = {
   node?: Maybe<SystemIdentityUser_UserUnionDto>;
 };
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierDto = SystemEntityInterfaceDto & {
   __typename?: 'SystemIdentityVerifiedExternalIdentifier';
   associations?: Maybe<RtEntityGenericDtoConnectionDto>;
@@ -51599,6 +55497,7 @@ export type SystemIdentityVerifiedExternalIdentifierDto = SystemEntityInterfaceD
   /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
   rtDisplayName: Scalars['String']['output'];
   rtId: Scalars['OctoObjectId']['output'];
+  rtSyncOrigin?: Maybe<SystemSyncOriginDto>;
   rtVersion?: Maybe<Scalars['ULong']['output']>;
   rtWellKnownName?: Maybe<Scalars['String']['output']>;
   source: SystemIdentityIdentifierSourceDto;
@@ -51608,7 +55507,7 @@ export type SystemIdentityVerifiedExternalIdentifierDto = SystemEntityInterfaceD
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierAssociationsArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51623,7 +55522,7 @@ export type SystemIdentityVerifiedExternalIdentifierAssociationsArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierConfiguredByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51637,7 +55536,7 @@ export type SystemIdentityVerifiedExternalIdentifierConfiguredByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierMapsFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51651,7 +55550,7 @@ export type SystemIdentityVerifiedExternalIdentifierMapsFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierMapsToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51665,7 +55564,7 @@ export type SystemIdentityVerifiedExternalIdentifierMapsToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierRelatesFromArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51679,7 +55578,7 @@ export type SystemIdentityVerifiedExternalIdentifierRelatesFromArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierRelatesToArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51693,7 +55592,7 @@ export type SystemIdentityVerifiedExternalIdentifierRelatesToArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierTaggedByArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51707,7 +55606,7 @@ export type SystemIdentityVerifiedExternalIdentifierTaggedByArgsDto = {
 };
 
 
-/** Runtime entities of construction kit type 'System.Identity-2.22.0/VerifiedExternalIdentifier-1' */
+/** Runtime entities of construction kit type 'System.Identity-3.11.0/VerifiedExternalIdentifier-1' */
 export type SystemIdentityVerifiedExternalIdentifierUserArgsDto = {
   after?: InputMaybe<Scalars['String']['input']>;
   aggregations?: InputMaybe<ResultAggregationInputDto>;
@@ -51761,6 +55660,7 @@ export type SystemIdentityVerifiedExternalIdentifierInputDto = {
   rtBlueprintAppliedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rtBlueprintLocked?: InputMaybe<Scalars['Boolean']['input']>;
   rtBlueprintSource?: InputMaybe<Scalars['String']['input']>;
+  rtSyncOrigin?: InputMaybe<SystemSyncOriginInputDto>;
   rtWellKnownName?: InputMaybe<Scalars['String']['input']>;
   source?: InputMaybe<SystemIdentityIdentifierSourceDto>;
   taggedBy?: InputMaybe<Array<InputMaybe<RtAssociationInputDto>>>;
@@ -52075,6 +55975,23 @@ export type SystemMigrationHistoryUpdateMessageDto = {
   __typename?: 'SystemMigrationHistoryUpdateMessage';
   /** The corresponding items */
   items?: Maybe<Array<Maybe<SystemMigrationHistoryUpdateDto>>>;
+};
+
+/** Anything with a unique, human-readable name. Declares no index: an implementing type adds the index it needs for sorted queries through the interface. */
+export type SystemNamedDto = {
+  ckTypeId: Scalars['RtCkTypeId']['output'];
+  name: Scalars['String']['output'];
+  rtChangedDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Subject id of the identity that created the entity (engine-stamped; read-only). */
+  rtCreatedBy?: Maybe<Scalars['String']['output']>;
+  rtCreationDateTime?: Maybe<Scalars['DateTime']['output']>;
+  /** Engine-computed display description (from the CK type's displayDescriptionRule). */
+  rtDisplayDescription?: Maybe<Scalars['String']['output']>;
+  /** Engine-computed display name (from the CK type's displayNameRule). Falls back to '<ckTypeId>@<rtId>' when no computed value is stored. Filtering and sorting operate on the stored value. */
+  rtDisplayName: Scalars['String']['output'];
+  rtId: Scalars['OctoObjectId']['output'];
+  rtVersion?: Maybe<Scalars['ULong']['output']>;
+  rtWellKnownName?: Maybe<Scalars['String']['output']>;
 };
 
 /** Runtime entities of construction kit enum 'System/NavigationFilterModes' */

@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/ExternalTenantUserMapping.CreateMapping-1 (static, cross-tenant grant into the current tenant); replaces the deprecated REST endpoint POST externalTenantUserMappings.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityMappingCreateMapping($input: SystemIdentityExternalTenantUserMappingCreateMappingMethodInput!) {
+  runtime {
+    systemIdentityExternalTenantUserMappings {
+      createMapping(input: $input) {
+        invocationId
+        result { mappingRtId sourceTenantId sourceUserId sourceUserName roleIds groupNames outcome }
+      }
+    }
+  }
+}

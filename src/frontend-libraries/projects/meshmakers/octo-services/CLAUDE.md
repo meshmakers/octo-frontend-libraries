@@ -245,6 +245,100 @@ roles and the merge):
 - Specs: `identity-service.user-methods.spec.ts` (create, reset) and `identity-service.role-merge-methods.spec.ts`
   (roles, merge) — real Apollo client with an `InMemoryCache` on a scripted link.
 
+**Identity admin methods and REST fallback** (AB#10949, F6.1 AB#5706): the identity admin writes below run their
+`System.Identity` CK method through GraphQL first and use the REST route only as a fallback; the routes are deprecated
+and go away with F6.2 (AB#5707).
+
+| Library method | CK method (GraphQL mutation) | REST route it replaces |
+|----------------|------------------------------|------------------------|
+| `createGroup(dto, context?)` | `Group.CreateGroup-1` (static; role ids resolved to names; the new group read with `GET groups/{rtId}`) | `POST groups` |
+| `updateGroup(rtId, dto, context?)` | `Group.UpdateGroup-1` (the group read with `GET groups/{rtId}`) | `PUT groups/{rtId}` |
+| `deleteGroup(rtId)` | `Group.DeleteGroup-1` | `DELETE groups/{rtId}` |
+| `updateGroupRoles(rtId, roleIds, context?)` | `Group.SetRoles-1` (role ids resolved to names) | `PUT groups/{rtId}/roles` |
+| `addUserToGroup` / `removeUserFromGroup` | `Group.AddMember-1` / `RemoveMember-1` (`memberKind` `USER`, user rtId) | `PUT/DELETE groups/{rtId}/members/users/{userId}` |
+| `addClientToGroup` / `removeClientFromGroup` | `Group.AddMember-1` / `RemoveMember-1` (`memberKind` `CLIENT`, client id) | `PUT/DELETE groups/{rtId}/members/clients/{clientId}` |
+| `addGroupToGroup` / `removeGroupFromGroup` | `Group.AddChildGroup-1` / `RemoveChildGroup-1` | `PUT/DELETE groups/{rtId}/members/groups/{childGroupId}` |
+| `provisionCurrentUser(targetTenantId)` | `ExternalTenantUserMapping.ProvisionCurrentUser-1` (static, in the caller's tenant) | `POST adminProvisioning/{targetTenantId}/provisionCurrentUser` |
+| `createAdminProvisioning(targetTenantId, dto)` | `ExternalTenantUserMapping.ProvisionAdmin-1` | `POST adminProvisioning/{targetTenantId}` |
+| `createAdminProvisioningWithGroups(targetTenantId, dto)` | `ExternalTenantUserMapping.ProvisionAdminWithGroups-1` | `POST adminProvisioning/{targetTenantId}/withGroups` |
+| `deleteAdminProvisioning(targetTenantId, mappingRtId)` | `ExternalTenantUserMapping.RemoveAdminProvisioning-1` | `DELETE adminProvisioning/{targetTenantId}/{mappingRtId}` |
+| `createExternalTenantUserMapping(dto)` | `ExternalTenantUserMapping.CreateMapping-1` | `POST externalTenantUserMappings` |
+| `deleteExternalTenantUserMapping(rtId)` | `ExternalTenantUserMapping.DeleteMapping-1` | `DELETE externalTenantUserMappings/{rtId}` |
+| `createRole(roleDto)` | `Role.CreateRole-1` (static) | `POST roles` |
+| `updateRole(roleName, roleDto)` | `Role.UpdateRole-1` (rtId read once with `GET roles/names/{roleName}`) | `PUT roles/{roleName}` |
+| `deleteRole(roleName)` | `Role.DeleteRole-1` (rtId read once with `GET roles/names/{roleName}`) | `DELETE roles/{roleName}` |
+| `createClient(dto)` | `Client.CreateClient-1` (static; fields as the REST facade maps them, an empty secret is omitted) | `POST clients` |
+| `updateClient(clientId, dto)` | `Client.UpdateClient-1` (client rtId read with `GET clients/{clientId}`; no `allowedScopes` resets them, as on REST) | `PUT clients/{clientId}` |
+| `deleteClient(clientId)` | `Client.DeleteClient-1` | `DELETE clients/{clientId}` |
+| `updateClientRoles(clientId, roleIds)` | `Client.SetRoles-1` (role ids resolved to names) | `PUT clients/{clientId}/roles` |
+| `addClientToRole` / `removeRoleFromClient` | `Client.AddRole-1` / `RemoveRole-1` (an unknown role on remove is a success, as on REST) | `PUT/DELETE clients/{clientId}/roles/{roleName}` |
+| `provisionClientInExistingTenants(clientId)` | `Client.ProvisionMirrors-1` (result in the REST shape) | `POST clients/{clientId}/mirrors/provisionInExistingTenants` |
+| `provisionClientInTenant(clientId, childTenantId)` | `Client.ProvisionMirrorInTenant-1` | `POST clients/{clientId}/mirrors/provisionInTenant` |
+| `unprovisionClientFromTenant(clientId, childTenantId)` | `Client.RemoveMirror-1` | `DELETE clients/{clientId}/mirrors/{childTenantId}` |
+| `setClientAutoProvisionInChildTenants(clientId, enabled)` | `Client.SetMirrorAutoProvision-1` | `PATCH clients/{clientId}/autoProvisionInChildTenants` |
+| `cleanOverlayEntries(overlayName?, tenantId?)` | `Client.CleanOverlayEntries-1` (static; current tenant only, another `tenantId` keeps REST) | `DELETE clients/cleanOverlayEntries` |
+| `createIdentityProvider(dto)` | `<Type>IdentityProvider.CreateIdentityProvider-1` (static, on the type of `dto.$type`; the stored provider read with `GET identityproviders/{rtId}`) | `POST identityproviders` |
+| `updateIdentityProvider(rtId, dto)` | `<Type>IdentityProvider.UpdateIdentityProvider-1` (an empty secret keeps the stored one) | `PUT identityproviders/{rtId}` |
+| `deleteIdentityProvider(rtId)` | `<Type>IdentityProvider.DeleteIdentityProvider-1` (type read with `GET identityproviders/{rtId}`) | `DELETE identityproviders/{rtId}` |
+| `createEmailDomainGroupRule(dto)` | `EmailDomainGroupRule.CreateEmailDomainGroupRule-1` (static; the stored rule read with `GET emaildomaingrouprules/{rtId}`) | `POST emaildomaingrouprules` |
+| `updateEmailDomainGroupRule` / `deleteEmailDomainGroupRule` | `EmailDomainGroupRule.UpdateEmailDomainGroupRule-1` / `DeleteEmailDomainGroupRule-1` | `PUT/DELETE emaildomaingrouprules/{rtId}` |
+| `createDataPermission(dto)` | `DataPermission.CreateDataPermission-1` (static) | `POST dataPermissions` |
+| `deleteDataPermission(permissionId)` | `DataPermission.DeleteDataPermission-1` (rtId read by permission id, `identityDataPermissionByPermissionId`) | `DELETE dataPermissions/{permissionId}` |
+| `createDataPolicy(permissionId, policy)` | `DataPermission.CreatePolicy-1` (returns the policy rtId) | `POST dataPermissions/{permissionId}/policies` |
+| `grantDataPermissionToRole` / `revokeDataPermissionFromRole` | `DataPermission.GrantToRole-1` / `RevokeFromRole-1` (already granted / not granted is a success, as on REST) | `POST/DELETE dataPermissions/{permissionId}/roles/{roleName}` |
+| `deleteDataPolicy(policyRtId)` | `DataPolicy.DeleteDataPolicy-1` | `DELETE dataPermissions/policies/{policyRtId}` |
+| `setDataPolicyEnforcementMode(policyRtId, mode)` | `DataPolicy.SetEnforcementMode-1` | `PUT dataPermissions/policies/{policyRtId}/enforcementMode` |
+
+- **Rule** (`IdentityService.runAdminMethod`, shared `CkMethodFallback` of `shared/ck-method-fallback.ts`, the same rule
+  as the communication writes): a schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request
+  through REST and keeps that operation on REST for the tenant for the session (one `console.info` without request
+  values, no toast); every other method error rejects with `IdentityMethodError` and is never retried through REST.
+  Mutations run silently (`OCTO_SILENT_ERRORS`), without cache and with `errorPolicy: 'none'`. A host without Apollo uses
+  REST; the method goes to the current tenant of `TENANT_ID_PROVIDER`.
+- **Errors**: `IdentityMethodError` now extends `CkMethodError` (`code`, `parameters`, `message`), so
+  `ckMethodOrRestErrorMessageOf(error)` reads every method error and the REST `HttpErrorResponse` alike, and
+  `identityUserFailureOf` keeps working for pages that branch on `METHOD_FORBIDDEN` / `parameters.reason`
+  (`self-grant`, `role-not-held`, `last-administrator`). Texts are worded like the replaced REST endpoint where it had
+  one (`A group with name 'x' already exists.`, `Role with id 'x' not found.`, `A group cannot be a member of itself.`,
+  `Adding this group would create a circular reference.`, `User 'x' not found.`, `Client 'x' not found. ...`,
+  `Child group not found.`, `Role name 'x' is already taken.`, `Role 'x' not found.`). A `METHOD_FORBIDDEN` without a
+  text of its own reads `methodForbiddenMessage(parameters)`: the role change guard's sentence for its `reason` (the REST
+  problem title: `self-grant`, `role-not-held` with the role names, `last-administrator`, `built-in-role`), else
+  `You are not allowed to make this change.`, followed by `(METHOD_FORBIDDEN: <reason>)` — never the gateway's bare
+  `The CK method call failed: METHOD_FORBIDDEN` (also for the user methods, `methodFailureOf`). Other codes keep the
+  gateway's message. Helper: `identityMethodErrorOf(error, messages)`.
+- **Role ids**: the REST routes name roles by id, the methods by name. `createGroup` and `updateGroupRoles` read the
+  names once with `identityRoleNamesByIds` (`systemIdentityRole(rtIds:)`); an id that names no readable role is
+  `ROLE_NOT_FOUND` (`Role with id 'x' not found.`) and nothing is written.
+- **Admin provisioning and cross-tenant grants**: the mapping methods return `AdminProvisioningResult`, mapped to the
+  REST shape `ExternalTenantUserMappingDto` (`mappingRtId` → `id`). Admin provisioning refusals carry the texts of
+  `AdminProvisioningController` (`Tenant 'x' not found.`, `Tenant 'x' is still initializing. Please try again shortly.`,
+  `A mapping for this source user already exists` with `parameters.existingMappingId`, `Mapping 'm' not found in tenant
+  't'.`). The cross-tenant grant writes reject on **both** paths with the same `CrossTenantGrantError`:
+  `SOURCE_TENANT_NOT_PERMITTED` → `SourceTenantNotPermitted` (403), `UNKNOWN_GROUP` → `UnknownGroup` (400,
+  `unknownGroupIds`), `MAPPING_ALREADY_EXISTS` → `ExternalTenantUserMappingAlreadyExists` (409, `existingMappingId`),
+  `METHOD_FORBIDDEN` with `reason` `self-grant` / `role-not-held` / `last-administrator` → `RoleChangeRefused` (403/409,
+  `roleNames`), any other `METHOD_FORBIDDEN` → `Forbidden`; other refusals stay `IdentityMethodError`.
+- **Same outcome as REST**: a member or child group added twice, a non-member removed, an unknown user removed (and a
+  client rtId that names nothing removed) stay a success, as the REST routes answered `200` without a change (the
+  octo-cli does the same). The optional `context` (AB#10518) applies to the REST path only; method calls never toast.
+- **Clients, providers, rules and data permissions** (second wave): the client writes read the client rtId once with
+  `GET clients/{clientId}` (unknown client: `METHOD_TARGET_NOT_FOUND` with the REST text, nothing written); the data
+  permission writes read the permission rtId through GraphQL by permission id. `CreateClient`, `UpdateClient`,
+  `CreateIdentityProvider` and `UpdateIdentityProvider` are offered through GraphQL only with the identity switch for
+  secret-carrying methods (`Methods:Identity:EnablePasswordMethods`); without it the gateway answers
+  `METHOD_HANDLER_NOT_AVAILABLE` and the call uses REST. The provider methods are called on the concrete provider type
+  (`IdentityProviderDto.$type`, the mutation is built per type by `identityProviderMethodDocument`, not generated, to keep 21 near-identical documents out of the Studio bundle); a DTO without a known type uses REST. An invalid policy scope or
+  enforcement mode is refused before anything is sent, with the REST text. A write for another tenant than the current
+  one (`cleanOverlayEntries(…, childTenantId)` of the child-tenant backup) keeps the REST call unchanged: no method is
+  called in a child tenant with the parent's token until AB#10955 decides how a parent administrator does that.
+  Texts worded like the REST endpoints: `Client with id 'x' already exists.` / `does not exist.` / `not found.`,
+  `Client 'x' is not flagged AutoProvisionInChildTenants. Set the flag first.`, `No mirror tracked for client 'x' in child
+  tenant 'c'.`, `Name must be unique`, the provider name rule, `EmailDomainPattern must be unique`, `Data permission 'x'
+  already exists.` / `not found.`, `Data policy 'x' not found.`, `Role 'x' not found.`.
+- Spec: `identity-service.admin-methods.spec.ts` (real Apollo client on a scripted link, one block per area).
+  Second wave (clients, providers, rules, data permissions): `identity-service.admin-methods-wave2.spec.ts`.
+
 **Role Management:**
 
 | Method | Description |
@@ -572,6 +666,38 @@ Manages adapter deployment, pipeline execution, and pipeline debugging.
 | `getLatestPipelineExecution(tenantId, pipelineRtId, pipelineCkTypeId, options?)` | Get latest execution |
 | `getPipelineExecutionDebugPointNodes(tenantId, pipelineRtId, pipelineCkTypeId, executionId, options?)` | Get debug point tree |
 | `getDebugPoint(tenantId, pipelineRtId, pipelineCkTypeId, executionId, nodeId, options?)` | Get data at debug point |
+
+**CK methods with REST fallback (AB#10949).** The twelve writes below run their `System.Communication` CK method
+through GraphQL first and use the REST route of the table above only as a fallback; the routes are deprecated
+(wave "Communication 3") and go away with F6.2 (AB#5707).
+
+| Library method | CK method (GraphQL mutation) |
+|----------------|------------------------------|
+| `deployPool` / `undeployPool` | `DeploymentSite.Deploy-1` / `Undeploy-1` (`systemCommunicationDeploymentSites.deploy` / `undeploy`) |
+| `deployWorkload` / `undeployWorkload` / `wakeWorkload` | `Deploy-1` / `Undeploy-1` / `Wake-1` of `DeployableWorkload`, on the concrete type (`systemCommunicationAdapters` / `Applications` / `AdapterPools`) |
+| `deployDataFlow` / `undeployDataFlow` | `DataFlow.Deploy-1` / `Undeploy-1` |
+| `deployTrigger` | `PipelineTrigger.DeployAll-1` (static) |
+| `deployAdapterConfigurationUpdate` | `Adapter.DeployUpdate-1` |
+| `rotateAdapterServiceAccountSecret` | `Adapter.RotateServiceAccountSecret-1` (result without secret, mapped to `RotateServiceAccountSecretResultDto`) |
+| `executePipeline` | `Pipeline.Execute-1` (`input` = the REST body, serialized the same way; result mapped to `id` / `dateTime`) |
+| `deployPipelineDefinition` | `Pipeline.Deploy-1` (`adapterRtId`, `pipelineDefinition`) |
+
+- The rule is the shared `CkMethodFallback` (`shared/ck-method-fallback.ts`), the same as the identity user methods: a
+  schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request through REST and keeps that
+  operation on REST for the tenant for the session (one `console.info` without request values, no toast); every other
+  method error rejects with `CkMethodError` (`code`, `parameters`, `message` = the controller's `message` parameter,
+  else the gateway text) and is never retried through REST. Mutations run silently (`OCTO_SILENT_ERRORS`), without
+  cache and with `errorPolicy: 'none'`.
+- The method goes to the host's Apollo client, i.e. the current tenant of `TENANT_ID_PROVIDER`; a call for another
+  tenant, or a host without Apollo or without the provider, uses REST.
+- `deployWorkload`, `undeployWorkload` and `wakeWorkload` take an optional trailing `workloadCkTypeId`; without it the
+  type is read once (`communicationWorkloadType`). A workload whose type cannot be read goes to REST for that call.
+- `deployWorkload` now returns `WorkloadDeployOutcome` (`warning`, on both paths: the method result or the REST `200`
+  body; `null` for none). Callers that ignored the former `void` stay source-compatible.
+- Pages read the failure text of both paths with `ckMethodOrRestErrorMessageOf(error)` and the REST status (a
+  method error's `reason` parameter mapped to 422/404/400) with `ckMethodOrRestStatusOf(error)`.
+- Method timeouts are the server's (DataFlow 300 s, DeploymentSite.Undeploy 120 s, ...); the promise resolves only
+  when the method answered, so a page keeps its busy state until then.
 
 The four pipeline debug reads take `options?: PipelineDebugRequestOptions`. `{ optional: true }` sends the request
 with `MM_OPTIONAL_REQUEST` (shared-services): a failure at network level (status 0, e.g. an error response without

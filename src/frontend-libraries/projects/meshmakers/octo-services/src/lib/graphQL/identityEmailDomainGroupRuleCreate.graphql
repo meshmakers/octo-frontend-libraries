@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/EmailDomainGroupRule.CreateEmailDomainGroupRule-1 (static); replaces the deprecated REST endpoint POST emailDomainGroupRules.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityEmailDomainGroupRuleCreate($input: SystemIdentityEmailDomainGroupRuleCreateEmailDomainGroupRuleMethodInput!) {
+  runtime {
+    systemIdentityEmailDomainGroupRules {
+      createEmailDomainGroupRule(input: $input) {
+        invocationId
+        result
+      }
+    }
+  }
+}

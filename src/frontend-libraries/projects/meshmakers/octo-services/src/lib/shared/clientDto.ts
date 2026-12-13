@@ -14,6 +14,13 @@ export interface ClientDto {
   allowedScopes: string[];
   isOfflineAccessEnabled: boolean;
 
+  /** Single logout: front-channel logout URI. Optional; absent leaves it unchanged on update. */
+  frontChannelLogoutUri?: string | null;
+  frontChannelLogoutSessionRequired?: boolean | null;
+  /** Single logout: back-channel logout URI. Optional; absent leaves it unchanged on update. */
+  backChannelLogoutUri?: string | null;
+  backChannelLogoutSessionRequired?: boolean | null;
+
   /**
    * When true and this is a ClientCredentials client living in a parent tenant,
    * every new child tenant gets a mirror of this client auto-provisioned.

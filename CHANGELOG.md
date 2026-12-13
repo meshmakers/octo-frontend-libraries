@@ -10,6 +10,58 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: a refused identity method names its reason (AB#10949).** `METHOD_FORBIDDEN` of an identity method
+  (`identityMethodErrorOf`, `methodFailureOf`) no longer carries the gateway's bare `The CK method call failed:
+  METHOD_FORBIDDEN`: its message is the role change guard's sentence for `parameters.reason` (the REST problem title),
+  else a general sentence, followed by code and reason, e.g. `You cannot grant additional roles to yourself.
+  (METHOD_FORBIDDEN: self-grant)`. New export `methodForbiddenMessage`, `METHOD_FORBIDDEN_CODE`.
+- **octo-services: client, identity provider, e-mail domain group rule and data permission writes run their CK methods,
+  with a REST fallback (AB#10949).** `IdentityService.createClient`, `updateClient`, `deleteClient`, `updateClientRoles`,
+  `addClientToRole`, `removeRoleFromClient`, `provisionClientInExistingTenants`, `provisionClientInTenant`,
+  `unprovisionClientFromTenant`, `setClientAutoProvisionInChildTenants`, `cleanOverlayEntries` (for another tenant still
+  REST, AB#10955), `createIdentityProvider`, `updateIdentityProvider`, `deleteIdentityProvider`,
+  `createEmailDomainGroupRule`, `updateEmailDomainGroupRule`, `deleteEmailDomainGroupRule`, `createDataPermission`,
+  `deleteDataPermission`, `createDataPolicy`, `deleteDataPolicy`, `setDataPolicyEnforcementMode`,
+  `grantDataPermissionToRole` and `revokeDataPermissionFromRole` call the `System.Identity` methods (`Client.*`,
+  `<Type>IdentityProvider.*`, `EmailDomainGroupRule.*`, `DataPermission.*`, `DataPolicy.*`) by the same fallback rule.
+  Signatures and result shapes unchanged; refusals reject with `IdentityMethodError` with the REST texts. `ClientDto`
+  gains the optional single-logout fields the server already returns.
+- **octo-services: role writes run their CK methods, with a REST fallback (AB#10949).** `IdentityService.createRole`,
+  `updateRole` and `deleteRole` call `System.Identity/Role.CreateRole/UpdateRole/DeleteRole`; update and delete read the
+  role's rtId once with `GET roles/names/{roleName}` (unknown role: `IdentityMethodError` `METHOD_TARGET_NOT_FOUND`,
+  `Role 'x' not found.`). Signatures unchanged.
+- **octo-services: admin provisioning and cross-tenant grant writes run their CK methods, with a REST fallback
+  (AB#10949).** `IdentityService.provisionCurrentUser`, `createAdminProvisioning`, `createAdminProvisioningWithGroups`,
+  `deleteAdminProvisioning`, `createExternalTenantUserMapping` and `deleteExternalTenantUserMapping` call
+  `System.Identity/ExternalTenantUserMapping.ProvisionCurrentUser/ProvisionAdmin/ProvisionAdminWithGroups/
+  RemoveAdminProvisioning/CreateMapping/DeleteMapping`; results keep the `ExternalTenantUserMappingDto` shape. The
+  cross-tenant grant writes reject with the same `CrossTenantGrantError` kinds on both paths.
+- **octo-services: the identity group writes run their CK methods, with a REST fallback (AB#10949).** `IdentityService`
+  `createGroup`, `updateGroup`, `deleteGroup`, `updateGroupRoles`, `addUserToGroup`, `removeUserFromGroup`,
+  `addClientToGroup`, `removeClientFromGroup`, `addGroupToGroup` and `removeGroupFromGroup` call `System.Identity/Group.*`
+  (`CreateGroup`, `UpdateGroup`, `DeleteGroup`, `SetRoles`, `AddMember`, `RemoveMember`, `AddChildGroup`,
+  `RemoveChildGroup`) instead of the deprecated REST routes, by the same fallback rule as the communication writes. Role
+  ids are resolved to names (`identityRoleNamesByIds`); `createGroup` / `updateGroup` still return the `GroupDto` (read
+  with `GET groups/{rtId}`). Refusals reject with `IdentityMethodError` with the REST texts; a member added twice or a
+  non-member removed stays a success, as on REST. `IdentityMethodError` now extends `CkMethodError`, which moved to
+  `shared/ck-method-error.ts` (still exported); new export `identityMethodErrorOf`, `IdentityMethodMessages`,
+  `IdentityAdminMethodOperation`.
+- **octo-services: the communication writes run their CK methods, with a REST fallback (AB#10949).** `CommunicationService`
+  `deployPool`, `undeployPool`, `deployWorkload`, `undeployWorkload`, `wakeWorkload`, `deployDataFlow`, `undeployDataFlow`,
+  `deployTrigger`, `deployAdapterConfigurationUpdate`, `rotateAdapterServiceAccountSecret`, `executePipeline` and
+  `deployPipelineDefinition` call the `System.Communication` methods (`DeploymentSite.Deploy/Undeploy`,
+  `DeployableWorkload.Deploy/Undeploy/Wake` on the concrete type, `DataFlow.Deploy/Undeploy`, `PipelineTrigger.DeployAll`,
+  `Adapter.DeployUpdate`, `Adapter.RotateServiceAccountSecret`, `Pipeline.Execute/Deploy`) instead of the deprecated REST
+  routes. A schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request through REST and keeps the
+  operation on REST for the tenant for the session (one `console.info`); a host without Apollo, or a call for another
+  tenant than the current one, uses REST; every other method error rejects with the new `CkMethodError` (`code`,
+  `parameters`, `message` = the controller's failure text) and is not toasted. New exports: `CkMethodFallback`,
+  `CkMethodError`, `ckMethodErrorOf`, `ckMethodOrRestErrorMessageOf`, `ckMethodOrRestStatusOf`, `workloadKindOf`,
+  `WorkloadDeployOutcome`. `deployWorkload` now returns `{ warning }` (source-compatible with callers that ignored
+  `void`); `deployWorkload`, `undeployWorkload` and `wakeWorkload` take an optional `workloadCkTypeId`. Pages that read
+  `HttpErrorResponse` only should use `ckMethodOrRestErrorMessageOf` / `ckMethodOrRestStatusOf` (Studio: same item).
+  `schema.graphql`: the `SystemCommunication` and `SystemIdentity` domains refreshed with `merge-schema-domain.mjs` from a
+  local tenant on System.Communication 4.28.0 / System.Identity 3.11.0 (adds the method mutations; no type removed).
 - **octo-meshboard: MeshBoard widgets read runtime queries in bounded pages (AB#10754).** `QueryExecutorService.executeRuntime`
   sends a `first` between 1 and 1000 (`QUERY_PAGE_LIMIT`) on every `executeRuntimeQuery` request, so widgets keep
   working when the asset repository's runtime query guard refuses queries without `first` (ASSET1007 under Enforce).

@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/Client.CreateClient-1 (static); replaces the deprecated REST endpoint POST clients.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityClientCreateClient($input: SystemIdentityClientCreateClientMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      createClient(input: $input) {
+        invocationId
+        result
+      }
+    }
+  }
+}

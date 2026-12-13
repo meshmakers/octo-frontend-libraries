@@ -1,0 +1,10 @@
+# AB#10949: CK method System.Communication/Adapter.DeployUpdate-1; replaces the deprecated REST endpoint POST adapter/deployUpdate. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationAdapterDeployUpdate($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationAdapters {
+      deployUpdate(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# AB#10949: CK method System.Communication/PipelineTrigger.DeployAll-1 (static); replaces the deprecated REST endpoint POST pipelineTrigger/deploy. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationPipelineTriggerDeployAll {
+  runtime {
+    systemCommunicationPipelineTriggers {
+      deployAll {
+        invocationId
+      }
+    }
+  }
+}

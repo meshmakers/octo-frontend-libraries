@@ -1,0 +1,10 @@
+# AB#10949: CK method System.Communication/DataFlow.Undeploy-1; replaces the deprecated REST endpoint POST dataFlow/undeploy. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationDataFlowUndeploy($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationDataFlows {
+      undeploy(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}
