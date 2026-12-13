@@ -1,9 +1,21 @@
 import { EntityFormDefinition } from '../models/entity-form.models';
+import { DEFAULT_ENTITY_FORM_SEED_LABELS } from './entity-form-seed-labels';
+
+/** A text of the seeded `form-default` from the seed label table (one English source). */
+function seed(id: string): string {
+  const text = DEFAULT_ENTITY_FORM_SEED_LABELS[`form-default.${id}`];
+  if (text === undefined) {
+    throw new Error(`entity-forms: no seeded form-default text '${id}'`); // i18n-raw-ok: developer error
+  }
+  return text;
+}
 
 /**
  * Built-in copy of the seeded `form-default` (platform-services
  * `SystemUiCkModel/Blueprints/System.UI.EntityForms/seed-data/entities.yaml`, rtId
- * 670300000000000000000001), transcribed field by field.
+ * 670300000000000000000001), transcribed field by field; its texts come from
+ * {@link DEFAULT_ENTITY_FORM_SEED_LABELS}, so the default label resolver translates them like the
+ * seeded entity.
  *
  * Used when a tenant has no applicable form at all: System.UI < 2.7.0 (no EntityForm type), the
  * forms query failed, or `form-default` was deleted. Keep it in step with the seed; a spec asserts
@@ -13,8 +25,8 @@ export const BUILT_IN_DEFAULT_FORM: EntityFormDefinition = {
   rtId: '',
   rtWellKnownName: 'form-default',
   isTenantForm: false,
-  name: 'Default form',
-  description: 'Fallback form for every entity type without a form of its own. Seeded by platform-services; create a tenant EntityForm for a type to override it.',
+  name: seed('formTitle'),
+  description: seed('formDescription'),
   targetCkTypeId: 'System/Entity',
   includeDerivedTypes: true,
   priority: 0,
@@ -24,13 +36,13 @@ export const BUILT_IN_DEFAULT_FORM: EntityFormDefinition = {
   canDuplicate: false,
   canExport: true,
   generateRemainingFields: true,
-  generatedSectionTitle: 'Attributes',
+  generatedSectionTitle: seed('section.__generated'),
   sections: [
-    { key: 'general', title: 'General', order: 0, columns: 2 },
+    { key: 'general', title: seed('section.general'), order: 0, columns: 2 },
     {
       key: 'system',
-      title: 'System',
-      description: 'Blueprint provenance stamped by the engine when a blueprint seeded this entity.',
+      title: seed('section.system'),
+      description: seed('sectionDescription.system'),
       order: 99,
       collapsed: true,
     },
@@ -40,8 +52,8 @@ export const BUILT_IN_DEFAULT_FORM: EntityFormDefinition = {
       attributePath: 'rtWellKnownName',
       sectionKey: 'general',
       order: 0,
-      label: 'Well-known name',
-      help: 'Stable, tenant-unique handle other entities, pipelines and the Studio use to find this entity. Cannot be changed after creation.',
+      label: seed('field.rtwellknownname'),
+      help: seed('help.rtwellknownname'),
       readOnly: 'afterCreate',
     },
     { attributePath: 'Name', sectionKey: 'general', order: 1, width: 'half' },
@@ -50,30 +62,30 @@ export const BUILT_IN_DEFAULT_FORM: EntityFormDefinition = {
       attributePath: 'RtBlueprintSource',
       sectionKey: 'system',
       order: 0,
-      label: 'Blueprint source',
-      help: 'Blueprint that seeded this entity.',
+      label: seed('field.rtblueprintsource'),
+      help: seed('help.rtblueprintsource'),
       readOnly: 'always',
     },
     {
       attributePath: 'RtBlueprintLocked',
       sectionKey: 'system',
       order: 1,
-      label: 'Blueprint locked',
-      help: 'Whether the blueprint still manages this entity (a re-apply overwrites it); false keeps it as user data.',
+      label: seed('field.rtblueprintlocked'),
+      help: seed('help.rtblueprintlocked'),
       readOnly: 'always',
     },
     {
       attributePath: 'RtBlueprintAppliedAt',
       sectionKey: 'system',
       order: 2,
-      label: 'Blueprint applied at',
-      help: 'When the blueprint last wrote this entity.',
+      label: seed('field.rtblueprintappliedat'),
+      help: seed('help.rtblueprintappliedat'),
       readOnly: 'always',
     },
   ],
   listColumns: [
-    { attributePath: 'rtWellKnownName', label: 'Name' },
+    { attributePath: 'rtWellKnownName', label: seed('listColumn.rtwellknownname') },
     { attributePath: 'Name' },
-    { attributePath: 'rtChangedDateTime', label: 'Changed', display: 'date' },
+    { attributePath: 'rtChangedDateTime', label: seed('listColumn.rtchangeddatetime'), display: 'date' },
   ],
 };

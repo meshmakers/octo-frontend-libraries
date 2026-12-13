@@ -483,7 +483,7 @@ All optional; without them the components behave as before.
 | Extra page actions (Export, Prefill, ...) | `<ng-template mmEntityPageActions let-ctx>` inside `mm-entity-page` — rendered in the list header and in the form's action bar; `ctx` = `EntityPageActionsContext` (`view`, `mode`, `rtId`, `ckTypeId`, `model`, `saving`, `page`) |
 | Extra list actions | `mm-entity-list` `toolbarActions` / `rowActions` (icon buttons) / `rowMenuActions` (context menu); on the page `listToolbarActions` / `listRowActions` / `listRowMenuActions`. Plain `CommandItem`s; `onClick` gets the row as `e.data` |
 | Default list order | `listDefaultSort` in a host fallback form, or `defaultSort` on list / page (route option `defaultSort`). A user sort (also a remembered one) wins; the header shows no marker for the default order |
-| Translated labels / enum texts | `ENTITY_FORM_LABEL_RESOLVER` or the `labelResolver` input: `(request) => string \| null`; `request.kind` = `field`, `help`, `placeholder`, `section`, `sectionDescription`, `formTitle`, `formDescription`, `listColumn`, `recordColumn`, `enumOption`. Read a signal (language) inside to re-render on change; controls are not rebuilt |
+| Translated labels / enum texts | `ENTITY_FORM_LABEL_RESOLVER` or the `labelResolver` input: `(request) => string \| null`; `request.kind` = `field`, `help`, `placeholder`, `section`, `sectionDescription`, `formTitle`, `formDescription`, `listColumn`, `recordColumn`, `enumOption`. Read a signal (language) inside to re-render on change; controls are not rebuilt. Not provided = the language-aware default for the seeded forms, see [Seeded form texts](#seeded-form-texts-ende) |
 | Fixed texts incl. Copy ID | `messages` (`copyId`, `copyIdTooltip`, `copiedId`, `copyFailed`, ...); `mm-entity-id-info` has `buttonText` / `tooltip` / `copiedMessage` / `copyFailedMessage` |
 | Prefill a create form | `mm-entity-form [initialValues]` / `mm-entity-page [initialValues]` (object or `({ ckTypeId }) => values`; route option `initialValues`), or `entityFormPrefillState(values)` as `state` |
 | Normalise / veto before saving | `beforeSave` on `mm-entity-page` / `mm-entity-form`, route option `beforeSave`, or `ENTITY_FORM_BEFORE_SAVE` — see [Before-save hook](#before-save-hook-beforesave-ab5623) |
@@ -494,6 +494,39 @@ All optional; without them the components behave as before.
 | Human row label (row action names, dialog / page title, delete confirmations) | `mm-entity-list [rowLabelField]` / `mm-entity-page [listRowLabelField]` (route option `rowLabelField`, data `entityListRowLabelField`); dotted paths allowed. Absent = `name`, well-known name, display name, rtId (AB#5623) |
 | Boolean columns as icons | `mm-entity-list [booleanDisplay]="'icon'"` / `mm-entity-page [listBooleanDisplay]` (route option `booleanDisplay`, data `entityListBooleanDisplay`) for every plain BOOLEAN column, or `display: icon` on one list column of the form — check / x icon named "<column>: Yes\|No" (`messages.toggleOn` / `toggleOff`), boolean row filter (AB#5623) |
 | Placeholder values of NON-secret config fields | `ENTITY_FORM_UNSET_PLACEHOLDER_VALUES` — see [Unset placeholders](#unset-placeholders-entity_form_unset_placeholder_values-ab5623) |
+
+### Seeded form texts (en/de)
+
+The forms platform-services seeds into every tenant (`form-default` and the connection, AI, tenant
+and runtime-object forms of the `System.UI.EntityForms` blueprint) follow the host language without
+a change to the seed:
+
+- `DEFAULT_ENTITY_FORM_SEED_LABELS` holds their English texts, keyed by
+  `entityFormSeedLabelId(request)`: `<form well-known name>.formTitle`, `<…>.formDescription`, else
+  `<form well-known name>.<kind>.<key in lower case>` (`kind` as in the label resolver; the generated
+  section is `section.__generated`). `i18n/en.json` mirrors it under
+  `MM.OCTO_UI.ENTITY_FORM_LABELS.<id>`, `i18n/de.json` translates it (spec
+  `entity-form-seed-labels.spec.ts`). It is generated from the seed: when the seed changes, change
+  the table, `en.json` and `de.json` together.
+- `ENTITY_FORM_LABEL_RESOLVER` has a default (`providedIn: 'root'`,
+  `injectDefaultEntityFormLabelResolver()`): it translates a text through `MM_TRANSLATE` only while
+  the text shown is still exactly the seeded English text. A tenant that edited a seeded form, a
+  tenant form of its own and the humanized title of a derived type keep their wording; enum options
+  and record columns are not translated by it. A list column without a seeded title of its own is
+  translated like the field of the same key while it shows that field's seeded text. A host without `MM_TRANSLATE` sees the English texts
+  unchanged. A host key `MM.OCTO_UI.ENTITY_FORM_LABELS.<id>` in the host's own file wins over the
+  package file.
+- A host resolver (token or `labelResolver` input) replaces the default; fall back to it with
+  `const seeded = injectDefaultEntityFormLabelResolver(); return (r) => mine(r) ?? seeded(r);`.
+- The built-in copy of `form-default` (`BUILT_IN_DEFAULT_FORM`) reads its texts from the same table,
+  so it is translated like the seeded entity.
+- The library's own default labels — the system properties (`rtWellKnownName`,
+  `rtCreationDateTime`, `rtChangedDateTime`), the derived `name` list column and the generated
+  section "Further attributes" — come from `EntityFormsMessages` (`columnWellKnownName`,
+  `columnCreated`, `columnChanged`, `columnName`, `furtherAttributes`): the resolved model carries
+  the English default, and `localizeEntityForm(model, resolver, messages)` /
+  `localizeEntityListColumns(model, resolver, messages)` show the current message (host language or
+  `messages` override) while the text is still that default. A label of the form definition stays.
 
 ### Dialog mode (`editMode: 'dialog'`, AB#5623)
 

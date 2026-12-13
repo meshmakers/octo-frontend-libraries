@@ -1,5 +1,5 @@
 {
-  "total": 1906,
+  "total": 1896,
   "areas": {
     "octo-ai-console/agent-assistant": 16,
     "octo-ai-console/components": 36,
@@ -27,7 +27,7 @@
     "octo-ui/ck-type-selector-dialog": 2,
     "octo-ui/data-point-picker": 1,
     "octo-ui/data-sources": 2,
-    "octo-ui/entity-forms": 10,
+    "octo-ui/entity-forms": 0,
     "octo-ui/entity-id-info": 4,
     "octo-ui/entity-selector-dialog": 6,
     "octo-ui/field-filter-editor": 27,

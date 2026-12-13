@@ -355,7 +355,7 @@ export class EntityListComponent {
     const labels: EntityListCellLabels = { yes: m.toggleOn, no: m.toggleOff, notConfigured: m.notConfigured };
     const model = this.model();
     const secrets = new Set(model.secretFields.map((f) => f.toLowerCase()));
-    const columns = localizeEntityListColumns(model, this.labelResolver() ?? this.injectedLabelResolver)
+    const columns = localizeEntityListColumns(model, this.labelResolver() ?? this.injectedLabelResolver, m)
       .map((c) => toEntityListColumn(c, labels, secrets.has(c.field.toLowerCase()) ? undefined : this.unsetPlaceholders, { booleanDisplay: this.booleanDisplay() }));
     if (this.showTypeColumn() && !columns.some((c) => c.field === 'ckTypeId')) {
       const titles = this.typeTitles();

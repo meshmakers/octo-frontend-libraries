@@ -389,7 +389,7 @@ export class EntityPageComponent implements HasUnsavedChanges {
   /** Base model with translated title / description (list header). */
   protected readonly localizedBase = computed(() => {
     const model = this.baseModel();
-    return model ? localizeEntityForm(model, this.effectiveLabelResolver()) : null;
+    return model ? localizeEntityForm(model, this.effectiveLabelResolver(), this.msgs()) : null;
   });
   /**
    * Breadcrumb labels (`{{entityFormTitle}}` / `{{entityName}}`), derived from the page state so

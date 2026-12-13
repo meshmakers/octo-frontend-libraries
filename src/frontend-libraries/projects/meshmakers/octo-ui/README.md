@@ -330,6 +330,10 @@ English defaults unchanged.
 of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
 `entity-forms.i18n.spec.ts`, `runtime-browser.i18n.spec.ts`): change both together.
 
+**Seeded entity forms.** `MM.OCTO_UI.ENTITY_FORM_LABELS.<form key>.<kind>[.<key>]` holds the texts of
+the entity forms platform-services seeds (26 forms); the default `ENTITY_FORM_LABEL_RESOLVER`
+translates a seeded text while it is unchanged. Details: `entity-forms/README.md`, "Seeded form texts".
+
 **Language switch.** The components resolve their texts in a `computed()` that reads `MM_LANGUAGE`
 (`injectEntityFormsMessages()`, `injectRuntimeBrowserMessages()`), so an open form or browser
 relabels without a reload; form controls are not rebuilt and unsaved input stays.

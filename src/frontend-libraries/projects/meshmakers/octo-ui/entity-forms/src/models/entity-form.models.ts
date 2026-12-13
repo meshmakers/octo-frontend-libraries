@@ -255,6 +255,10 @@ export interface EntityListSortDescriptor {
 export interface ResolvedEntityForm {
   source: 'tenant' | 'seeded' | 'builtIn';
   formRtId?: string;
+  /**
+   * Well-known name of the stored form definition; also `form-default` for the built-in copy of the
+   * seeded default form (`BUILT_IN_DEFAULT_FORM`), so its texts are translated like the seed.
+   */
   formWellKnownName?: string;
   rtCkTypeId: string;
   /**

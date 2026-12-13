@@ -10,6 +10,17 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: the seeded entity forms speak the host language (AB#7095, part 2).** `ENTITY_FORM_LABEL_RESOLVER`
+  now has a language-aware default (`injectDefaultEntityFormLabelResolver()`): the texts of the 26 forms
+  platform-services seeds (title, description, sections, field labels, help texts, placeholders, list columns) are
+  translated by form key under `MM.OCTO_UI.ENTITY_FORM_LABELS.*` (`i18n/en.json` + `de.json`), but only while the text
+  shown is still the seeded English one — tenant-edited and tenant-owned forms keep their wording. A host resolver
+  still replaces the default and can fall back to it. `BUILT_IN_DEFAULT_FORM` takes its texts from the new
+  `DEFAULT_ENTITY_FORM_SEED_LABELS`. The default labels of the system properties, the derived `name` column and the
+  generated section come from `EntityFormsMessages` (`column*`, `furtherAttributes`); `localizeEntityForm` and
+  `localizeEntityListColumns` take the component's messages as an optional third argument. New exports:
+  `createDefaultEntityFormLabelResolver`, `injectDefaultEntityFormLabelResolver`, `entityFormSeedLabelId`,
+  `ENTITY_FORM_LABELS_I18N_PREFIX`, `DEFAULT_ENTITY_FORM_SEED_LABELS`. The entity-forms raw-string ratchet is at 0.
 - **octo-ui: entity forms and the runtime browser ship English and German texts hosts can override (AB#7095, part 1).**
   The package now contains `i18n/en.json` and `i18n/de.json` (namespace `MM.OCTO_UI.*`). Every member of
   `EntityFormsMessages` (`MM.OCTO_UI.ENTITY_FORMS.<member>`) and every text member of `RuntimeBrowserMessages`

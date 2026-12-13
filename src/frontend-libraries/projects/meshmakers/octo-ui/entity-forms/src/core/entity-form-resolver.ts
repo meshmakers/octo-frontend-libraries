@@ -20,13 +20,34 @@ import { BUILT_IN_DEFAULT_FORM } from './built-in-default-form';
 import { humanizeCkTypeName } from './ck-type-name';
 import { parseDefault, isArrayType, isDateType, isNumericType, isRecordType } from './entity-form-value-mapper';
 import { parseVisibleWhen } from './visible-when';
+import { DEFAULT_ENTITY_FORMS_MESSAGES, EntityFormsMessages } from '../entity-forms.messages';
 
 /** Section key of the implicit section used when a form declares no sections. */
 export const DEFAULT_SECTION_KEY = '__default';
 /** Section key of the section holding generated (unmentioned) attributes. */
 export const GENERATED_SECTION_KEY = '__generated';
-/** Default title of the generated section. */
-export const DEFAULT_GENERATED_SECTION_TITLE = 'Further attributes';
+/**
+ * Default title of the generated section (the English `furtherAttributes` message; the components
+ * show it in the host's language, see `localizeEntityForm`).
+ */
+export const DEFAULT_GENERATED_SECTION_TITLE = DEFAULT_ENTITY_FORMS_MESSAGES.furtherAttributes;
+
+/**
+ * The messages that hold the default labels of the system properties and of the derived `name`
+ * list column. The resolved model carries their English texts; the components relabel them from
+ * the current messages (`localizeEntityForm`), so a language switch or a host override reaches them.
+ */
+export const SYSTEM_DEFAULT_LABEL_MESSAGES: Readonly<Record<string, keyof EntityFormsMessages>> = {
+  rtWellKnownName: 'columnWellKnownName',
+  rtCreationDateTime: 'columnCreated',
+  rtChangedDateTime: 'columnChanged',
+  name: 'columnName',
+};
+
+/** {@link SYSTEM_DEFAULT_LABEL_MESSAGES} resolved to the English defaults. */
+const SYSTEM_DEFAULT_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(SYSTEM_DEFAULT_LABEL_MESSAGES).map(([key, member]) => [key, DEFAULT_ENTITY_FORMS_MESSAGES[member] as string]),
+);
 
 export type EntityFormSource = 'tenant' | 'seeded';
 
@@ -372,7 +393,7 @@ function buildSystemField(name: string, def: EntityFormFieldDef, type: CkTypeInf
     key: name,
     kind: 'system',
     valueType: isDate ? 'DATE_TIME' : 'STRING',
-    label: def.label || (name === 'rtWellKnownName' ? 'Well-known name' : name === 'rtCreationDateTime' ? 'Created' : 'Changed'),
+    label: def.label || SYSTEM_DEFAULT_LABELS[name],
     editor: isDate ? 'datetime' : 'text',
     required: def.required === true,
     readOnly: isDate ? 'always' : parseReadOnly(def.readOnly),
@@ -499,12 +520,6 @@ function collectRecordSubNames(ckRecordId: string, records: Record<string, CkRec
 
 // ─── List columns ────────────────────────────────────────────────────────────────────
 
-const SYSTEM_COLUMN_LABELS: Record<string, string> = {
-  rtWellKnownName: 'Well-known name',
-  rtCreationDateTime: 'Created',
-  rtChangedDateTime: 'Changed',
-};
-
 function resolveListColumns(form: EntityFormDefinition, type: CkTypeInfo, secretNames: Set<string>): ResolvedListColumn[] {
   const columns: ResolvedListColumn[] = [];
   const seen = new Set<string>();
@@ -512,7 +527,7 @@ function resolveListColumns(form: EntityFormDefinition, type: CkTypeInfo, secret
     const c = canonicalisePath(def.attributePath, type.attributes);
     let column: ResolvedListColumn | null = null;
     if (c.kind === 'system') {
-      column = { field: c.name, label: def.label || SYSTEM_COLUMN_LABELS[c.name], kind: 'system', display: 'text' };
+      column = { field: c.name, label: def.label || SYSTEM_DEFAULT_LABELS[c.name], kind: 'system', display: 'text' };
       column.display = normaliseDisplay(def.display, c.name === 'rtWellKnownName' ? 'STRING' : 'DATE_TIME');
     } else if (c.kind === 'attribute' && !secretNames.has(c.name) && !isSecretAttribute(c.attribute) && !isRecordType(c.attribute.valueType)) {
       column = { field: c.name, label: def.label || humanize(c.name), kind: 'attribute', display: normaliseDisplay(def.display, c.attribute.valueType), ...listColumnType(c.attribute) };
@@ -528,12 +543,12 @@ function resolveListColumns(form: EntityFormDefinition, type: CkTypeInfo, secret
   if (columns.length > 0) {
     return columns;
   }
-  const derived: ResolvedListColumn[] = [{ field: 'rtWellKnownName', label: SYSTEM_COLUMN_LABELS['rtWellKnownName'], kind: 'system', display: 'text' }];
+  const derived: ResolvedListColumn[] = [{ field: 'rtWellKnownName', label: SYSTEM_DEFAULT_LABELS['rtWellKnownName'], kind: 'system', display: 'text' }];
   const name = type.attributes.find((a) => a.attributeName === 'name');
   if (name && !secretNames.has('name') && !isSecretAttribute(name)) {
-    derived.push({ field: 'name', label: 'Name', kind: 'attribute', display: 'text' });
+    derived.push({ field: 'name', label: SYSTEM_DEFAULT_LABELS['name'], kind: 'attribute', display: 'text' });
   }
-  derived.push({ field: 'rtChangedDateTime', label: SYSTEM_COLUMN_LABELS['rtChangedDateTime'], kind: 'system', display: 'date' });
+  derived.push({ field: 'rtChangedDateTime', label: SYSTEM_DEFAULT_LABELS['rtChangedDateTime'], kind: 'system', display: 'date' });
   type.attributes
     .filter((a) => a.attributeName !== 'name' && !isSecretAttribute(a) && !secretNames.has(a.attributeName)
       && !isForcedReadOnly(a.attributeName) && SCALAR_LIST_TYPES.includes(a.valueType))
@@ -606,9 +621,14 @@ export function resolveEntityForm(
 ): ResolvedEntityForm {
   const picked = pickEntityForm(type, forms);
   if (!picked) {
-    return resolveDefinition(type, BUILT_IN_DEFAULT_FORM, null, opts, [
+    const builtIn = resolveDefinition(type, BUILT_IN_DEFAULT_FORM, null, opts, [
       `No entity form applies to '${type.rtCkTypeId}'; using the built-in default form.`,
     ]);
+    // The copy of the seeded form-default keeps its form key, so its texts are translated like the seed.
+    if (BUILT_IN_DEFAULT_FORM.rtWellKnownName) {
+      builtIn.formWellKnownName = BUILT_IN_DEFAULT_FORM.rtWellKnownName;
+    }
+    return builtIn;
   }
   return resolveDefinition(type, picked.form, picked.source, opts, []);
 }

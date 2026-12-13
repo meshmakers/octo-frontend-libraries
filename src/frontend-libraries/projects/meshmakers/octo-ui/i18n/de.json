@@ -256,6 +256,779 @@
         "treeLoadMore": "Mehr laden ({loaded} von {total})",
         "treeLoading": "Wird geladen…",
         "treeLoadError": "Die Einträge konnten nicht geladen werden. Zum erneuten Versuch auswählen."
+      },
+      "ENTITY_FORM_LABELS": {
+        "form-default": {
+          "formTitle": "Standardformular",
+          "formDescription": "Ersatzformular für jeden Entitätstyp ohne eigenes Formular. Von platform-services angelegt; legen Sie für einen Typ ein eigenes EntityForm im Tenant an, um es zu ersetzen.",
+          "section": {
+            "__generated": "Attribute",
+            "general": "Allgemein",
+            "system": "System"
+          },
+          "sectionDescription": {
+            "system": "Blueprint-Herkunft, die die Engine einträgt, wenn ein Blueprint diese Entität angelegt hat."
+          },
+          "field": {
+            "rtwellknownname": "Well-known Name",
+            "rtblueprintsource": "Blueprint-Quelle",
+            "rtblueprintlocked": "Durch Blueprint gesperrt",
+            "rtblueprintappliedat": "Blueprint angewendet am"
+          },
+          "help": {
+            "rtwellknownname": "Stabiler, im Tenant eindeutiger Name, über den andere Entitäten, Pipelines und das Studio diese Entität finden. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "rtblueprintsource": "Blueprint, der diese Entität angelegt hat.",
+            "rtblueprintlocked": "Ob der Blueprint diese Entität noch verwaltet (ein erneutes Anwenden überschreibt sie); false behält sie als Benutzerdaten.",
+            "rtblueprintappliedat": "Wann der Blueprint diese Entität zuletzt geschrieben hat."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "rtchangeddatetime": "Geändert"
+          }
+        },
+        "form-sftp-configuration": {
+          "formTitle": "SFTP-Konfiguration",
+          "formDescription": "Verbindung zu einem SFTP-Server (Anmeldung mit Passwort oder privatem Schlüssel).",
+          "section": {
+            "server": "Server",
+            "auth": "Authentifizierung",
+            "limits": "Limits"
+          },
+          "sectionDescription": {
+            "auth": "Passwort und/oder privater Schlüssel; für die Anmeldung ist mindestens eines nötig."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "Host",
+            "port": "Port",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "privatekey": "Privater Schlüssel",
+            "privatekeypassphrase": "Passphrase des privaten Schlüssels",
+            "maxconcurrentconnections": "Max. gleichzeitige Verbindungen"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "host": "Hostname oder IP-Adresse des SFTP-Servers.",
+            "port": "TCP-Port des SFTP-Servers (Standard 22).",
+            "password": "Passwort für die Anmeldung mit Passwort (optional, wenn ein privater Schlüssel verwendet wird).",
+            "privatekey": "Privater Schlüssel (PEM- / OpenSSH-Format) für die Anmeldung mit Schlüssel (optional).",
+            "privatekeypassphrase": "Passphrase, die den privaten Schlüssel schützt, falls vorhanden.",
+            "maxconcurrentconnections": "Höchstzahl gleichzeitig geöffneter Verbindungen zum Server. Leer = Standard des Adapters."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben",
+            "username": "Benutzernamen eingeben"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name"
+          }
+        },
+        "form-grafana-configuration": {
+          "formTitle": "Grafana-Konfiguration",
+          "formDescription": "Grafana-Anbindung, die die Pipeline-Nodes GrafanaProvisionTenant / GrafanaDeprovisionTenant verwenden.",
+          "section": {
+            "grafana": "Grafana",
+            "octomesh": "OctoMesh-Endpunkte"
+          },
+          "sectionDescription": {
+            "octomesh": "OctoMesh-Dienste, auf die die bereitgestellte Grafana-Datenquelle zeigt."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "grafanaurl": "Grafana-URL",
+            "adminuser": "Admin-Benutzer",
+            "adminpassword": "Admin-Passwort",
+            "octomeshurl": "OctoMesh-URL",
+            "identityserverurl": "Identity-Server-URL",
+            "oauthclientid": "OAuth-Client-ID"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "grafanaurl": "Basis-URL der Grafana-Instanz.",
+            "adminuser": "Benutzername des Grafana-Server-Admins für die API der Organisationsverwaltung.",
+            "adminpassword": "Passwort des Grafana-Server-Admins.",
+            "octomeshurl": "URL des OctoMesh Asset Repository, die die bereitgestellte Datenquelle verwendet.",
+            "identityserverurl": "URL des OctoMesh Identity Servers für die OAuth-Konfiguration der Datenquelle.",
+            "oauthclientid": "OAuth-Client-ID für das Grafana-Datenquellen-Plugin (optional)."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben",
+            "adminuser": "Benutzernamen des Grafana-Admins eingeben"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "grafanaurl": "Grafana-URL",
+            "adminuser": "Admin-Benutzer"
+          }
+        },
+        "form-discord-configuration": {
+          "formTitle": "Discord-Konfiguration",
+          "formDescription": "Discord-Bot, den der Pipeline-Node ToDiscord verwendet.",
+          "section": {
+            "bot": "Discord-Bot"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "bottoken": "Bot-Token",
+            "guildid": "Guild-ID"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "bottoken": "Bot-Token, das als 'Authorization: Bot {token}' an die Discord-REST-API gesendet wird.",
+            "guildid": "Snowflake-ID der Discord-Guild (Server). Reserviert für die künftige Auflösung von Kanalnamen; der Node ToDiscord liest sie noch nicht."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben",
+            "guildid": "Snowflake-ID der Discord-Guild (Server) (optional)"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "guildid": "Guild-ID"
+          }
+        },
+        "form-loxone-configuration": {
+          "formTitle": "Loxone-Konfiguration",
+          "formDescription": "Verbindung zu einem Loxone Miniserver über dessen REST-API.",
+          "section": {
+            "server": "Miniserver",
+            "auth": "Authentifizierung",
+            "polling": "Abfrage"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "Host / IP",
+            "port": "Port",
+            "issslenabled": "SSL aktivieren",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "pollintervalseconds": "Abfrageintervall (Sekunden)"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "host": "Hostname oder IP-Adresse des Miniservers.",
+            "port": "TCP-Port des Miniservers (Standard 80).",
+            "issslenabled": "Über HTTPS statt HTTP verbinden.",
+            "pollintervalseconds": "Intervall in Sekunden zwischen zwei Abfragezyklen (Standard 30)."
+          },
+          "placeholder": {
+            "rtwellknownname": "z. B. LoxoneOffice",
+            "username": "Benutzernamen des Miniservers eingeben"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name"
+          }
+        },
+        "form-email-sender-configuration": {
+          "formTitle": "E-Mail-Versand-Konfiguration",
+          "formDescription": "SMTP-Server für den Versand ausgehender E-Mails.",
+          "section": {
+            "server": "SMTP-Server",
+            "auth": "Authentifizierung"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "SMTP-Host",
+            "port": "Port",
+            "issslenabled": "SSL aktivieren",
+            "senderemail": "Absender-E-Mail",
+            "username": "Benutzername",
+            "password": "Passwort"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "host": "Hostname des SMTP-Servers.",
+            "port": "TCP-Port des SMTP-Servers (z. B. 587 für STARTTLS, 465 für SSL).",
+            "issslenabled": "Eine verschlüsselte Verbindung zum SMTP-Server verwenden.",
+            "senderemail": "E-Mail-Adresse, die als Absender (From) ausgehender E-Mails verwendet wird."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben",
+            "username": "SMTP-Benutzernamen eingeben"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "host": "SMTP-Host",
+            "senderemail": "Absender"
+          }
+        },
+        "form-email-receiver-configuration": {
+          "formTitle": "E-Mail-Empfangs-Konfiguration",
+          "formDescription": "IMAP-Postfach, das auf eingehende E-Mails abgefragt wird.",
+          "section": {
+            "server": "IMAP-Server",
+            "auth": "Authentifizierung",
+            "mailbox": "Postfach"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "IMAP-Host",
+            "port": "Port",
+            "issslenabled": "SSL aktivieren",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "folder": "Ordner"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "host": "Hostname des IMAP-Servers.",
+            "port": "TCP-Port des IMAP-Servers (z. B. 993 für IMAPS).",
+            "issslenabled": "Eine verschlüsselte Verbindung zum IMAP-Server verwenden.",
+            "password": "Passwort oder App-Passwort des Postfachs.",
+            "folder": "Postfachordner, der auf eingehende E-Mails überwacht wird."
+          },
+          "placeholder": {
+            "rtwellknownname": "z. B. EmailInvoiceImport",
+            "username": "E-Mail-Adresse / Benutzername"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "host": "IMAP-Host"
+          }
+        },
+        "form-we-clapp-configuration": {
+          "formTitle": "WeClapp-Konfiguration",
+          "formDescription": "API des Cloud-ERP WeClapp, die die Nodes des WeClapp-Adapters verwenden.",
+          "section": {
+            "api": "WeClapp-API"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "baseurl": "Basis-URL",
+            "apikey": "API-Key"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "baseurl": "Tenant-spezifische Basis-URL der WeClapp-API."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "baseurl": "Basis-URL"
+          }
+        },
+        "form-eda-configuration": {
+          "formTitle": "EDA-Konfiguration",
+          "formDescription": "Marktpartner für den EDA-Energiedatenaustausch.",
+          "section": {
+            "eda": "EDA"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "partnerid": "Marktpartner-ID",
+            "notificationemailcontact": "Benachrichtigungs-E-Mail"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "partnerid": "Marktpartner-ID"
+          }
+        },
+        "form-energy-community-configuration": {
+          "formTitle": "Energiegemeinschafts-Konfiguration",
+          "formDescription": "Einstellungen zu Gemeinschaft, Abrechnung und Branding einer Energiegemeinschaft.",
+          "section": {
+            "__generated": "Branding und weitere Attribute",
+            "community": "Gemeinschaft",
+            "billing": "Abrechnung"
+          },
+          "field": {
+            "rtwellknownname": "Konfigurationsname",
+            "name": "Name der Gemeinschaft",
+            "energycommunityid": "Energiegemeinschafts-ID",
+            "partnerid": "Marktpartner-ID",
+            "notificationemailcontact": "Benachrichtigungs-E-Mail",
+            "consumptionrecordrequestdelay": "Verzögerung der Verbrauchsdatenanforderung (Tage)",
+            "bankaccountiban": "IBAN des Bankkontos",
+            "billingmailserverconfiguration": "Absender der Abrechnungs-E-Mails"
+          },
+          "help": {
+            "billingmailserverconfiguration": "Well-known Name der E-Mail-Versand-Konfiguration für Abrechnungs-E-Mails."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "name": "Gemeinschaft",
+            "energycommunityid": "Gemeinschafts-ID"
+          }
+        },
+        "form-sap-configuration": {
+          "formTitle": "SAP-Konfiguration",
+          "formDescription": "RFC-Verbindung zu einem SAP-System (Applikationsserver, Mandant, Benutzer), die der SAP-Adapter verwendet.",
+          "section": {
+            "server": "Applikationsserver",
+            "auth": "Anmeldung",
+            "gateway": "Gateway (RFC-Server)"
+          },
+          "sectionDescription": {
+            "gateway": "Nur nötig, wenn SAP den Adapter aufruft (registriertes RFC-Serverprogramm)."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "appserverhost": "Host des Applikationsservers",
+            "systemnumber": "Systemnummer",
+            "systemid": "System-ID",
+            "client": "Mandant",
+            "language": "Sprache",
+            "user": "Benutzer",
+            "password": "Passwort",
+            "trace": "Trace-Level",
+            "gatewayhost": "Gateway-Host",
+            "gatewayservice": "Gateway-Service",
+            "programid": "Programm-ID",
+            "registrationcount": "Anzahl der Registrierungen"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "systemnumber": "Zweistellige Instanznummer, z. B. 00.",
+            "systemid": "Dreistellige SAP-System-ID (SID).",
+            "client": "Dreistelliger SAP-Mandant, z. B. 100.",
+            "language": "Anmeldesprache, z. B. EN oder DE.",
+            "trace": "RFC-Trace-Level des SAP-Connectors (0 = aus; die frühere Seite verwendete standardmäßig 8)."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "appserverhost": "Host"
+          }
+        },
+        "form-microsoft-graph-configuration": {
+          "formTitle": "Microsoft-Graph-Konfiguration",
+          "formDescription": "App-Registrierung in Entra ID (Client Credentials) für die Microsoft-Graph-API.",
+          "section": {
+            "app": "App-Registrierung"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "azuretenantid": "Azure-Tenant-ID",
+            "clientid": "Client-ID",
+            "clientsecret": "Client-Secret"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "azuretenantid": "Verzeichnis-ID (Tenant-ID) des Entra-ID-Tenants (GUID).",
+            "clientid": "Anwendungs-ID (Client-ID) der App-Registrierung.",
+            "clientsecret": "Wert des Secrets der App-Registrierung (nicht die Secret-ID)."
+          },
+          "placeholder": {
+            "rtwellknownname": "z. B. MicrosoftGraphInvoices"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "azuretenantid": "Azure-Tenant-ID",
+            "clientid": "Client-ID"
+          }
+        },
+        "form-finapi-configuration": {
+          "formTitle": "finAPI-Konfiguration",
+          "formDescription": "Verbindung zur Banking-API von finAPI, die der finAPI-Adapter verwendet.",
+          "section": {
+            "api": "finAPI",
+            "client": "OAuth2-Client",
+            "user": "finAPI-Benutzer"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "baseurl": "Basis-URL",
+            "issandbox": "Sandbox",
+            "clientid": "Client-ID",
+            "clientsecret": "Client-Secret",
+            "username": "Benutzername",
+            "password": "Passwort"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "issandbox": "Die Sandbox-Umgebung von finAPI verwenden."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "baseurl": "Basis-URL",
+            "issandbox": "Sandbox"
+          }
+        },
+        "form-helm-repository-configuration": {
+          "formTitle": "Helm-Repository",
+          "formDescription": "Helm-Chart-Repository, aus dem der Communication Operator die Charts von Adaptern und Anwendungen lädt.",
+          "section": {
+            "repository": "Repository",
+            "auth": "Authentifizierung",
+            "usage": "Verwendung"
+          },
+          "sectionDescription": {
+            "auth": "Nur für private Repositories."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "repositoryurl": "Repository-URL",
+            "channel": "Kanal",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "assoc:system_communication/helmrepository": "Verwendet von"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Repository-Konfiguration. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "channel": "Dev oder Release; nur eine Bezeichnung, der Operator leitet daraus kein Verhalten ab.",
+            "password": "Wird verschlüsselt gespeichert. Leer lassen, um das aktuelle Passwort zu behalten.",
+            "assoc:system_communication/helmrepository": "Adapter und Anwendungen, die ihr Chart aus diesem Repository laden. Ändern Sie die Verknüpfung am Adapter oder an der Anwendung."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "repositoryurl": "Repository-URL"
+          }
+        },
+        "form-service-account-configuration": {
+          "formTitle": "Servicekonten",
+          "formDescription": "Identitäten, unter denen die Pipelines der Adapter laufen; Secrets bearbeiten und rotieren Sie auf der Seite des Servicekontos.",
+          "field": {
+            "rtwellknownname": "Name",
+            "clientsecret": "Client-Secret"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Servicekonto-Konfiguration."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "clientid": "Client-ID",
+            "issueruri": "Aussteller"
+          }
+        },
+        "form-ai-configuration": {
+          "formTitle": "KI-Konfiguration",
+          "formDescription": "API-Zugangsdaten und Standard-Modelleinstellungen für KI-Pipeline-Nodes (über den Namen referenziert).",
+          "section": {
+            "api": "Verbindung",
+            "model": "Modell-Standards",
+            "legacy": "Legacy"
+          },
+          "sectionDescription": {
+            "legacy": "Aus Kompatibilitätsgründen erhalten, nicht empfohlen: Verwenden Sie Endpoint-URL und API-Key oben und MCP-Konfigurationen für MCP-Server."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "apikey": "API-Key",
+            "baseurl": "Endpoint-URL",
+            "aimodel": "Modell-ID oder Deployment-Name",
+            "maxtokens": "Max. Ausgabe-Tokens",
+            "temperature": "Temperatur",
+            "providerendpoint": "Provider-Endpunkt als JSON (Legacy)",
+            "mcpserverurl": "MCP-Basis-URL (Legacy)"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipeline-Nodes referenzieren sie als apiKeyConfigurationName. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "apikey": "Wird als API-Key an die Endpoint-URL gesendet, oder an den Standard-Endpunkt von Anthropic, wenn die Endpoint-URL leer ist. Für ein lokales Modell ohne Key (z. B. Ollama) leer lassen.",
+            "baseurl": "Leer = Standard-Endpunkt von Anthropic (api.anthropic.com). Für jeden anderen Endpunkt erforderlich (OpenAI-kompatibel: OpenRouter, Azure OpenAI/Foundry, Ollama), z. B. https://openrouter.ai/api/v1. Muss mit https:// beginnen; http:// nur für localhost, 127.0.0.1 oder [::1]. Kein Benutzername (@), keine Query (?) und kein Fragment (#). Der API-Key wird an diese URL gesendet; die Option provider des Pipeline-Nodes muss zur API des Endpunkts passen (LlmQuery@1; AnthropicAiQuery@1 verwendet immer den Standard-Endpunkt von Anthropic mit dem API-Key).",
+            "aimodel": "Zum Beispiel claude-sonnet-4-6; auf Azure OpenAI/Foundry der Deployment-Name.",
+            "maxtokens": "Höchstzahl der Tokens in der Antwort (einschließlich Reasoning-Tokens). Standard 4000.",
+            "temperature": "Standard 0.1. Anthropic akzeptiert 0–1, OpenAI-kompatible Endpunkte 0–2. Neuere Claude-Modelle lehnen eine Temperatur ab; LlmQuery wiederholt den Aufruf dann ohne sie.",
+            "providerendpoint": "Legacy, aus Kompatibilitätsgründen erhalten; besser Endpoint-URL + API-Key. Endpunkt und Key als ein JSON-Wert: {\"baseUrl\":\"https://…\",\"apiKey\":\"…\"} (apiKey darf bei einem lokalen Endpunkt ohne Key leer sein). Wenn gesetzt, hat er Vorrang vor Endpoint-URL und API-Key (LlmQuery@1; AnthropicAiQuery@1 verwendet immer den Standard-Endpunkt von Anthropic mit dem API-Key).",
+            "mcpserverurl": "Legacy, besser MCP-Konfigurationen (Node-Option mcpConfigurationNames). Wird nur verwendet, wenn der Node keine mcpConfigurationNames setzt; Tenant-ID und /mcp werden angehängt."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben",
+            "baseurl": "Leer = Anthropic (api.anthropic.com)",
+            "aimodel": "z. B. claude-sonnet-4-6"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "aimodel": "Modell-ID"
+          }
+        },
+        "form-ai-agent-config": {
+          "formTitle": "KI-Agent-Konfiguration",
+          "formDescription": "Auth-Modus, Standardmodell, Workspace-Lebenszyklus und Worker-Image des KI-Adapters.",
+          "section": {
+            "agent": "Agent",
+            "workspace": "Workspace"
+          },
+          "field": {
+            "name": "Name",
+            "defaultmodel": "Standardmodell",
+            "authmode": "Auth-Modus",
+            "subscriptionscope": "Subscription-Bereich",
+            "workspacemode": "Workspace-Modus",
+            "hibernationidleminutes": "Ruhezustand nach Leerlauf (Minuten)",
+            "workerimagetag": "Tag des Worker-Images",
+            "devbridgeenabled": "Dev-Bridge aktiviert"
+          },
+          "help": {
+            "authmode": "Subscription: Token-Lease; CentralKey / ByoKey: API-Key der verknüpften KI-Konfiguration.",
+            "hibernationidleminutes": "Minuten ohne Aktivität, bevor der Workspace auf null skaliert (0 schaltet das ab)."
+          },
+          "placeholder": {
+            "workerimagetag": "z. B. \"stable\", \"canary\", \"pinned:1.2.3\""
+          },
+          "listColumn": {
+            "authmode": "Auth-Modus",
+            "defaultmodel": "Standardmodell",
+            "workspacemode": "Workspace-Modus"
+          }
+        },
+        "form-ai-quota-limit": {
+          "formTitle": "KI-Kontingent",
+          "formDescription": "Token-Budgets, monatliche Kostengrenze und Session-Limits, die der Tenant nicht überschreiten kann.",
+          "section": {
+            "budget": "Budget",
+            "sessions": "Sessions"
+          },
+          "field": {
+            "tokensperday": "Tokens pro Tag",
+            "tokensperjob": "Tokens pro Job",
+            "costcapmonthlyeur": "Kostengrenze (EUR / Monat)",
+            "concurrentjobs": "Gleichzeitige Jobs",
+            "maxsessiondurationminutes": "Max. Session-Dauer (Minuten)",
+            "maxsessionsqueued": "Max. Sessions in der Warteschlange"
+          },
+          "help": {
+            "tokensperday": "Tägliche Token-Grenze (Modi CentralKey / ByoKey).",
+            "concurrentjobs": "Höchstzahl gleichzeitiger Sessions.",
+            "maxsessiondurationminutes": "Watchdog-Limit pro Session.",
+            "maxsessionsqueued": "Höchste Länge der Warteschlange hinter den gleichzeitigen Jobs."
+          },
+          "listColumn": {
+            "rtchangeddatetime": "Geändert",
+            "tokensperday": "Tokens pro Tag",
+            "costcapmonthlyeur": "Kostengrenze (EUR)",
+            "concurrentjobs": "Gleichzeitige Jobs"
+          }
+        },
+        "form-mcp-configuration": {
+          "formTitle": "MCP-Konfiguration",
+          "formDescription": "MCP-Server, Identität und erlaubte Tools für KI-Pipeline-Nodes (über den Namen referenziert).",
+          "section": {
+            "server": "Verbindung",
+            "identity": "Identität",
+            "tools": "Erlaubte Tools"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "serverurl": "MCP-Server-URL",
+            "serviceaccountconfigurationname": "Servicekonto",
+            "accesstoken": "Zugriffstoken",
+            "allowcallerdelegation": "Aufrufer-Delegation erlauben",
+            "allowalltools": "Alle Tools erlauben",
+            "allowedtoolnames": "Erlaubte Tool-Namen"
+          },
+          "help": {
+            "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipeline-Nodes referenzieren sie in mcpConfigurationNames. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "serverurl": "Vollständige URL des MCP-Endpunkts, z. B. https://<host>/<tenant>/mcp für den OctoMesh-MCP-Server oder https://mcp.deepwiki.com/mcp. Muss mit https:// beginnen; http:// nur für localhost, 127.0.0.1 oder [::1]. Kein Benutzername (@), keine Query (?) und kein Fragment (#).",
+            "serviceaccountconfigurationname": "Name der ServiceAccountConfiguration, mit der ein OctoMesh-Token für den OctoMesh-MCP-Server geholt wird. Auch die Aufrufer-Delegation braucht sie (das Token des Aufrufers wird über sie getauscht). Für öffentliche Server oder wenn ein Zugriffstoken gesetzt ist leer lassen; beides zu setzen ist ein Fehler.",
+            "accesstoken": "Wird als Bearer-Token an den MCP-Server gesendet (zum Beispiel ein API-Key). Für öffentliche Server oder wenn ein Servicekonto gesetzt ist leer lassen.",
+            "allowcallerdelegation": "Ein: Ein Pipeline-Node mit der Identität \"Caller\" ruft diesen MCP-Server als der Benutzer auf, der die Pipeline ausgelöst hat, mit dessen Rechten statt denen des Servicekontos. Braucht das Servicekonto oben (das Token des Benutzers wird über es getauscht); nur für den OctoMesh-MCP-Server. Aus: Ein solcher Node ruft diesen Server nicht auf.",
+            "allowalltools": "Ein: Jedes Tool des MCP-Servers ist erlaubt. Aus: nur die unten aufgeführten Tools. Ein Pipeline-Node kann die erlaubten Tools einschränken (mcpToolNames), aber nie erweitern.",
+            "allowedtoolnames": "Die Tools des MCP-Servers, die die Nodes verwenden dürfen. Geben Sie einen Tool-Namen ein und drücken Sie Enter; wiederholen Sie das für jedes Tool, z. B. resolve-library-id. Leer = keine Tools; Pipeline-Läufe protokollieren dann eine Warnung."
+          },
+          "placeholder": {
+            "rtwellknownname": "Konfigurationsnamen eingeben",
+            "allowedtoolnames": "Tool-Name, dann Enter"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "serverurl": "MCP-Server-URL"
+          }
+        },
+        "form-tenant-mode-configuration": {
+          "formTitle": "Tenant-Modus",
+          "formDescription": "Umgebungsmodus, Wartungsstufe und Observability-Freigabe des Tenants.",
+          "section": {
+            "mode": "Modus",
+            "observability": "Observability"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "environmentmode": "Umgebungsmodus",
+            "maintenancelevel": "Wartungsstufe",
+            "publishckmodelobservability": "Observability der CK-Modelle veröffentlichen",
+            "publishworkloadobservability": "Observability der Workloads veröffentlichen"
+          },
+          "help": {
+            "rtwellknownname": "Fester Name der Tenant-Modus-Konfiguration.",
+            "environmentmode": "Betriebsmodus des Tenants: Development, Testing, Staging oder Production. Production fragt vor zerstörenden Aktionen nach einer Bestätigung.",
+            "maintenancelevel": "Off = voll betriebsbereit; UserApps = Benutzer-Apps nicht verfügbar; FullSystem = Tenant nicht betriebsbereit.",
+            "publishckmodelobservability": "Veröffentlicht den Zustand der CK-Modelle dieses Tenants: fehlgeschlagene Auflösungen von Bibliotheken und Inkonsistenzen im Katalog.",
+            "publishworkloadobservability": "Veröffentlicht den Zustand der Workloads dieses Tenants: Deployment-Status, online/offline und Konfigurationsfehler von Adaptern, Pools und Anwendungen. Setzt eine aktivierte Kommunikation voraus; ohne sie wird der Tenant stillschweigend übersprungen."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "environmentmode": "Umgebungsmodus",
+            "maintenancelevel": "Wartungsstufe"
+          }
+        },
+        "form-tenant-configuration": {
+          "formTitle": "Tenant-Konfiguration",
+          "formDescription": "Interne Schlüssel-Wert-Einstellungen des Tenants, gepflegt von den Platform Services.",
+          "section": {
+            "entry": "Eintrag"
+          },
+          "field": {
+            "rtwellknownname": "Schlüssel",
+            "configurationvalue": "Wert"
+          },
+          "help": {
+            "rtwellknownname": "Schlüssel des Eintrags; die Platform Services suchen den Wert über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
+            "configurationvalue": "Serialisierter Wert, wie ihn die Platform Services schreiben. Eine Änderung ändert das Verhalten der Plattform."
+          },
+          "listColumn": {
+            "rtwellknownname": "Schlüssel",
+            "rtchangeddatetime": "Geändert"
+          }
+        },
+        "form-adapter": {
+          "formTitle": "Adapter",
+          "formDescription": "Detailformular für Adapter (einschließlich abgeleiteter Adaptertypen): Pool, Laufzeitkonfiguration, Helm-Deployment und Ingress. Der Laufzeitstatus ist ausgeblendet.",
+          "section": {
+            "__generated": "Weitere Attribute",
+            "general": "Allgemein",
+            "runtime": "Laufzeit",
+            "resources": "Ressourcen",
+            "helm": "Helm-Deployment",
+            "ingress": "Ingress",
+            "system": "System"
+          },
+          "sectionDescription": {
+            "resources": "CPU und Arbeitsspeicher des Workloads. Leere Felder verwenden den Standard des Charts; eine explizite values.yaml oder ein Value-Override hat Vorrang vor diesen Feldern."
+          },
+          "field": {
+            "configuration": "Konfiguration (JSON)",
+            "lifecyclemode": "Lebenszyklus-Modus",
+            "idletimeoutminutes": "Leerlauf-Timeout (Minuten)",
+            "assoc:system_communication/manages": "Pool",
+            "assoc:system_communication/hosts": "Deployment-Site",
+            "cpurequest": "CPU-Request",
+            "cpulimit": "CPU-Limit",
+            "memoryrequest": "Arbeitsspeicher-Request",
+            "memorylimit": "Arbeitsspeicher-Limit",
+            "assoc:system_communication/helmrepository": "Helm-Repository",
+            "receivesclustersecrets": "Erhält Cluster-Secrets",
+            "ingressenabled": "Öffentlicher Ingress",
+            "rtblueprintsource": "Blueprint-Quelle",
+            "rtblueprintlocked": "Durch Blueprint gesperrt",
+            "rtblueprintappliedat": "Blueprint angewendet am"
+          },
+          "help": {
+            "configuration": "Konfigurationszeichenfolge des Adapters, die mit den Pipelines übertragen wird (\"Push configuration\").",
+            "lifecyclemode": "On demand skaliert den Adapter im Leerlauf auf null. Pipelines, die im Adapter abfragen (FromPolling, FromMicrosoftGraphEmail), laufen bei null Replikas nicht.",
+            "assoc:system_communication/manages": "Pool, dessen Operator diesen Adapter bereitstellt. Ändern Sie ihn später mit Move… in der Übersicht.",
+            "assoc:system_communication/hosts": "Deployment-Site, deren Operator diesen Adapter bereitstellt. Ändern Sie sie später mit Move… in der Übersicht.",
+            "cpurequest": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
+            "cpulimit": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
+            "memoryrequest": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
+            "memorylimit": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
+            "assoc:system_communication/helmrepository": "Repository, aus dem das Chart geladen wird. Für das Deployment erforderlich.",
+            "chartname": "Für das Deployment erforderlich.",
+            "chartversion": "Leer = das neueste Chart im Repository wird bereitgestellt.",
+            "valuesyaml": "Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt.",
+            "receivesclustersecrets": "Der Operator injiziert clusterinterne Zugangsdaten (MongoDB, CrateDB, RabbitMQ) als Secret-Value-Overrides. Für Edge- oder nicht vertrauenswürdige Workloads ausgeschaltet lassen.",
+            "hostname": "Öffentlicher Hostname des Ingress. Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt."
+          },
+          "placeholder": {
+            "cpurequest": "Standard des Charts",
+            "cpulimit": "Standard des Charts",
+            "memoryrequest": "Standard des Charts",
+            "memorylimit": "Standard des Charts"
+          }
+        },
+        "form-pool": {
+          "formTitle": "Pool",
+          "formDescription": "Detailformular für Pools: Name, Umgebung (Edge / Cloud) und Beschreibung. Der Laufzeitstatus ist ausgeblendet.",
+          "section": {
+            "__generated": "Weitere Attribute",
+            "general": "Allgemein",
+            "system": "System"
+          },
+          "help": {
+            "environment": "Cloud-Pools stellt der zentrale Communication Operator bereit (\"Deploy pool\"); Edge-Pools installiert und betreibt ein externer Operator."
+          },
+          "field": {
+            "rtblueprintsource": "Blueprint-Quelle",
+            "rtblueprintlocked": "Durch Blueprint gesperrt",
+            "rtblueprintappliedat": "Blueprint angewendet am"
+          }
+        },
+        "form-deployment-site": {
+          "formTitle": "Deployment-Site",
+          "formDescription": "Detailformular für Deployment-Sites (System.Communication 4.x; früher Pools): Name, Umgebung (Edge / Cloud) und Beschreibung. Der Laufzeitstatus ist ausgeblendet.",
+          "section": {
+            "__generated": "Weitere Attribute",
+            "general": "Allgemein",
+            "system": "System"
+          },
+          "help": {
+            "environment": "Cloud-Deployment-Sites stellt der zentrale Communication Operator bereit (\"Deploy deployment site\"); Edge-Deployment-Sites installiert und betreibt ein externer Operator."
+          },
+          "field": {
+            "rtblueprintsource": "Blueprint-Quelle",
+            "rtblueprintlocked": "Durch Blueprint gesperrt",
+            "rtblueprintappliedat": "Blueprint angewendet am"
+          }
+        },
+        "form-application": {
+          "formTitle": "Anwendung",
+          "formDescription": "Detailformular für Anwendungen: Pool, Helm-Deployment und Ingress. Der Laufzeitstatus ist ausgeblendet.",
+          "section": {
+            "__generated": "Weitere Attribute",
+            "general": "Allgemein",
+            "resources": "Ressourcen",
+            "helm": "Helm-Deployment",
+            "ingress": "Ingress",
+            "system": "System"
+          },
+          "sectionDescription": {
+            "resources": "CPU und Arbeitsspeicher des Workloads. Leere Felder verwenden den Standard des Charts; eine explizite values.yaml oder ein Value-Override hat Vorrang vor diesen Feldern."
+          },
+          "field": {
+            "assoc:system_communication/manages": "Pool",
+            "assoc:system_communication/hosts": "Deployment-Site",
+            "cpurequest": "CPU-Request",
+            "cpulimit": "CPU-Limit",
+            "memoryrequest": "Arbeitsspeicher-Request",
+            "memorylimit": "Arbeitsspeicher-Limit",
+            "assoc:system_communication/helmrepository": "Helm-Repository",
+            "receivesclustersecrets": "Erhält Cluster-Secrets",
+            "ingressenabled": "Öffentlicher Ingress",
+            "rtblueprintsource": "Blueprint-Quelle",
+            "rtblueprintlocked": "Durch Blueprint gesperrt",
+            "rtblueprintappliedat": "Blueprint angewendet am"
+          },
+          "help": {
+            "assoc:system_communication/manages": "Pool, dessen Operator diese Anwendung bereitstellt.",
+            "assoc:system_communication/hosts": "Deployment-Site, deren Operator diese Anwendung bereitstellt.",
+            "cpurequest": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
+            "cpulimit": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
+            "memoryrequest": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
+            "memorylimit": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
+            "assoc:system_communication/helmrepository": "Repository, aus dem das Chart geladen wird. Für das Deployment erforderlich.",
+            "chartname": "Für das Deployment erforderlich.",
+            "chartversion": "Leer = das neueste Chart im Repository wird bereitgestellt.",
+            "valuesyaml": "Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt.",
+            "receivesclustersecrets": "Der Operator injiziert clusterinterne Zugangsdaten (MongoDB, CrateDB, RabbitMQ) als Secret-Value-Overrides. Für Edge- oder nicht vertrauenswürdige Workloads ausgeschaltet lassen.",
+            "hostname": "Öffentlicher Hostname des Ingress. Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt."
+          },
+          "placeholder": {
+            "cpurequest": "Standard des Charts",
+            "cpulimit": "Standard des Charts",
+            "memoryrequest": "Standard des Charts",
+            "memorylimit": "Standard des Charts"
+          }
+        },
+        "form-data-flow": {
+          "formTitle": "Datenfluss",
+          "formDescription": "Detailformular für Datenflüsse: Name und Beschreibung.",
+          "section": {
+            "__generated": "Weitere Attribute",
+            "general": "Allgemein",
+            "system": "System"
+          },
+          "field": {
+            "rtblueprintsource": "Blueprint-Quelle",
+            "rtblueprintlocked": "Durch Blueprint gesperrt",
+            "rtblueprintappliedat": "Blueprint angewendet am"
+          }
+        }
       }
     }
   }
