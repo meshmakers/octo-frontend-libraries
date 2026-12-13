@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { WindowService, WindowCloseResult } from '@progress/kendo-angular-dialog';
-import { WindowStateService } from '@meshmakers/shared-ui';
+import { WindowStateService, injectMmT } from '@meshmakers/shared-ui';
+import { octoUiTextKey } from '../texts/octo-ui-texts';
+import { DEFAULT_ENTITY_SELECTOR_MESSAGES, ENTITY_SELECTOR_I18N_AREA } from './entity-selector-dialog.messages';
 import { firstValueFrom } from 'rxjs';
 import { EntitySelectorDialogComponent } from './entity-selector-dialog.component';
 import {
@@ -23,6 +25,7 @@ const MIN_SIZE = { width: 480, height: 540 };
 export class EntitySelectorDialogService {
   private readonly windowService = inject(WindowService);
   private readonly windowStateService = inject(WindowStateService);
+  private readonly t = injectMmT();
 
   /**
    * Opens the entity selector as a Kendo Window so it stacks correctly above
@@ -42,7 +45,7 @@ export class EntitySelectorDialogService {
       minWidth: MIN_SIZE.width,
       minHeight: MIN_SIZE.height,
       resizable: true,
-      title: data?.title ?? 'Select Target Entity',
+      title: data?.title ?? this.t(octoUiTextKey(ENTITY_SELECTOR_I18N_AREA, 'dialogTitle'), null, DEFAULT_ENTITY_SELECTOR_MESSAGES.dialogTitle),
     });
 
     this.windowStateService.applyModalBehavior(DIALOG_KEY, windowRef);

@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, Injector } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, Injector, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GridModule } from '@progress/kendo-angular-grid';
@@ -17,7 +17,8 @@ import {
 
 import { PropertyGridItem, PropertyGridConfig, PropertyChangeEvent, AttributeValueTypeDto, BinaryDownloadEvent } from '../models/property-grid.models';
 import { PropertyValueDisplayComponent } from './property-value-display.component';
-import { DEFAULT_PROPERTY_GRID_MESSAGES, PropertyGridMessages } from '../property-grid.messages';
+import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA, PropertyGridMessages } from '../property-grid.messages';
+import { injectOctoUiTexts } from '../../texts/octo-ui-texts';
 import { emitOrDownloadBinary } from '../services/binary-download';
 
 /**
@@ -218,9 +219,14 @@ export class PropertyGridComponent implements OnInit, OnChanges {
   @Input() config: PropertyGridConfig = {};
   @Input() showTypeColumn = false;
 
-  protected _messages: PropertyGridMessages = { ...DEFAULT_PROPERTY_GRID_MESSAGES };
+  private readonly messageOverrides = signal<Partial<PropertyGridMessages> | undefined>(undefined);
+  /** `messages` input > host translation > English defaults; follows a language switch. */
+  private readonly texts = injectOctoUiTexts<Required<PropertyGridMessages>>(PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES, () => this.messageOverrides());
+  protected get _messages(): Required<PropertyGridMessages> {
+    return this.texts();
+  }
   @Input() set messages(value: Partial<PropertyGridMessages> | undefined) {
-    this._messages = { ...DEFAULT_PROPERTY_GRID_MESSAGES, ...(value ?? {}) };
+    this.messageOverrides.set(value);
   }
 
   @Output() propertyChange = new EventEmitter<PropertyChangeEvent>();

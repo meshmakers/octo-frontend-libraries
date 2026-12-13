@@ -330,6 +330,26 @@ English defaults unchanged.
 of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
 `entity-forms.i18n.spec.ts`, `runtime-browser.i18n.spec.ts`): change both together.
 
+**Selectors, filter editor, property grid.** These components resolve their texts with
+`injectOctoUiTexts(area, defaults, overrides?)` (`src/lib/texts/octo-ui-texts.ts`), a signal over
+`MM.OCTO_UI.<AREA>.<member>`:
+
+| Area | Defaults | Components |
+|---|---|---|
+| `ATTRIBUTE_SELECTOR` | `DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES` | attribute selector and attribute sort selector dialogs (+ services' window titles) |
+| `CK_TYPE_SELECTOR_DIALOG` | `DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES` | CK type selector dialog and its window title / titlebar tooltips |
+| `CK_TYPE_SELECTOR_INPUT` | `DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES` | CK type autocomplete input |
+| `ENTITY_SELECTOR` | `DEFAULT_ENTITY_SELECTOR_MESSAGES` | entity selector dialog |
+| `FIELD_FILTER_EDITOR` | `DEFAULT_FIELD_FILTER_EDITOR_MESSAGES` | field filter editor (incl. operator names) |
+| `PROPERTY_GRID` | `DEFAULT_PROPERTY_GRID_MESSAGES` | property grid, value display, record detail dialog, system property names of `PropertyConverterService` |
+| `DATA_POINT_PICKER` | — (`mmT` fallback) | data point picker |
+
+Order: a `messages` input (where the component has one) wins, then the host's translation, then
+the English default; existing `messages` inputs keep working. The CK value type names in the type
+filters and boolean literals stay untranslated. `PropertyConverterService` translates the names and
+descriptions of system properties when it converts an entity (a language switch shows on the next
+conversion); everything else follows a switch at once. Spec: `src/lib/texts/octo-ui-texts.spec.ts`.
+
 **Seeded entity forms.** `MM.OCTO_UI.ENTITY_FORM_LABELS.<form key>.<kind>[.<key>]` holds the texts of
 the entity forms platform-services seeds (26 forms); the default `ENTITY_FORM_LABEL_RESOLVER`
 translates a seeded text while it is unchanged. Details: `entity-forms/README.md`, "Seeded form texts".

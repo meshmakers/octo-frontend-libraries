@@ -16,6 +16,8 @@ import { RuntimeBrowserDataSource } from '../runtime-browser/data-sources/runtim
 import { PerspectiveSwitcherComponent } from '../runtime-browser/components/perspective-switcher/perspective-switcher.component';
 import { PerspectiveDefinition } from '../runtime-browser/services/tree-navigation-config.service';
 import { EntitySelectorDialogData, EntitySelectorDialogResult } from './entity-selector-dialog.models';
+import { DEFAULT_ENTITY_SELECTOR_MESSAGES, ENTITY_SELECTOR_I18N_AREA } from './entity-selector-dialog.messages';
+import { injectOctoUiTexts } from '../texts/octo-ui-texts';
 
 @Component({
   selector: 'mm-entity-selector-dialog',
@@ -46,29 +48,29 @@ import { EntitySelectorDialogData, EntitySelectorDialogResult } from './entity-s
         @if (selectedEntity) {
           <div class="selection-preview">
             <div class="preview-row">
-              <span class="preview-label">Name:</span>
+              <span class="preview-label">{{ m().nameLabel }}</span>
               <span class="preview-value">{{ selectedEntity.name || '\u2014' }}</span>
             </div>
             <div class="preview-row">
-              <span class="preview-label">Type:</span>
+              <span class="preview-label">{{ m().typeLabel }}</span>
               <span class="preview-value monospace">{{ selectedEntity.ckTypeId }}</span>
             </div>
             <div class="preview-row">
-              <span class="preview-label">RtId:</span>
+              <span class="preview-label">{{ m().rtIdLabel }}</span>
               <span class="preview-value monospace">{{ selectedEntity.rtId }}</span>
             </div>
           </div>
         } @else {
           <div class="selection-hint">
-            Select an entity from the tree above.
+            {{ m().selectHint }}
           </div>
         }
       </div>
 
       <div class="mm-dialog-actions">
-        <button kendoButton (click)="onCancel()">Cancel</button>
+        <button kendoButton (click)="onCancel()">{{ m().cancel }}</button>
         <button kendoButton themeColor="primary" [disabled]="!selectedEntity" (click)="onConfirm()">
-          Select
+          {{ m().select }}
         </button>
       </div>
     </div>
@@ -158,6 +160,8 @@ import { EntitySelectorDialogData, EntitySelectorDialogResult } from './entity-s
 export class EntitySelectorDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
   readonly treeDataSource = inject(RuntimeBrowserDataSource);
+  /** The dialog texts in the host's language (follow a language switch). */
+  protected readonly m = injectOctoUiTexts(ENTITY_SELECTOR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_MESSAGES);
 
   @ViewChild('tree') private readonly tree?: TreeComponent;
 

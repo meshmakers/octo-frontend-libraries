@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   AttributeItem,
@@ -22,6 +22,13 @@ import {
   sortDescSmallIcon,
 } from '@progress/kendo-svg-icons';
 import { Subject } from 'rxjs';
+import { injectOctoUiTexts, formatOctoUiText } from '../texts/octo-ui-texts';
+import {
+  ATTRIBUTE_SELECTOR_I18N_AREA,
+  DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES,
+  ValueTypeFilterOption,
+  valueTypeFilterOptions,
+} from '../attribute-selector-dialog/attribute-selector-dialog.messages';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 export interface AttributeSortItem {
@@ -57,11 +64,6 @@ export interface SortOption {
   value: 'standard' | 'ascending' | 'descending';
 }
 
-interface ValueTypeFilterOption {
-  text: string;
-  value: AttributeValueTypeDto | null;
-}
-
 @Component({
   selector: 'mm-attribute-sort-selector-dialog',
   standalone: true,
@@ -83,7 +85,7 @@ interface ValueTypeFilterOption {
         <kendo-textbox
           [(ngModel)]="searchText"
           (ngModelChange)="onSearchChange($event)"
-          placeholder="Search path & description..."
+          [placeholder]="m().searchPlaceholder"
           class="search-input"
         >
           <ng-template kendoTextBoxSuffixTemplate>
@@ -91,8 +93,8 @@ interface ValueTypeFilterOption {
               kendoButton
               [svgIcon]="searchIcon"
               fillMode="clear"
-            title="Search"
-            aria-label="Search"
+            [title]="m().search"
+            [attr.aria-label]="m().search"
             ></button>
           </ng-template>
         </kendo-textbox>
@@ -112,7 +114,7 @@ interface ValueTypeFilterOption {
       <div class="lists-container">
         <!-- Available Attributes -->
         <div class="list-section">
-          <h4>Available Attributes</h4>
+          <h4>{{ m().availableAttributes }}</h4>
           <kendo-grid
             [data]="availableGridData"
             [scrollable]="'scrollable'"
@@ -125,24 +127,24 @@ interface ValueTypeFilterOption {
           >
             <kendo-grid-column
               field="attributePath"
-              title="Attribute Path"
+              [title]="m().columnAttributePath"
               [width]="250"
             ></kendo-grid-column>
             <kendo-grid-column
               field="attributeValueType"
-              title="Type"
+              [title]="m().columnType"
               [width]="100"
             ></kendo-grid-column>
             <kendo-grid-column
               field="description"
-              title="Description"
+              [title]="m().columnDescription"
             ></kendo-grid-column>
           </kendo-grid>
         </div>
 
         <!-- Sort Options in center -->
         <div class="sort-options-section">
-          <h4>Sort Order</h4>
+          <h4>{{ m().sortOrder }}</h4>
           <div class="sort-buttons">
             <button
               kendoButton
@@ -152,7 +154,7 @@ interface ValueTypeFilterOption {
               "
               (click)="setSortOrder('standard')"
               class="sort-button"
-              title="Standard (no sort)"
+              [title]="m().sortStandardHint"
             >
               —
             </button>
@@ -167,7 +169,7 @@ interface ValueTypeFilterOption {
               "
               (click)="setSortOrder('ascending')"
               class="sort-button"
-              title="Ascending" aria-label="Ascending"
+              [title]="m().sortAscending" [attr.aria-label]="m().sortAscending"
             ></button>
             <button
               kendoButton
@@ -180,7 +182,7 @@ interface ValueTypeFilterOption {
               "
               (click)="setSortOrder('descending')"
               class="sort-button"
-              title="Descending" aria-label="Descending"
+              [title]="m().sortDescending" [attr.aria-label]="m().sortDescending"
             ></button>
           </div>
 
@@ -191,13 +193,13 @@ interface ValueTypeFilterOption {
             (click)="addAttributeWithSort()"
             class="add-button"
           >
-            Add →
+            {{ m().addWithSort }}
           </button>
         </div>
 
         <!-- Selected Attributes -->
         <div class="list-section">
-          <h4>Selected ({{ selectedAttributes.length }})</h4>
+          <h4>{{ format(m().selectedCount, { count: selectedAttributes.length }) }}</h4>
           <kendo-grid
             [data]="selectedGridData"
             [scrollable]="'scrollable'"
@@ -210,10 +212,10 @@ interface ValueTypeFilterOption {
           >
             <kendo-grid-column
               field="attributePath"
-              title="Attribute Path"
+              [title]="m().columnAttributePath"
               [width]="180"
             ></kendo-grid-column>
-            <kendo-grid-column field="sortOrder" title="Sort" [width]="100">
+            <kendo-grid-column field="sortOrder" [title]="m().columnSort" [width]="100">
               <ng-template kendoGridCellTemplate let-dataItem>
                 <div class="sort-display">
                   <span class="sort-indicator">{{
@@ -230,7 +232,8 @@ interface ValueTypeFilterOption {
                   size="small"
                   fillMode="flat"
                   (click)="removeAttribute(dataItem)"
-                  title="Remove"
+                  [title]="m().remove"
+                  [attr.aria-label]="m().remove"
                 >
                   ✕
                 </button>
@@ -242,8 +245,8 @@ interface ValueTypeFilterOption {
 
       <!-- Action Bar -->
       <div class="mm-dialog-actions">
-        <button kendoButton (click)="onCancel()">Cancel</button>
-        <button kendoButton themeColor="primary" (click)="onOk()">Apply</button>
+        <button kendoButton (click)="onCancel()">{{ m().cancel }}</button>
+        <button kendoButton themeColor="primary" (click)="onOk()">{{ m().apply }}</button>
       </div>
     </div>
   `,
@@ -385,25 +388,26 @@ export class AttributeSortSelectorDialogComponent implements OnInit {
   private readonly doubleClickDelay = 300;
 
   // UI configuration
-  public dialogTitle = 'Select Attributes with Sort Order';
+  public dialogTitle = DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES.sortDialogTitle;
 
-  public sortOptions: SortOption[] = [
-    { text: 'Standard', value: 'standard' },
-    { text: 'Ascending', value: 'ascending' },
-    { text: 'Descending', value: 'descending' },
-  ];
+  /** The dialog texts in the host's language (follow a language switch). */
+  protected readonly m = injectOctoUiTexts(ATTRIBUTE_SELECTOR_I18N_AREA, DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES);
+  protected readonly format = formatOctoUiText;
+  private readonly sortOptionsSignal = computed<SortOption[]>(() => [
+    { text: this.m().sortStandard, value: 'standard' },
+    { text: this.m().sortAscending, value: 'ascending' },
+    { text: this.m().sortDescending, value: 'descending' },
+  ]);
+  private readonly valueTypeOptionsSignal = computed(() => valueTypeFilterOptions(this.m().allTypes));
 
-  public valueTypeOptions: ValueTypeFilterOption[] = [
-    { text: 'All Types', value: null },
-    { text: 'String', value: AttributeValueTypeDto.StringDto },
-    { text: 'Integer', value: AttributeValueTypeDto.IntegerDto },
-    { text: 'Double', value: AttributeValueTypeDto.DoubleDto },
-    { text: 'Boolean', value: AttributeValueTypeDto.BooleanDto },
-    { text: 'DateTime', value: AttributeValueTypeDto.DateTimeDto },
-    { text: 'DateTimeOffset', value: AttributeValueTypeDto.DateTimeOffsetDto },
-    { text: 'Enum', value: AttributeValueTypeDto.EnumDto },
-    { text: 'TimeSpan', value: AttributeValueTypeDto.TimeSpanDto },
-  ];
+  public get sortOptions(): SortOption[] {
+    return this.sortOptionsSignal();
+  }
+
+  /** Value type filter: "all types" in the host's language, then the CK value type names. */
+  public get valueTypeOptions(): ValueTypeFilterOption[] {
+    return this.valueTypeOptionsSignal();
+  }
 
   // Icons
   protected readonly searchIcon = searchIcon;
@@ -415,7 +419,7 @@ export class AttributeSortSelectorDialogComponent implements OnInit {
     if (this.data) {
       this.ckTypeId = this.data.ckTypeId;
       this.dialogTitle =
-        this.data.dialogTitle || 'Select Attributes with Sort Order';
+        this.data.dialogTitle || this.m().sortDialogTitle;
       this.includeNavigationProperties = this.data.includeNavigationProperties;
       this.attributePathsSet = this.data.attributePaths ? new Set(this.data.attributePaths) : null;
 

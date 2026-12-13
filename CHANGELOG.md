@@ -10,6 +10,17 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: selector dialogs, field filter editor and property grid ship English and German texts (AB#7095, part 3).**
+  The attribute (sort) selector, CK type selector dialog and input, entity selector, data point picker, field filter
+  editor and property grid (incl. value display, record detail dialog and the system property names of
+  `PropertyConverterService`) resolve their texts through `MM_TRANSLATE` / `MM_LANGUAGE` under
+  `MM.OCTO_UI.<AREA>.*` and follow a language switch. Existing `messages` inputs still win. New exports:
+  `DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES`, `DEFAULT_ENTITY_SELECTOR_MESSAGES`, `DEFAULT_FIELD_FILTER_EDITOR_MESSAGES`
+  (with their `*_I18N_AREA` constants and interfaces), `CK_TYPE_SELECTOR_DIALOG_I18N_AREA`,
+  `CK_TYPE_SELECTOR_INPUT_I18N_AREA`, `PROPERTY_GRID_I18N_AREA`; `PropertyGridMessages` gains optional members and
+  `CkTypeSelectorDialogMessages` an optional `search`. The CK type selector service now always passes titlebar
+  tooltips (translated defaults) to the Kendo window. Ratchet: these seven areas are at 0 (baseline 1896 → 1769).
+
 - **octo-ui: the seeded entity forms speak the host language (AB#7095, part 2).** `ENTITY_FORM_LABEL_RESOLVER`
   now has a language-aware default (`injectDefaultEntityFormLabelResolver()`): the texts of the 26 forms
   platform-services seeds (title, description, sections, field labels, help texts, placeholders, list columns) are

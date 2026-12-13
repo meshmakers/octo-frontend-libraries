@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, LOCALE_ID, inject, Injector } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, LOCALE_ID, inject, Injector, ChangeDetectorRef, effect, untracked } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
@@ -7,6 +7,8 @@ import { chevronRightIcon, chevronDownIcon, downloadIcon, windowIcon } from '@pr
 import { AttributeValueTypeDto, PropertyDisplayMode, BinaryDownloadEvent } from '../models/property-grid.models';
 import { RecordDetailDialogComponent } from './record-detail-dialog.component';
 import { emitOrDownloadBinary } from '../services/binary-download';
+import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA } from '../property-grid.messages';
+import { formatOctoUiText, injectOctoUiTexts } from '../../texts/octo-ui-texts';
 import { formatSecretStatus, isSecretStateObject, SecretStatus, secretStatusOf, toSecretState } from '@meshmakers/octo-services';
 
 /**
@@ -51,7 +53,7 @@ interface BinaryLinkedValue {
               size="small"
               fillMode="flat"
               [svgIcon]="windowIcon"
-              title="Show details" aria-label="Show details"
+              [title]="texts().showDetails" [attr.aria-label]="texts().showDetails"
               class="detail-button"
               (click)="openDetailDialog($event)">
             </button>
@@ -153,9 +155,9 @@ interface BinaryLinkedValue {
             size="small"
             fillMode="flat"
             [svgIcon]="downloadIcon"
-            title="Download file"
+            [title]="texts().downloadFile"
             (click)="onDownload()">
-            Download
+            {{ texts().download }}
           </button>
         </div>
       } @else {
@@ -439,6 +441,23 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
   private readonly windowService = inject(WindowService);
   private readonly injector = inject(Injector);
   private readonly locale = inject(LOCALE_ID);
+  private readonly cdr = inject(ChangeDetectorRef);
+  /** Texts in the host's language; the derived strings are recomputed on a language switch. */
+  protected readonly texts = injectOctoUiTexts(PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES);
+  private lastTexts = this.texts();
+
+  constructor() {
+    effect(() => {
+      const texts = this.texts();
+      untracked(() => {
+        if (texts !== this.lastTexts) {
+          this.lastTexts = texts;
+          this.recomputeDerivedValues();
+          this.cdr.markForCheck();
+        }
+      });
+    });
+  }
 
   /** Non-null when the value is a secret state (SECRET value type or record member marker). */
   secretStatus: SecretStatus | null = null;
@@ -529,8 +548,10 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
   private computeFormattedValue(): string {
     if (this.secretStatus) {
       const v = (this.value ?? {}) as { isSet?: boolean; keyMissing?: boolean; setAt?: string | Date | null };
+      const t = this.texts();
       return formatSecretStatus(toSecretState({ isSet: v.isSet === true, keyMissing: v.keyMissing, setAt: v.setAt }),
-        (date) => formatDate(date, 'medium', this.locale));
+        (date) => formatDate(date, 'medium', this.locale),
+        { set: t.secretSet, setAt: t.secretSetAt, notSet: t.secretNotSet, keyMissing: t.secretKeyMissing });
     }
     if (this.value === null) {
       return '<null>';
@@ -665,19 +686,19 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
   private computeTypeDescription(): string {
     switch (this.type) {
       case AttributeValueTypeDto.RecordDto:
-        return 'Complex object';
+        return this.texts().complexObject;
       case AttributeValueTypeDto.RecordArrayDto:
-        return 'Array of complex objects';
+        return this.texts().arrayOfComplexObjects;
       case AttributeValueTypeDto.StringArrayDto:
-        return 'Array of strings';
+        return this.texts().arrayOfStrings;
       case AttributeValueTypeDto.IntegerArrayDto:
       case AttributeValueTypeDto.IntArrayDto:
-        return 'Array of numbers';
+        return this.texts().arrayOfNumbers;
       case AttributeValueTypeDto.BinaryDto:
       case AttributeValueTypeDto.BinaryLinkedDto:
-        return 'Binary data';
+        return this.texts().binaryData;
       default:
-        return `Type: ${this.type}`;
+        return formatOctoUiText(this.texts().typeDescription, { type: this.type });
     }
   }
 
@@ -806,7 +827,7 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
       .replace(/^./, s => s.toUpperCase())
       .trim();
     if (this.type === AttributeValueTypeDto.RecordArrayDto && Array.isArray(this.value)) {
-      return `${formatted} (${this.value.length} record${this.value.length !== 1 ? 's' : ''})`;
+      return `${formatted} (${this.recordCount(this.value.length)})`;
     }
     return formatted;
   }
@@ -816,7 +837,7 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
    */
   private computeRecordSummary(): string {
     if (this.type === AttributeValueTypeDto.RecordArrayDto && Array.isArray(this.value)) {
-      return `${this.value.length} record${this.value.length !== 1 ? 's' : ''}`;
+      return this.recordCount(this.value.length);
     }
 
     if (typeof this.value === 'object' && this.value !== null) {
@@ -824,13 +845,21 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
       // OctoMesh RtRecord format
       if ('ckRecordId' in maybeRecord && 'attributes' in maybeRecord && Array.isArray(maybeRecord['attributes'])) {
         const attrs = maybeRecord['attributes'] as unknown[];
-        return `Record (${attrs.length} attribute${attrs.length !== 1 ? 's' : ''})`;
+        return this.plural(attrs.length, this.texts().recordAttributesOne, this.texts().recordAttributesMany);
       }
       const keys = Object.keys(this.value);
-      return `Object with ${keys.length} propert${keys.length !== 1 ? 'ies' : 'y'}`;
+      return this.plural(keys.length, this.texts().objectPropertiesOne, this.texts().objectPropertiesMany);
     }
 
-    return 'Complex object';
+    return this.texts().complexObject;
+  }
+
+  private recordCount(count: number): string {
+    return this.plural(count, this.texts().recordCountOne, this.texts().recordCountMany);
+  }
+
+  private plural(count: number, one: string, many: string): string {
+    return formatOctoUiText(count === 1 ? one : many, { count });
   }
 
   /**

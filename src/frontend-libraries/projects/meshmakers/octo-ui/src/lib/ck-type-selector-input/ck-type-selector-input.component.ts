@@ -9,7 +9,8 @@ import {
   ViewChild,
   inject,
   ElementRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -46,8 +47,10 @@ import { CkTypeSelectorDialogMessages } from '../ck-type-selector-dialog/ck-type
 import {
   CkTypeSelectorInputMessages,
   DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES,
+  CK_TYPE_SELECTOR_INPUT_I18N_AREA,
 } from './ck-type-selector-input.messages';
 import { withoutExcludedCkModels } from './excluded-ck-models';
+import { injectOctoUiTexts } from '../texts/octo-ui-texts';
 import { formatCkTypeLoadError } from './ck-type-load-error';
 
 @Component({
@@ -81,7 +84,7 @@ import { formatCkTypeLoadError } from './ck-type-load-error';
         [formControl]="searchFormControl"
         [data]="filteredTypes"
         [loading]="isLoading"
-        [placeholder]="placeholder"
+        [placeholder]="effectivePlaceholder"
         [suggest]="true"
         [clearButton]="true"
         [filterable]="true"
@@ -115,7 +118,7 @@ import { formatCkTypeLoadError } from './ck-type-load-error';
         <ng-template kendoAutoCompleteFooterTemplate>
           <div class="advanced-search-footer" (click)="openDialog($event)">
             <kendo-svg-icon [icon]="searchIcon" size="small"></kendo-svg-icon>
-            <span>{{ advancedSearchLabel || _messages.advancedSearchLabel }}</span>
+            <span>{{ effectiveAdvancedSearchLabel }}</span>
           </div>
         </ng-template>
 
@@ -126,7 +129,7 @@ import { formatCkTypeLoadError } from './ck-type-load-error';
         type="button"
         [svgIcon]="searchIcon"
         [disabled]="disabled"
-        [title]="advancedSearchLabel || _messages.advancedSearchLabel" [attr.aria-label]="advancedSearchLabel || _messages.advancedSearchLabel"
+        [title]="effectiveAdvancedSearchLabel" [attr.aria-label]="effectiveAdvancedSearchLabel"
         class="dialog-button"
         (click)="openDialog()">
       </button>
@@ -223,19 +226,45 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
    */
   @Input() excludedCkModels: readonly string[] = [];
 
-  public _messages: CkTypeSelectorInputMessages = { ...DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES };
+  private readonly messageOverrides = signal<Partial<CkTypeSelectorInputMessages> | undefined>(undefined);
+  /** Host overrides (`messages` input) > host translation > English defaults. */
+  private readonly texts = injectOctoUiTexts(
+    CK_TYPE_SELECTOR_INPUT_I18N_AREA,
+    DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES,
+    () => this.messageOverrides(),
+  );
+
+  /** The input texts in the host's language; follows a language switch. */
+  public get _messages(): CkTypeSelectorInputMessages {
+    return this.texts();
+  }
 
   @Input() set messages(value: Partial<CkTypeSelectorInputMessages> | undefined) {
-    this._messages = { ...DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES, ...(value ?? {}) };
-    if (this.placeholder === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.placeholder) {
-      this.placeholder = this._messages.placeholder;
+    this.messageOverrides.set(value);
+    if (value?.placeholder !== undefined && this.placeholder === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.placeholder) {
+      this.placeholder = value.placeholder;
     }
-    if (this.advancedSearchLabel === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.advancedSearchLabel) {
-      this.advancedSearchLabel = this._messages.advancedSearchLabel;
+    if (value?.advancedSearchLabel !== undefined && this.advancedSearchLabel === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.advancedSearchLabel) {
+      this.advancedSearchLabel = value.advancedSearchLabel;
     }
-    if (this.dialogTitle === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.defaultDialogTitle) {
-      this.dialogTitle = this._messages.defaultDialogTitle;
+    if (value?.defaultDialogTitle !== undefined && this.dialogTitle === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.defaultDialogTitle) {
+      this.dialogTitle = value.defaultDialogTitle;
     }
+  }
+
+  /** The placeholder input, or the translated default while the input keeps the English default. */
+  protected get effectivePlaceholder(): string {
+    return this.placeholder === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.placeholder ? this._messages.placeholder : this.placeholder;
+  }
+
+  protected get effectiveAdvancedSearchLabel(): string {
+    return !this.advancedSearchLabel || this.advancedSearchLabel === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.advancedSearchLabel
+      ? this._messages.advancedSearchLabel
+      : this.advancedSearchLabel;
+  }
+
+  protected get effectiveDialogTitle(): string {
+    return this.dialogTitle === DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES.defaultDialogTitle ? this._messages.defaultDialogTitle : this.dialogTitle;
   }
 
   @Input() dialogMessages?: Partial<CkTypeSelectorDialogMessages>;
@@ -572,7 +601,7 @@ export class CkTypeSelectorInputComponent implements OnInit, OnDestroy, ControlV
     const openOptions: Parameters<typeof this.dialogService.openCkTypeSelector>[0] = {
       selectedCkTypeId: this.selectedCkType?.fullName,
       ckModelIds: this.ckModelIds,
-      dialogTitle: this.dialogTitle,
+      dialogTitle: this.effectiveDialogTitle,
       allowAbstract: this.allowAbstract,
       derivedFromRtCkTypeId: this.derivedFromRtCkTypeId,
     };

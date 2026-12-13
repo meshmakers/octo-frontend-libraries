@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   AttributeItem,
@@ -34,6 +34,13 @@ import {
   stripEntitySelector,
 } from './entity-selector-path';
 import { Subject } from 'rxjs';
+import { injectOctoUiTexts, formatOctoUiText } from '../texts/octo-ui-texts';
+import {
+  ATTRIBUTE_SELECTOR_I18N_AREA,
+  DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES,
+  ValueTypeFilterOption,
+  valueTypeFilterOptions,
+} from './attribute-selector-dialog.messages';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 export interface AttributeSelectorDialogData {
@@ -57,11 +64,6 @@ export interface AttributeSelectorDialogResult {
   selectedAttributes: AttributeItem[];
 }
 
-interface ValueTypeFilterOption {
-  text: string;
-  value: AttributeValueTypeDto | null;
-}
-
 @Component({
   selector: 'mm-attribute-selector-dialog',
   standalone: true,
@@ -81,7 +83,7 @@ interface ValueTypeFilterOption {
         <kendo-textbox
           [(ngModel)]="searchText"
           (ngModelChange)="onSearchChange($event)"
-          placeholder="Search path & description..."
+          [placeholder]="m().searchPlaceholder"
           class="search-input"
         >
           <ng-template kendoTextBoxSuffixTemplate>
@@ -89,8 +91,8 @@ interface ValueTypeFilterOption {
               kendoButton
               [svgIcon]="searchIcon"
               fillMode="clear"
-            title="Search"
-            aria-label="Search"
+            [title]="m().search"
+            [attr.aria-label]="m().search"
             ></button>
           </ng-template>
         </kendo-textbox>
@@ -114,7 +116,7 @@ interface ValueTypeFilterOption {
             [(ngModel)]="includeNavigationProperties"
             (ngModelChange)="onNavigationPropertiesChange()"
           />
-          <label class="option-label">Include Navigation Properties</label>
+          <label class="option-label">{{ m().includeNavigationProperties }}</label>
 
           <kendo-numerictextbox
             [(ngModel)]="maxDepth"
@@ -122,14 +124,14 @@ interface ValueTypeFilterOption {
             [max]="5"
             [step]="1"
             [format]="'n0'"
-            [placeholder]="'Depth'"
+            [placeholder]="m().depthPlaceholder"
             [spinners]="true"
             [disabled]="!includeNavigationProperties"
             (valueChange)="onMaxDepthChange($event)"
             class="depth-input"
           >
           </kendo-numerictextbox>
-          <label class="option-label">Max Depth</label>
+          <label class="option-label">{{ m().maxDepth }}</label>
 
           <input
             type="checkbox"
@@ -140,14 +142,14 @@ interface ValueTypeFilterOption {
           />
           <label
             class="option-label"
-            title="Also offer value columns across inbound and to-many associations. Such a column resolves per row to the first matching entity; use the selector editor to pin an exact one."
-          >Include Multi-Associations</label>
+            [title]="m().includeMultiAssociationsHint"
+          >{{ m().includeMultiAssociations }}</label>
         </div>
       }
 
       <div class="lists-container" *ngIf="!singleSelect">
         <div class="list-section">
-          <h4>Available Attributes</h4>
+          <h4>{{ m().availableAttributes }}</h4>
           <kendo-grid
             [data]="availableGridData"
             [scrollable]="'scrollable'"
@@ -160,17 +162,17 @@ interface ValueTypeFilterOption {
           >
             <kendo-grid-column
               field="attributePath"
-              title="Attribute Path"
+              [title]="m().columnAttributePath"
               [width]="250"
             ></kendo-grid-column>
             <kendo-grid-column
               field="attributeValueType"
-              title="Type"
+              [title]="m().columnType"
               [width]="100"
             ></kendo-grid-column>
             <kendo-grid-column
               field="description"
-              title="Description"
+              [title]="m().columnDescription"
             ></kendo-grid-column>
           </kendo-grid>
         </div>
@@ -181,14 +183,14 @@ interface ValueTypeFilterOption {
             [svgIcon]="arrowRightIcon"
             [disabled]="selectedAvailableKeys.length === 0"
             (click)="addSelected()"
-            title="Add selected" aria-label="Add selected"
+            [title]="m().addSelected" [attr.aria-label]="m().addSelected"
           ></button>
           <button
             kendoButton
             [svgIcon]="arrowLeftIcon"
             [disabled]="selectedChosenKeys.length === 0"
             (click)="removeSelected()"
-            title="Remove selected" aria-label="Remove selected"
+            [title]="m().removeSelected" [attr.aria-label]="m().removeSelected"
           ></button>
           <div class="separator"></div>
           <button
@@ -196,19 +198,19 @@ interface ValueTypeFilterOption {
             [svgIcon]="chevronDoubleRightIcon"
             [disabled]="availableAttributes.length === 0"
             (click)="addAll()"
-            title="Add all" aria-label="Add all"
+            [title]="m().addAll" [attr.aria-label]="m().addAll"
           ></button>
           <button
             kendoButton
             [svgIcon]="chevronDoubleLeftIcon"
             [disabled]="selectedAttributes.length === 0"
             (click)="removeAll()"
-            title="Remove all" aria-label="Remove all"
+            [title]="m().removeAll" [attr.aria-label]="m().removeAll"
           ></button>
         </div>
 
         <div class="list-section">
-          <h4>Selected Attributes ({{ selectedAttributes.length }})</h4>
+          <h4>{{ format(m().selectedAttributes, { count: selectedAttributes.length }) }}</h4>
           <kendo-grid
             [data]="selectedGridData"
             [scrollable]="'scrollable'"
@@ -221,7 +223,7 @@ interface ValueTypeFilterOption {
           >
             <kendo-grid-column
               field="attributePath"
-              title="Attribute Path"
+              [title]="m().columnAttributePath"
               [width]="200"
             >
               <ng-template
@@ -235,7 +237,7 @@ interface ValueTypeFilterOption {
             </kendo-grid-column>
             <kendo-grid-column
               field="attributeValueType"
-              title="Type"
+              [title]="m().columnType"
               [width]="100"
             ></kendo-grid-column>
             <kendo-grid-column title="" [width]="44">
@@ -246,7 +248,7 @@ interface ValueTypeFilterOption {
                     fillMode="flat"
                     size="small"
                     [svgIcon]="pencilIcon"
-                    title="Edit entity selector (pin the target entity)" aria-label="Edit entity selector (pin the target entity)"
+                    [title]="m().editEntitySelector" [attr.aria-label]="m().editEntitySelector"
                     (click)="openSelectorEditor(dataItem); $event.stopPropagation()"
                   ></button>
                 }
@@ -261,14 +263,14 @@ interface ValueTypeFilterOption {
             [svgIcon]="arrowUpIcon"
             [disabled]="!canMoveUp()"
             (click)="moveUp()"
-            title="Move up" aria-label="Move up"
+            [title]="m().moveUp" [attr.aria-label]="m().moveUp"
           ></button>
           <button
             kendoButton
             [svgIcon]="arrowDownIcon"
             [disabled]="!canMoveDown()"
             (click)="moveDown()"
-            title="Move down" aria-label="Move down"
+            [title]="m().moveDown" [attr.aria-label]="m().moveDown"
           ></button>
         </div>
       </div>
@@ -286,17 +288,17 @@ interface ValueTypeFilterOption {
         >
           <kendo-grid-column
             field="attributePath"
-            title="Attribute Path"
+            [title]="m().columnAttributePath"
             [width]="250"
           ></kendo-grid-column>
           <kendo-grid-column
             field="attributeValueType"
-            title="Type"
+            [title]="m().columnType"
             [width]="100"
           ></kendo-grid-column>
           <kendo-grid-column
             field="description"
-            title="Description"
+            [title]="m().columnDescription"
           ></kendo-grid-column>
         </kendo-grid>
       </div>
@@ -304,7 +306,7 @@ interface ValueTypeFilterOption {
       @if (selectorEditorTarget) {
         <div class="selector-editor">
           <span class="selector-editor-title"
-            >Entity selector for
+            >{{ m().entitySelectorFor }}
             <code>{{ selectorEditorBasePath }}</code></span
           >
           <div class="selector-editor-fields">
@@ -319,13 +321,13 @@ interface ValueTypeFilterOption {
             @if (selectorKind === 'attribute') {
               <kendo-textbox
                 [(ngModel)]="selectorAttributeName"
-                placeholder="Attribute name"
+                [placeholder]="m().selectorAttributeName"
                 class="selector-field"
               ></kendo-textbox>
             }
             <kendo-textbox
               [(ngModel)]="selectorValue"
-              placeholder="Value"
+              [placeholder]="m().selectorValue"
               class="selector-field"
             ></kendo-textbox>
             <button
@@ -334,23 +336,23 @@ interface ValueTypeFilterOption {
               [disabled]="!canApplySelector()"
               (click)="applySelectorToTarget()"
             >
-              Apply
+              {{ m().apply }}
             </button>
-            <button kendoButton (click)="removeSelectorFromTarget()">Remove</button>
-            <button kendoButton fillMode="flat" (click)="closeSelectorEditor()">Close</button>
+            <button kendoButton (click)="removeSelectorFromTarget()">{{ m().remove }}</button>
+            <button kendoButton fillMode="flat" (click)="closeSelectorEditor()">{{ m().close }}</button>
           </div>
         </div>
       }
 
       <div class="mm-dialog-actions">
-        <button kendoButton (click)="onCancel()">Cancel</button>
+        <button kendoButton (click)="onCancel()">{{ m().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="singleSelect && selectedSingleKey.length === 0"
           (click)="onConfirm()"
         >
-          OK
+          {{ m().ok }}
         </button>
       </div>
     </div>
@@ -521,6 +523,16 @@ export class AttributeSelectorDialogComponent implements OnInit {
   private readonly attributeService = inject(AttributeSelectorService);
   private searchSubject = new Subject<string>();
 
+  /** The dialog texts in the host's language (follow a language switch). */
+  protected readonly m = injectOctoUiTexts(ATTRIBUTE_SELECTOR_I18N_AREA, DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES);
+  protected readonly format = formatOctoUiText;
+  private readonly selectorKindOptionsSignal = computed(() => [
+    { text: this.m().selectorByWellKnownName, value: 'wellKnownName' as EntitySelectorKind },
+    { text: this.m().selectorByRtId, value: 'rtId' as EntitySelectorKind },
+    { text: this.m().selectorByAttributeValue, value: 'attribute' as EntitySelectorKind },
+  ]);
+  private readonly valueTypeOptionsSignal = computed(() => valueTypeFilterOptions(this.m().allTypes));
+
   protected readonly arrowRightIcon = arrowRightIcon;
   protected readonly arrowLeftIcon = arrowLeftIcon;
   protected readonly chevronDoubleRightIcon = chevronDoubleRightIcon;
@@ -541,7 +553,7 @@ export class AttributeSelectorDialogComponent implements OnInit {
     }
   }
 
-  public dialogTitle = 'Select Attributes';
+  public dialogTitle = DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES.dialogTitle;
   public rtCkTypeId!: string;
   public singleSelect = false;
   private additionalAttributes: AttributeItem[] = [];
@@ -564,11 +576,9 @@ export class AttributeSelectorDialogComponent implements OnInit {
   public selectorKind: EntitySelectorKind = 'wellKnownName';
   public selectorAttributeName = '';
   public selectorValue = '';
-  public readonly selectorKindOptions: { text: string; value: EntitySelectorKind }[] = [
-    { text: 'By wellKnownName', value: 'wellKnownName' },
-    { text: 'By rtId', value: 'rtId' },
-    { text: 'By attribute value', value: 'attribute' },
-  ];
+  public get selectorKindOptions(): { text: string; value: EntitySelectorKind }[] {
+    return this.selectorKindOptionsSignal();
+  }
   private attributePathsSet: Set<string> | null = null;
 
   public availableAttributes: AttributeItem[] = [];
@@ -580,17 +590,10 @@ export class AttributeSelectorDialogComponent implements OnInit {
   public selectedAvailableKeys: string[] = [];
   public selectedChosenKeys: string[] = [];
 
-  public valueTypeOptions: ValueTypeFilterOption[] = [
-    { text: 'All Types', value: null },
-    { text: 'String', value: AttributeValueTypeDto.StringDto },
-    { text: 'Integer', value: AttributeValueTypeDto.IntegerDto },
-    { text: 'Double', value: AttributeValueTypeDto.DoubleDto },
-    { text: 'Boolean', value: AttributeValueTypeDto.BooleanDto },
-    { text: 'DateTime', value: AttributeValueTypeDto.DateTimeDto },
-    { text: 'DateTimeOffset', value: AttributeValueTypeDto.DateTimeOffsetDto },
-    { text: 'Enum', value: AttributeValueTypeDto.EnumDto },
-    { text: 'TimeSpan', value: AttributeValueTypeDto.TimeSpanDto },
-  ];
+  /** Value type filter: "all types" in the host's language, then the CK value type names. */
+  public get valueTypeOptions(): ValueTypeFilterOption[] {
+    return this.valueTypeOptionsSignal();
+  }
 
   // Double-click tracking
   private lastClickTime = 0;
@@ -608,7 +611,7 @@ export class AttributeSelectorDialogComponent implements OnInit {
 
   private initializeFromData(data: AttributeSelectorDialogData): void {
     this.rtCkTypeId = data.rtCkTypeId;
-    this.dialogTitle = data.dialogTitle || 'Select Attributes';
+    this.dialogTitle = data.dialogTitle || this.m().dialogTitle;
     this.singleSelect = data.singleSelect ?? false;
     this.includeNavigationProperties = data.includeNavigationProperties ?? true;
     this.maxDepth = data.maxDepth ?? (this.includeNavigationProperties ? 1 : null);
