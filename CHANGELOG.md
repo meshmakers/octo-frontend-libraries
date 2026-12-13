@@ -10,6 +10,22 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: the communication writes run their CK methods, with a REST fallback (AB#10949).** `CommunicationService`
+  `deployPool`, `undeployPool`, `deployWorkload`, `undeployWorkload`, `wakeWorkload`, `deployDataFlow`, `undeployDataFlow`,
+  `deployTrigger`, `deployAdapterConfigurationUpdate`, `rotateAdapterServiceAccountSecret`, `executePipeline` and
+  `deployPipelineDefinition` call the `System.Communication` methods (`DeploymentSite.Deploy/Undeploy`,
+  `DeployableWorkload.Deploy/Undeploy/Wake` on the concrete type, `DataFlow.Deploy/Undeploy`, `PipelineTrigger.DeployAll`,
+  `Adapter.DeployUpdate`, `Adapter.RotateServiceAccountSecret`, `Pipeline.Execute/Deploy`) instead of the deprecated REST
+  routes. A schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request through REST and keeps the
+  operation on REST for the tenant for the session (one `console.info`); a host without Apollo, or a call for another
+  tenant than the current one, uses REST; every other method error rejects with the new `CkMethodError` (`code`,
+  `parameters`, `message` = the controller's failure text) and is not toasted. New exports: `CkMethodFallback`,
+  `CkMethodError`, `ckMethodErrorOf`, `ckMethodOrRestErrorMessageOf`, `ckMethodOrRestStatusOf`, `workloadKindOf`,
+  `WorkloadDeployOutcome`. `deployWorkload` now returns `{ warning }` (source-compatible with callers that ignored
+  `void`); `deployWorkload`, `undeployWorkload` and `wakeWorkload` take an optional `workloadCkTypeId`. Pages that read
+  `HttpErrorResponse` only should use `ckMethodOrRestErrorMessageOf` / `ckMethodOrRestStatusOf` (Studio: same item).
+  `schema.graphql`: the `SystemCommunication` and `SystemIdentity` domains refreshed with `merge-schema-domain.mjs` from a
+  local tenant on System.Communication 4.28.0 / System.Identity 3.11.0 (adds the method mutations; no type removed).
 - **octo-meshboard: MeshBoard widgets read runtime queries in bounded pages (AB#10754).** `QueryExecutorService.executeRuntime`
   sends a `first` between 1 and 1000 (`QUERY_PAGE_LIMIT`) on every `executeRuntimeQuery` request, so widgets keep
   working when the asset repository's runtime query guard refuses queries without `first` (ASSET1007 under Enforce).

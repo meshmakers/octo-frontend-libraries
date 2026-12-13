@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Communication/Pipeline.Deploy-1; replaces the deprecated REST endpoint POST pipeline/deploy. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+# $input.pipelineDefinition is sensitive (a definition can carry credentials); it travels only in the variables.
+mutation communicationPipelineDeploy($rtId: OctoObjectId!, $input: SystemCommunicationPipelineDeployMethodInput) {
+  runtime {
+    systemCommunicationPipelines {
+      deploy(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

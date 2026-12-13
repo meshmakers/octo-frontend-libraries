@@ -573,6 +573,38 @@ Manages adapter deployment, pipeline execution, and pipeline debugging.
 | `getPipelineExecutionDebugPointNodes(tenantId, pipelineRtId, pipelineCkTypeId, executionId, options?)` | Get debug point tree |
 | `getDebugPoint(tenantId, pipelineRtId, pipelineCkTypeId, executionId, nodeId, options?)` | Get data at debug point |
 
+**CK methods with REST fallback (AB#10949).** The twelve writes below run their `System.Communication` CK method
+through GraphQL first and use the REST route of the table above only as a fallback; the routes are deprecated
+(wave "Communication 3") and go away with F6.2 (AB#5707).
+
+| Library method | CK method (GraphQL mutation) |
+|----------------|------------------------------|
+| `deployPool` / `undeployPool` | `DeploymentSite.Deploy-1` / `Undeploy-1` (`systemCommunicationDeploymentSites.deploy` / `undeploy`) |
+| `deployWorkload` / `undeployWorkload` / `wakeWorkload` | `Deploy-1` / `Undeploy-1` / `Wake-1` of `DeployableWorkload`, on the concrete type (`systemCommunicationAdapters` / `Applications` / `AdapterPools`) |
+| `deployDataFlow` / `undeployDataFlow` | `DataFlow.Deploy-1` / `Undeploy-1` |
+| `deployTrigger` | `PipelineTrigger.DeployAll-1` (static) |
+| `deployAdapterConfigurationUpdate` | `Adapter.DeployUpdate-1` |
+| `rotateAdapterServiceAccountSecret` | `Adapter.RotateServiceAccountSecret-1` (result without secret, mapped to `RotateServiceAccountSecretResultDto`) |
+| `executePipeline` | `Pipeline.Execute-1` (`input` = the REST body, serialized the same way; result mapped to `id` / `dateTime`) |
+| `deployPipelineDefinition` | `Pipeline.Deploy-1` (`adapterRtId`, `pipelineDefinition`) |
+
+- The rule is the shared `CkMethodFallback` (`shared/ck-method-fallback.ts`), the same as the identity user methods: a
+  schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request through REST and keeps that
+  operation on REST for the tenant for the session (one `console.info` without request values, no toast); every other
+  method error rejects with `CkMethodError` (`code`, `parameters`, `message` = the controller's `message` parameter,
+  else the gateway text) and is never retried through REST. Mutations run silently (`OCTO_SILENT_ERRORS`), without
+  cache and with `errorPolicy: 'none'`.
+- The method goes to the host's Apollo client, i.e. the current tenant of `TENANT_ID_PROVIDER`; a call for another
+  tenant, or a host without Apollo or without the provider, uses REST.
+- `deployWorkload`, `undeployWorkload` and `wakeWorkload` take an optional trailing `workloadCkTypeId`; without it the
+  type is read once (`communicationWorkloadType`). A workload whose type cannot be read goes to REST for that call.
+- `deployWorkload` now returns `WorkloadDeployOutcome` (`warning`, on both paths: the method result or the REST `200`
+  body; `null` for none). Callers that ignored the former `void` stay source-compatible.
+- Pages read the failure text of both paths with `ckMethodOrRestErrorMessageOf(error)` and the REST status (a
+  method error's `reason` parameter mapped to 422/404/400) with `ckMethodOrRestStatusOf(error)`.
+- Method timeouts are the server's (DataFlow 300 s, DeploymentSite.Undeploy 120 s, ...); the promise resolves only
+  when the method answered, so a page keeps its busy state until then.
+
 The four pipeline debug reads take `options?: PipelineDebugRequestOptions`. `{ optional: true }` sends the request
 with `MM_OPTIONAL_REQUEST` (shared-services): a failure at network level (status 0, e.g. an error response without
 CORS headers) is not reported as a lost backend, so a host's "backend not reachable" overlay stays for its main calls;
