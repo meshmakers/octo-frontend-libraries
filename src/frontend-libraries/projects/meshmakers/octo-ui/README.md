@@ -330,7 +330,7 @@ English defaults unchanged.
 of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
 `entity-forms.i18n.spec.ts`, `runtime-browser.i18n.spec.ts`): change both together.
 
-**Selectors, filter editor, property grid.** These components resolve their texts with
+**Selectors, filter editor, property grid, data point mappings.** These components resolve their texts with
 `injectOctoUiTexts(area, defaults, overrides?)` (`src/lib/texts/octo-ui-texts.ts`), a signal over
 `MM.OCTO_UI.<AREA>.<member>`:
 
@@ -343,6 +343,12 @@ of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
 | `FIELD_FILTER_EDITOR` | `DEFAULT_FIELD_FILTER_EDITOR_MESSAGES` | field filter editor (incl. operator names) |
 | `PROPERTY_GRID` | `DEFAULT_PROPERTY_GRID_MESSAGES` | property grid, value display, record detail dialog, system property names of `PropertyConverterService` |
 | `DATA_POINT_PICKER` | — (`mmT` fallback) | data point picker |
+| `MAPPING_COVERAGE_TREE` | `DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES` | mapping coverage tree (coverage and orphan tabs, validation, generation and backup bars, status and error texts) |
+| `MAPPING_DIALOGS` | `DEFAULT_MAPPING_DIALOGS_MESSAGES` | mapping edit and bulk mapping dialogs (+ services' window titles) |
+| `DATA_MAPPING_OVERVIEW` | `DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES` | data point mapping overview grid, detail panel and validation messages |
+
+Hints that show technical names as `<code>` keep them out of the translation as `{placeholders}`;
+`octoUiTextSegments(text, values)` splits the text so the template renders the values as code.
 
 Order: a `messages` input (where the component has one) wins, then the host's translation, then
 the English default; existing `messages` inputs keep working. The CK value type names in the type
@@ -356,7 +362,10 @@ translates a seeded text while it is unchanged. Details: `entity-forms/README.md
 
 **Language switch.** The components resolve their texts in a `computed()` that reads `MM_LANGUAGE`
 (`injectEntityFormsMessages()`, `injectRuntimeBrowserMessages()`), so an open form or browser
-relabels without a reload; form controls are not rebuilt and unsaved input stays.
+relabels without a reload; form controls are not rebuilt and unsaved input stays. The runtime browser
+tree takes its texts (models root, paging entries) and the name of the built-in perspective from the
+messages too: a switch writes them into the data source and fetches the tree roots again
+(`runtime-browser-tree-texts.ts`, spec `runtime-browser-tree-texts.spec.ts`).
 
 **Checks.** `npm run i18n:check` (part of `npm run lint`) checks en/de parity, placeholders, the
 `MM.OCTO_UI.` namespace, that every `MM.OCTO_UI.*` literal in the code exists in `en.json`, and the

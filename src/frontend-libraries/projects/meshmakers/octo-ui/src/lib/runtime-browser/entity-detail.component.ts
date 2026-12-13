@@ -426,7 +426,7 @@ export class EntityDetailComponent implements OnInit, OnDestroy {
 
   async onSelectMappingTarget(mapping: DataPointMappingItem): Promise<void> {
     const result = await this.entitySelectorDialog.openEntitySelector({
-      title: 'Select Mapping Target Entity',
+      title: this.resolvedMessages().selectMappingTargetTitle,
       currentTargetRtId: mapping.targetRtId,
       currentTargetCkTypeId: mapping.targetCkTypeId,
     });

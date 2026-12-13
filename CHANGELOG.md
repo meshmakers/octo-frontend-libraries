@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: runtime browser mapping views ship English and German texts; the tree follows a language switch (AB#7095, part 4).**
+  The mapping coverage tree, the mapping edit and bulk mapping dialogs and the data point mapping overview resolve
+  their texts under `MM.OCTO_UI.MAPPING_COVERAGE_TREE.*`, `MM.OCTO_UI.MAPPING_DIALOGS.*` and
+  `MM.OCTO_UI.DATA_MAPPING_OVERVIEW.*` (new exports: their `DEFAULT_*_MESSAGES` and `*_I18N_AREA` constants);
+  `RuntimeBrowserMessages` gains optional `spatialPerspective`, `undoChange`, `navigateToEntity`,
+  `deleteMappingConfirmTitle`, `deleteMappingConsequence`, `deleteMappingConfirm` and `selectMappingTargetTitle`.
+  The runtime browser tree (models root, paging entries) and the built-in perspective name now relabel after a
+  language switch (the tree fetches its roots again). Hints keep technical names as `{placeholders}` rendered as
+  code. Ratchet: `octo-ui/runtime-browser` 140 → 0 (baseline 1769 → 1629).
+
 - **octo-ui: selector dialogs, field filter editor and property grid ship English and German texts (AB#7095, part 3).**
   The attribute (sort) selector, CK type selector dialog and input, entity selector, data point picker, field filter
   editor and property grid (incl. value display, record detail dialog and the system property names of

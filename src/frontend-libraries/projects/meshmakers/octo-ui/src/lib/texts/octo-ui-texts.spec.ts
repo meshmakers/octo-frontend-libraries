@@ -9,7 +9,10 @@ import { CK_TYPE_SELECTOR_INPUT_I18N_AREA, DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAG
 import { DEFAULT_ENTITY_SELECTOR_MESSAGES, ENTITY_SELECTOR_I18N_AREA } from '../entity-selector-dialog/entity-selector-dialog.messages';
 import { DEFAULT_FIELD_FILTER_EDITOR_MESSAGES, FIELD_FILTER_EDITOR_I18N_AREA } from '../field-filter-editor/field-filter-editor.messages';
 import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA } from '../property-grid/property-grid.messages';
-import { formatOctoUiText, injectOctoUiTexts, octoUiTextKey } from './octo-ui-texts';
+import { DATA_MAPPING_OVERVIEW_I18N_AREA, DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES } from '../runtime-browser/components/data-mapping-overview/data-mapping-overview.messages';
+import { DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES, MAPPING_COVERAGE_TREE_I18N_AREA } from '../runtime-browser/components/mapping-coverage-tree/mapping-coverage-tree.messages';
+import { DEFAULT_MAPPING_DIALOGS_MESSAGES, MAPPING_DIALOGS_I18N_AREA } from '../runtime-browser/components/mapping-coverage-tree/mapping-dialogs.messages';
+import { formatOctoUiText, injectOctoUiTexts, octoUiTextKey, octoUiTextSegments } from './octo-ui-texts';
 
 const AREAS: [string, object][] = [
   [ATTRIBUTE_SELECTOR_I18N_AREA, DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES],
@@ -18,6 +21,9 @@ const AREAS: [string, object][] = [
   [ENTITY_SELECTOR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_MESSAGES],
   [FIELD_FILTER_EDITOR_I18N_AREA, DEFAULT_FIELD_FILTER_EDITOR_MESSAGES],
   [PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES],
+  [DATA_MAPPING_OVERVIEW_I18N_AREA, DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES],
+  [MAPPING_COVERAGE_TREE_I18N_AREA, DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES],
+  [MAPPING_DIALOGS_I18N_AREA, DEFAULT_MAPPING_DIALOGS_MESSAGES],
 ];
 
 describe('octo-ui component texts', () => {
@@ -71,6 +77,20 @@ describe('octo-ui component texts', () => {
   it('formats {name} placeholders and keeps unknown ones', () => {
     expect(formatOctoUiText('{visible} of {total}', { visible: 2, total: 5 })).toBe('2 of 5');
     expect(formatOctoUiText('{count} records {x}', { count: 3 })).toBe('3 records {x}');
+  });
+
+  it('splits a text at its placeholders into plain and code segments', () => {
+    expect(octoUiTextSegments('Optional. {value} = raw source value.', { value: 'value' })).toEqual([
+      { text: 'Optional. ', code: false },
+      { text: 'value', code: true },
+      { text: ' = raw source value.', code: false },
+    ]);
+    expect(octoUiTextSegments('{a}/{b} {x}', { a: 'States', b: 'DataPoints' })).toEqual([
+      { text: 'States', code: true },
+      { text: '/', code: false },
+      { text: 'DataPoints', code: true },
+      { text: ' {x}', code: false },
+    ]);
   });
 });
 

@@ -49,6 +49,29 @@ export function formatOctoUiText(text: string, values: Readonly<Record<string, s
     Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match);
 }
 
+/** A piece of a text split by {@link octoUiTextSegments}: plain text, or a value to show as code. */
+export interface OctoUiTextSegment {
+  text: string;
+  code: boolean;
+}
+
+/**
+ * Splits a text at its `{key}` placeholders so that a template can render the filled-in values
+ * differently (e.g. as `<code>`) without HTML in the translation. Unknown keys stay plain text.
+ */
+export function octoUiTextSegments(text: string, values: Readonly<Record<string, string | number>>): OctoUiTextSegment[] {
+  const segments: OctoUiTextSegment[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/\{(\w+)\}/g)) {
+    if (!Object.prototype.hasOwnProperty.call(values, m[1])) continue;
+    if (m.index > last) segments.push({ text: text.slice(last, m.index), code: false });
+    segments.push({ text: String(values[m[1]]), code: true });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) segments.push({ text: text.slice(last), code: false });
+  return segments;
+}
+
 function withoutUndefined<T extends object>(value: Partial<T> | null | undefined): Partial<T> {
   if (!value) {
     return {};

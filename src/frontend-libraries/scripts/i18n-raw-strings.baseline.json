@@ -1,5 +1,5 @@
 {
-  "total": 1769,
+  "total": 1629,
   "areas": {
     "octo-ai-console/agent-assistant": 16,
     "octo-ai-console/components": 36,
@@ -32,7 +32,7 @@
     "octo-ui/entity-selector-dialog": 0,
     "octo-ui/field-filter-editor": 0,
     "octo-ui/property-grid": 0,
-    "octo-ui/runtime-browser": 140,
+    "octo-ui/runtime-browser": 0,
     "octo-ui/runtime-entity-variable-dialog": 12,
     "octo-ui/tenant-switcher": 3,
     "octo-ui/tree-navigation-settings": 4,

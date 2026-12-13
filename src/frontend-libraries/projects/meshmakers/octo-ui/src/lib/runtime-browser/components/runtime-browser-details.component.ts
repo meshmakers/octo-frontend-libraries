@@ -1,3 +1,4 @@
+import { formatOctoUiText } from '../../texts/octo-ui-texts';
 import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
@@ -856,10 +857,10 @@ implements OnChanges, AfterViewInit
     // Danger confirmation naming the mapping (AB#5579): the mapping entity is erased.
     const name = mapping.name || mapping.rtId;
     if (!await this.confirmation.showDangerConfirm({
-      title: `Delete mapping ${name}?`,
+      title: formatOctoUiText(this._messages.deleteMappingConfirmTitle ?? '', { name }),
       targetName: name,
-      consequence: 'The data point mapping is erased. This cannot be undone.',
-      confirmText: 'Delete mapping',
+      consequence: this._messages.deleteMappingConsequence ?? '',
+      confirmText: this._messages.deleteMappingConfirm ?? '',
     })) {
       return;
     }

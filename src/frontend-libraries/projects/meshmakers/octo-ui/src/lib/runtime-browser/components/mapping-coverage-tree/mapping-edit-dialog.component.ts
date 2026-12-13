@@ -12,6 +12,8 @@ import { firstValueFrom } from 'rxjs';
 import { AttributeSelectorDialogService } from '../../../attribute-selector-dialog/attribute-selector-dialog.service';
 import { DataPointPickerComponent } from '../../../data-point-picker/data-point-picker.component';
 import { EntitySelectorDialogService } from '../../../entity-selector-dialog/entity-selector-dialog.service';
+import { injectOctoUiTexts, octoUiTextSegments } from '../../../texts/octo-ui-texts';
+import { DEFAULT_MAPPING_DIALOGS_MESSAGES, MAPPING_DIALOG_CODE_NAMES, MAPPING_DIALOGS_I18N_AREA } from './mapping-dialogs.messages';
 import {
   computeExpressionPreview,
   MappingExpressionEvaluatorFn,
@@ -99,35 +101,35 @@ export type MappingEditDialogResult =
     <div class="mapping-edit">
       <div class="mapping-edit-body">
       <div class="field-row">
-        <label>Name</label>
+        <label>{{ texts().name }}</label>
         <div class="combo-row">
           <kendo-textbox [(value)]="model().name"
-            placeholder="Mapping name">
+            [placeholder]="texts().namePlaceholder">
           </kendo-textbox>
           <button kendoButton fillMode="flat" size="small"
             [svgIcon]="icons.regenerate"
             [disabled]="!canGenerateName()"
             (click)="generateName()"
-            title="Generate name from source + target" aria-label="Generate name from source + target"></button>
+            [title]="texts().generateName" [attr.aria-label]="texts().generateName"></button>
         </div>
       </div>
 
       <div class="field-row inline">
-        <label>Enabled</label>
+        <label>{{ texts().enabled }}</label>
         <kendo-switch [(ngModel)]="model().enabled" size="small"></kendo-switch>
         @if (!model().enabled) {
-          <span class="hint">Mapping is disabled — it will be skipped by data acquisition.</span>
+          <span class="hint">{{ texts().disabledHint }}</span>
         }
       </div>
 
       <div class="field-row">
-        <label>Source Entity</label>
+        <label>{{ texts().sourceEntity }}</label>
         @if (model().sourceRtId) {
           <div class="entity-display">
             <div class="entity-main">
               <span class="entity-name">{{ model().sourceName || model().sourceRtId }}</span>
               <button kendoButton fillMode="flat" size="small"
-                (click)="pickSource()">Change…</button>
+                (click)="pickSource()">{{ texts().change }}</button>
             </div>
             <div class="entity-meta">
               <span>{{ model().sourceCkTypeId }}</span>
@@ -137,15 +139,15 @@ export type MappingEditDialogResult =
           </div>
         } @else {
           <div class="entity-display empty">
-            <span class="hint">No source entity linked.</span>
+            <span class="hint">{{ texts().noSourceLinked }}</span>
             <button kendoButton fillMode="flat" size="small"
-              (click)="pickSource()">Select…</button>
+              (click)="pickSource()">{{ texts().select }}</button>
           </div>
         }
       </div>
 
       <div class="field-row">
-        <label>Source Data Point</label>
+        <label>{{ texts().sourceDataPoint }}</label>
         <mm-data-point-picker
           #sourcePicker
           [entityRtId]="model().sourceRtId"
@@ -156,50 +158,48 @@ export type MappingEditDialogResult =
         </mm-data-point-picker>
         <span class="hint">
           @if (model().sourceRtId && model().sourceCkTypeId) {
-            Data points exposed by the source entity's
-            <code>States</code> / <code>DataPoints</code> array, with
-            <code>currentValue</code> as the default for single-state controls.
-            Free text allowed.
+            @for (seg of segments(texts().sourceDataPointHint, codeNames); track $index) {@if (seg.code) {<code>{{ seg.text }}</code>} @else {<span>{{ seg.text }}</span>}}
           } @else {
-            Pick a source entity above to load its available data points.
+            {{ texts().pickSourceFirstHint }}
           }
         </span>
       </div>
 
       <div class="field-row">
-        <label>Mapping Expression</label>
+        <label>{{ texts().mappingExpression }}</label>
         <kendo-textbox [value]="model().mappingExpression"
           (valueChange)="onExpressionChange($event)"
-          placeholder="e.g. value, value / 100, value > 50 ? 1 : 0">
+          [placeholder]="texts().expressionPlaceholder">
         </kendo-textbox>
-        <span class="hint">Optional. mXparser expression. <code>value</code> = raw source value.</span>
+        <span class="hint">@for (seg of segments(texts().expressionHint, codeNames); track $index) {@if (seg.code) {<code>{{ seg.text }}</code>} @else {<span>{{ seg.text }}</span>}}</span>
         @if (expressionPreview(); as p) {
           <div class="expression-preview" [class.expression-preview-error]="p.result !== null && !p.result.valid">
-            <span class="preview-label">Preview:</span>
+            <span class="preview-label">{{ texts().preview }}</span>
+            <!-- i18n-raw-ok: mXparser variable -->
             <code>value = {{ p.valueLabel }}</code>
             @if (p.result; as r) {
               @if (r.valid) {
                 <span class="preview-arrow">→</span>
                 <code>{{ r.preview }}</code>
-                @if (p.passThrough) { <span class="preview-note">(pass-through)</span> }
+                @if (p.passThrough) { <span class="preview-note">{{ texts().passThrough }}</span> }
               } @else {
                 <span class="preview-error-text">{{ r.error }}</span>
               }
             } @else {
-              <span class="preview-note">(no evaluator available)</span>
+              <span class="preview-note">{{ texts().noEvaluator }}</span>
             }
           </div>
         }
       </div>
 
       <div class="field-row">
-        <label>Target Entity</label>
+        <label>{{ texts().targetEntity }}</label>
         @if (model().targetRtId) {
           <div class="entity-display">
             <div class="entity-main">
               <span class="entity-name">{{ model().targetName || model().targetRtId }}</span>
               <button kendoButton fillMode="flat" size="small"
-                (click)="pickTarget()">Change…</button>
+                (click)="pickTarget()">{{ texts().change }}</button>
             </div>
             <div class="entity-meta">
               <span>{{ model().targetCkTypeId }}</span>
@@ -209,17 +209,17 @@ export type MappingEditDialogResult =
           </div>
         } @else {
           <div class="entity-display empty">
-            <span class="hint">No target entity linked.</span>
+            <span class="hint">{{ texts().noTargetLinked }}</span>
             <button kendoButton fillMode="flat" size="small"
-              (click)="pickTarget()">Select…</button>
+              (click)="pickTarget()">{{ texts().select }}</button>
           </div>
         }
       </div>
 
       <div class="field-row">
         <label>
-          Target Attribute Path
-          @if (targetAttributesLoading()) { <span class="loading-pill">loading…</span> }
+          {{ texts().targetAttributePath }}
+          @if (targetAttributesLoading()) { <span class="loading-pill">{{ texts().loading }}</span> }
         </label>
         <div class="combo-row">
           <kendo-combobox
@@ -233,7 +233,7 @@ export type MappingEditDialogResult =
             [filterable]="true"
             (filterChange)="onTargetAttributeFilter($event)"
             [popupSettings]="{ appendTo: 'root', animate: true }"
-            placeholder="e.g. Temperature, CO2Level">
+            [placeholder]="texts().targetAttributePlaceholder">
             <ng-template kendoComboBoxItemTemplate let-item>
               <div class="attribute-option">
                 <span class="attribute-path">{{ item.attributePath }}</span>
@@ -245,23 +245,22 @@ export type MappingEditDialogResult =
             [svgIcon]="icons.browse"
             [disabled]="!effectiveTargetCkTypeId()"
             (click)="browseTargetAttribute()"
-            title="Browse all attributes (incl. navigation properties)" aria-label="Browse all attributes (incl. navigation properties)"></button>
+            [title]="texts().browseAttributes" [attr.aria-label]="texts().browseAttributes"></button>
         </div>
         <span class="hint">
           @if (effectiveTargetCkTypeId(); as t) {
-            Direct attributes on <code>{{ t }}</code>. Click the browse button
-            for navigation properties or to escape autocomplete.
+            @for (seg of segments(texts().directAttributesHint, typeCodeNames(t)); track $index) {@if (seg.code) {<code>{{ seg.text }}</code>} @else {<span>{{ seg.text }}</span>}}
           } @else {
-            Pick a target entity above to see available attribute paths.
+            {{ texts().pickTargetFirstHint }}
           }
         </span>
       </div>
 
       </div>
       <div class="mm-dialog-actions">
-        <button kendoButton (click)="onCancel()">Cancel</button>
+        <button kendoButton (click)="onCancel()">{{ texts().cancel }}</button>
         <button kendoButton themeColor="primary" (click)="onSave()"
-          [disabled]="!isValid()">Save</button>
+          [disabled]="!isValid()">{{ texts().save }}</button>
       </div>
     </div>
   `,
@@ -445,6 +444,14 @@ export class MappingEditDialogComponent {
   private readonly attributeSelectorDialog = inject(AttributeSelectorDialogService);
   private readonly attributeService = inject(AttributeSelectorService);
 
+  protected readonly texts = injectOctoUiTexts(MAPPING_DIALOGS_I18N_AREA, DEFAULT_MAPPING_DIALOGS_MESSAGES);
+  protected readonly segments = octoUiTextSegments;
+  /** Technical names the hints show as code (placeholders of the texts, never translated). */
+  protected readonly codeNames = MAPPING_DIALOG_CODE_NAMES;
+  protected typeCodeNames(type: string): Record<string, string> {
+    return { ...MAPPING_DIALOG_CODE_NAMES, type };
+  }
+
   protected readonly icons = {
     link: hyperlinkOpenIcon,
     browse: folderOpenIcon,
@@ -556,7 +563,7 @@ export class MappingEditDialogComponent {
   protected async pickSource(): Promise<void> {
     const current = this.model();
     const result = await this.entitySelector.openEntitySelector({
-      title: 'Select Source Entity',
+      title: this.texts().selectSourceEntityTitle,
       currentTargetRtId: current.sourceRtId,
       currentTargetCkTypeId: current.sourceCkTypeId,
     });
@@ -578,7 +585,7 @@ export class MappingEditDialogComponent {
   protected async pickTarget(): Promise<void> {
     const current = this.model();
     const result = await this.entitySelector.openEntitySelector({
-      title: 'Select Target Entity',
+      title: this.texts().selectTargetEntityTitle,
       currentTargetRtId: current.targetRtId,
       currentTargetCkTypeId: current.targetCkTypeId,
     });
@@ -667,7 +674,7 @@ export class MappingEditDialogComponent {
     const result = await this.attributeSelectorDialog.openAttributeSelector(
       ckTypeId,
       current ? [current] : undefined,
-      'Select Target Attribute Path',
+      this.texts().selectTargetAttributeTitle,
       true, // singleSelect
     );
     if (result.confirmed && result.selectedAttributes.length > 0) {

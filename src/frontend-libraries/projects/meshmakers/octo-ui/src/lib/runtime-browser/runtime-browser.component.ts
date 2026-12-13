@@ -10,6 +10,7 @@ import {
   ViewChild,
   ChangeDetectionStrategy
 } from '@angular/core';
+import { applyRuntimeBrowserTreeTexts, bindRuntimeBrowserTreeTexts } from './runtime-browser-tree-texts';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommandItem, TreeItemDataTyped } from '@meshmakers/shared-services';
@@ -37,7 +38,7 @@ import {
 } from './components/runtime-browser-details.component';
 import type { ExpressionValidatorFn } from './components/data-mapping/data-mapping-list.component';
 import { PerspectiveSwitcherComponent } from './components/perspective-switcher/perspective-switcher.component';
-import { RuntimeBrowserDataSource } from './data-sources/runtime-browser-data-source.service';
+import { BUILT_IN_SPATIAL_PERSPECTIVE, RuntimeBrowserDataSource } from './data-sources/runtime-browser-data-source.service';
 import { PerspectiveDefinition } from './services/tree-navigation-config.service';
 import { RtEntityIdHelper } from './models/rt-entity-id';
 import {
@@ -79,7 +80,7 @@ type BrowserItem =
     <mm-page class="runtime-browser-container kendo-theme-provider" [pageTitle]="resolvedMessages().title">
       <div class="runtime-browser-panel">
         <mm-perspective-switcher
-          [perspectives]="perspectives()"
+          [perspectives]="displayPerspectives()"
           [activeKey]="activePerspectiveKey()"
           [label]="resolvedMessages().perspective ?? 'Perspective'"
           (perspectiveChange)="onPerspectiveChange($event)"
@@ -144,6 +145,12 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
 
   /** Selectable tree perspectives (AB#4263); switcher hides itself when <= 1. */
   protected readonly perspectives = signal<PerspectiveDefinition[]>([]);
+  /** The perspectives as shown in the switcher: the built-in one under its name in the host's language. */
+  protected readonly displayPerspectives = computed(() => {
+    const spatialName = this.resolvedMessages().spatialPerspective;
+    return this.perspectives().map(p =>
+      (p === BUILT_IN_SPATIAL_PERSPECTIVE && spatialName ? { ...p, displayName: spatialName } : p));
+  });
   protected readonly activePerspectiveKey = signal<string>(
     this.dataSource.getActivePerspectiveKey(),
   );
@@ -250,14 +257,16 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
     return !this.isLoading && this.isSelectedItemAnRtEntity && !this.isEditing;
   }
 
+  constructor() {
+    // A language switch (or new host messages) re-labels the tree: the root-provided data source takes the
+    // new texts and the tree fetches its roots again.
+    bindRuntimeBrowserTreeTexts(this.dataSource, () => this.resolvedMessages(), () => void this.treeDetail?.refreshTree());
+  }
+
   ngOnInit(): void {
-    // The tree's root label is text of the page: the (root-provided) data source takes it from the messages
-    // before the tree fetches its roots.
-    this.dataSource.ckModelsRootText = this.resolvedMessages().ckModelsRoot ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.ckModelsRoot ?? 'CK Models';
-    // Paging entries of the tree roots (AB#8909).
-    this.dataSource.loadMoreText = this.resolvedMessages().treeLoadMore ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.treeLoadMore ?? this.dataSource.loadMoreText;
-    this.dataSource.loadingText = this.resolvedMessages().treeLoading ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.treeLoading ?? this.dataSource.loadingText;
-    this.dataSource.loadErrorText = this.resolvedMessages().treeLoadError ?? DEFAULT_RUNTIME_BROWSER_MESSAGES.treeLoadError ?? this.dataSource.loadErrorText;
+    // The tree's texts (root label of the models, paging entries) are text of the page: the data source
+    // takes them from the messages before the tree fetches its roots.
+    applyRuntimeBrowserTreeTexts(this.dataSource, this.resolvedMessages());
   }
 
   ngAfterViewInit(): void {

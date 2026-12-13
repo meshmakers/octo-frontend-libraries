@@ -267,6 +267,20 @@ export interface RuntimeBrowserMessages {
   treeLoading?: string;
   /** Entry that replaces tree roots that failed to load; selecting it retries. Default: "Could not load the entries. Select to retry." */
   treeLoadError?: string;
+  /** Name of the built-in tree perspective in the perspective switcher. Default: "Spatial" */
+  spatialPerspective?: string;
+  /** Tooltip of the undo button of a changed attribute field. Default: "Undo change" */
+  undoChange?: string;
+  /** Tooltip of the navigate button of a mapping target. Default: "Navigate to entity" */
+  navigateToEntity?: string;
+  /** Title of the danger confirmation before a mapping is deleted; `{name}` = mapping name. Default: "Delete mapping {name}?" */
+  deleteMappingConfirmTitle?: string;
+  /** Consequence text of that confirmation. Default: "The data point mapping is erased. This cannot be undone." */
+  deleteMappingConsequence?: string;
+  /** Confirm button of that confirmation. Default: "Delete mapping" */
+  deleteMappingConfirm?: string;
+  /** Title of the entity selector that picks a mapping target. Default: "Select Mapping Target Entity" */
+  selectMappingTargetTitle?: string;
 }
 
 /**
@@ -419,6 +433,13 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   treeLoadMore: 'Load more ({loaded} of {total})',
   treeLoading: 'Loading…',
   treeLoadError: 'Could not load the entries. Select to retry.',
+  spatialPerspective: 'Spatial',
+  undoChange: 'Undo change',
+  navigateToEntity: 'Navigate to entity',
+  deleteMappingConfirmTitle: 'Delete mapping {name}?',
+  deleteMappingConsequence: 'The data point mapping is erased. This cannot be undone.',
+  deleteMappingConfirm: 'Delete mapping',
+  selectMappingTargetTitle: 'Select Mapping Target Entity',
 };
 
 /** Prefix of the translation keys of {@link RuntimeBrowserMessages} in `octo-ui/i18n/*.json`. */
