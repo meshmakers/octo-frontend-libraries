@@ -1,0 +1,40 @@
+{
+  "name": "@meshmakers/octo-theme",
+  "version": "0.0.1",
+  "description": "Deep Sea theme of OctoMesh as plain SCSS: dark and light --theme-* tokens, foundation tokens, Kendo Material bridge and the shared component styles, without Angular or @meshmakers runtime dependencies.",
+  "license": "MIT",
+  "sass": "_index.scss",
+  "style": "_index.scss",
+  "exports": {
+    ".": {
+      "sass": "./_index.scss",
+      "style": "./_index.scss",
+      "default": "./_index.scss"
+    },
+    "./with-kendo": {
+      "sass": "./_with-kendo.scss",
+      "style": "./_with-kendo.scss",
+      "default": "./_with-kendo.scss"
+    },
+    "./scss/*": {
+      "sass": "./scss/*",
+      "default": "./scss/*"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "_index.scss",
+    "_with-kendo.scss",
+    "scss/",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@progress/kendo-theme-material": ">=14.1.0 <15.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@progress/kendo-theme-material": {
+      "optional": true
+    }
+  },
+  "sideEffects": false
+}

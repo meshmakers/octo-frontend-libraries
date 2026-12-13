@@ -18,7 +18,7 @@
 #                   tests, assemble + publish dist + docker-context
 #                   artifacts.
 #   Publish         two parallel jobs after Build:
-#                     npm_publish    foreach 10 packages → npm publish
+#                     npm_publish    foreach 11 packages → npm publish
 #                                    (public on r-tag, private on
 #                                    main/test) via the L1
 #                                    npm-publish-package template
@@ -180,6 +180,8 @@ stages:
                   fi
                 }
                 # Tier 0: no @meshmakers/* deps
+                echo "=== Tier 0: octo-theme (SCSS-only, compiles its entry points standalone, AB#8539) ==="
+                npm run build:octo-theme
                 echo "=== Tier 0: shared-services ==="
                 build_prod shared-services
                 # Tier 1: depend on shared-services
@@ -240,7 +242,12 @@ stages:
                 echo "=== Test Round 3 ==="
                 run_test octo-ui & pid7=$!
                 run_test octo-ai-console & pid8=$!
-                wait_all $pid7 $pid8
+                # octo-theme (AB#8539): node:test over the built SCSS-only package (dist from the build step)
+                mkdir -p test-results/octo-theme
+                node --test --test-reporter=spec --test-reporter-destination=stdout \
+                  --test-reporter=junit --test-reporter-destination=test-results/octo-theme/TESTS-junit.xml \
+                  projects/meshmakers/octo-theme/test/octo-theme.test.mjs & pid9=$!
+                wait_all $pid7 $pid8 $pid9
                 echo "=== All library tests passed ==="
               workingDirectory: $(System.DefaultWorkingDirectory)/$(librariesDir)
             continueOnError: false
@@ -336,7 +343,7 @@ stages:
       OctoVersion: $[ stageDependencies.Build.build_and_test.outputs['SetBuildVars.OctoVersion'] ]
       BuildNumberLong: $[ stageDependencies.Build.build_and_test.outputs['SetBuildVars.BuildNumberLong'] ]
     jobs:
-      # ---- Job 1: npm publish the 10 packages ----
+      # ---- Job 1: npm publish the 11 packages (octo-theme since AB#8539) ----
       - job: npm_publish
         displayName: Publish npm packages
         pool:
@@ -348,7 +355,7 @@ stages:
             inputs:
               artifact: dist
               path: $(Pipeline.Workspace)/dist
-          - ${{ each lib in split('shared-services,shared-auth,octo-services,shared-ui,shared-ui-legacy,octo-ui,octo-ui-legacy,octo-process-diagrams,octo-meshboard,octo-ai-console', ',') }}:
+          - ${{ each lib in split('shared-services,shared-auth,octo-services,shared-ui,shared-ui-legacy,octo-ui,octo-ui-legacy,octo-process-diagrams,octo-meshboard,octo-ai-console,octo-theme', ',') }}:
             - template: templates/steps/npm-publish-package.yml@pipelineTemplates
               parameters:
                 publishWorkingDirectory: '$(Pipeline.Workspace)/dist/meshmakers/${{ lib }}'
