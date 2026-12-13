@@ -19,6 +19,9 @@ starts a new empty "Unreleased" section.
   The runtime browser tree (models root, paging entries) and the built-in perspective name now relabel after a
   language switch (the tree fetches its roots again). Hints keep technical names as `{placeholders}` rendered as
   code. Ratchet: `octo-ui/runtime-browser` 140 → 0 (baseline 1769 → 1629).
+  The entity selector dialog (`mm-entity-selector-dialog`) has its own tree data source: it now writes the same
+  tree texts, the perspective label and the built-in perspective name in the host's language and follows a
+  language switch too (it showed "CK Models" in German before).
 
 - **octo-ui: selector dialogs, field filter editor and property grid ship English and German texts (AB#7095, part 3).**
   The attribute (sort) selector, CK type selector dialog and input, entity selector, data point picker, field filter

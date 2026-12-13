@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  computed,
   inject,
   signal,
   ViewChild,
@@ -14,7 +15,10 @@ import { TreeComponent } from '@meshmakers/shared-ui';
 import { RtEntityDto } from '@meshmakers/octo-services';
 import { RuntimeBrowserDataSource } from '../runtime-browser/data-sources/runtime-browser-data-source.service';
 import { PerspectiveSwitcherComponent } from '../runtime-browser/components/perspective-switcher/perspective-switcher.component';
+import { BUILT_IN_SPATIAL_PERSPECTIVE } from '../runtime-browser/data-sources/runtime-browser-data-source.service';
 import { PerspectiveDefinition } from '../runtime-browser/services/tree-navigation-config.service';
+import { injectRuntimeBrowserMessages } from '../runtime-browser/runtime-browser.model';
+import { applyRuntimeBrowserTreeTexts, bindRuntimeBrowserTreeTexts } from '../runtime-browser/runtime-browser-tree-texts';
 import { EntitySelectorDialogData, EntitySelectorDialogResult } from './entity-selector-dialog.models';
 import { DEFAULT_ENTITY_SELECTOR_MESSAGES, ENTITY_SELECTOR_I18N_AREA } from './entity-selector-dialog.messages';
 import { injectOctoUiTexts } from '../texts/octo-ui-texts';
@@ -33,8 +37,9 @@ import { injectOctoUiTexts } from '../texts/octo-ui-texts';
     <div class="entity-selector">
       <div class="entity-selector-body">
         <mm-perspective-switcher
-          [perspectives]="perspectives()"
+          [perspectives]="displayPerspectives()"
           [activeKey]="activePerspectiveKey()"
+          [label]="treeMessages().perspective ?? 'Perspective'"
           (perspectiveChange)="onPerspectiveChange($event)"
         ></mm-perspective-switcher>
         <div class="tree-section">
@@ -171,10 +176,28 @@ export class EntitySelectorDialogComponent implements OnInit {
     this.treeDataSource.getActivePerspectiveKey(),
   );
 
+  /** The runtime browser texts the picker tree shows (models root, paging entries, perspectives). */
+  private readonly resolveTreeMessages = injectRuntimeBrowserMessages();
+  protected readonly treeMessages = computed(() => this.resolveTreeMessages());
+  /** The perspectives as shown in the switcher: the built-in one under its name in the host's language. */
+  protected readonly displayPerspectives = computed(() => {
+    const spatialName = this.treeMessages().spatialPerspective;
+    return this.perspectives().map(p =>
+      (p === BUILT_IN_SPATIAL_PERSPECTIVE && spatialName ? { ...p, displayName: spatialName } : p));
+  });
+
   data: EntitySelectorDialogData = {};
   selectedEntity: { rtId: string; ckTypeId: string; name?: string } | null = null;
 
+  constructor() {
+    // A language switch re-labels the picker tree: the dialog's own data source takes the new texts
+    // and the tree fetches its roots again.
+    bindRuntimeBrowserTreeTexts(this.treeDataSource, () => this.treeMessages(), () => void this.tree?.refreshTree());
+  }
+
   async ngOnInit(): Promise<void> {
+    // The tree texts are set before the tree fetches its roots.
+    applyRuntimeBrowserTreeTexts(this.treeDataSource, this.treeMessages());
     try {
       this.perspectives.set(await this.treeDataSource.getPerspectives());
       this.activePerspectiveKey.set(
