@@ -117,6 +117,7 @@ export type {
 
 // --- Markdown (needs `marked`) ---
 export { renderAssistantMarkdown, classifyAssistantHref, AssistantMarkdownPipe } from './assistant-markdown';
+export { renderTranscriptMarkdown, TranscriptMarkdownPipe } from './transcript-markdown';
 
 // --- Panel components ---
 export { AssistantPanelComponent } from './panel/assistant-panel.component';
