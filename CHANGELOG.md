@@ -10,6 +10,15 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui: upload and import strategy dialogs take translatable texts (AB#6165).** The buttons and the
+  "file type not supported" notification of `mm-upload-file-dialog` and the prompt, options, descriptions and
+  buttons of `mm-import-strategy-dialog` were hard-coded English. New `UploadFileDialogMessages` /
+  `ImportStrategyDialogMessages` with English defaults (`DEFAULT_UPLOAD_FILE_DIALOG_MESSAGES`,
+  `DEFAULT_IMPORT_STRATEGY_DIALOG_MESSAGES`), a `messages` input on both components, an optional last `messages`
+  argument of `FileUploadService.showUploadDialog()` and `ImportStrategyDialogService.showImportStrategyDialog()`
+  and a `defaultMessages` property on both services. Without messages the dialogs look as before.
+  `showImportStrategyDialog()`'s `message` is now optional (default: `messages.selectStrategy`).
+
 - **octo-ui: runtime browser validation, drop zone and file preview texts follow the host language (AB#7095).**
   The nested text groups `dragDrop`, `binaryReference`, `referencePreview` and `attributeField` of
   `RuntimeBrowserMessages` now have English defaults in `DEFAULT_RUNTIME_BROWSER_MESSAGES` and keys

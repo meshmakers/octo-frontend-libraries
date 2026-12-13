@@ -1,5 +1,5 @@
 {
-  "total": 1633,
+  "total": 1631,
   "areas": {
     "octo-ai-console/agent-assistant": 16,
     "octo-ai-console/components": 36,
@@ -51,6 +51,6 @@
     "shared-ui/models": 3,
     "shared-ui/operation-progress": 1,
     "shared-ui/shell": 1,
-    "shared-ui/upload-file-dialog": 3
+    "shared-ui/upload-file-dialog": 1
   }
 }
