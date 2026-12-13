@@ -10,6 +10,13 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: runtime browser validation, drop zone and file preview texts follow the host language (AB#7095).**
+  The nested text groups `dragDrop`, `binaryReference`, `referencePreview` and `attributeField` of
+  `RuntimeBrowserMessages` now have English defaults in `DEFAULT_RUNTIME_BROWSER_MESSAGES` and keys
+  `MM.OCTO_UI.RUNTIME_BROWSER.<group>.<member>` in `i18n/en.json` / `de.json`, so the attribute validation message,
+  the file drop zone with its upload errors and the binary preview labels appear in German. A host override of one
+  member of a group keeps the translation of the others. New exports: `RUNTIME_BROWSER_TEXT_GROUPS`,
+  `RuntimeBrowserTextGroup`, `runtimeBrowserGroupMessageKey`.
 - **shared-ui: command palette clipboard notifications follow a language switch.** `PaletteNavigationService`
   resolves `COMMAND_PALETTE_MESSAGES` when it copies instead of once at construction, so a host whose messages
   follow its active language (getters over its translations) shows "copied" / "copy failed" in the language of the

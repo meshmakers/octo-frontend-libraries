@@ -262,7 +262,24 @@
         "deleteMappingConfirmTitle": "Delete mapping {name}?",
         "deleteMappingConsequence": "The data point mapping is erased. This cannot be undone.",
         "deleteMappingConfirm": "Delete mapping",
-        "selectMappingTargetTitle": "Select Mapping Target Entity"
+        "selectMappingTargetTitle": "Select Mapping Target Entity",
+        "dragDrop": {
+          "dropZone": "Drop files here to upload",
+          "errorFileTooBig": "File size too large.",
+          "errorInvalidType": "File type not allowed.",
+          "errorUploadFailed": "File failed to upload."
+        },
+        "binaryReference": {
+          "label": "Preview (restored from stored data)",
+          "tooltip": "Content and size are from stored data. File name is a placeholder because the original name is not stored."
+        },
+        "referencePreview": {
+          "label": "Preview (reference file)",
+          "tooltip": "Shows metadata of an existing file in the system; content is not loaded. Replace with a file to change."
+        },
+        "attributeField": {
+          "errorMessage": "This field is required or invalid."
+        }
       },
       "ENTITY_FORM_LABELS": {
         "form-default": {

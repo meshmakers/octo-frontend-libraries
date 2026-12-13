@@ -326,7 +326,10 @@ English defaults unchanged.
 
 **Keys.** `MM.OCTO_UI.ENTITY_FORMS.<member>` for every member of `EntityFormsMessages`
 (`entityFormsMessageKey()`), `MM.OCTO_UI.RUNTIME_BROWSER.<member>` for every text member of
-`RuntimeBrowserMessages` (`runtimeBrowserMessageKey()`). Their placeholders keep the `{name}` form
+`RuntimeBrowserMessages` (`runtimeBrowserMessageKey()`), and `MM.OCTO_UI.RUNTIME_BROWSER.<group>.<member>` for
+the nested text groups `dragDrop`, `binaryReference`, `referencePreview` and `attributeField`
+(`RUNTIME_BROWSER_TEXT_GROUPS`, `runtimeBrowserGroupMessageKey()`; a host override of such a group is merged member
+by member). Their placeholders keep the `{name}` form
 of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
 `entity-forms.i18n.spec.ts`, `runtime-browser.i18n.spec.ts`): change both together.
 

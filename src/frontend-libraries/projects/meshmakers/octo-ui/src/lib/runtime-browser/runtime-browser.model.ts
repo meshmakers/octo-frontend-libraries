@@ -440,7 +440,34 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   deleteMappingConsequence: 'The data point mapping is erased. This cannot be undone.',
   deleteMappingConfirm: 'Delete mapping',
   selectMappingTargetTitle: 'Select Mapping Target Entity',
+  dragDrop: {
+    dropZone: 'Drop files here to upload',
+    errorFileTooBig: 'File size too large.',
+    errorInvalidType: 'File type not allowed.',
+    errorUploadFailed: 'File failed to upload.',
+  },
+  binaryReference: {
+    label: 'Preview (restored from stored data)',
+    tooltip: 'Content and size are from stored data. File name is a placeholder because the original name is not stored.',
+  },
+  referencePreview: {
+    label: 'Preview (reference file)',
+    tooltip: 'Shows metadata of an existing file in the system; content is not loaded. Replace with a file to change.',
+  },
+  attributeField: {
+    errorMessage: 'This field is required or invalid.',
+  },
 };
+
+/**
+ * The nested text groups of {@link RuntimeBrowserMessages} the runtime browser translates itself
+ * (key `MM.OCTO_UI.RUNTIME_BROWSER.<group>.<member>`). `propertyGrid` and `listView` are not among
+ * them: they are the messages of other components, which translate their own texts.
+ */
+export const RUNTIME_BROWSER_TEXT_GROUPS = ['dragDrop', 'binaryReference', 'referencePreview', 'attributeField'] as const;
+
+/** A nested text group of {@link RuntimeBrowserMessages}, see {@link RUNTIME_BROWSER_TEXT_GROUPS}. */
+export type RuntimeBrowserTextGroup = (typeof RUNTIME_BROWSER_TEXT_GROUPS)[number];
 
 /** Prefix of the translation keys of {@link RuntimeBrowserMessages} in `octo-ui/i18n/*.json`. */
 export const RUNTIME_BROWSER_I18N_PREFIX = 'MM.OCTO_UI.RUNTIME_BROWSER';
@@ -455,34 +482,56 @@ export function runtimeBrowserMessageKey(member: RuntimeBrowserTextMember): stri
   return `${RUNTIME_BROWSER_I18N_PREFIX}.${member}`;
 }
 
+/** The translation key of a member of a nested text group, e.g. `MM.OCTO_UI.RUNTIME_BROWSER.dragDrop.dropZone`. */
+export function runtimeBrowserGroupMessageKey(group: RuntimeBrowserTextGroup, member: string): string {
+  return `${RUNTIME_BROWSER_I18N_PREFIX}.${group}.${member}`;
+}
+
 /**
  * The runtime browser texts in the host's language: every text member of
- * {@link DEFAULT_RUNTIME_BROWSER_MESSAGES} is looked up through the shared-ui translation hook
+ * {@link DEFAULT_RUNTIME_BROWSER_MESSAGES}, and every member of its nested text groups
+ * ({@link RUNTIME_BROWSER_TEXT_GROUPS}), is looked up through the shared-ui translation hook
  * (`MM_TRANSLATE`); a member the host does not translate keeps its English default. Placeholders
  * keep the `{name}` form the components fill in.
  */
 export function translateRuntimeBrowserMessages(t: MmTranslate): RuntimeBrowserMessages {
-  const out: Record<string, string> = {};
+  const out: Record<string, unknown> = {};
   for (const [member, value] of Object.entries(DEFAULT_RUNTIME_BROWSER_MESSAGES)) {
     if (typeof value === 'string') {
       out[member] = t(runtimeBrowserMessageKey(member as RuntimeBrowserTextMember), null, value);
     }
   }
-  return { ...DEFAULT_RUNTIME_BROWSER_MESSAGES, ...out };
+  for (const group of RUNTIME_BROWSER_TEXT_GROUPS) {
+    const defaults = (DEFAULT_RUNTIME_BROWSER_MESSAGES[group] ?? {}) as Record<string, string>;
+    out[group] = Object.fromEntries(
+      Object.entries(defaults).map(([member, text]) => [member, t(runtimeBrowserGroupMessageKey(group, member), null, text)]),
+    );
+  }
+  return { ...DEFAULT_RUNTIME_BROWSER_MESSAGES, ...out } as RuntimeBrowserMessages;
 }
 
 /**
  * A resolver for the runtime browser components (injection context only): host overrides
  * (`messages` input, `RUNTIME_BROWSER_MESSAGES`) win, then the host's translation (`MM_TRANSLATE`),
  * then the English defaults. It reads `MM_LANGUAGE`, so a `computed()` around it follows a
- * language switch without a reload.
+ * language switch without a reload. An override of a nested text group
+ * ({@link RUNTIME_BROWSER_TEXT_GROUPS}) is merged member by member, so a host that overrides one
+ * member keeps the translation of the others.
  */
 export function injectRuntimeBrowserMessages(): (overrides?: Partial<RuntimeBrowserMessages> | null) => RuntimeBrowserMessages {
   const t = injectMmT();
   return (overrides) => {
-    const defined = overrides
+    const defined: Record<string, unknown> = overrides
       ? Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined))
       : {};
-    return { ...translateRuntimeBrowserMessages(t), ...defined };
+    const translated = translateRuntimeBrowserMessages(t);
+    for (const group of RUNTIME_BROWSER_TEXT_GROUPS) {
+      const override = defined[group];
+      if (override && typeof override === 'object') {
+        const members = Object.fromEntries(Object.entries(override).filter(([, v]) => v !== undefined));
+        defined[group] = { ...translated[group], ...members };
+      }
+    }
+    return { ...translated, ...defined } as RuntimeBrowserMessages;
   };
 }

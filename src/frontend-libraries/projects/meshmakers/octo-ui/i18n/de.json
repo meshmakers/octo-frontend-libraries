@@ -262,7 +262,24 @@
         "deleteMappingConfirmTitle": "Mapping {name} löschen?",
         "deleteMappingConsequence": "Das Datenpunkt-Mapping wird gelöscht. Das kann nicht rückgängig gemacht werden.",
         "deleteMappingConfirm": "Mapping löschen",
-        "selectMappingTargetTitle": "Zielentität des Mappings auswählen"
+        "selectMappingTargetTitle": "Zielentität des Mappings auswählen",
+        "dragDrop": {
+          "dropZone": "Dateien zum Hochladen hier ablegen",
+          "errorFileTooBig": "Die Datei ist zu groß.",
+          "errorInvalidType": "Dieser Dateityp ist nicht erlaubt.",
+          "errorUploadFailed": "Die Datei konnte nicht hochgeladen werden."
+        },
+        "binaryReference": {
+          "label": "Vorschau (aus gespeicherten Daten wiederhergestellt)",
+          "tooltip": "Inhalt und Größe stammen aus den gespeicherten Daten. Der Dateiname ist ein Platzhalter, weil der ursprüngliche Name nicht gespeichert ist."
+        },
+        "referencePreview": {
+          "label": "Vorschau (Referenzdatei)",
+          "tooltip": "Zeigt die Metadaten einer vorhandenen Datei im System; der Inhalt wird nicht geladen. Ersetzen Sie sie durch eine Datei, um sie zu ändern."
+        },
+        "attributeField": {
+          "errorMessage": "Dieses Feld ist erforderlich oder ungültig."
+        }
       },
       "ENTITY_FORM_LABELS": {
         "form-default": {
