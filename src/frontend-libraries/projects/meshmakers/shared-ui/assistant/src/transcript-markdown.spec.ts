@@ -1,3 +1,6 @@
+import { SecurityContext } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { DomSanitizer } from '@angular/platform-browser';
 import { renderTranscriptMarkdown, TranscriptMarkdownPipe } from './transcript-markdown';
 
 /** Elements and attributes through which a browser could fetch, navigate or run something. */
@@ -10,10 +13,19 @@ const ACTIVE_SELECTOR = [
 
 /** Renders into a detached-from-network DOM node and returns it for inspection. */
 function mount(markdown: string): HTMLElement {
+  return mountHtml(renderTranscriptMarkdown(markdown));
+}
+
+function mountHtml(html: string): HTMLElement {
   const host = document.createElement('div');
-  host.innerHTML = renderTranscriptMarkdown(markdown);
+  host.innerHTML = html;
   document.body.appendChild(host);
   return host;
+}
+
+/** Tag names of every element below the host, in document order. */
+function elementNames(host: HTMLElement): string[] {
+  return Array.from(host.querySelectorAll('*')).map(el => el.tagName.toLowerCase());
 }
 
 function eventHandlerAttributes(host: HTMLElement): string[] {
@@ -42,13 +54,21 @@ const INJECTIONS: Record<string, string> = {
   iframe: '<iframe src="https://attacker.example/frame"></iframe>',
   svg: '<svg><image href="https://attacker.example/svg.png"/></svg>',
   styleTag: '<style>body{background:url(https://attacker.example/bg.png)}</style>',
-  linkInEmphasis: '**[bold link](https://attacker.example/b)**'
+  linkInEmphasis: '**[bold link](https://attacker.example/b)**',
+  imgNoSpaceBeforeAttribute: '<img src="https://attacker.example/n.png"alt="">',
+  anchorSlashHref: '<a/href="https://attacker.example/s">click</a>',
+  // An inline <code>, <kbd>, <pre> or <script> tag once switched marked into its raw-block state, in which the HTML
+  // that followed passed unescaped.
+  htmlAfterInlineCode: 'see <code>x</code><img src="https://attacker.example/c.png"alt="">',
+  htmlAfterInlineKbd: 'press <kbd>k</kbd><a/href="https://attacker.example/k">here</a>',
+  htmlAfterInlinePre: 'text <pre>p</pre><img src=x onerror="window.__pwned = 1">',
+  htmlAfterInlineScript: 'text <script>s</script><iframe src="https://attacker.example/f"></iframe>',
+  htmlBlock: '<div>\n<img src="https://attacker.example/block.png">\n</div>'
 };
 
 describe('renderTranscriptMarkdown (strict subset)', () => {
   afterEach(() => {
     document.body.innerHTML = '';
-    delete (window as unknown as Record<string, unknown>)['__pwned'];
   });
 
   it('renders bold, italic, inline code and code blocks', () => {
@@ -66,16 +86,28 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
 
   for (const [name, payload] of Object.entries(INJECTIONS)) {
     it(`shows the ${name} payload as text: nothing clickable, nothing fetchable, nothing runs`, () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch');
-      const host = mount(payload);
+      const html = renderTranscriptMarkdown(payload);
+      const host = mountHtml(html);
 
       expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
       expect(eventHandlerAttributes(host)).toEqual([]);
-      expect((window as unknown as Record<string, unknown>)['__pwned']).toBeUndefined();
-      expect(fetchSpy).not.toHaveBeenCalled();
-      fetchSpy.mockRestore();
+      // The payload's markup is visible as text (bold, which the subset renders, aside).
+      expect(host.textContent).toContain(payload.split('\n')[0].replace(/\*\*/g, '').trim());
+
+      // Angular's sanitizer, the second layer of an [innerHTML] binding, finds nothing to remove: the same elements
+      // and the same text come out of it.
+      const sanitized = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, html) ?? '';
+      const sanitizedHost = mountHtml(sanitized);
+      expect(elementNames(sanitizedHost)).toEqual(elementNames(host));
+      expect(sanitizedHost.textContent).toBe(host.textContent);
     });
   }
+
+  it('keeps the text around inline HTML tags and still renders markdown after them', () => {
+    const host = mount('a <code>b</code> **c** `d` &amp; e');
+    expect(host.textContent).toContain('a <code>b</code> c d & e');
+    expect(elementNames(host)).toEqual(['p', 'strong', 'code']);
+  });
 
   it('shows the payload source so the reader sees what was there', () => {
     expect(mount(INJECTIONS['script']).textContent).toContain('<script>window.__pwned = 1</script>');

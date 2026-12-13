@@ -10,6 +10,20 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * Escapes the body of a text token. An `&` that already starts a character reference stays (marked decodes numeric
+ * references before rendering, so only named ones such as `&amp;` can remain); `<`, `>` and quotes are always escaped,
+ * so no markup can come out of a text token.
+ */
+function escapeText(value: string): string {
+  return value
+    .replace(/&(?!#?\w+;)/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /** A block the strict subset does not render: its source, escaped, as a plain paragraph. */
 function blockAsText(raw: string): string {
   const text = raw.replace(/\n+$/, '');
@@ -23,7 +37,8 @@ function blockAsText(raw: string): string {
  *
  * - links of every kind (inline, reference, autolinks, bare URLs) and images stay text, so nothing is clickable and
  *   the browser fetches nothing;
- * - raw HTML (`<script>`, `<img onerror>`, `<iframe>` …) is escaped;
+ * - raw HTML (`<script>`, `<img onerror>`, `<iframe>` …) is escaped, also the text after an inline `<code>`, `<kbd>`,
+ *   `<pre>` or `<script>` tag: HTML is never tokenized, and the renderer escapes every text token;
  * - headings, lists, block quotes, tables, rules and strike-through stay text too, so a transcript cannot dress
  *   itself up as page chrome.
  *
@@ -35,6 +50,15 @@ const transcriptMarked = new Marked({
   gfm: true,
   breaks: true,
   tokenizer: {
+    // Raw HTML is never a token: block HTML becomes a paragraph and an inline tag stays text. Without this an inline
+    // `<code>`, `<kbd>`, `<pre>` or `<script>` tag puts the lexer into its raw-block state, in which marked passes the
+    // text that follows through unescaped.
+    html() {
+      return undefined;
+    },
+    tag() {
+      return undefined;
+    },
     // Link reference definitions would otherwise vanish from the text; keep them as plain paragraphs.
     def() {
       return undefined;
@@ -48,6 +72,13 @@ const transcriptMarked = new Marked({
     }
   },
   renderer: {
+    // Every text token is escaped here, also one the lexer flagged as already escaped: the strict subset trusts none.
+    text(token: Tokens.Text | Tokens.Escape): string {
+      if ('tokens' in token && token.tokens) {
+        return this.parser.parseInline(token.tokens);
+      }
+      return escapeText(token.text);
+    },
     html({ text }: Tokens.HTML | Tokens.Tag): string {
       return escapeHtml(text);
     },
