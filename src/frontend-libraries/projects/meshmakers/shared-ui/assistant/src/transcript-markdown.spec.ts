@@ -119,15 +119,87 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
       .toBe('[bold link](https://attacker.example/b)');
   });
 
-  it('shows headings, lists, quotes, tables, rules and strike-through as text', () => {
-    const html = renderTranscriptMarkdown('# Title\n\n- a\n- b\n\n> quote\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---\n\n~~gone~~');
-    for (const tag of ['<h1', '<ul', '<li', '<blockquote', '<table', '<hr', '<del']) {
+  it('renders headings below the page headings: # as h4, ## as h5, ### and deeper as h6', () => {
+    const host = mount('# One\n\n## Two\n\n### Three\n\n###### Six');
+    expect(elementNames(host)).toEqual(['h4', 'h5', 'h6', 'h6']);
+    expect(host.querySelector('h4')?.textContent).toBe('One');
+  });
+
+  it('renders ordered and unordered lists, nested, with inline markdown in the items', () => {
+    const host = mount('1. first **b**\n2. second\n   - inner `code`\n\n3) other\n\n5. five\n6. six');
+    const lists = host.querySelectorAll('ol, ul');
+    expect(Array.from(lists).map(l => l.tagName.toLowerCase())).toEqual(['ol', 'ul', 'ol', 'ol']);
+    expect(host.querySelector('ol li strong')?.textContent).toBe('b');
+    expect(host.querySelector('ul li code')?.textContent).toBe('code');
+    expect(lists[3].getAttribute('start')).toBe('5');
+    expect(lists[0].hasAttribute('start')).toBe(false);
+  });
+
+  it('shows a task item box as text, never as an input', () => {
+    const host = mount('- [ ] open\n- [x] done');
+    expect(host.querySelectorAll('input').length).toBe(0);
+    expect(Array.from(host.querySelectorAll('li')).map(li => li.textContent?.trim())).toEqual(['[ ] open', '[x] done']);
+  });
+
+  it('renders a table with header and body cells and no alignment attribute', () => {
+    const host = mount('| Name | Count |\n|:-----|------:|\n| `a` | **1** |\n| b | 2 |');
+    expect(host.querySelectorAll('thead th').length).toBe(2);
+    expect(host.querySelectorAll('tbody tr').length).toBe(2);
+    expect(host.querySelector('tbody td code')?.textContent).toBe('a');
+    expect(host.querySelectorAll('[align]').length).toBe(0);
+  });
+
+  it('keeps quotes, rules and strike-through as text', () => {
+    const html = renderTranscriptMarkdown('> quote\n\n---\n\n~~gone~~');
+    for (const tag of ['<blockquote', '<hr', '<del']) {
       expect(html).not.toContain(tag);
     }
-    expect(html).toContain('# Title');
-    expect(html).toContain('- a');
     expect(html).toContain('&gt; quote');
+    expect(html).toContain('---');
     expect(html).toContain('~~gone~~');
+  });
+
+  it('allows no attribute but a code block language class and a numeric list start', () => {
+    const host = mount('# h\n\n3. a\n\n| x |\n|---|\n| y |\n\n```ts\nz\n```\n\n- [x] t');
+    const attributes = Array.from(host.querySelectorAll('*')).flatMap(el => Array.from(el.attributes)
+      .map(a => `${el.tagName.toLowerCase()}[${a.name}]`));
+    expect(attributes).toEqual(['ol[start]', 'code[class]']);
+  });
+
+  // The structures that render now must not open a way around the strict subset: every injection payload inside a
+  // heading, a list item, a nested list item and a table cell stays text.
+  const CONTAINERS: Record<string, (payload: string) => string> = {
+    heading: (p) => `## ${p}`,
+    listItem: (p) => `- ${p}`,
+    orderedItem: (p) => `1. ${p}`,
+    nestedItem: (p) => `- outer\n  - ${p}`,
+    taskItem: (p) => `- [ ] ${p}`,
+    tableCell: (p) => `| head |\n|---|\n| ${p.replace(/\|/g, '\\|')} |`,
+    tableHeader: (p) => `| ${p.replace(/\|/g, '\\|')} |\n|---|\n| cell |`
+  };
+  const INLINE_INJECTIONS = Object.entries(INJECTIONS).filter(([, payload]) => !payload.includes('\n'));
+
+  for (const [container, wrap] of Object.entries(CONTAINERS)) {
+    for (const [name, payload] of INLINE_INJECTIONS) {
+      it(`keeps the ${name} payload in a ${container} inert`, () => {
+        const html = renderTranscriptMarkdown(wrap(payload));
+        const host = mountHtml(html);
+        expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+        expect(eventHandlerAttributes(host)).toEqual([]);
+        const sanitized = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, html) ?? '';
+        expect(elementNames(mountHtml(sanitized))).toEqual(elementNames(host));
+      });
+    }
+  }
+
+  it('feeds one message with a script, an img, a markdown link and a markdown image: none becomes an element', () => {
+    const host = mount('# Report\n\n- <script>window.__pwned = 1</script>\n- <img src=x onerror="window.__pwned = 1">\n' +
+      '- [docs](https://attacker.example/d)\n- ![p](https://attacker.example/p.png)\n\n| a |\n|---|\n| [x](javascript:alert(1)) |');
+    expect(host.querySelectorAll('script, img, a, [href], [src]').length).toBe(0);
+    expect(host.textContent).toContain('<script>window.__pwned = 1</script>');
+    expect(host.textContent).toContain('[docs](https://attacker.example/d)');
+    expect(host.textContent).toContain('![p](https://attacker.example/p.png)');
+    expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
   });
 
   it('allows only a plain language name as the class of a code block', () => {

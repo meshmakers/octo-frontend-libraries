@@ -32,18 +32,20 @@ function blockAsText(raw: string): string {
 
 /**
  * Strict markdown for transcripts and other content an outside party may have written (a tool result, a web page an
- * agent read, a prompt someone pasted). Only four things render: bold, italic, inline code and code blocks, plus
- * paragraphs and line breaks. Everything else is shown as its own source text:
+ * agent read, a prompt someone pasted). What renders: bold, italic, inline code and code blocks, paragraphs and line
+ * breaks, headings (shifted down to `h4`-`h6`, so a transcript never outranks the page's own headings), ordered and
+ * unordered lists (a task item's box as the text `[ ]` / `[x]`, never an input) and tables (no `align` attribute).
+ * Everything else is shown as its own source text:
  *
  * - links of every kind (inline, reference, autolinks, bare URLs) and images stay text, so nothing is clickable and
- *   the browser fetches nothing;
+ *   the browser fetches nothing - also inside a heading, a list item or a table cell;
  * - raw HTML (`<script>`, `<img onerror>`, `<iframe>` …) is escaped, also the text after an inline `<code>`, `<kbd>`,
  *   `<pre>` or `<script>` tag: HTML is never tokenized, and the renderer escapes every text token;
- * - headings, lists, block quotes, tables, rules and strike-through stay text too, so a transcript cannot dress
- *   itself up as page chrome.
+ * - block quotes, rules and strike-through stay text.
  *
- * The output contains no element with `href`, `src`, `style` or an event handler, and no `class` other than the
- * `language-*` marked sets on a code block. Bind it with `[innerHTML]`; Angular's sanitizer runs as a second layer.
+ * The output contains no element with `href`, `src`, `style` or an event handler, no `input`, and no attribute other
+ * than the `language-*` class marked sets on a code block and the numeric `start` of an ordered list. Bind it with
+ * `[innerHTML]`; Angular's sanitizer runs as a second layer.
  */
 const transcriptMarked = new Marked({
   async: false,
@@ -91,16 +93,33 @@ const transcriptMarked = new Marked({
     del({ raw }: Tokens.Del): string {
       return escapeHtml(raw);
     },
-    heading({ raw }: Tokens.Heading): string {
-      return blockAsText(raw);
+    // A heading of the transcript sits below the page's and the section's own headings: # becomes h4, ### and deeper h6.
+    heading({ tokens, depth }: Tokens.Heading): string {
+      const level = Math.min(6, Math.max(4, depth + 3));
+      return `<h${level}>${this.parser.parseInline(tokens)}</h${level}>\n`;
     },
-    list({ raw }: Tokens.List): string {
-      return blockAsText(raw);
+    list(token: Tokens.List): string {
+      const tag = token.ordered ? 'ol' : 'ul';
+      const first = Number(token.start);
+      const start = token.ordered && Number.isInteger(first) && first >= 0 && first !== 1 ? ` start="${first}"` : '';
+      const items = token.items.map((item) => this.listitem(item)).join('');
+      return `<${tag}${start}>\n${items}</${tag}>\n`;
+    },
+    listitem(item: Tokens.ListItem): string {
+      return `<li>${this.parser.parse(item.tokens)}</li>\n`;
+    },
+    // A task item's box stays text: no input element comes out of a transcript.
+    checkbox({ checked }: Tokens.Checkbox): string {
+      return checked ? '[x] ' : '[ ] ';
+    },
+    // Cells render their inline content through the same strict inline rules; alignment is dropped (no attributes).
+    table(token: Tokens.Table): string {
+      const cell = (c: Tokens.TableCell, tag: 'th' | 'td'): string => `<${tag}>${this.parser.parseInline(c.tokens)}</${tag}>`;
+      const head = `<tr>${token.header.map((c) => cell(c, 'th')).join('')}</tr>`;
+      const rows = token.rows.map((row) => `<tr>${row.map((c) => cell(c, 'td')).join('')}</tr>`).join('\n');
+      return `<table>\n<thead>\n${head}\n</thead>\n${rows ? `<tbody>\n${rows}\n</tbody>\n` : ''}</table>\n`;
     },
     blockquote({ raw }: Tokens.Blockquote): string {
-      return blockAsText(raw);
-    },
-    table({ raw }: Tokens.Table): string {
       return blockAsText(raw);
     },
     hr({ raw }: Tokens.Hr): string {
