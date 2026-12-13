@@ -466,18 +466,18 @@ describe('IdentityService admin CK methods, wave 2 (AB#10949)', () => {
         ?? ok({ systemIdentityDataPermissions: { createPolicy: { invocationId: 'i', result: policyRtId } } });
 
       const rtId = await service.createDataPolicy('perm.read',
-        { targetCkTypeIds: ['Basic/Asset'], actions: ['Read'], scope: 'OwnedOnly', enforcementMode: 'AuditOnly' });
+        { targetCkTypeIds: ['TestModel/Asset'], actions: ['Read'], scope: 'OwnedOnly', enforcementMode: 'AuditOnly' });
 
       expect(rtId).toBe(policyRtId);
       expect(calls[1].variables).toEqual({
         rtId: permissionRtId,
-        input: { targetCkTypeIds: ['Basic/Asset'], actions: ['Read'], scope: 'OWNED_ONLY', enforcementMode: 'AUDIT_ONLY' }
+        input: { targetCkTypeIds: ['TestModel/Asset'], actions: ['Read'], scope: 'OWNED_ONLY', enforcementMode: 'AUDIT_ONLY' }
       });
     });
 
     it('an invalid scope or mode is refused with the REST text before anything is sent', async () => {
       const policyError = await service.createDataPolicy('perm.read',
-        { targetCkTypeIds: ['Basic/Asset'], actions: [], scope: 'Some', enforcementMode: 'Enforce' }).catch(e => e);
+        { targetCkTypeIds: ['TestModel/Asset'], actions: [], scope: 'Some', enforcementMode: 'Enforce' }).catch(e => e);
       const modeError = await service.setDataPolicyEnforcementMode(policyRtId, 'Off').catch(e => e);
 
       expect(policyError.message).toBe('Scope must be All|OwnedOnly, EnforcementMode must be Enforce|AuditOnly.');
