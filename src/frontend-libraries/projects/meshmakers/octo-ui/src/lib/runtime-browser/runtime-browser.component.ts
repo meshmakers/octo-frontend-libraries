@@ -42,6 +42,7 @@ import { PerspectiveDefinition } from './services/tree-navigation-config.service
 import { RtEntityIdHelper } from './models/rt-entity-id';
 import {
   DEFAULT_RUNTIME_BROWSER_MESSAGES,
+  injectRuntimeBrowserMessages,
   RuntimeBrowserMessages,
 } from './runtime-browser.model';
 import {
@@ -137,12 +138,9 @@ export class RuntimeBrowserComponent implements OnInit, AfterViewInit {
    * Passed through to RuntimeBrowserDetailsComponent → EntityDetailViewComponent → DataMappingListComponent.
    */
   expressionValidator = input<ExpressionValidatorFn | undefined>(undefined);
-  protected readonly resolvedMessages = computed<RuntimeBrowserMessages>(
-    () => ({
-      ...DEFAULT_RUNTIME_BROWSER_MESSAGES,
-      ...this.messages(),
-    }),
-  );
+  private readonly resolveMessages = injectRuntimeBrowserMessages();
+  /** Host overrides, then the host's translation (`MM_TRANSLATE`, follows `MM_LANGUAGE`), then English. */
+  protected readonly resolvedMessages = computed<RuntimeBrowserMessages>(() => this.resolveMessages(this.messages()));
 
   /** Selectable tree perspectives (AB#4263); switcher hides itself when <= 1. */
   protected readonly perspectives = signal<PerspectiveDefinition[]>([]);

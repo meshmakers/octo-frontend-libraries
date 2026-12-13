@@ -251,7 +251,7 @@ export class EntityFormDataService {
     const result = await firstValueFrom(this.createGql.mutate({ variables: { entities: [entity] }, fetchPolicy: 'no-cache' }));
     const rtId = result.data?.runtime?.runtimeEntities?.create?.[0]?.rtId as string | undefined;
     if (!rtId) {
-      throw new Error('EntityFormDataService: create returned no entity.');
+      throw new Error('EntityFormDataService: create returned no entity.'); // i18n-raw-ok: developer error
     }
     return rtId;
   }

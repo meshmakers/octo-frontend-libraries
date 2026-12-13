@@ -27,7 +27,7 @@ import {
 import {
   EntityFormsMessages,
   formatEntityFormsMessage,
-  mergeEntityFormsMessages,
+  injectEntityFormsMessages,
 } from '../entity-forms.messages';
 import { CkAttributeInfo, EntityListSortDescriptor, ResolvedEntityForm, ResolvedListColumn } from '../models/entity-form.models';
 import { ENTITY_FORM_LABEL_RESOLVER, EntityFormLabelResolver, localizeEntityFormTitle, localizeEntityListColumns } from '../core/entity-form-labels';
@@ -340,7 +340,8 @@ export class EntityListComponent {
 
   private readonly dataSource = viewChild(EntityListDataSourceDirective);
 
-  protected readonly msgs = computed(() => mergeEntityFormsMessages(this.messages()));
+  private readonly resolveMessages = injectEntityFormsMessages();
+  protected readonly msgs = computed(() => this.resolveMessages(this.messages()));
 
   protected readonly listViewMessages = computed(() => ({
     searchPlaceholder: this.msgs().searchPlaceholder,

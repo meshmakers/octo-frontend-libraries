@@ -68,7 +68,7 @@ import {
   DEFAULT_ENTITY_FORMS_MESSAGES,
   EntityFormsMessages,
   formatEntityFormsMessage,
-  mergeEntityFormsMessages,
+  injectEntityFormsMessages,
 } from '../entity-forms.messages';
 import {
   CkAttributeInfo,
@@ -232,7 +232,8 @@ export class EntityFormComponent {
   protected readonly noDisplayAttributeInfo: readonly CkAttributeInfo[] = [];
 
   // --- State ---
-  protected readonly resolvedMessages = computed(() => mergeEntityFormsMessages(this.messages()));
+  private readonly resolveMessages = injectEntityFormsMessages();
+  protected readonly resolvedMessages = computed(() => this.resolveMessages(this.messages()));
   /** The effective label resolver (input, else the injected one, else none). */
   private readonly effectiveLabelResolver = computed(() => this.labelResolver() ?? this.injectedLabelResolver ?? null);
   /**

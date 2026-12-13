@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, Input, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, inject, ChangeDetectionStrategy, computed, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
@@ -24,7 +24,7 @@ import { EntityDetailDataSource } from './data-sources/entity-detail-data-source
 import { DATA_POINT_MAPPING_ATTRIBUTE_NAMES } from './services/secret-safe-attribute-names.service';
 import { RtEntityId, RtEntityIdHelper } from './models/rt-entity-id';
 import {
-  DEFAULT_RUNTIME_BROWSER_MESSAGES,
+  injectRuntimeBrowserMessages,
   RuntimeBrowserMessages,
 } from './runtime-browser.model';
 import { RUNTIME_BROWSER_MESSAGES } from './runtime-browser.tokens';
@@ -119,12 +119,17 @@ export class EntityDetailComponent implements OnInit, OnDestroy {
    * Texts: the `messages` input, else the RUNTIME_BROWSER_MESSAGES of the route (this page is routed,
    * so a host translates it with the same route provider as the browser page).
    */
-  protected _messages: RuntimeBrowserMessages = {
-    ...DEFAULT_RUNTIME_BROWSER_MESSAGES,
-    ...(inject(RUNTIME_BROWSER_MESSAGES, { optional: true }) ?? {}),
-  };
+  private readonly resolveMessages = injectRuntimeBrowserMessages();
+  private readonly messageOverrides = signal<Partial<RuntimeBrowserMessages> | undefined>(
+    inject(RUNTIME_BROWSER_MESSAGES, { optional: true }) ?? undefined,
+  );
+  /** Overrides, then the host's translation (follows `MM_LANGUAGE`), then English. */
+  private readonly resolvedMessages = computed(() => this.resolveMessages(this.messageOverrides()));
+  protected get _messages(): RuntimeBrowserMessages {
+    return this.resolvedMessages();
+  }
   @Input() set messages(value: Partial<RuntimeBrowserMessages> | undefined) {
-    this._messages = { ...DEFAULT_RUNTIME_BROWSER_MESSAGES, ...(value ?? {}) };
+    this.messageOverrides.set(value ?? {});
   }
 
   showDataMapping = true;

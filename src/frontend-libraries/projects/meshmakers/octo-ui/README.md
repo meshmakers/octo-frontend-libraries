@@ -303,6 +303,42 @@ Deviations from concept §6.2 (contrast-driven): light `--theme-text-accent` /
 Fonts are not bundled: the host loads Montserrat, Roboto and Roboto Mono
 (the Refinery Studio does so via Google Fonts in `index.html`).
 
+## Translations (en/de)
+
+octo-ui ships English and German texts as package assets: `i18n/en.json` and `i18n/de.json`
+(namespace `MM.OCTO_UI.*`, copied into the package by `ng-package.json` → `assets`). The library has
+no translation framework dependency; it asks the host through the shared-ui hook `MM_TRANSLATE` /
+`MM_LANGUAGE` (see `shared-ui/docs/i18n.md`).
+
+**Host wiring.** Copy the package files into the app's assets and merge them under the app's own
+translation file (the app wins), then provide `MM_TRANSLATE` and `MM_LANGUAGE`. Refinery Studio:
+`angular.json` asset `node_modules/@meshmakers/octo-ui/i18n` → `/i18n/octo-ui`, plus `'octo-ui'` in
+`LIB_TRANSLATION_PACKAGES`. A host that provides nothing (e.g. the meshmakers-app today) keeps the
+English defaults unchanged.
+
+**Resolution order** of a text (per member):
+
+1. the host's override for that component — the `messages` input, route data `messages` of
+   `entityFormRoutes()`, or the `RUNTIME_BROWSER_MESSAGES` token (unchanged API, D5);
+2. the host's translation of the key through `MM_TRANSLATE` — a key in the host's own file wins over
+   the same key of the package file, so a host overrides single library texts;
+3. the English default (`DEFAULT_ENTITY_FORMS_MESSAGES`, `DEFAULT_RUNTIME_BROWSER_MESSAGES`).
+
+**Keys.** `MM.OCTO_UI.ENTITY_FORMS.<member>` for every member of `EntityFormsMessages`
+(`entityFormsMessageKey()`), `MM.OCTO_UI.RUNTIME_BROWSER.<member>` for every text member of
+`RuntimeBrowserMessages` (`runtimeBrowserMessageKey()`). Their placeholders keep the `{name}` form
+of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
+`entity-forms.i18n.spec.ts`, `runtime-browser.i18n.spec.ts`): change both together.
+
+**Language switch.** The components resolve their texts in a `computed()` that reads `MM_LANGUAGE`
+(`injectEntityFormsMessages()`, `injectRuntimeBrowserMessages()`), so an open form or browser
+relabels without a reload; form controls are not rebuilt and unsaved input stays.
+
+**Checks.** `npm run i18n:check` (part of `npm run lint`) checks en/de parity, placeholders, the
+`MM.OCTO_UI.` namespace, that every `MM.OCTO_UI.*` literal in the code exists in `en.json`, and the
+library raw-string ratchet (`scripts/i18n-raw-strings.baseline.json`, see
+`shared-ui/docs/i18n.md`).
+
 ## Secondary Entry Points
 
 Heavy admin editors live in their own entry points so apps that do not use them keep the

@@ -36,7 +36,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   EntityFormsMessages,
   formatEntityFormsMessage,
-  mergeEntityFormsMessages,
+  injectEntityFormsMessages,
 } from '../entity-forms.messages';
 import { EntityFormComponent } from '../form/entity-form.component';
 import { EntityFormGetListDtoGQL } from '../graphQL/getEntityFormList';
@@ -303,8 +303,9 @@ export class EntityPageComponent implements HasUnsavedChanges {
   protected readonly deleteIcon = MM_ACTION_ICONS.delete;
   protected readonly addIcon = MM_ACTION_ICONS.add;
 
+  private readonly resolveMessages = injectEntityFormsMessages();
   protected readonly msgs = computed(() =>
-    mergeEntityFormsMessages(this.messages() ?? (this.inheritedData('messages') as Partial<EntityFormsMessages> | undefined)),
+    this.resolveMessages(this.messages() ?? (this.inheritedData('messages') as Partial<EntityFormsMessages> | undefined)),
   );
 
   protected readonly effectiveCanWrite = computed(() => {
@@ -609,7 +610,7 @@ export class EntityPageComponent implements HasUnsavedChanges {
       if (isCreate) {
         const rtId = result.rtId;
         if (!rtId) {
-          throw new Error('mm-entity-page: the data adapter stored the entity but returned no rtId.');
+          throw new Error('mm-entity-page: the data adapter stored the entity but returned no rtId.'); // i18n-raw-ok: developer error
         }
         this.notificationService.showSuccess(m.createSuccess, 3000);
         this.saved.emit({ kind: 'create', rtId, ckTypeId });
@@ -707,7 +708,7 @@ export class EntityPageComponent implements HasUnsavedChanges {
     if (!rtId || !ckTypeId || !this.canDeleteEntity()) {
       return;
     }
-    const request = { action: 'delete' as const, ckTypeId, count: 1, description: 'delete 1 entity' };
+    const request = { action: 'delete' as const, ckTypeId, count: 1, description: 'delete 1 entity' }; // i18n-raw-ok: English description of the action-confirmation contract
     if (!await confirmEntityFormAction(this.actionConfirmation, request)) {
       return;
     }

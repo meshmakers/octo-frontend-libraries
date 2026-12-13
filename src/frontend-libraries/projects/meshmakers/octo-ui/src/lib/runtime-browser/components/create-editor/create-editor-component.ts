@@ -26,7 +26,7 @@ import { CreateEntitiesDtoGQL } from '../../../graphQL/createEntities';
 import { CkTypeSelectorInputComponent } from '../../../ck-type-selector-input/ck-type-selector-input.component';
 import { Attribute } from '../../models/attribute';
 import {
-  DEFAULT_RUNTIME_BROWSER_MESSAGES,
+  injectRuntimeBrowserMessages,
   RuntimeBrowserMessages,
 } from '../../runtime-browser.model';
 import { AttributeCoordinatorService } from '../../services/attribute-coordinator.service';
@@ -229,11 +229,9 @@ export class CreateEditorComponent {
   // Inputs
   createInput = input.required<CreateInput>();
   messages = input<Partial<RuntimeBrowserMessages>>({});
+  private readonly resolveMessages = injectRuntimeBrowserMessages();
   protected readonly resolvedMessages = computed<Required<RuntimeBrowserMessages>>(
-    () => ({
-      ...DEFAULT_RUNTIME_BROWSER_MESSAGES,
-      ...this.messages(),
-    }) as Required<RuntimeBrowserMessages>,
+    () => this.resolveMessages(this.messages()) as Required<RuntimeBrowserMessages>,
   );
   // Outputs
   createOutput = output<CreateOutput>();

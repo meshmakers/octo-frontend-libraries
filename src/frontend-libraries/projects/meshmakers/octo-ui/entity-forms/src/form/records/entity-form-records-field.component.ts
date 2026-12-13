@@ -8,7 +8,7 @@ import { DialogCloseResult, DialogService } from '@progress/kendo-angular-dialog
 import { arrowDownIcon, arrowUpIcon } from '@progress/kendo-svg-icons';
 import { MM_ACTION_ICONS } from '@meshmakers/shared-ui';
 import type { CkRecordInfo } from '../../models/entity-form.models';
-import { DEFAULT_ENTITY_FORMS_MESSAGES, EntityFormsMessages, formatEntityFormsMessage, mergeEntityFormsMessages, secretStatusLabelsOf } from '../../entity-forms.messages';
+import { DEFAULT_ENTITY_FORMS_MESSAGES, EntityFormsMessages, formatEntityFormsMessage, injectEntityFormsMessages, secretStatusLabelsOf } from '../../entity-forms.messages';
 import { EntityFormService } from '../../services/entity-form.service';
 import { buildRecordFieldModels, formatRecordCell, formatRecordSecretCell, humanizeAttributeName } from './entity-form-record-row';
 import { EntityFormRecordRowDialogComponent } from './entity-form-record-row-dialog.component';
@@ -122,7 +122,8 @@ export class EntityFormRecordsFieldComponent implements ControlValueAccessor {
     const m = this.msg();
     return formatEntityFormsMessage(m.recordRowLabel ?? DEFAULT_ENTITY_FORMS_MESSAGES.recordRowLabel!, { index: index + 1 });
   }
-  protected readonly msg = computed(() => mergeEntityFormsMessages(this.messages()));
+  private readonly resolveMessages = injectEntityFormsMessages();
+  protected readonly msg = computed(() => this.resolveMessages(this.messages()));
 
   protected readonly rows = signal<Record<string, unknown>[]>([]);
   private readonly disabledByForm = signal(false);

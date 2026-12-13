@@ -1,4 +1,5 @@
 import { DEFAULT_SECRET_STATUS_LABELS, SecretStatusLabels } from '@meshmakers/octo-services';
+import { MmTranslate, injectMmT } from '@meshmakers/shared-ui';
 
 /**
  * UI strings of the entity form components (`mm-entity-form`, `mm-entity-list`,
@@ -349,6 +350,46 @@ export function formatEntityFormsMessage(message: string, values: Record<string,
 /** Merges host overrides over the English defaults. */
 export function mergeEntityFormsMessages(overrides?: Partial<EntityFormsMessages> | null): EntityFormsMessages {
   return { ...DEFAULT_ENTITY_FORMS_MESSAGES, ...(overrides ?? {}) };
+}
+
+/** Prefix of the translation keys of {@link EntityFormsMessages} in `octo-ui/i18n/*.json`. */
+export const ENTITY_FORMS_I18N_PREFIX = 'MM.OCTO_UI.ENTITY_FORMS';
+
+/** The translation key of a message member, e.g. `MM.OCTO_UI.ENTITY_FORMS.save`. */
+export function entityFormsMessageKey(member: keyof EntityFormsMessages): string {
+  return `${ENTITY_FORMS_I18N_PREFIX}.${member}`;
+}
+
+/**
+ * The messages in the host's language: every member is looked up through the shared-ui
+ * translation hook (`MM_TRANSLATE`) under {@link entityFormsMessageKey}; a member the host does not
+ * translate keeps its English default. Placeholders stay in the `{name}` form of
+ * {@link formatEntityFormsMessage}.
+ */
+export function translateEntityFormsMessages(t: MmTranslate): EntityFormsMessages {
+  const out = {} as Record<keyof EntityFormsMessages, string>;
+  for (const member of Object.keys(DEFAULT_ENTITY_FORMS_MESSAGES) as (keyof EntityFormsMessages)[]) {
+    out[member] = t(entityFormsMessageKey(member), null, DEFAULT_ENTITY_FORMS_MESSAGES[member]);
+  }
+  return out;
+}
+
+/**
+ * A resolver for the entity form components (injection context only): host overrides
+ * (`messages` input, route data) win, then the host's translation (`MM_TRANSLATE`), then the
+ * English defaults. It reads `MM_LANGUAGE`, so a `computed(() => resolve(this.messages()))`
+ * re-runs on a language switch — open forms relabel, their controls (and unsaved input) stay.
+ */
+export function injectEntityFormsMessages(): (overrides?: Partial<EntityFormsMessages> | null) => EntityFormsMessages {
+  const t = injectMmT();
+  return (overrides) => ({ ...translateEntityFormsMessages(t), ...withoutUndefined(overrides) });
+}
+
+function withoutUndefined<T extends object>(value: Partial<T> | null | undefined): Partial<T> {
+  if (!value) {
+    return {};
+  }
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
 /** The secret status labels of a message set, for octo-services `formatSecretStatus`. */

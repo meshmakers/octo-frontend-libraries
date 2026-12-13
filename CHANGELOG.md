@@ -10,6 +10,22 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: entity forms and the runtime browser ship English and German texts hosts can override (AB#7095, part 1).**
+  The package now contains `i18n/en.json` and `i18n/de.json` (namespace `MM.OCTO_UI.*`). Every member of
+  `EntityFormsMessages` (`MM.OCTO_UI.ENTITY_FORMS.<member>`) and every text member of `RuntimeBrowserMessages`
+  (`MM.OCTO_UI.RUNTIME_BROWSER.<member>`) is resolved through the shared-ui hook `MM_TRANSLATE` / `MM_LANGUAGE`:
+  the `messages` input, route data and `RUNTIME_BROWSER_MESSAGES` still win, then the host's translation (a host key
+  wins over the package key), then the English default. Open forms relabel on a language switch without rebuilding
+  their controls. A host without `MM_TRANSLATE` sees exactly the English texts as before. New exports:
+  `injectEntityFormsMessages`, `translateEntityFormsMessages`, `entityFormsMessageKey`,
+  `injectRuntimeBrowserMessages`, `translateRuntimeBrowserMessages`, `runtimeBrowserMessageKey`.
+  `mm-runtime-browser-page` passes only the route's `RUNTIME_BROWSER_MESSAGES` to the browser (no longer the full
+  English defaults). Hosts register the package file in their translation loader (Refinery Studio: `octo-ui` in
+  `LIB_TRANSLATION_PACKAGES`).
+- **Libraries: raw-string ratchet in `npm run i18n:check` (AB#7095).** Hard-coded UI strings are counted per library
+  area with the Studio ratchet's heuristic against `scripts/i18n-raw-strings.baseline.json` (`npm run i18n:baseline`
+  lowers it); `MM.<LIB>.*` key literals must exist in the library's `en.json`; `i18n-raw-ok` marks deliberate raw
+  text. Details: `shared-ui/docs/i18n.md`.
 - **octo-meshboard: MeshBoard widgets read runtime queries in bounded pages (AB#10754).** `QueryExecutorService.executeRuntime`
   sends a `first` between 1 and 1000 (`QUERY_PAGE_LIMIT`) on every `executeRuntimeQuery` request, so widgets keep
   working when the asset repository's runtime query guard refuses queries without `first` (ASSET1007 under Enforce).

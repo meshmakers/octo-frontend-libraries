@@ -1,3 +1,4 @@
+import { MmTranslate, injectMmT } from '@meshmakers/shared-ui';
 import type { ListViewMessages } from '@meshmakers/shared-ui';
 import type { CkTypeSelectorInputMessages } from '../ck-type-selector-input/ck-type-selector-input.messages';
 import type { PropertyGridMessages } from '../property-grid/property-grid.messages';
@@ -419,3 +420,48 @@ export const DEFAULT_RUNTIME_BROWSER_MESSAGES: RuntimeBrowserMessages = {
   treeLoading: 'Loading…',
   treeLoadError: 'Could not load the entries. Select to retry.',
 };
+
+/** Prefix of the translation keys of {@link RuntimeBrowserMessages} in `octo-ui/i18n/*.json`. */
+export const RUNTIME_BROWSER_I18N_PREFIX = 'MM.OCTO_UI.RUNTIME_BROWSER';
+
+/** The text members of {@link DEFAULT_RUNTIME_BROWSER_MESSAGES} (the nested message objects excluded). */
+export type RuntimeBrowserTextMember = {
+  [K in keyof RuntimeBrowserMessages]-?: NonNullable<RuntimeBrowserMessages[K]> extends string ? K : never;
+}[keyof RuntimeBrowserMessages];
+
+/** The translation key of a text member, e.g. `MM.OCTO_UI.RUNTIME_BROWSER.back`. */
+export function runtimeBrowserMessageKey(member: RuntimeBrowserTextMember): string {
+  return `${RUNTIME_BROWSER_I18N_PREFIX}.${member}`;
+}
+
+/**
+ * The runtime browser texts in the host's language: every text member of
+ * {@link DEFAULT_RUNTIME_BROWSER_MESSAGES} is looked up through the shared-ui translation hook
+ * (`MM_TRANSLATE`); a member the host does not translate keeps its English default. Placeholders
+ * keep the `{name}` form the components fill in.
+ */
+export function translateRuntimeBrowserMessages(t: MmTranslate): RuntimeBrowserMessages {
+  const out: Record<string, string> = {};
+  for (const [member, value] of Object.entries(DEFAULT_RUNTIME_BROWSER_MESSAGES)) {
+    if (typeof value === 'string') {
+      out[member] = t(runtimeBrowserMessageKey(member as RuntimeBrowserTextMember), null, value);
+    }
+  }
+  return { ...DEFAULT_RUNTIME_BROWSER_MESSAGES, ...out };
+}
+
+/**
+ * A resolver for the runtime browser components (injection context only): host overrides
+ * (`messages` input, `RUNTIME_BROWSER_MESSAGES`) win, then the host's translation (`MM_TRANSLATE`),
+ * then the English defaults. It reads `MM_LANGUAGE`, so a `computed()` around it follows a
+ * language switch without a reload.
+ */
+export function injectRuntimeBrowserMessages(): (overrides?: Partial<RuntimeBrowserMessages> | null) => RuntimeBrowserMessages {
+  const t = injectMmT();
+  return (overrides) => {
+    const defined = overrides
+      ? Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined))
+      : {};
+    return { ...translateRuntimeBrowserMessages(t), ...defined };
+  };
+}
