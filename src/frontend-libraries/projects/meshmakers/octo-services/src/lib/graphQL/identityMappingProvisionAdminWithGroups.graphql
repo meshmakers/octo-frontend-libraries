@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/ExternalTenantUserMapping.ProvisionAdminWithGroups-1 (static); replaces the deprecated REST endpoint POST adminProvisioning/{targetTenantId}/withGroups.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityMappingProvisionAdminWithGroups($input: SystemIdentityExternalTenantUserMappingProvisionAdminWithGroupsMethodInput!) {
+  runtime {
+    systemIdentityExternalTenantUserMappings {
+      provisionAdminWithGroups(input: $input) {
+        invocationId
+        result { mappingRtId sourceTenantId sourceUserId sourceUserName roleIds groupNames outcome }
+      }
+    }
+  }
+}

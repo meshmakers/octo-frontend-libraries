@@ -258,6 +258,12 @@ and go away with F6.2 (AB#5707).
 | `addUserToGroup` / `removeUserFromGroup` | `Group.AddMember-1` / `RemoveMember-1` (`memberKind` `USER`, user rtId) | `PUT/DELETE groups/{rtId}/members/users/{userId}` |
 | `addClientToGroup` / `removeClientFromGroup` | `Group.AddMember-1` / `RemoveMember-1` (`memberKind` `CLIENT`, client id) | `PUT/DELETE groups/{rtId}/members/clients/{clientId}` |
 | `addGroupToGroup` / `removeGroupFromGroup` | `Group.AddChildGroup-1` / `RemoveChildGroup-1` | `PUT/DELETE groups/{rtId}/members/groups/{childGroupId}` |
+| `provisionCurrentUser(targetTenantId)` | `ExternalTenantUserMapping.ProvisionCurrentUser-1` (static, in the caller's tenant) | `POST adminProvisioning/{targetTenantId}/provisionCurrentUser` |
+| `createAdminProvisioning(targetTenantId, dto)` | `ExternalTenantUserMapping.ProvisionAdmin-1` | `POST adminProvisioning/{targetTenantId}` |
+| `createAdminProvisioningWithGroups(targetTenantId, dto)` | `ExternalTenantUserMapping.ProvisionAdminWithGroups-1` | `POST adminProvisioning/{targetTenantId}/withGroups` |
+| `deleteAdminProvisioning(targetTenantId, mappingRtId)` | `ExternalTenantUserMapping.RemoveAdminProvisioning-1` | `DELETE adminProvisioning/{targetTenantId}/{mappingRtId}` |
+| `createExternalTenantUserMapping(dto)` | `ExternalTenantUserMapping.CreateMapping-1` | `POST externalTenantUserMappings` |
+| `deleteExternalTenantUserMapping(rtId)` | `ExternalTenantUserMapping.DeleteMapping-1` | `DELETE externalTenantUserMappings/{rtId}` |
 
 - **Rule** (`IdentityService.runAdminMethod`, shared `CkMethodFallback` of `shared/ck-method-fallback.ts`, the same rule
   as the communication writes): a schema without the method or `METHOD_HANDLER_NOT_AVAILABLE` completes the request
@@ -275,6 +281,15 @@ and go away with F6.2 (AB#5707).
 - **Role ids**: the REST routes name roles by id, the methods by name. `createGroup` and `updateGroupRoles` read the
   names once with `identityRoleNamesByIds` (`systemIdentityRole(rtIds:)`); an id that names no readable role is
   `ROLE_NOT_FOUND` (`Role with id 'x' not found.`) and nothing is written.
+- **Admin provisioning and cross-tenant grants**: the mapping methods return `AdminProvisioningResult`, mapped to the
+  REST shape `ExternalTenantUserMappingDto` (`mappingRtId` → `id`). Admin provisioning refusals carry the texts of
+  `AdminProvisioningController` (`Tenant 'x' not found.`, `Tenant 'x' is still initializing. Please try again shortly.`,
+  `A mapping for this source user already exists` with `parameters.existingMappingId`, `Mapping 'm' not found in tenant
+  't'.`). The cross-tenant grant writes reject on **both** paths with the same `CrossTenantGrantError`:
+  `SOURCE_TENANT_NOT_PERMITTED` → `SourceTenantNotPermitted` (403), `UNKNOWN_GROUP` → `UnknownGroup` (400,
+  `unknownGroupIds`), `MAPPING_ALREADY_EXISTS` → `ExternalTenantUserMappingAlreadyExists` (409, `existingMappingId`),
+  `METHOD_FORBIDDEN` with `reason` `self-grant` / `role-not-held` / `last-administrator` → `RoleChangeRefused` (403/409,
+  `roleNames`), any other `METHOD_FORBIDDEN` → `Forbidden`; other refusals stay `IdentityMethodError`.
 - **Same outcome as REST**: a member or child group added twice, a non-member removed, an unknown user removed (and a
   client rtId that names nothing removed) stay a success, as the REST routes answered `200` without a change (the
   octo-cli does the same). The optional `context` (AB#10518) applies to the REST path only; method calls never toast.

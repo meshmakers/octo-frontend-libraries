@@ -13,6 +13,7 @@ import { OCTO_SILENT_ERRORS } from '../shared/octo-error-link';
 import { IdentityMethodError, METHOD_HANDLER_NOT_AVAILABLE_CODE } from '../shared/identity-method-error';
 import { CkMethodError } from '../shared/ck-method-error';
 import { ckMethodOrRestErrorMessageOf } from '../shared/ck-method-fallback';
+import { CrossTenantGrantError } from '../shared/crossTenantGrantError';
 
 /**
  * AB#10949: the identity admin writes run their CK methods through GraphQL and fall back to REST on a schema without the
@@ -336,6 +337,169 @@ describe('IdentityService admin CK methods (AB#10949)', () => {
         await service.addUserToGroup(groupId, userId);
 
         expect(calls.map(c => c.operationName)).toEqual(['identityGroupDeleteGroup', 'identityGroupAddMember']);
+      });
+    });
+  });
+
+  describe('admin provisioning and cross-tenant grants', () => {
+    const target = 'child-1';
+    const mappingId = '65f0c0ffee65f0c0ffee65e5';
+    const result = {
+      mappingRtId: mappingId, sourceTenantId: tenant, sourceUserId: userId, sourceUserName: 'alice',
+      roleIds: [roleA], groupNames: ['Admins'], outcome: 'created'
+    };
+    const mapping = {
+      id: mappingId, sourceTenantId: tenant, sourceUserId: userId, sourceUserName: 'alice', roleIds: [roleA],
+      groupNames: ['Admins']
+    };
+    const source = { sourceTenantId: tenant, sourceUserId: userId, sourceUserName: 'alice' };
+
+    describe('method path: the named method runs, no request reaches the deprecated REST endpoint', () => {
+      const cases: {
+        name: string;
+        run: (s: IdentityService) => Promise<unknown>;
+        operation: string;
+        field: string;
+        variables: Record<string, unknown>;
+        returns: unknown;
+      }[] = [
+        { name: 'provisionCurrentUser', run: s => s.provisionCurrentUser(target), operation: 'identityMappingProvisionCurrentUser',
+          field: 'provisionCurrentUser', variables: { input: { targetTenantId: target } }, returns: mapping },
+        { name: 'createAdminProvisioning', run: s => s.createAdminProvisioning(target, { ...source, roleIds: [roleA] }),
+          operation: 'identityMappingProvisionAdmin', field: 'provisionAdmin',
+          variables: { input: { targetTenantId: target, ...source, roleIds: [roleA] } }, returns: mapping },
+        { name: 'createAdminProvisioningWithGroups',
+          run: s => s.createAdminProvisioningWithGroups(target, { ...source, groupIds: [groupId] }),
+          operation: 'identityMappingProvisionAdminWithGroups', field: 'provisionAdminWithGroups',
+          variables: { input: { targetTenantId: target, ...source, groupIds: [groupId] } }, returns: mapping },
+        { name: 'deleteAdminProvisioning', run: s => s.deleteAdminProvisioning(target, mappingId),
+          operation: 'identityMappingRemoveAdminProvisioning', field: 'removeAdminProvisioning',
+          variables: { input: { targetTenantId: target, mappingRtId: mappingId } }, returns: undefined },
+        { name: 'createExternalTenantUserMapping',
+          run: s => s.createExternalTenantUserMapping({ ...source, roleIds: [roleA] }),
+          operation: 'identityMappingCreateMapping', field: 'createMapping',
+          variables: { input: { ...source, roleIds: [roleA], groupIds: null } }, returns: mapping },
+        { name: 'deleteExternalTenantUserMapping', run: s => s.deleteExternalTenantUserMapping(mappingId),
+          operation: 'identityMappingDeleteMapping', field: 'deleteMapping', variables: { rtId: mappingId },
+          returns: undefined }
+      ];
+
+      for (const c of cases) {
+        it(c.name, async () => {
+          respond = () => ok({ systemIdentityExternalTenantUserMappings: { [c.field]: { invocationId: 'i', result } } });
+
+          expect(await c.run(service)).toEqual(c.returns);
+
+          expect(calls.map(call => call.operationName)).toEqual([c.operation]);
+          expect(calls[0].variables).toEqual(c.variables);
+          expect(calls[0].context[OCTO_SILENT_ERRORS]).toBe(true);
+          httpMock.expectNone(() => true);
+        });
+      }
+    });
+
+    describe('admin provisioning refusals carry the REST texts', () => {
+      it('MAPPING_ALREADY_EXISTS keeps the existing mapping id', async () => {
+        respond = () => methodError('MAPPING_ALREADY_EXISTS', { existingMappingId: mappingId });
+
+        const error = await service.createAdminProvisioning(target, source).catch(e => e);
+
+        expect(error).toBeInstanceOf(IdentityMethodError);
+        expect(error.message).toBe('A mapping for this source user already exists');
+        expect(error.parameters['existingMappingId']).toBe(mappingId);
+        httpMock.expectNone(() => true);
+      });
+
+      it('TENANT_INITIALIZING and MAPPING_NOT_FOUND', async () => {
+        respond = () => methodError('TENANT_INITIALIZING');
+        expect((await service.provisionCurrentUser(target).catch(e => e)).message)
+          .toBe(`Tenant '${target}' is still initializing. Please try again shortly.`);
+
+        respond = () => methodError('MAPPING_NOT_FOUND');
+        expect((await service.deleteAdminProvisioning(target, mappingId).catch(e => e)).message)
+          .toBe(`Mapping '${mappingId}' not found in tenant '${target}'.`);
+      });
+    });
+
+    describe('cross-tenant grant refusals become the same CrossTenantGrantError as on REST', () => {
+      it('MAPPING_ALREADY_EXISTS', async () => {
+        respond = () => methodError('MAPPING_ALREADY_EXISTS', { existingMappingId: mappingId });
+
+        const error = await service.createExternalTenantUserMapping(source).catch(e => e);
+
+        expect(error).toBeInstanceOf(CrossTenantGrantError);
+        expect(error.kind).toBe('ExternalTenantUserMappingAlreadyExists');
+        expect(error.status).toBe(409);
+        expect(error.existingMappingId).toBe(mappingId);
+        httpMock.expectNone(() => true);
+      });
+
+      it('UNKNOWN_GROUP with the group ids', async () => {
+        respond = () => methodError('UNKNOWN_GROUP', { unknownGroupIds: `${groupId},${childId}` });
+
+        const error = await service.createExternalTenantUserMapping({ ...source, groupIds: [groupId, childId] })
+          .catch(e => e);
+
+        expect(error.kind).toBe('UnknownGroup');
+        expect(error.unknownGroupIds).toEqual([groupId, childId]);
+      });
+
+      it('SOURCE_TENANT_NOT_PERMITTED', async () => {
+        respond = () => methodError('SOURCE_TENANT_NOT_PERMITTED');
+
+        expect((await service.createExternalTenantUserMapping(source).catch(e => e)).kind).toBe('SourceTenantNotPermitted');
+      });
+
+      it('METHOD_FORBIDDEN of the role change guard and any other', async () => {
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'last-administrator' });
+        const lastAdmin = await service.deleteExternalTenantUserMapping(mappingId).catch(e => e);
+        expect(lastAdmin.kind).toBe('RoleChangeRefused');
+        expect(lastAdmin.status).toBe(409);
+        expect(lastAdmin.problemCode).toBe('last-administrator');
+
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'role-not-held', roleNames: 'TenantManagement,UserManagement' });
+        const notHeld = await service.createExternalTenantUserMapping(source).catch(e => e);
+        expect(notHeld.kind).toBe('RoleChangeRefused');
+        expect(notHeld.roleNames).toEqual(['TenantManagement', 'UserManagement']);
+
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'missing-role' });
+        expect((await service.createExternalTenantUserMapping(source).catch(e => e)).kind).toBe('Forbidden');
+        httpMock.expectNone(() => true);
+      });
+
+      it('an untyped refusal stays an IdentityMethodError', async () => {
+        respond = () => methodError('METHOD_TARGET_NOT_FOUND');
+
+        const error = await service.deleteExternalTenantUserMapping(mappingId).catch(e => e);
+
+        expect(error).toBeInstanceOf(IdentityMethodError);
+        expect(error.message).toBe(`Mapping '${mappingId}' not found.`);
+      });
+    });
+
+    describe('fallback', () => {
+      it('createExternalTenantUserMapping on REST sends the body as before and types its 409', async () => {
+        respond = () => schemaMismatch();
+
+        const call = service.createExternalTenantUserMapping({ ...source, roleIds: [roleA], groupIds: null }).catch(e => e);
+        const request = await expectRequest('POST', `${api}externalTenantUserMappings`);
+        expect(request.request.body).toEqual({ ...source, roleIds: [roleA] });
+        request.flush({ code: 'ExternalTenantUserMappingAlreadyExists', existingMappingId: mappingId, title: 'exists' },
+          { status: 409, statusText: 'Conflict' });
+
+        const error = await call;
+        expect(error).toBeInstanceOf(CrossTenantGrantError);
+        expect(error.kind).toBe('ExternalTenantUserMappingAlreadyExists');
+        expect(info).toHaveBeenCalledTimes(1);
+      });
+
+      it('provisionCurrentUser falls back on METHOD_HANDLER_NOT_AVAILABLE and returns the REST answer', async () => {
+        respond = () => methodError(METHOD_HANDLER_NOT_AVAILABLE_CODE);
+
+        const call = service.provisionCurrentUser(target);
+        (await expectRequest('POST', `${api}adminProvisioning/${target}/provisionCurrentUser`)).flush(mapping);
+
+        expect(await call).toEqual(mapping);
       });
     });
   });

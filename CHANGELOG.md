@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: admin provisioning and cross-tenant grant writes run their CK methods, with a REST fallback
+  (AB#10949).** `IdentityService.provisionCurrentUser`, `createAdminProvisioning`, `createAdminProvisioningWithGroups`,
+  `deleteAdminProvisioning`, `createExternalTenantUserMapping` and `deleteExternalTenantUserMapping` call
+  `System.Identity/ExternalTenantUserMapping.ProvisionCurrentUser/ProvisionAdmin/ProvisionAdminWithGroups/
+  RemoveAdminProvisioning/CreateMapping/DeleteMapping`; results keep the `ExternalTenantUserMappingDto` shape. The
+  cross-tenant grant writes reject with the same `CrossTenantGrantError` kinds on both paths.
 - **octo-services: the identity group writes run their CK methods, with a REST fallback (AB#10949).** `IdentityService`
   `createGroup`, `updateGroup`, `deleteGroup`, `updateGroupRoles`, `addUserToGroup`, `removeUserFromGroup`,
   `addClientToGroup`, `removeClientFromGroup`, `addGroupToGroup` and `removeGroupFromGroup` call `System.Identity/Group.*`

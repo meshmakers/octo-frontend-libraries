@@ -25,6 +25,7 @@ import {
   SourceUserLookupResultDto
 } from '../shared/externalTenantUserMappingDto';
 import {
+  CrossTenantGrantError,
   CrossTenantGrantProblemCodes,
   CrossTenantGrantRoute,
   isHttpErrorLike,
@@ -133,6 +134,37 @@ import {
   IdentityGroupRemoveChildGroupMutationVariablesDto
 } from '../graphQL/identityGroupRemoveChildGroup';
 
+import {
+  IdentityMappingProvisionAdminDocumentDto,
+  IdentityMappingProvisionAdminMutationDto,
+  IdentityMappingProvisionAdminMutationVariablesDto
+} from '../graphQL/identityMappingProvisionAdmin';
+import {
+  IdentityMappingProvisionAdminWithGroupsDocumentDto,
+  IdentityMappingProvisionAdminWithGroupsMutationDto,
+  IdentityMappingProvisionAdminWithGroupsMutationVariablesDto
+} from '../graphQL/identityMappingProvisionAdminWithGroups';
+import {
+  IdentityMappingProvisionCurrentUserDocumentDto,
+  IdentityMappingProvisionCurrentUserMutationDto,
+  IdentityMappingProvisionCurrentUserMutationVariablesDto
+} from '../graphQL/identityMappingProvisionCurrentUser';
+import {
+  IdentityMappingRemoveAdminProvisioningDocumentDto,
+  IdentityMappingRemoveAdminProvisioningMutationDto,
+  IdentityMappingRemoveAdminProvisioningMutationVariablesDto
+} from '../graphQL/identityMappingRemoveAdminProvisioning';
+import {
+  IdentityMappingCreateMappingDocumentDto,
+  IdentityMappingCreateMappingMutationDto,
+  IdentityMappingCreateMappingMutationVariablesDto
+} from '../graphQL/identityMappingCreateMapping';
+import {
+  IdentityMappingDeleteMappingDocumentDto,
+  IdentityMappingDeleteMappingMutationDto,
+  IdentityMappingDeleteMappingMutationVariablesDto
+} from '../graphQL/identityMappingDeleteMapping';
+
 /** Identity user operations that run a CK method through GraphQL and fall back to REST (AB#8864, AB#8863). */
 export type IdentityUserMethodOperation =
   'createUser' | 'resetPassword' | 'updateUserRoles' | 'addUserToRole' | 'removeRoleFromUser' | 'mergeUsers';
@@ -141,7 +173,9 @@ export type IdentityUserMethodOperation =
 export type IdentityAdminMethodOperation =
   | 'createGroup' | 'updateGroup' | 'deleteGroup' | 'updateGroupRoles'
   | 'addUserToGroup' | 'removeUserFromGroup' | 'addClientToGroup' | 'removeClientFromGroup'
-  | 'addGroupToGroup' | 'removeGroupFromGroup';
+  | 'addGroupToGroup' | 'removeGroupFromGroup'
+  | 'provisionCurrentUser' | 'createAdminProvisioning' | 'createAdminProvisioningWithGroups' | 'deleteAdminProvisioning'
+  | 'createExternalTenantUserMapping' | 'deleteExternalTenantUserMapping';
 
 /** A 24-digit hex runtime id (OctoObjectId). */
 const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
@@ -154,6 +188,83 @@ function groupNotFoundMessage(rtId: string): string {
 /** Text of the group member REST endpoints for an unknown client. */
 function clientNotFoundMessage(clientId: string): string {
   return `Client '${clientId}' not found. Name the client by its client id or by its rtId.`;
+}
+
+/** The `AdminProvisioningResult` of the mapping methods in the shape of the REST answer (`ExternalTenantUserMappingDto`). */
+function mappingOf(result: {
+  mappingRtId: string;
+  sourceTenantId: string;
+  sourceUserId: string;
+  sourceUserName: string;
+  roleIds: string[];
+  groupNames: string[];
+} | null | undefined): ExternalTenantUserMappingDto | null {
+  if (!result) {
+    return null;
+  }
+  return {
+    id: result.mappingRtId,
+    sourceTenantId: result.sourceTenantId,
+    sourceUserId: result.sourceUserId,
+    sourceUserName: result.sourceUserName,
+    roleIds: [...result.roleIds],
+    groupNames: [...result.groupNames]
+  };
+}
+
+/** Texts of the admin provisioning REST routes for the method codes they map (`AdminProvisioningController`). */
+function adminProvisioningMessages(targetTenantId: string): IdentityMethodMessages {
+  return {
+    TENANT_NOT_FOUND: `Tenant '${targetTenantId}' not found.`,
+    TENANT_INITIALIZING: `Tenant '${targetTenantId}' is still initializing. Please try again shortly.`,
+    MAPPING_ALREADY_EXISTS: 'A mapping for this source user already exists',
+    CALLER_NOT_A_USER: parameters => parameters['missing'] === 'tenant'
+      ? 'Cannot determine source tenant from token.'
+      : 'Cannot determine user identity from token.',
+    HOME_IDENTITY_UNRESOLVED: 'Home identity of the cross-tenant user could not be resolved'
+  };
+}
+
+/** REST status of the role change guard's refusals (`METHOD_FORBIDDEN` `reason`), as the mapping routes answer them. */
+const ROLE_CHANGE_STATUS: Readonly<Record<string, number>> = {
+  'self-grant': 403,
+  'role-not-held': 403,
+  'last-administrator': 409
+};
+
+/**
+ * The {@link CrossTenantGrantError} the cross-tenant grant REST routes answer for a method refusal (AB#10949), or `null`
+ * for a refusal they do not type: `SOURCE_TENANT_NOT_PERMITTED` (403), `UNKNOWN_GROUP` (400, `unknownGroupIds` from the
+ * comma-separated parameter), `MAPPING_ALREADY_EXISTS` (409, `existingMappingId`), `METHOD_FORBIDDEN` with a role change
+ * `reason` (`RoleChangeRefused`, `roleNames`) and any other `METHOD_FORBIDDEN` (`Forbidden`).
+ */
+function crossTenantGrantErrorOfMethod(error: IdentityMethodError): CrossTenantGrantError | null {
+  const list = (value: string | undefined): string[] =>
+    (value ?? '').split(',').map(entry => entry.trim()).filter(entry => entry.length > 0);
+  switch (error.code) {
+    case 'SOURCE_TENANT_NOT_PERMITTED':
+      return new CrossTenantGrantError('SourceTenantNotPermitted', 403,
+        CrossTenantGrantProblemCodes.SourceTenantNotPermitted, 'Source tenant not permitted');
+    case 'UNKNOWN_GROUP':
+      return new CrossTenantGrantError('UnknownGroup', 400, CrossTenantGrantProblemCodes.UnknownGroup, 'Unknown group',
+        {unknownGroupIds: list(error.parameters['unknownGroupIds'])});
+    case 'MAPPING_ALREADY_EXISTS':
+      return new CrossTenantGrantError('ExternalTenantUserMappingAlreadyExists', 409,
+        CrossTenantGrantProblemCodes.ExternalTenantUserMappingAlreadyExists,
+        'A mapping for this source user already exists',
+        {existingMappingId: error.parameters['existingMappingId'] || undefined});
+    case 'METHOD_FORBIDDEN': {
+      const reason = error.parameters['reason'] ?? '';
+      if (Object.hasOwn(ROLE_CHANGE_STATUS, reason)) {
+        const roleNames = list(error.parameters['roleNames']);
+        return new CrossTenantGrantError('RoleChangeRefused', ROLE_CHANGE_STATUS[reason], reason, error.message,
+          roleNames.length > 0 ? {roleNames} : {});
+      }
+      return new CrossTenantGrantError('Forbidden', 403, null, error.message);
+    }
+    default:
+      return null;
+  }
 }
 
 @Injectable({
@@ -1683,9 +1794,25 @@ export class IdentityService {
     return null;
   }
 
+  /**
+   * Provisions the calling user as an administrator of the target tenant. Runs the CK method
+   * `System.Identity/ExternalTenantUserMapping.ProvisionCurrentUser-1` (static, in the caller's tenant) and falls back to
+   * `POST adminProvisioning/{targetTenantId}/provisionCurrentUser` where the method is not available (AB#10949, see
+   * {@link runAdminMethod}).
+   *
+   * @throws IdentityMethodError on the method path (`TENANT_NOT_FOUND`, `TENANT_INITIALIZING`, `CALLER_NOT_A_USER`,
+   *   `HOME_IDENTITY_UNRESOLVED`, ...) with the REST texts; the `HttpErrorResponse` on the REST path.
+   */
   async provisionCurrentUser(targetTenantId: string): Promise<ExternalTenantUserMappingDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('provisionCurrentUser', async () => {
+      const data = await this.mutate<IdentityMappingProvisionCurrentUserMutationDto, IdentityMappingProvisionCurrentUserMutationVariablesDto>(
+        IdentityMappingProvisionCurrentUserDocumentDto, {input: {targetTenantId}});
+      return mappingOf(data?.runtime?.systemIdentityExternalTenantUserMappings?.provisionCurrentUser?.result);
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.post<ExternalTenantUserMappingDto>(
           baseUrl + `adminProvisioning/${encodeURIComponent(targetTenantId)}/provisionCurrentUser`, null, {
@@ -1693,13 +1820,35 @@ export class IdentityService {
           })
       );
       return response.body;
-    }
-    return null;
+    }, adminProvisioningMessages(targetTenantId));
   }
 
+  /**
+   * Provisions a user of an ancestor tenant as an administrator of the target tenant (with roles). Runs the CK method
+   * `System.Identity/ExternalTenantUserMapping.ProvisionAdmin-1` and falls back to `POST adminProvisioning/{targetTenantId}`
+   * where the method is not available (AB#10949, see {@link runAdminMethod}).
+   *
+   * @throws IdentityMethodError on the method path (`MAPPING_ALREADY_EXISTS` with `parameters.existingMappingId`,
+   *   `SOURCE_TENANT_NOT_ANCESTOR`, `TENANT_NOT_FOUND`, ...); the `HttpErrorResponse` on the REST path.
+   */
   async createAdminProvisioning(targetTenantId: string, dto: CreateExternalTenantUserMappingDto): Promise<ExternalTenantUserMappingDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('createAdminProvisioning', async () => {
+      const data = await this.mutate<IdentityMappingProvisionAdminMutationDto, IdentityMappingProvisionAdminMutationVariablesDto>(
+        IdentityMappingProvisionAdminDocumentDto, {
+          input: {
+            targetTenantId,
+            sourceTenantId: dto.sourceTenantId,
+            sourceUserId: dto.sourceUserId,
+            sourceUserName: dto.sourceUserName,
+            roleIds: dto.roleIds ?? null
+          }
+        });
+      return mappingOf(data?.runtime?.systemIdentityExternalTenantUserMappings?.provisionAdmin?.result);
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.post<ExternalTenantUserMappingDto>(
           baseUrl + `adminProvisioning/${encodeURIComponent(targetTenantId)}`, dto, {
@@ -1707,20 +1856,36 @@ export class IdentityService {
           })
       );
       return response.body;
-    }
-    return null;
+    }, adminProvisioningMessages(targetTenantId));
   }
 
+  /**
+   * Removes an admin provisioning (the mapping) from the target tenant. Runs the CK method
+   * `System.Identity/ExternalTenantUserMapping.RemoveAdminProvisioning-1` and falls back to
+   * `DELETE adminProvisioning/{targetTenantId}/{mappingRtId}` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`MAPPING_NOT_FOUND`, `TENANT_NOT_FOUND`, `METHOD_FORBIDDEN`, ...);
+   *   the `HttpErrorResponse` on the REST path.
+   */
   async deleteAdminProvisioning(targetTenantId: string, mappingRtId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return;
+    }
+    await this.runAdminMethod('deleteAdminProvisioning', async () => {
+      await this.mutate<IdentityMappingRemoveAdminProvisioningMutationDto, IdentityMappingRemoveAdminProvisioningMutationVariablesDto>(
+        IdentityMappingRemoveAdminProvisioningDocumentDto, {input: {targetTenantId, mappingRtId}});
+    }, async () => {
       await firstValueFrom(
         this.httpClient.delete<void>(
           baseUrl + `adminProvisioning/${encodeURIComponent(targetTenantId)}/${encodeURIComponent(mappingRtId)}`, {
             observe: 'response'
           })
       );
-    }
+    }, {
+      ...adminProvisioningMessages(targetTenantId),
+      MAPPING_NOT_FOUND: `Mapping '${mappingRtId}' not found in tenant '${targetTenantId}'.`
+    });
   }
 
   /**
@@ -1786,13 +1951,33 @@ export class IdentityService {
   }
 
   /**
-   * Creates a cross-tenant user mapping and makes it a member of the given target-tenant groups, so
-   * the user inherits the groups' roles.
+   * Creates a cross-tenant user mapping in the target tenant and makes it a member of the given target-tenant groups, so
+   * the user inherits the groups' roles. Runs the CK method
+   * `System.Identity/ExternalTenantUserMapping.ProvisionAdminWithGroups-1` and falls back to
+   * `POST adminProvisioning/{targetTenantId}/withGroups` where the method is not available (AB#10949).
+   *
+   * @throws IdentityMethodError on the method path (`MAPPING_ALREADY_EXISTS`, `SOURCE_TENANT_NOT_ANCESTOR`,
+   *   `TENANT_NOT_FOUND`, ...); the `HttpErrorResponse` on the REST path.
    */
   async createAdminProvisioningWithGroups(
     targetTenantId: string, dto: CreateExternalTenantUserGroupMappingDto): Promise<ExternalTenantUserMappingDto | null> {
     const baseUrl = await this.getApiBaseUrl();
-    if (baseUrl) {
+    if (!baseUrl) {
+      return null;
+    }
+    return this.runAdminMethod('createAdminProvisioningWithGroups', async () => {
+      const data = await this.mutate<IdentityMappingProvisionAdminWithGroupsMutationDto, IdentityMappingProvisionAdminWithGroupsMutationVariablesDto>(
+        IdentityMappingProvisionAdminWithGroupsDocumentDto, {
+          input: {
+            targetTenantId,
+            sourceTenantId: dto.sourceTenantId,
+            sourceUserId: dto.sourceUserId,
+            sourceUserName: dto.sourceUserName,
+            groupIds: dto.groupIds ?? null
+          }
+        });
+      return mappingOf(data?.runtime?.systemIdentityExternalTenantUserMappings?.provisionAdminWithGroups?.result);
+    }, async () => {
       const response = await firstValueFrom(
         this.httpClient.post<ExternalTenantUserMappingDto>(
           baseUrl + `adminProvisioning/${encodeURIComponent(targetTenantId)}/withGroups`, dto, {
@@ -1800,8 +1985,7 @@ export class IdentityService {
           })
       );
       return response.body;
-    }
-    return null;
+    }, adminProvisioningMessages(targetTenantId));
   }
 
   // ========================================
@@ -1846,14 +2030,15 @@ export class IdentityService {
   }
 
   /**
-   * Grants a user of a source tenant access to the current tenant — `POST .../externalTenantUserMappings`.
-   * `groupIds` (groups of the current tenant, AB#8343) is sent only when set; `null`/`undefined` leaves the
-   * body as before. Take `sourceUserId`/`sourceUserName` from {@link lookupSourceUser}.
+   * Grants a user of a source tenant access to the current tenant. Runs the CK method
+   * `System.Identity/ExternalTenantUserMapping.CreateMapping-1` (AB#10949, see {@link runAdminMethod}) and falls back to
+   * `POST .../externalTenantUserMappings` where the method is not available. `groupIds` (groups of the current tenant,
+   * AB#8343) is sent only when set. Take `sourceUserId`/`sourceUserName` from {@link lookupSourceUser}.
    *
    * @returns The stored mapping (`groupNames` filled), or `null` when no identity URL is configured.
-   * @throws CrossTenantGrantError `SourceTenantNotPermitted`, `UnknownGroup` (with `unknownGroupIds`),
+   * @throws CrossTenantGrantError on both paths: `SourceTenantNotPermitted`, `UnknownGroup` (with `unknownGroupIds`),
    *   `ExternalTenantUserMappingAlreadyExists` (with `existingMappingId`), `RoleChangeRefused`, `Forbidden`.
-   * @throws HttpErrorResponse for every other answer.
+   * @throws IdentityMethodError for another method refusal; HttpErrorResponse for every other REST answer.
    */
   async createExternalTenantUserMapping(dto: CreateExternalTenantUserMappingDto): Promise<ExternalTenantUserMappingDto | null> {
     const baseUrl = await this.getApiBaseUrl();
@@ -1862,15 +2047,29 @@ export class IdentityService {
     }
     const {groupIds, ...rest} = dto;
     const body: CreateExternalTenantUserMappingDto = groupIds == null ? rest : {...rest, groupIds};
-    try {
-      const response = await firstValueFrom(
-        this.httpClient.post<ExternalTenantUserMappingDto>(
-          baseUrl + 'externalTenantUserMappings', body,
-          {observe: 'response', context: IdentityService.callerHandles403()}));
-      return response.body;
-    } catch (error) {
-      throw IdentityService.crossTenantGrantErrorOr(error, 'mapping');
-    }
+    return this.runCrossTenantGrantMethod('createExternalTenantUserMapping', async () => {
+      const data = await this.mutate<IdentityMappingCreateMappingMutationDto, IdentityMappingCreateMappingMutationVariablesDto>(
+        IdentityMappingCreateMappingDocumentDto, {
+          input: {
+            sourceTenantId: dto.sourceTenantId,
+            sourceUserId: dto.sourceUserId,
+            sourceUserName: dto.sourceUserName,
+            roleIds: dto.roleIds ?? null,
+            groupIds: groupIds ?? null
+          }
+        });
+      return mappingOf(data?.runtime?.systemIdentityExternalTenantUserMappings?.createMapping?.result);
+    }, async () => {
+      try {
+        const response = await firstValueFrom(
+          this.httpClient.post<ExternalTenantUserMappingDto>(
+            baseUrl + 'externalTenantUserMappings', body,
+            {observe: 'response', context: IdentityService.callerHandles403()}));
+        return response.body;
+      } catch (error) {
+        throw IdentityService.crossTenantGrantErrorOr(error, 'mapping');
+      }
+    });
   }
 
   /**
@@ -1909,24 +2108,49 @@ export class IdentityService {
   }
 
   /**
-   * Removes a cross-tenant grant of the current tenant — `DELETE .../externalTenantUserMappings/{rtId}`.
-   * The next token exchange of that user into this tenant is refused (AB#8344).
+   * Removes a cross-tenant grant of the current tenant. Runs the CK method
+   * `System.Identity/ExternalTenantUserMapping.DeleteMapping-1` (AB#10949) and falls back to
+   * `DELETE .../externalTenantUserMappings/{rtId}` where the method is not available. The next token exchange of that
+   * user into this tenant is refused (AB#8344).
    *
-   * @throws CrossTenantGrantError `RoleChangeRefused` (e.g. `409 last-administrator`), `Forbidden`.
-   * @throws HttpErrorResponse for every other answer (404 for an unknown mapping id, 401, 5xx).
+   * @throws CrossTenantGrantError on both paths: `RoleChangeRefused` (e.g. `last-administrator`), `Forbidden`.
+   * @throws IdentityMethodError for another method refusal (`METHOD_TARGET_NOT_FOUND` for an unknown mapping id);
+   *   HttpErrorResponse for every other REST answer (404 for an unknown mapping id, 401, 5xx).
    */
   async deleteExternalTenantUserMapping(rtId: string): Promise<void> {
     const baseUrl = await this.getApiBaseUrl();
     if (!baseUrl) {
       return;
     }
+    await this.runCrossTenantGrantMethod('deleteExternalTenantUserMapping', async () => {
+      await this.mutate<IdentityMappingDeleteMappingMutationDto, IdentityMappingDeleteMappingMutationVariablesDto>(
+        IdentityMappingDeleteMappingDocumentDto, {rtId});
+    }, async () => {
+      try {
+        await firstValueFrom(
+          this.httpClient.delete<void>(
+            baseUrl + `externalTenantUserMappings/${encodeURIComponent(rtId)}`,
+            {observe: 'response', context: IdentityService.callerHandles403()}));
+      } catch (error) {
+        throw IdentityService.crossTenantGrantErrorOr(error, 'mapping');
+      }
+    }, {[METHOD_TARGET_NOT_FOUND_CODE]: `Mapping '${rtId}' not found.`});
+  }
+
+  /**
+   * {@link runAdminMethod} for the cross-tenant grant writes: the method refusals the REST routes answer with a typed
+   * problem become the same {@link CrossTenantGrantError} (AB#10949), so a page branches on `kind` whichever path ran.
+   */
+  private async runCrossTenantGrantMethod<T>(
+    operation: 'createExternalTenantUserMapping' | 'deleteExternalTenantUserMapping',
+    method: () => Promise<T>,
+    rest: () => Promise<T>,
+    messages: IdentityMethodMessages = {}
+  ): Promise<T> {
     try {
-      await firstValueFrom(
-        this.httpClient.delete<void>(
-          baseUrl + `externalTenantUserMappings/${encodeURIComponent(rtId)}`,
-          {observe: 'response', context: IdentityService.callerHandles403()}));
+      return await this.runAdminMethod(operation, method, rest, messages);
     } catch (error) {
-      throw IdentityService.crossTenantGrantErrorOr(error, 'mapping');
+      throw error instanceof IdentityMethodError ? crossTenantGrantErrorOfMethod(error) ?? error : error;
     }
   }
 

@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/ExternalTenantUserMapping.ProvisionCurrentUser-1 (static); replaces the deprecated REST endpoint POST adminProvisioning/{targetTenantId}/provisionCurrentUser.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityMappingProvisionCurrentUser($input: SystemIdentityExternalTenantUserMappingProvisionCurrentUserMethodInput!) {
+  runtime {
+    systemIdentityExternalTenantUserMappings {
+      provisionCurrentUser(input: $input) {
+        invocationId
+        result { mappingRtId sourceTenantId sourceUserId sourceUserName roleIds groupNames outcome }
+      }
+    }
+  }
+}
