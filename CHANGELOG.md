@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui: command palette clipboard notifications follow a language switch.** `PaletteNavigationService`
+  resolves `COMMAND_PALETTE_MESSAGES` when it copies instead of once at construction, so a host whose messages
+  follow its active language (getters over its translations) shows "copied" / "copy failed" in the language of the
+  moment. No API change.
+
 - **octo-ui: German terminology follows the Studio glossary (AB#6164).** `i18n/de.json` writes "Dienstkonto" /
   "Dienstkonten" instead of "Servicekonto" (seeded service account form, MCP server form hints) and "Tenant-Kontext"
   instead of "Mandantenkontext"; the SAP `client` field keeps "Mandant" (SAP's own term). Texts only, no key changes.
