@@ -14,6 +14,25 @@ const distDir = join(workspaceDir, 'dist/meshmakers/octo-theme');
 const sourceDir = join(workspaceDir, 'projects/meshmakers/octo-ui/src/lib/runtime-browser/styles');
 const nodeModulesDir = join(workspaceDir, 'node_modules');
 
+// Sass comments are not loads: the usage examples in the header of _theme.scss quote `@use "styles/…"`.
+// Block comments go first, then line comments (`//` not preceded by `:`, so `url(http://…)` stays).
+const stripScssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+// The module loads of a Sass file, comments left out.
+const sassLoads = (text) =>
+  [...stripScssComments(text).matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)].map((match) => match[1]);
+
+test('sassLoads ignores loads quoted in comments and keeps real ones', () => {
+  const text = [
+    '// @use "styles/_with-kendo.scss" as octo;',
+    '/* @forward "@meshmakers/octo-ui/x"; */',
+    '@use "sass:map";',
+    '@use "@progress/kendo-angular-grid/x" as grid; // trailing comment',
+    '$u: url(http://example.invalid/a.woff2);',
+  ].join('\n');
+  assert.deepEqual(sassLoads(text), ['sass:map', '@progress/kendo-angular-grid/x']);
+});
+
 test('the package is built', () => {
   assert.ok(existsSync(join(distDir, 'package.json')), `run build.mjs first: ${distDir} is missing`);
 });
@@ -43,8 +62,7 @@ test('the package has no runtime dependency and only the Kendo Material theme as
 test('no theme file reaches outside the theme folder or into another @meshmakers package', () => {
   for (const name of readdirSync(join(distDir, 'scss'))) {
     const text = readFileSync(join(distDir, 'scss', name), 'utf8');
-    for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
-      const target = match[1];
+    for (const target of sassLoads(text)) {
       const allowed = target.startsWith('sass:') || target.startsWith('@progress/kendo-theme-material/') || !/[/@]/.test(target.replace(/^_/, ''));
       assert.ok(allowed, `${name} loads ${target}`);
     }
