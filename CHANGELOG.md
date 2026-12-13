@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-services: a refused identity method names its reason (AB#10949).** `METHOD_FORBIDDEN` of an identity method
+  (`identityMethodErrorOf`, `methodFailureOf`) no longer carries the gateway's bare `The CK method call failed:
+  METHOD_FORBIDDEN`: its message is the role change guard's sentence for `parameters.reason` (the REST problem title),
+  else a general sentence, followed by code and reason, e.g. `You cannot grant additional roles to yourself.
+  (METHOD_FORBIDDEN: self-grant)`. New export `methodForbiddenMessage`, `METHOD_FORBIDDEN_CODE`.
 - **octo-services: client, identity provider, e-mail domain group rule and data permission writes run their CK methods,
   with a REST fallback (AB#10949).** `IdentityService.createClient`, `updateClient`, `deleteClient`, `updateClientRoles`,
   `addClientToRole`, `removeRoleFromClient`, `provisionClientInExistingTenants`, `provisionClientInTenant`,

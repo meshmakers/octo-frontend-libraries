@@ -301,8 +301,12 @@ and go away with F6.2 (AB#5707).
   (`self-grant`, `role-not-held`, `last-administrator`). Texts are worded like the replaced REST endpoint where it had
   one (`A group with name 'x' already exists.`, `Role with id 'x' not found.`, `A group cannot be a member of itself.`,
   `Adding this group would create a circular reference.`, `User 'x' not found.`, `Client 'x' not found. ...`,
-  `Child group not found.`, `Role name 'x' is already taken.`, `Role 'x' not found.`); other codes keep the gateway's
-  message. Helper: `identityMethodErrorOf(error, messages)`.
+  `Child group not found.`, `Role name 'x' is already taken.`, `Role 'x' not found.`). A `METHOD_FORBIDDEN` without a
+  text of its own reads `methodForbiddenMessage(parameters)`: the role change guard's sentence for its `reason` (the REST
+  problem title: `self-grant`, `role-not-held` with the role names, `last-administrator`, `built-in-role`), else
+  `You are not allowed to make this change.`, followed by `(METHOD_FORBIDDEN: <reason>)` — never the gateway's bare
+  `The CK method call failed: METHOD_FORBIDDEN` (also for the user methods, `methodFailureOf`). Other codes keep the
+  gateway's message. Helper: `identityMethodErrorOf(error, messages)`.
 - **Role ids**: the REST routes name roles by id, the methods by name. `createGroup` and `updateGroupRoles` read the
   names once with `identityRoleNamesByIds` (`systemIdentityRole(rtIds:)`); an id that names no readable role is
   `ROLE_NOT_FOUND` (`Role with id 'x' not found.`) and nothing is written.

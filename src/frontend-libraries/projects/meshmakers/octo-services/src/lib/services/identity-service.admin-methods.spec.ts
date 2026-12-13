@@ -234,6 +234,37 @@ describe('IdentityService admin CK methods (AB#10949)', () => {
         expect(error).toBeInstanceOf(IdentityMethodError);
         expect(error.code).toBe('METHOD_FORBIDDEN');
         expect(error.parameters).toEqual({ reason: 'self-grant', detail: 'platform-role' });
+        expect(error.message).toBe('You cannot grant additional roles to yourself. (METHOD_FORBIDDEN: self-grant)');
+        httpMock.expectNone(() => true);
+      });
+
+      it('a refused member change carries the guard sentence, code and reason instead of the gateway text', async () => {
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'self-grant', detail: 'platform-role' });
+        const selfGrant = await service.addUserToGroup(groupId, 'u1').catch(e => e);
+        expect(selfGrant).toBeInstanceOf(IdentityMethodError);
+        expect(selfGrant.message).toBe('You cannot grant additional roles to yourself. (METHOD_FORBIDDEN: self-grant)');
+        expect(selfGrant.message).not.toContain('The CK method call failed');
+
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'role-not-held', roleNames: 'TenantManagement,UserManagement' });
+        expect((await service.addGroupToGroup(groupId, 'g2').catch(e => e)).message).toBe(
+          'You cannot grant built-in roles you do not hold yourself: TenantManagement, UserManagement. (METHOD_FORBIDDEN: role-not-held)');
+
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'last-administrator' });
+        expect((await service.removeUserFromGroup(groupId, 'u1').catch(e => e)).message).toBe(
+          'This change would leave the tenant without a user administrator (a user who holds UserManagement).' +
+          ' (METHOD_FORBIDDEN: last-administrator)');
+
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'built-in-role', roleNames: 'UserManagement' });
+        expect((await service.deleteGroup(groupId).catch(e => e)).message).toBe(
+          'Built-in roles cannot be renamed or deleted: UserManagement. (METHOD_FORBIDDEN: built-in-role)');
+
+        respond = () => methodError('METHOD_FORBIDDEN', { reason: 'data-permission' });
+        expect((await service.removeUserFromGroup(groupId, 'u1').catch(e => e)).message).toBe(
+          'You are not allowed to make this change. (METHOD_FORBIDDEN: data-permission)');
+
+        respond = () => methodError('METHOD_FORBIDDEN');
+        expect((await service.removeUserFromGroup(groupId, 'u1').catch(e => e)).message).toBe(
+          'You are not allowed to make this change. (METHOD_FORBIDDEN)');
         httpMock.expectNone(() => true);
       });
 
