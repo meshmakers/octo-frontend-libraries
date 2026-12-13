@@ -1,0 +1,12 @@
+# AB#10949: reads the names of roles by their rtIds. The identity REST endpoints name roles by id, the CK methods
+# (Group.CreateGroup-1, Group.SetRoles-1, Client.SetRoles-1) by name; IdentityService resolves the ids the caller passes.
+query identityRoleNamesByIds($rtIds: [OctoObjectId]!, $first: Int) {
+  runtime {
+    systemIdentityRole(rtIds: $rtIds, first: $first) {
+      items {
+        rtId
+        name
+      }
+    }
+  }
+}

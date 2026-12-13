@@ -1,0 +1,10 @@
+# AB#10949: CK method System.Communication/DataFlow.Deploy-1; replaces the deprecated REST endpoint POST dataFlow/deploy. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationDataFlowDeploy($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationDataFlows {
+      deploy(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/Client.CleanOverlayEntries-1 (static); replaces the deprecated REST endpoint DELETE clients/cleanOverlayEntries.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityClientCleanOverlayEntries($input: SystemIdentityClientCleanOverlayEntriesMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      cleanOverlayEntries(input: $input) {
+        invocationId
+        result { overlayName clientsAffected totalEntriesRemoved clientResults { clientId redirectUrisRemoved postLogoutRedirectUrisRemoved allowedCorsOriginsRemoved } }
+      }
+    }
+  }
+}

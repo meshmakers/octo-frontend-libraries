@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/Role.CreateRole-1 (static, result = rtId of the new role); replaces the deprecated REST endpoint POST roles.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityRoleCreateRole($input: SystemIdentityRoleCreateRoleMethodInput!) {
+  runtime {
+    systemIdentityRoles {
+      createRole(input: $input) {
+        invocationId
+        result
+      }
+    }
+  }
+}

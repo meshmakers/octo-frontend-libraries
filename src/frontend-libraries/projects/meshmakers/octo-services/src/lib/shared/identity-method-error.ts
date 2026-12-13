@@ -8,9 +8,40 @@
  * text.
  */
 import {isHttpErrorLike} from './crossTenantGrantError';
+import {CkMethodError} from './ck-method-error';
 
 /** The gateway answers this code when no handler serves the method, e.g. the password methods are switched off. */
 export const METHOD_HANDLER_NOT_AVAILABLE_CODE = 'METHOD_HANDLER_NOT_AVAILABLE';
+/** The gateway or the handler refused the call; `parameters.reason` says why (`self-grant`, `role-not-held`, ...). */
+export const METHOD_FORBIDDEN_CODE = 'METHOD_FORBIDDEN';
+
+/**
+ * Titles of the identity role change guard per `reason`, the same sentences as the `title` of the REST 403/409 problem
+ * (`RoleChangeDecision.Title` of the identity service), so a refusal reads the same on both paths (AB#10949).
+ */
+const ROLE_CHANGE_REFUSAL_TITLES: Readonly<Record<string, (roleNames: string) => string>> = {
+  'self-grant': () => 'You cannot grant additional roles to yourself.',
+  'role-not-held': roleNames => `You cannot grant built-in roles you do not hold yourself: ${roleNames}.`,
+  'last-administrator': () =>
+    'This change would leave the tenant without a user administrator (a user who holds UserManagement).',
+  'built-in-role': roleNames => `Built-in roles cannot be renamed or deleted: ${roleNames}.`
+};
+
+/**
+ * The readable text of a `METHOD_FORBIDDEN` refusal (AB#10949): the sentence of the role change guard for its `reason`
+ * (worded like the REST problem title), else a general sentence, followed by the code and the reason in brackets, e.g.
+ * `You cannot grant additional roles to yourself. (METHOD_FORBIDDEN: self-grant)`. Never the gateway's bare
+ * `The CK method call failed: METHOD_FORBIDDEN`.
+ */
+export function methodForbiddenMessage(parameters: Record<string, string>): string {
+  const reason = parameters['reason'];
+  const roleNames = (parameters['roleNames'] ?? '').split(',').map(n => n.trim()).filter(n => n.length > 0).join(', ');
+  const title = reason && Object.hasOwn(ROLE_CHANGE_REFUSAL_TITLES, reason)
+    ? ROLE_CHANGE_REFUSAL_TITLES[reason](roleNames)
+    : 'You are not allowed to make this change.';
+  return `${title} (${METHOD_FORBIDDEN_CODE}${reason ? `: ${reason}` : ''})`;
+}
+
 /** The new or initial password breaks the password policy; `details` name the failed rules. */
 export const PASSWORD_POLICY_VIOLATION_CODE = 'PASSWORD_POLICY_VIOLATION';
 /** Another user of the tenant already has the user name or e-mail address (`parameters.field`). */
@@ -70,16 +101,12 @@ export interface IdentityUserFailure {
  * `addUserToRole`, `removeRoleFromUser`, `mergeUsers`) for a refused call. `message` and the
  * fields are those of {@link identityUserFailureOf}; the error never carries a request variable (no password).
  */
-export class IdentityMethodError extends Error implements IdentityUserFailure {
-  readonly code: string;
-  readonly parameters: Record<string, string>;
+export class IdentityMethodError extends CkMethodError implements IdentityUserFailure {
   readonly details: IdentityUserFailureDetail[];
 
   constructor(failure: IdentityUserFailure) {
-    super(failure.message);
+    super(failure.code, failure.message, failure.parameters);
     this.name = 'IdentityMethodError';
-    this.code = failure.code;
-    this.parameters = failure.parameters;
     this.details = failure.details;
   }
 }
@@ -210,10 +237,43 @@ export function methodFailureOf(error: unknown, userName?: string, names: Identi
     case SOURCE_USER_NOT_FOUND_CODE:
     case CANNOT_MERGE_INTO_ITSELF_CODE:
       return { code, parameters, details: [], message: roleOrMergeMessage(code, parameters, userName, names) };
+    case METHOD_FORBIDDEN_CODE:
+      return { code, parameters, details: [], message: methodForbiddenMessage(parameters) };
     default:
-      // Every other code (METHOD_FORBIDDEN, METHOD_VALIDATION_FAILED, ...) keeps the gateway's language-neutral message.
+      // Every other code (METHOD_VALIDATION_FAILED, ...) keeps the gateway's language-neutral message.
       return { code, parameters, details: [], message: entry.message ?? code };
   }
+}
+
+/** Readable texts per method error code: a fixed text or one built from the error's `parameters`. */
+export type IdentityMethodMessages = Readonly<Record<string, string | ((parameters: Record<string, string>) => string)>>;
+
+/**
+ * The {@link IdentityMethodError} of a refused identity admin method (groups, roles, clients, providers, rules, data
+ * permissions, admin provisioning; AB#10949), or `null` when the error carries no GraphQL error with a code.
+ *
+ * `message` is the text of `messages` for the code (worded like the REST endpoint the method replaces, so a page shows
+ * the same text on both paths), else the error's `message` parameter, else the gateway's language-neutral message.
+ * `METHOD_FORBIDDEN` keeps its `reason` (`self-grant`, `role-not-held`, `last-administrator`, ...) in `parameters`;
+ * without a text of its own its message is {@link methodForbiddenMessage} (the guard's sentence plus code and reason).
+ */
+export function identityMethodErrorOf(error: unknown, messages: IdentityMethodMessages = {}): IdentityMethodError | null {
+  if (error instanceof IdentityMethodError) {
+    return error;
+  }
+  const entry = graphQlErrorsOf(error).find(e => typeof e.extensions?.['code'] === 'string');
+  if (!entry) {
+    return null;
+  }
+  const code = entry.extensions!['code'] as string;
+  const parameters = stringRecord(entry.extensions?.['parameters']);
+  const known = Object.hasOwn(messages, code) ? messages[code] : undefined;
+  const message = (typeof known === 'function' ? known(parameters) : known)
+    ?? parameters['message']
+    ?? (code === METHOD_FORBIDDEN_CODE ? methodForbiddenMessage(parameters) : undefined)
+    ?? entry.message
+    ?? code;
+  return new IdentityMethodError({ code, message, parameters, details: [] });
 }
 
 /**

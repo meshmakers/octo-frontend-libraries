@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/Client.ProvisionMirrorInTenant-1; replaces the deprecated REST endpoint POST clients/{clientId}/mirrors/provisionInTenant.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityClientProvisionMirrorInTenant($rtId: OctoObjectId!, $input: SystemIdentityClientProvisionMirrorInTenantMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      provisionMirrorInTenant(rtId: $rtId, input: $input) {
+        invocationId
+        result { flaggedClientsConsidered newlyProvisioned alreadyPresent }
+      }
+    }
+  }
+}

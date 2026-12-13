@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Client.AddRole-1; replaces the deprecated REST endpoint PUT clients/{clientId}/roles/{roleName}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityClientAddRole($rtId: OctoObjectId!, $input: SystemIdentityClientAddRoleMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      addRole(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

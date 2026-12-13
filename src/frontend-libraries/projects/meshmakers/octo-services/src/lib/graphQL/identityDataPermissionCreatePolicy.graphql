@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/DataPermission.CreatePolicy-1; replaces the deprecated REST endpoint POST dataPermissions/{permissionId}/policies.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityDataPermissionCreatePolicy($rtId: OctoObjectId!, $input: SystemIdentityDataPermissionCreatePolicyMethodInput!) {
+  runtime {
+    systemIdentityDataPermissions {
+      createPolicy(rtId: $rtId, input: $input) {
+        invocationId
+        result
+      }
+    }
+  }
+}

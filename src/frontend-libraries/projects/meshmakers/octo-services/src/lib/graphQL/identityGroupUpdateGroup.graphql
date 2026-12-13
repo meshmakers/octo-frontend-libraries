@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Group.UpdateGroup-1; replaces the deprecated REST endpoint PUT groups/{rtId}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityGroupUpdateGroup($rtId: OctoObjectId!, $input: SystemIdentityGroupUpdateGroupMethodInput!) {
+  runtime {
+    systemIdentityGroups {
+      updateGroup(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

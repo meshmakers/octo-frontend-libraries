@@ -21,6 +21,92 @@ import {
   MovePipelinesToAdapterResponseDto
 } from '../shared/movePipelineDtos';
 import {DomainConfigurationDto, WorkloadVariableDto} from '../shared/domainDtos';
+import {Apollo} from 'apollo-angular';
+import type {DocumentNode} from 'graphql';
+import {TENANT_ID_PROVIDER, TenantIdProvider} from './tenant-provider';
+import {OCTO_SILENT_ERRORS} from '../shared/octo-error-link';
+import {CkMethodFallback} from '../shared/ck-method-fallback';
+import {CommunicationDeploymentSiteDeployDocumentDto} from '../graphQL/communicationDeploymentSiteDeploy';
+import {CommunicationDeploymentSiteUndeployDocumentDto} from '../graphQL/communicationDeploymentSiteUndeploy';
+import {CommunicationDataFlowDeployDocumentDto} from '../graphQL/communicationDataFlowDeploy';
+import {CommunicationDataFlowUndeployDocumentDto} from '../graphQL/communicationDataFlowUndeploy';
+import {CommunicationPipelineTriggerDeployAllDocumentDto} from '../graphQL/communicationPipelineTriggerDeployAll';
+import {CommunicationAdapterDeployUpdateDocumentDto} from '../graphQL/communicationAdapterDeployUpdate';
+import {
+  CommunicationAdapterRotateServiceAccountSecretDocumentDto,
+  CommunicationAdapterRotateServiceAccountSecretMutationDto
+} from '../graphQL/communicationAdapterRotateServiceAccountSecret';
+import {
+  CommunicationPipelineExecuteDocumentDto,
+  CommunicationPipelineExecuteMutationDto
+} from '../graphQL/communicationPipelineExecute';
+import {CommunicationPipelineDeployDocumentDto} from '../graphQL/communicationPipelineDeploy';
+import {CommunicationAdapterDeployDocumentDto} from '../graphQL/communicationAdapterDeploy';
+import {CommunicationAdapterUndeployDocumentDto} from '../graphQL/communicationAdapterUndeploy';
+import {CommunicationAdapterWakeDocumentDto} from '../graphQL/communicationAdapterWake';
+import {CommunicationApplicationDeployDocumentDto} from '../graphQL/communicationApplicationDeploy';
+import {CommunicationApplicationUndeployDocumentDto} from '../graphQL/communicationApplicationUndeploy';
+import {CommunicationApplicationWakeDocumentDto} from '../graphQL/communicationApplicationWake';
+import {CommunicationAdapterPoolDeployDocumentDto} from '../graphQL/communicationAdapterPoolDeploy';
+import {CommunicationAdapterPoolUndeployDocumentDto} from '../graphQL/communicationAdapterPoolUndeploy';
+import {CommunicationAdapterPoolWakeDocumentDto} from '../graphQL/communicationAdapterPoolWake';
+import {
+  CommunicationWorkloadTypeDocumentDto,
+  CommunicationWorkloadTypeQueryDto
+} from '../graphQL/communicationWorkloadType';
+
+/** Communication writes that run a CK method through GraphQL and fall back to REST (AB#10949). */
+export type CommunicationMethodOperation =
+  'deployPool' | 'undeployPool' | 'deployWorkload' | 'undeployWorkload' | 'wakeWorkload' | 'deployDataFlow'
+  | 'undeployDataFlow' | 'deployTrigger' | 'deployAdapterConfigurationUpdate' | 'rotateAdapterServiceAccountSecret'
+  | 'executePipeline' | 'deployPipelineDefinition';
+
+/** The workload kinds whose Deploy/Undeploy/Wake methods {@link CommunicationService} calls. */
+export type WorkloadKind = 'Adapter' | 'Application' | 'AdapterPool';
+
+const WORKLOAD_DOCUMENTS: Readonly<Record<WorkloadKind, Readonly<Record<'deploy' | 'undeploy' | 'wake', DocumentNode>>>> = {
+  Adapter: {
+    deploy: CommunicationAdapterDeployDocumentDto,
+    undeploy: CommunicationAdapterUndeployDocumentDto,
+    wake: CommunicationAdapterWakeDocumentDto
+  },
+  Application: {
+    deploy: CommunicationApplicationDeployDocumentDto,
+    undeploy: CommunicationApplicationUndeployDocumentDto,
+    wake: CommunicationApplicationWakeDocumentDto
+  },
+  AdapterPool: {
+    deploy: CommunicationAdapterPoolDeployDocumentDto,
+    undeploy: CommunicationAdapterPoolUndeployDocumentDto,
+    wake: CommunicationAdapterPoolWakeDocumentDto
+  }
+};
+
+/**
+ * The workload kind of a CK type id (`System.Communication/AdapterPool`, `System.Communication-4.19.0/Adapter-1`, ...),
+ * or `null` for any other type.
+ */
+export function workloadKindOf(ckTypeId: string | null | undefined): WorkloadKind | null {
+  const name = String(ckTypeId ?? '').split('/').pop()?.replace(/-\d+$/, '') ?? '';
+  return name === 'Adapter' || name === 'Application' || name === 'AdapterPool' ? name : null;
+}
+
+/** The `warning` of a workload `Deploy-1` answer (`runtime.<workloads>.deploy.result.warning`), `null` when empty. */
+function warningOf(data: unknown): string | null {
+  const runtime = (data as {runtime?: Record<string, {deploy?: {result?: {warning?: string | null} | null} | null} | null>} | null)
+    ?.runtime;
+  const warning = Object.values(runtime ?? {}).map(m => m?.deploy?.result?.warning).find(w => !!w);
+  return warning || null;
+}
+
+/** Result of {@link CommunicationService.deployWorkload}. */
+export interface WorkloadDeployOutcome {
+  /**
+   * Set when an explicit Helm value overrode a typed CPU or memory setting of the workload: the deploy went ahead, the
+   * user should see the text. `null` when there is none.
+   */
+  warning: string | null;
+}
 
 /**
  * Service for communication controller operations.
@@ -42,6 +128,10 @@ function debugRequestContext(options?: PipelineDebugRequestOptions): HttpContext
 export class CommunicationService {
   private readonly httpClient = inject(HttpClient);
   private readonly configurationService = inject(CONFIGURATION_SERVICE);
+  private readonly tenantIdProvider: TenantIdProvider | null = inject(TENANT_ID_PROVIDER, {optional: true});
+  /** The host's Apollo client (current tenant's GraphQL endpoint); `null` in apps without GraphQL - they use REST. */
+  private readonly apollo: Apollo | null = inject(Apollo, {optional: true});
+  private readonly methodFallback = new CkMethodFallback('CommunicationService');
 
   /** Headers to prevent browser caching of debug/execution data. */
   private readonly noCacheHeaders = new HttpHeaders()
@@ -52,6 +142,101 @@ export class CommunicationService {
    */
   private get communicationServicesUrl(): string | undefined {
     return this.configurationService.config?.communicationServices;
+  }
+
+  // ============================================================================
+  // CK methods with REST fallback (AB#10949)
+  // ============================================================================
+
+  /** True when the host provides Apollo with a default client (`Apollo.client` throws without one). */
+  private hasApolloClient(): boolean {
+    if (!this.apollo) {
+      return false;
+    }
+    try {
+      return !!this.apollo.client;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Runs a communication write through its CK method and falls back to REST by the rules of {@link CkMethodFallback}.
+   *
+   * The method goes to the tenant of the host's Apollo client, which is the current tenant of `TENANT_ID_PROVIDER`.
+   * A call for another tenant (or a host without Apollo or without the provider) uses REST, so a write never lands in
+   * the wrong tenant. A refused method call rejects with a `CkMethodError` (`code`, `parameters`, `message` = the
+   * controller's failure text); `communicationErrorMessageOf` reads it and the REST error the same way.
+   */
+  private async runMethod<T>(
+    tenantId: string,
+    operation: CommunicationMethodOperation,
+    method: () => Promise<T>,
+    rest: () => Promise<T>
+  ): Promise<T> {
+    if (!this.hasApolloClient() || !this.tenantIdProvider || (await this.tenantIdProvider()) !== tenantId) {
+      return rest();
+    }
+    return this.methodFallback.run(tenantId, operation, method, rest);
+  }
+
+  /**
+   * Runs one method mutation silently, without the Apollo cache and with `errorPolicy: 'none'`, so a refusal rejects
+   * whatever default error policy the host sets and the caller shows its own message.
+   */
+  private async mutate<TData>(mutation: DocumentNode, variables: Record<string, unknown>): Promise<TData | null> {
+    const result = await firstValueFrom(this.apollo!.mutate<TData>({
+      mutation,
+      variables,
+      fetchPolicy: 'no-cache',
+      // Pinned: a host default of 'all' or 'ignore' would resolve a GraphQL error and skip the REST fallback.
+      errorPolicy: 'none',
+      context: {[OCTO_SILENT_ERRORS]: true}
+    }));
+    return (result.data ?? null) as TData | null;
+  }
+
+  /**
+   * The kind of a workload: from `workloadCkTypeId` when the caller has it, else read once with
+   * `systemCommunicationDeployableWorkload(rtId)`. `null` when the workload is not found or of another type.
+   */
+  private async workloadKind(workloadRtId: string, workloadCkTypeId?: string): Promise<WorkloadKind | null> {
+    const known = workloadKindOf(workloadCkTypeId);
+    if (known) {
+      return known;
+    }
+    const result = await firstValueFrom(this.apollo!.query<CommunicationWorkloadTypeQueryDto>({
+      query: CommunicationWorkloadTypeDocumentDto,
+      variables: {rtId: workloadRtId},
+      fetchPolicy: 'no-cache',
+      errorPolicy: 'none',
+      context: {[OCTO_SILENT_ERRORS]: true}
+    }));
+    const item = result.data?.runtime?.systemCommunicationDeployableWorkload?.items?.find(i => i?.rtId === workloadRtId);
+    return workloadKindOf(item?.ckTypeId);
+  }
+
+  /**
+   * Runs Deploy/Undeploy/Wake on the concrete workload type (the methods are declared on `DeployableWorkload`, the
+   * mutations live on each type). A workload whose type cannot be read (not found, or not readable for the caller) is
+   * passed to REST for this one call: its answer names the problem as before.
+   */
+  private async runWorkloadMethod<T>(
+    tenantId: string,
+    operation: 'deployWorkload' | 'undeployWorkload' | 'wakeWorkload',
+    workloadRtId: string,
+    workloadCkTypeId: string | undefined,
+    toResult: (data: unknown) => T,
+    rest: () => Promise<T>
+  ): Promise<T> {
+    const action = operation === 'deployWorkload' ? 'deploy' : operation === 'undeployWorkload' ? 'undeploy' : 'wake';
+    return this.runMethod(tenantId, operation, async () => {
+      const kind = await this.workloadKind(workloadRtId, workloadCkTypeId);
+      if (!kind) {
+        return rest();
+      }
+      return toResult(await this.mutate(WORKLOAD_DOCUMENTS[kind][action], {rtId: workloadRtId}));
+    }, rest);
   }
 
   // ============================================================================
@@ -95,14 +280,23 @@ export class CommunicationService {
   // ============================================================================
 
   /**
-   * Deploys all data pipeline triggers for a tenant.
+   * Deploys all data pipeline triggers for a tenant: runs the static CK method
+   * `System.Communication/PipelineTrigger.DeployAll-1` and falls back to `POST pipelineTrigger/deploy` where the method
+   * is not available (AB#10949, see `runMethod`).
+   *
+   * @throws CkMethodError on the method path (`PIPELINE_TRIGGERS_DEPLOY_FAILED` with the controller's `message`, ...);
+   *   the `HttpErrorResponse` on the REST path.
    */
   async deployTrigger(tenantId: string): Promise<void> {
     if (this.communicationServicesUrl) {
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipelineTrigger/deploy`;
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {observe: 'response'})
-      );
+      await this.runMethod(tenantId, 'deployTrigger', async () => {
+        await this.mutate(CommunicationPipelineTriggerDeployAllDocumentDto, {});
+      }, async () => {
+        await firstValueFrom(
+          this.httpClient.post<void>(uri, null, {observe: 'response'})
+        );
+      });
     }
   }
 
@@ -113,6 +307,12 @@ export class CommunicationService {
   /**
    * Deploys an adapter configuration update.
    * This triggers the adapter to reload its configuration.
+   *
+   * Runs the CK method `System.Communication/Adapter.DeployUpdate-1` and falls back to `POST adapter/deployUpdate`
+   * where the method is not available (AB#10949, see `runMethod`).
+   *
+   * @throws CkMethodError on the method path (`ADAPTER_CONFIGURATION_DEPLOY_FAILED` with the controller's `message`,
+   *   ...); the `HttpErrorResponse` on the REST path.
    */
   async deployAdapterConfigurationUpdate(
     tenantId: string,
@@ -124,9 +324,13 @@ export class CommunicationService {
         .set('adapterRtEntityId', `${adapterCkTypeId}@${adapterRtId}`);
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/adapter/deployUpdate`;
 
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {params, observe: 'response'})
-      );
+      await this.runMethod(tenantId, 'deployAdapterConfigurationUpdate', async () => {
+        await this.mutate(CommunicationAdapterDeployUpdateDocumentDto, {rtId: adapterRtId});
+      }, async () => {
+        await firstValueFrom(
+          this.httpClient.post<void>(uri, null, {params, observe: 'response'})
+        );
+      });
     }
   }
 
@@ -209,16 +413,25 @@ export class CommunicationService {
    * These route and parameter literals are the server's contract, not a naming preference — check
    * any change against the controller's `[Route]` / `[FromQuery]` (AB#5271, AB#5842).
    *
+   * Runs the CK method `System.Communication/DeploymentSite.Deploy-1` first and uses that REST route only where the
+   * method is not available (AB#10949, see `runMethod`).
+   *
    * @param poolRtId runtime id of the deployment site
+   * @throws CkMethodError on the method path (`COMMUNICATION_DISABLED`, `DEPLOYMENT_SITE_DEPLOY_FAILED` with the
+   *   controller's `message`, ...); the `HttpErrorResponse` on the REST path.
    */
   async deployPool(tenantId: string, poolRtId: string): Promise<void> {
     if (this.communicationServicesUrl) {
       const params = new HttpParams().set('deploymentSiteRtId', poolRtId);
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/deploymentsite/deploy`;
 
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {params, observe: 'response'})
-      );
+      await this.runMethod(tenantId, 'deployPool', async () => {
+        await this.mutate(CommunicationDeploymentSiteDeployDocumentDto, {rtId: poolRtId});
+      }, async () => {
+        await firstValueFrom(
+          this.httpClient.post<void>(uri, null, {params, observe: 'response'})
+        );
+      });
     }
   }
 
@@ -227,18 +440,25 @@ export class CommunicationService {
    * Communication Operator to remove the `CommunicationPool` CR and broker secret.
    *
    * Wire contract: `POST {communicationServices}{tenantId}/v1/deploymentsite/undeploy?deploymentSiteRtId=…`
-   * (see {@link deployPool}).
+   * (see {@link deployPool}); the CK method `System.Communication/DeploymentSite.Undeploy-1` runs first (AB#10949). The
+   * method can take up to 120 s (it uninstalls the hosted workloads first); the call resolves only then.
    *
    * @param poolRtId runtime id of the deployment site
+   * @throws CkMethodError on the method path (`DEPLOYMENT_SITE_UNDEPLOY_FAILED` with the controller's `message`, ...);
+   *   the `HttpErrorResponse` on the REST path.
    */
   async undeployPool(tenantId: string, poolRtId: string): Promise<void> {
     if (this.communicationServicesUrl) {
       const params = new HttpParams().set('deploymentSiteRtId', poolRtId);
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/deploymentsite/undeploy`;
 
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {params, observe: 'response'})
-      );
+      await this.runMethod(tenantId, 'undeployPool', async () => {
+        await this.mutate(CommunicationDeploymentSiteUndeployDocumentDto, {rtId: poolRtId});
+      }, async () => {
+        await firstValueFrom(
+          this.httpClient.post<void>(uri, null, {params, observe: 'response'})
+        );
+      });
     }
   }
 
@@ -247,17 +467,31 @@ export class CommunicationService {
    * hosts it. Independent of the site's own deploy — the site must already be deployed, but only
    * this workload's helm-install fires.
    *
-   * Wire contract: `POST {communicationServices}{tenantId}/v1/deploymentsite/workloads/deploy?workloadRtId=…`.
+   * Runs the CK method `Deploy-1` of the workload's type (`System.Communication/DeployableWorkload`, AB#10949, see
+   * `runMethod`); where it is not available the wire contract is
+   * `POST {communicationServices}{tenantId}/v1/deploymentsite/workloads/deploy?workloadRtId=…`.
+   *
+   * @param workloadCkTypeId The workload's CK type id when the caller has it; without it the type is read once.
+   * @returns The deploy's `warning` (an explicit Helm value overrode a typed CPU or memory setting), on both paths;
+   *   `{warning: null}` when there is none or no communication URL is configured.
+   * @throws CkMethodError on the method path (`COMMUNICATION_DISABLED`, `WORKLOAD_DEPLOY_FAILED` with the controller's
+   *   `message`, ...); the `HttpErrorResponse` on the REST path.
    */
-  async deployWorkload(tenantId: string, workloadRtId: string): Promise<void> {
-    if (this.communicationServicesUrl) {
-      const params = new HttpParams().set('workloadRtId', workloadRtId);
-      const uri = `${this.communicationServicesUrl}${tenantId}/v1/deploymentsite/workloads/deploy`;
-
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {params, observe: 'response'})
-      );
+  async deployWorkload(tenantId: string, workloadRtId: string, workloadCkTypeId?: string): Promise<WorkloadDeployOutcome> {
+    if (!this.communicationServicesUrl) {
+      return {warning: null};
     }
+    const params = new HttpParams().set('workloadRtId', workloadRtId);
+    const uri = `${this.communicationServicesUrl}${tenantId}/v1/deploymentsite/workloads/deploy`;
+    return this.runWorkloadMethod<WorkloadDeployOutcome>(tenantId, 'deployWorkload', workloadRtId, workloadCkTypeId,
+      data => ({warning: warningOf(data)}),
+      async () => {
+        // 204 without a body, 200 with `{ warning }` when an explicit Helm value overrode a typed setting (AB#7428).
+        const response = await firstValueFrom(
+          this.httpClient.post<{warning?: string | null} | null>(uri, null, {params, observe: 'response'})
+        );
+        return {warning: response.body?.warning || null};
+      });
   }
 
   /**
@@ -300,16 +534,24 @@ export class CommunicationService {
    * Undeploys a single workload (Adapter, Application or AdapterPool). Triggers a helm-uninstall
    * for the workload only; the hosting deployment site stays deployed.
    *
-   * Wire contract: `POST {communicationServices}{tenantId}/v1/deploymentsite/workloads/undeploy?workloadRtId=…`.
+   * Runs the CK method `Undeploy-1` of the workload's type (AB#10949, see `runMethod`); where it is not available the
+   * wire contract is `POST {communicationServices}{tenantId}/v1/deploymentsite/workloads/undeploy?workloadRtId=…`.
+   *
+   * @param workloadCkTypeId The workload's CK type id when the caller has it; without it the type is read once.
+   * @throws CkMethodError on the method path (`WORKLOAD_UNDEPLOY_FAILED` with the controller's `message`, ...); the
+   *   `HttpErrorResponse` on the REST path.
    */
-  async undeployWorkload(tenantId: string, workloadRtId: string): Promise<void> {
+  async undeployWorkload(tenantId: string, workloadRtId: string, workloadCkTypeId?: string): Promise<void> {
     if (this.communicationServicesUrl) {
       const params = new HttpParams().set('workloadRtId', workloadRtId);
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/deploymentsite/workloads/undeploy`;
 
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {params, observe: 'response'})
-      );
+      await this.runWorkloadMethod<void>(tenantId, 'undeployWorkload', workloadRtId, workloadCkTypeId, () => undefined,
+        async () => {
+          await firstValueFrom(
+            this.httpClient.post<void>(uri, null, {params, observe: 'response'})
+          );
+        });
     }
   }
 
@@ -367,6 +609,14 @@ export class CommunicationService {
    * HTTP POST trigger read their payload at `$.body`, so callers mirror that
    * shape by passing `{ body: <document> }`. Omitting it preserves the
    * classic empty-context execution.
+   *
+   * Runs the CK method `System.Communication/Pipeline.Execute-1` (the input is a sensitive parameter: it travels only in
+   * the GraphQL variables, serialized exactly like the REST body) and falls back to `POST pipeline/execute` where the
+   * method is not available (AB#10949, see `runMethod`). Both paths resolve once the execution has started; the method
+   * path returns `id` and `dateTime` of the started execution.
+   *
+   * @throws CkMethodError on the method path (`PIPELINE_EXECUTION_START_FAILED` with the controller's `message`, ...);
+   *   the `HttpErrorResponse` on the REST path.
    */
   async executePipeline(
     tenantId: string,
@@ -377,13 +627,24 @@ export class CommunicationService {
       const params = new HttpParams().set('pipelineRtId', pipelineRtId);
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipeline/execute`;
 
-      const response = await firstValueFrom(
-        this.httpClient.post<PipelineExecutionDataDto>(uri, pipelineInput, {
-          params,
-          observe: 'response'
-        })
-      );
-      return response.body;
+      return this.runMethod(tenantId, 'executePipeline', async () => {
+        // The REST body as HttpClient sends it: a string as is, anything else as JSON, nothing for null.
+        const input = pipelineInput === null || pipelineInput === undefined
+          ? null
+          : typeof pipelineInput === 'string' ? pipelineInput : JSON.stringify(pipelineInput);
+        const data = await this.mutate<CommunicationPipelineExecuteMutationDto>(CommunicationPipelineExecuteDocumentDto,
+          {rtId: pipelineRtId, input: input === null ? null : {input}});
+        const started = data?.runtime?.systemCommunicationPipelines?.execute?.result;
+        return started ? {id: started.executionId, dateTime: new Date(started.startedAt)} : null;
+      }, async () => {
+        const response = await firstValueFrom(
+          this.httpClient.post<PipelineExecutionDataDto>(uri, pipelineInput, {
+            params,
+            observe: 'response'
+          })
+        );
+        return response.body;
+      });
     }
     return null;
   }
@@ -394,6 +655,13 @@ export class CommunicationService {
 
   /**
    * Deploys a pipeline definition to an adapter.
+   *
+   * Runs the CK method `System.Communication/Pipeline.Deploy-1` with `adapterRtId` and the definition (a sensitive
+   * parameter, only in the GraphQL variables; `null` or empty deploys the stored definition, as the empty REST body
+   * does) and falls back to `POST pipeline/deploy` where the method is not available (AB#10949, see `runMethod`).
+   *
+   * @throws CkMethodError on the method path (`PIPELINE_ADAPTER_NOT_ASSIGNED`, `PIPELINE_DEPLOY_REJECTED`,
+   *   `PIPELINE_DEPLOY_FAILED` with the controller's `message`, ...); the `HttpErrorResponse` on the REST path.
    */
   async deployPipelineDefinition(
     tenantId: string,
@@ -411,12 +679,19 @@ export class CommunicationService {
 
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipeline/deploy`;
 
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, pipelineDefinition, {
-          params,
-          observe: 'response'
-        })
-      );
+      await this.runMethod(tenantId, 'deployPipelineDefinition', async () => {
+        await this.mutate(CommunicationPipelineDeployDocumentDto, {
+          rtId: pipelineRtId,
+          input: {adapterRtId, pipelineDefinition: pipelineDefinition || null}
+        });
+      }, async () => {
+        await firstValueFrom(
+          this.httpClient.post<void>(uri, pipelineDefinition, {
+            params,
+            observe: 'response'
+          })
+        );
+      });
     }
   }
 
@@ -434,13 +709,23 @@ export class CommunicationService {
    * progress rather than a spinner that looks stuck. Rejects with 400 when the
    * wake fails or exceeds the budget; the deployment is then left scaled up for
    * diagnosis and a retry is reasonable.
+   *
+   * Runs the CK method `Wake-1` of the workload's type (`DeployableWorkload`, AB#10949, see `runMethod`) and falls back
+   * to the REST route where the method is not available.
+   *
+   * @param workloadCkTypeId The workload's CK type id when the caller has it; without it the type is read once.
+   * @throws CkMethodError on the method path (`WORKLOAD_WAKE_FAILED` with the controller's `message`, ...); the
+   *   `HttpErrorResponse` on the REST path.
    */
-  async wakeWorkload(tenantId: string, workloadRtId: string): Promise<void> {
+  async wakeWorkload(tenantId: string, workloadRtId: string, workloadCkTypeId?: string): Promise<void> {
     if (!this.communicationServicesUrl) {
       return;
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/adapter/${workloadRtId}/wake`;
-    await firstValueFrom(this.httpClient.post<void>(uri, null));
+    await this.runWorkloadMethod<void>(tenantId, 'wakeWorkload', workloadRtId, workloadCkTypeId, () => undefined,
+      async () => {
+        await firstValueFrom(this.httpClient.post<void>(uri, null));
+      });
   }
 
   /**
@@ -467,6 +752,13 @@ export class CommunicationService {
    * is runtime state, so a blueprint import cannot change a live secret. This
    * call (and `octo-cli`'s `RotateAdapterServiceAccountSecret`) is the supported
    * path.
+   *
+   * Runs the CK method `System.Communication/Adapter.RotateServiceAccountSecret-1` (the result carries no secret either)
+   * and falls back to the REST route where the method is not available (AB#10949, see `runMethod`). The method is not
+   * idempotent; a method answer without a result is reported as an error, never as a default result.
+   *
+   * @throws CkMethodError on the method path (`SERVICE_ACCOUNT_ROTATION_FAILED`, ...); the `HttpErrorResponse` on the
+   *   REST path.
    */
   async rotateAdapterServiceAccountSecret(
     tenantId: string,
@@ -476,9 +768,23 @@ export class CommunicationService {
       throw new Error('Communication services URL is not configured');
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/adapter/${adapterRtId}/serviceAccount/rotateSecret`;
-    return await firstValueFrom(
+    return this.runMethod(tenantId, 'rotateAdapterServiceAccountSecret', async () => {
+      const data = await this.mutate<CommunicationAdapterRotateServiceAccountSecretMutationDto>(
+        CommunicationAdapterRotateServiceAccountSecretDocumentDto, {rtId: adapterRtId});
+      const result = data?.runtime?.systemCommunicationAdapters?.rotateServiceAccountSecret?.result;
+      if (!result) {
+        throw new Error('The rotation answered without a result; check the adapter\'s service account before retrying.');
+      }
+      return {
+        clientId: result.clientId,
+        configurationWellKnownName: result.configurationWellKnownName,
+        wasCreated: result.wasCreated,
+        requiresPipelineRedeploy: result.requiresPipelineRedeploy,
+        message: result.message
+      };
+    }, async () => firstValueFrom(
       this.httpClient.post<RotateServiceAccountSecretResultDto>(uri, null)
-    );
+    ));
   }
 
   /**
@@ -531,30 +837,47 @@ export class CommunicationService {
   }
 
   /**
-   * Deploys a data flow.
+   * Deploys a data flow: runs the CK method `System.Communication/DataFlow.Deploy-1` and falls back to
+   * `POST dataFlow/deploy` where the method is not available (AB#10949, see `runMethod`). The method can take up to
+   * 300 s (it wakes and pushes every adapter of the flow); the call resolves only then.
+   *
+   * @throws CkMethodError on the method path (`DATA_FLOW_DEPLOY_FAILED` with the controller's `message`, ...); the
+   *   `HttpErrorResponse` on the REST path.
    */
   async deployDataFlow(tenantId: string, dataFlowRtId: string): Promise<void> {
     if (this.communicationServicesUrl) {
       const params = new HttpParams().set('dataFlowRtId', dataFlowRtId);
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/dataFlow/deploy`;
 
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {params, observe: 'response'})
-      );
+      await this.runMethod(tenantId, 'deployDataFlow', async () => {
+        await this.mutate(CommunicationDataFlowDeployDocumentDto, {rtId: dataFlowRtId});
+      }, async () => {
+        await firstValueFrom(
+          this.httpClient.post<void>(uri, null, {params, observe: 'response'})
+        );
+      });
     }
   }
 
   /**
-   * Undeploys a data flow.
+   * Undeploys a data flow: runs the CK method `System.Communication/DataFlow.Undeploy-1` and falls back to
+   * `POST dataFlow/undeploy` where the method is not available (AB#10949, see `runMethod`); up to 300 s like the deploy.
+   *
+   * @throws CkMethodError on the method path (`DATA_FLOW_UNDEPLOY_FAILED` with the controller's `message`, ...); the
+   *   `HttpErrorResponse` on the REST path.
    */
   async undeployDataFlow(tenantId: string, dataFlowRtId: string): Promise<void> {
     if (this.communicationServicesUrl) {
       const params = new HttpParams().set('dataFlowRtId', dataFlowRtId);
       const uri = `${this.communicationServicesUrl}${tenantId}/v1/dataFlow/undeploy`;
 
-      await firstValueFrom(
-        this.httpClient.post<void>(uri, null, {params, observe: 'response'})
-      );
+      await this.runMethod(tenantId, 'undeployDataFlow', async () => {
+        await this.mutate(CommunicationDataFlowUndeployDocumentDto, {rtId: dataFlowRtId});
+      }, async () => {
+        await firstValueFrom(
+          this.httpClient.post<void>(uri, null, {params, observe: 'response'})
+        );
+      });
     }
   }
 

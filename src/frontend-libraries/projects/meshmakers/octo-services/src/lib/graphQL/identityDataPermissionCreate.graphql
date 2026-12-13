@@ -1,0 +1,12 @@
+# AB#10949: CK method System.Identity/DataPermission.CreateDataPermission-1 (static); replaces the deprecated REST endpoint POST dataPermissions.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityDataPermissionCreate($input: SystemIdentityDataPermissionCreateDataPermissionMethodInput!) {
+  runtime {
+    systemIdentityDataPermissions {
+      createDataPermission(input: $input) {
+        invocationId
+        result
+      }
+    }
+  }
+}

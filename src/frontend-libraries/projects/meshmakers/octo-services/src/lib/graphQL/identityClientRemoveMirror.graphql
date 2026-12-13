@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/Client.RemoveMirror-1; replaces the deprecated REST endpoint DELETE clients/{clientId}/mirrors/{childTenantId}.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityClientRemoveMirror($rtId: OctoObjectId!, $input: SystemIdentityClientRemoveMirrorMethodInput!) {
+  runtime {
+    systemIdentityClients {
+      removeMirror(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

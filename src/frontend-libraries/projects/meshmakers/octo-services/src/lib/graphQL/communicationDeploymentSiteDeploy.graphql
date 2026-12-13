@@ -1,0 +1,10 @@
+# AB#10949: CK method System.Communication/DeploymentSite.Deploy-1; replaces the deprecated REST endpoint POST deploymentsite/deploy. Called by CommunicationService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation communicationDeploymentSiteDeploy($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationDeploymentSites {
+      deploy(rtId: $rtId) {
+        invocationId
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# AB#10949: reads the CK type of a workload (adapter, application or adapter pool), so CommunicationService can call the
+# Deploy/Undeploy/Wake method on the concrete type; the method is declared on DeployableWorkload, the mutation lives on each type.
+query communicationWorkloadType($rtId: OctoObjectId!) {
+  runtime {
+    systemCommunicationDeployableWorkload(rtId: $rtId) {
+      items {
+        rtId
+        ckTypeId
+      }
+    }
+  }
+}

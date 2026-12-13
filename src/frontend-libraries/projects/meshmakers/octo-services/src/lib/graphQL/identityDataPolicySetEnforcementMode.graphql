@@ -1,0 +1,11 @@
+# AB#10949: CK method System.Identity/DataPolicy.SetEnforcementMode-1; replaces the deprecated REST endpoint PUT dataPermissions/policies/{policyRtId}/enforcementMode.
+# Called by IdentityService with fetchPolicy 'no-cache' and errorPolicy 'none'.
+mutation identityDataPolicySetEnforcementMode($rtId: OctoObjectId!, $input: SystemIdentityDataPolicySetEnforcementModeMethodInput!) {
+  runtime {
+    systemIdentityDataPolicys {
+      setEnforcementMode(rtId: $rtId, input: $input) {
+        invocationId
+      }
+    }
+  }
+}

@@ -32,8 +32,9 @@ describe('IdentityService cross-tenant grants in the current tenant (AB#8427)', 
     groupNames: ['Viewers']
   };
 
+  /** Lets the service reach its HTTP call: the mapping writes first check for a CK method path (AB#10949). */
   async function tick(): Promise<void> {
-    await Promise.resolve();
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
   }
 
   function problem(status: number, body: object | string | null, statusText = 'Error') {
