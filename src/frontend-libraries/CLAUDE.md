@@ -16,6 +16,10 @@
   - `meshmakers/shared-ui` - Shared UI utilities
   - `meshmakers/shared-ui-legacy` - Legacy Material UI (backward compatibility)
   - `meshmakers/octo-ui-legacy` - Legacy Material UI components (backward compatibility)
+  - `meshmakers/octo-theme` - SCSS-only Deep Sea theme package (AB#8539). Not an Angular project and not in
+    `angular.json`: `build.mjs` copies `octo-ui/src/lib/runtime-browser/styles/*.scss` (the single source) into
+    `dist/meshmakers/octo-theme/scss/` and compiles both entry points standalone; `npm run build:octo-theme`,
+    `npm run test:octo-theme` (node:test). A theme file that imports anything outside that folder breaks it.
 
 ## Toolchain Requirements
 

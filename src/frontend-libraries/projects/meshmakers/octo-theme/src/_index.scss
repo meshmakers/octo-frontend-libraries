@@ -1,0 +1,11 @@
+// @meshmakers/octo-theme - entry point without Kendo (AB#8539).
+// Use it when the host app imports a Kendo theme itself:
+//
+//   @use "@progress/kendo-theme-material/scss/index.scss" as *;
+//   @use "@meshmakers/octo-theme" as octo;
+//   @include octo.theme();        // :root tokens, dark default + light
+//
+// The SCSS under scss/ is copied at build time from
+// projects/meshmakers/octo-ui/src/lib/runtime-browser/styles (single source,
+// published twice: here and in @meshmakers/octo-ui). Edit it there, never here.
+@forward "scss/index";
