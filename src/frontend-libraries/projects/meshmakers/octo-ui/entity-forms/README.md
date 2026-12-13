@@ -71,7 +71,9 @@ The host must provide what the library services expect:
 
 Optional `entityFormRoutes` options for the page heading and list: `title` (route data
 `entityListTitle`) replaces the resolved form title as the list heading and breadcrumb label
-(e.g. "All configurations" over `System/Configuration`); `showTypeColumn` (route data
+(e.g. "All configurations" over `System/Configuration`); `titleKey` (route data `entityListTitleKey`) is a
+translation key of that heading, resolved through the host's `MM_TRANSLATE` in the active language and again after
+a language switch, with `title` as the fallback while the key has no translation; `showTypeColumn` (route data
 `entityListTypeColumn`) adds a "Type" column with the display name of each row's CK type: the
 `Name` of the type's entity form (`entityFormTypeTitles` / `ckTypeDisplayName`), else
 `humanizeCkTypeName` — sentence case with known acronyms and brands (`EMailReceiverConfiguration`

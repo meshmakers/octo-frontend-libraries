@@ -26,6 +26,7 @@ import {
   resolveListRowLabel,
   UnsavedChangesMessages,
   MmDialogActionsDirective,
+  injectMmT,
 } from '@meshmakers/shared-ui';
 import { ButtonComponent } from '@progress/kendo-angular-buttons';
 import { KENDO_DIALOG } from '@progress/kendo-angular-dialog';
@@ -304,6 +305,7 @@ export class EntityPageComponent implements HasUnsavedChanges {
   protected readonly addIcon = MM_ACTION_ICONS.add;
 
   private readonly resolveMessages = injectEntityFormsMessages();
+  private readonly mmT = injectMmT();
   protected readonly msgs = computed(() =>
     this.resolveMessages(this.messages() ?? (this.inheritedData('messages') as Partial<EntityFormsMessages> | undefined)),
   );
@@ -404,7 +406,7 @@ export class EntityPageComponent implements HasUnsavedChanges {
       return null;
     }
     if (view !== 'form') {
-      const listLabels: Record<string, string> = { entityFormTitle: asString(this.inheritedData('entityListTitle')) ?? this.formTitle(base) ?? base.title };
+      const listLabels: Record<string, string> = { entityFormTitle: this.hostListTitle() ?? this.formTitle(base) ?? base.title };
       return listLabels;
     }
     const entityFormTitle = this.formTitle(base) ?? this.formTitle(this.formModel()) ?? '';
@@ -447,10 +449,24 @@ export class EntityPageComponent implements HasUnsavedChanges {
   protected onCreateFromHeader(): void {
     void this.list()?.requestCreate();
   }
-  /** Host heading override (`entityListTitle` route data), else the resolved form title. */
+  /**
+   * Host heading override: the translation of `entityListTitleKey` (follows a language switch),
+   * else `entityListTitle`; `undefined` without either.
+   */
+  private readonly hostListTitle = computed<string | undefined>(() => {
+    this.routeData();
+    const title = asString(this.inheritedData('entityListTitle'));
+    const key = asString(this.inheritedData('entityListTitleKey'));
+    if (!key) {
+      return title;
+    }
+    const value = this.mmT(key, null, title);
+    return value && value !== key ? value : title;
+  });
+  /** Host heading override (`entityListTitleKey` / `entityListTitle` route data), else the resolved form title. */
   protected readonly listTitle = computed(() => {
     this.routeData();
-    return asString(this.inheritedData('entityListTitle')) ?? this.localizedBase()?.title ?? '';
+    return this.hostListTitle() ?? this.localizedBase()?.title ?? '';
   });
   /** `entityListTypeColumn` route data: show the row's CK type in the list. */
   protected readonly showTypeColumn = computed(() => {
@@ -468,7 +484,7 @@ export class EntityPageComponent implements HasUnsavedChanges {
     }
     // A singleton is "the" setting (e.g. Tenant mode): its form name, not "Edit <entity name>".
     if (this.isSingleton()) {
-      return asString(this.inheritedData('entityListTitle')) ?? this.formTitle(this.formModel()) ?? this.localizedBase()?.title ?? m.viewTitle;
+      return this.hostListTitle() ?? this.formTitle(this.formModel()) ?? this.localizedBase()?.title ?? m.viewTitle;
     }
     const name = this.entityName() ?? '';
     return this.mode() === 'edit' ? formatEntityFormsMessage(m.editTitle, { name }) : name || m.viewTitle;

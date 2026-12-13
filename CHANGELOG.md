@@ -10,6 +10,11 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: translated list heading of `entityFormRoutes` (AB#6164).** New option `titleKey` (route data
+  `entityListTitleKey`): a translation key of the list (and singleton) heading and the list breadcrumb label, resolved
+  through the host's `MM_TRANSLATE` in the active language and again after a language switch; `title` stays the
+  fallback while the key has no translation, then the resolved form title.
+
 - **octo-ui: runtime browser mapping views ship English and German texts; the tree follows a language switch (AB#7095, part 4).**
   The mapping coverage tree, the mapping edit and bulk mapping dialogs and the data point mapping overview resolve
   their texts under `MM.OCTO_UI.MAPPING_COVERAGE_TREE.*`, `MM.OCTO_UI.MAPPING_DIALOGS.*` and
