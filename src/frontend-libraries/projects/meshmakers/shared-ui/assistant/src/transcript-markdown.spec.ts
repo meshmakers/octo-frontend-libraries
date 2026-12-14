@@ -188,8 +188,69 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
         expect(eventHandlerAttributes(host)).toEqual([]);
         const sanitized = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, html) ?? '';
         expect(elementNames(mountHtml(sanitized))).toEqual(elementNames(host));
+        // The payload is shown, not silently dropped (bold markers render as <strong>, so they are not compared).
+        expect(host.textContent).toContain(payload.replace(/\*\*/g, ''));
       });
     }
+  }
+
+  // Payloads that span several lines reach a list item through its indented continuation and a table cell through a
+  // definition after the table.
+  const MULTI_LINE_IN_CONTAINERS: Record<string, { markdown: string; visible: string[] }> = {
+    htmlBlockInListItemContinuation: {
+      markdown: '- item\n\n  <div>\n  <img src="https://attacker.example/li.png" onerror="window.__pwned = 1">\n  </div>',
+      visible: ['<div>', '<img src="https://attacker.example/li.png" onerror="window.__pwned = 1">', '</div>']
+    },
+    scriptBlockInListItemContinuation: {
+      markdown: '1. item\n\n   <script>\n   window.__pwned = 1\n   </script>',
+      visible: ['<script>', 'window.__pwned = 1', '</script>']
+    },
+    referenceLinkInListItem: {
+      markdown: '- [click][ref]\n\n[ref]: https://attacker.example/ref',
+      visible: ['[click][ref]', '[ref]: https://attacker.example/ref']
+    },
+    referenceLinkInTableCell: {
+      markdown: '| head |\n|---|\n| [click][ref] |\n\n[ref]: https://attacker.example/ref',
+      visible: ['[click][ref]', '[ref]: https://attacker.example/ref']
+    },
+    referenceImageInListItem: {
+      markdown: '- ![pic][img]\n\n[img]: https://attacker.example/i.png',
+      visible: ['![pic][img]', '[img]: https://attacker.example/i.png']
+    },
+    fencedCodeWithInjectedInfoInListItem: {
+      markdown: '- item\n\n  ```js" onmouseover="window.__pwned = 1\n  <img src=x onerror="window.__pwned = 1">\n  ```',
+      visible: ['<img src=x onerror="window.__pwned = 1">']
+    }
+  };
+
+  for (const [name, { markdown, visible }] of Object.entries(MULTI_LINE_IN_CONTAINERS)) {
+    it(`keeps the multi-line ${name} payload inert and visible`, () => {
+      const html = renderTranscriptMarkdown(markdown);
+      const host = mountHtml(html);
+      expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+      expect(eventHandlerAttributes(host)).toEqual([]);
+      for (const text of visible) {
+        expect(host.textContent).toContain(text);
+      }
+      const sanitized = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, html) ?? '';
+      expect(elementNames(mountHtml(sanitized))).toEqual(elementNames(host));
+    });
+  }
+
+  // A tight list item's inline content is wrapped by marked into a paragraph text token flagged as escaped; an inline
+  // <code>, <kbd>, <pre> or <script> tag followed by raw HTML must stay text there as in a loose item.
+  for (const tag of ['code', 'kbd', 'pre', 'script']) {
+    it(`keeps raw HTML after an inline <${tag}> as text in tight and loose list items`, () => {
+      const line = `see <${tag}>x</${tag}><img src=x onerror="window.__pwned = 1"><a/href="https://attacker.example/t">t</a>`;
+      for (const markdown of [`- ${line}\n- second`, `- ${line}\n\n- second`]) {
+        const host = mount(markdown);
+        expect(host.querySelectorAll('li').length).toBe(2);
+        expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+        expect(host.querySelectorAll(tag).length).toBe(0);
+        expect(eventHandlerAttributes(host)).toEqual([]);
+        expect(host.textContent).toContain(line);
+      }
+    });
   }
 
   it('feeds one message with a script, an img, a markdown link and a markdown image: none becomes an element', () => {
