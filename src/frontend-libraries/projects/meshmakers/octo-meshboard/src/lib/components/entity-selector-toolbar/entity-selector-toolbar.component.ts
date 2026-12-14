@@ -40,6 +40,7 @@ import type { EntitySelectorScopeState } from '../../utils/stream-data-scope';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { QueryExecutorService } from '../../services/query-executor.service';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 
 /** Translation area of the entity selector toolbar: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_TOOLBAR.<member>`. */
@@ -112,6 +113,11 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
   // The texts the cached picker texts were built with; a language switch rebuilds them
   private selectorMessagesTexts: unknown = null;
   private selectorMessagesScopeTexts: unknown = null;
+  // Picker texts merged over the translated entity select texts, per picker text object (same object until a change)
+  private mergedMessages = new WeakMap<Partial<EntitySelectInputMessages>, EntitySelectInputMessages>();
+  private mergedMessagesBase: EntitySelectInputMessages | null = null;
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   // Selectors whose picker carries a filter (AB#7724): their dialog title says so
   private filteredSelectorIds = new Set<string>();
   // Latest picker state per selector; a pending dependent picker's fetch waits on it (AB#7915)
@@ -138,6 +144,25 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.settledPickers$.complete();
+  }
+
+  /**
+   * All texts of the selector's picker for `[messages]`: the translated entity select texts with the
+   * picker's own texts ({@link getMessages}) on top. Same object until a language switch or a new picker state.
+   */
+  inputMessages(selector: EntitySelectorConfig): EntitySelectInputMessages {
+    const base = this.entitySelectTexts.input();
+    if (base !== this.mergedMessagesBase) {
+      this.mergedMessages = new WeakMap();
+      this.mergedMessagesBase = base;
+    }
+    const own = this.getMessages(selector);
+    let merged = this.mergedMessages.get(own);
+    if (!merged) {
+      merged = { ...base, ...own };
+      this.mergedMessages.set(own, merged);
+    }
+    return merged;
   }
 
   /** Texts of the selector's picker: a filtered picker explains its empty list (AB#7724). */

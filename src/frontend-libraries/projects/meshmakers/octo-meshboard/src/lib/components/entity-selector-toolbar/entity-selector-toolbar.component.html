@@ -9,7 +9,8 @@
           [initialDisplayValue]="selector.selectedDisplayName"
           [placeholder]="fill(texts().placeholder, { label: selector.label })"
           [dialogTitle]="getDialogTitle(selector)"
-          [messages]="getMessages(selector)"
+          [messages]="inputMessages(selector)"
+          [dialogMessages]="entitySelectTexts.dialog()"
           (entitySelected)="onEntitySelected(selector.id, $event)"
           (entityCleared)="onEntityCleared(selector.id)">
         </mm-entity-select-input>

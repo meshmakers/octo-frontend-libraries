@@ -13,6 +13,7 @@ import {
   RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
 } from '../../utils/runtime-entity-data-sources';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
 /** Translation area of the runtime entity selector: keys `MM.OCTO_MESHBOARD.RUNTIME_ENTITY_SELECTOR.<member>`. */
 export const RUNTIME_ENTITY_SELECTOR_I18N_AREA = 'RUNTIME_ENTITY_SELECTOR';
@@ -98,6 +99,8 @@ export interface RuntimeEntitySelectorValue {
               [dialogDataSource]="entityDialogDataSource"
               [placeholder]="entityPlaceholder ?? texts().entityPlaceholder"
               [dialogTitle]="entityDialogTitle ?? texts().entityDialogTitle"
+              [messages]="entitySelectTexts.input()"
+              [dialogMessages]="entitySelectTexts.dialog()"
               [minSearchLength]="1"
               [ngModel]="selectedEntity"
               (entitySelected)="onEntitySelected($event)"
@@ -150,6 +153,8 @@ export interface RuntimeEntitySelectorValue {
   `]
 })
 export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
 

@@ -50,6 +50,7 @@ import {
   RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
 } from '../../utils/runtime-entity-data-sources';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
 /** Translation area of the Process Widget binding cards: keys `MM.OCTO_MESHBOARD.PROCESS_BINDING_CARDS.<member>`. */
 export const PROCESS_BINDING_CARDS_I18N_AREA = 'PROCESS_BINDING_CARDS';
@@ -258,6 +259,8 @@ export interface ProcessBindingRename {
                           [dialogDataSource]="ui(draft).entityDialogDataSource"
                           [placeholder]="texts().entityPlaceholder"
                           [dialogTitle]="texts().entityDialogTitle"
+                          [messages]="entitySelectTexts.input()"
+                          [dialogMessages]="entitySelectTexts.dialog()"
                           [minSearchLength]="1"
                           [ngModel]="ui(draft).entity"
                           (entitySelected)="onEntitySelected(draft, $event)"
@@ -419,6 +422,8 @@ export interface ProcessBindingRename {
   `]
 })
 export class ProcessBindingCardsComponent {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly cdr = inject(ChangeDetectorRef);

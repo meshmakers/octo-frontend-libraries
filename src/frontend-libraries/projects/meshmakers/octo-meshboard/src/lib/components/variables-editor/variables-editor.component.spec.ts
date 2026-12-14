@@ -1,4 +1,7 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { expectIconButtonsAccessible } from '@meshmakers/shared-ui/testing';
 import { VariablesEditorComponent } from './variables-editor.component';
@@ -25,5 +28,44 @@ describe('VariablesEditorComponent — actions (AB#5580)', () => {
     const remove = el.querySelector('button[title="Remove variable"]');
     expect(remove?.getAttribute('aria-label')).toBe('Remove variable plant');
     expectIconButtonsAccessible(fixture);
+  });
+});
+
+/** Header, row texts and type names of the variables editor follow the host language (AB#6082). */
+describe('VariablesEditorComponent — language', () => {
+  it('shows German texts and switches back without losing the rows', async () => {
+    const language = signal('de');
+    TestBed.configureTestingModule({
+      imports: [VariablesEditorComponent],
+      providers: [
+        provideNoopAnimations(),
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+        { provide: MeshBoardVariableService, useValue: { isValidVariableName: (name: string) => name !== 'bad name' } },
+      ],
+    });
+    const fixture = TestBed.createComponent(VariablesEditorComponent);
+    fixture.componentInstance.variables = [
+      { name: 'plant', type: 'number', source: 'static', value: '1' } as unknown as MeshBoardVariable,
+      { name: 'bad name', type: 'string', source: 'static', value: 'A' } as unknown as MeshBoardVariable,
+    ];
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const text = (): string => el.textContent?.replace(/\s+/g, ' ') ?? '';
+
+    expect(text()).toContain('Variablen');
+    expect(text()).toContain('Variable hinzufügen');
+    expect(text()).toContain('Konfiguration');
+    expect(text()).toContain('Ungültiger Name');
+    expect(text()).toContain('Zahl');
+    expect(el.querySelector('button[title="Variable entfernen"]')?.getAttribute('aria-label')).toBe('Variable plant entfernen');
+
+    language.set('en');
+    fixture.detectChanges();
+    expect(text()).toContain('Add Variable');
+    expect(text()).toContain('Invalid name');
+    expect(text()).toContain('Number');
+    expect(fixture.componentInstance.variables.map(v => v.name)).toEqual(['plant', 'bad name']);
   });
 });

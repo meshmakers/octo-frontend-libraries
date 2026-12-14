@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, Injector } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, Injector, Signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, from, firstValueFrom, of } from 'rxjs';
 import { catchError, debounceTime, map, switchMap } from 'rxjs/operators';
@@ -27,22 +27,41 @@ import {
   WidgetFilterConfig
 } from '../../models/meshboard.models';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
-import { RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource, RuntimeEntityItem } from '../../utils/runtime-entity-data-sources';
+import {
+  RuntimeEntitySelectDataSource,
+  RuntimeEntityDialogDataSource,
+  RuntimeEntityItem,
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
+} from '../../utils/runtime-entity-data-sources';
 import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import {
+  DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES,
+  ENTITY_SELECTOR_FOLLOW_I18N_AREA,
   eligibleLeaders,
   followValidationError,
   labelList,
   resolveFollowLeader,
   selectorsFollowing
 } from '../../utils/entity-selector-follow';
-import { childScopeFromHops, scopeHopsOf, scopeHopsValidationError } from '../../utils/entity-selector-scope-path';
+import {
+  DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES,
+  ENTITY_SELECTOR_SCOPE_PATH_I18N_AREA,
+  childScopeFromHops,
+  scopeHopsOf,
+  scopeHopsValidationError
+} from '../../utils/entity-selector-scope-path';
 import { unresolvedFilterVariables, withPickerFilters } from '../../utils/entity-selector-filter';
 import { EntitySelectorScopePathEditorComponent } from '../entity-selector-scope-path-editor/entity-selector-scope-path-editor.component';
 import { resolveScopePath } from '../../utils/entity-selector-scope-path';
 import { resolveScopeSource } from '../../utils/entity-selector-scope-source';
 import { MeshBoardDataService } from '../../services/meshboard-data.service';
+import { injectMeshBoardTexts, meshBoardCountText } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 import {
+  DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES,
+  ENTITY_SELECTOR_SCOPE_SOURCE_I18N_AREA,
+  EntitySelectorScopeSourceTexts,
   dependentsSentence,
   isInvalidScopeSource,
   lockLastHopTarget,
@@ -53,6 +72,93 @@ import {
   selectorName,
   selectorsDependingOn
 } from './entity-selector-scope-source-editor';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
+
+/** Translation area of the entity selector editor: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_EDITOR.<member>`. */
+export const ENTITY_SELECTOR_EDITOR_I18N_AREA = 'ENTITY_SELECTOR_EDITOR';
+/** English defaults of the entity selector editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_SELECTOR_EDITOR_MESSAGES = {
+  editSelector: 'Edit selector',
+  editSelectorAria: 'Edit selector {name}',
+  removeSelector: 'Remove selector',
+  removeSelectorAria: 'Remove selector {name}',
+  emptyState: 'No entity selectors configured. Add one to enable entity-based variables.',
+  addEntitySelector: 'Add Entity Selector',
+  editTitle: 'Edit Entity Selector',
+  newTitle: 'New Entity Selector',
+  idLabel: 'ID *',
+  idPlaceholder: 'e.g., mp',
+  idUnique: 'ID must be unique',
+  idHint: 'Used in URL parameters (es_<id>=<rtId>)',
+  labelLabel: 'Label *',
+  labelPlaceholder: 'e.g., Metering Point',
+  followsLabel: 'Follows',
+  followsNone: '— none (own picker / default entity) —',
+  optionUnavailable: '{name} (unavailable)',
+  followedByHint: 'Followed by {labels} — a selector that is followed cannot follow another one.',
+  dependentsFollowHint: '{dependents} — a selector with dependents cannot follow another one.',
+  followerScopeSourceNotice: 'A follower has no picker: "List only entities inside {leader}" is removed when you save.',
+  followsHint: 'Takes the pick of the selected selector. The CK type is fixed to the leader\'s. A follower never shows a picker and is not written to the URL.',
+  ckTypeLabel: 'CK Type *',
+  ckTypeFixedHint: 'Fixed to the leader\'s CK type.',
+  ckTypePlaceholder: 'Select CK type...',
+  pickerFilterLabel: 'Picker filter',
+  followerFilterHint: 'A follower takes the leader\'s pick. Set the filter on {leader}.',
+  followerFiltersIgnored: 'Filters on a follower are ignored and are removed when you save.',
+  pickerFilterHint: 'Only entities that match all rows are listed in the toolbar picker and in the default-entity picker below.',
+  scopeSourceHeading: 'List only entities inside',
+  scopeSourceSublabel: 'Inside the pick of',
+  scopeSourceNone: '(none)',
+  scopeSourceLockedHint: '{dependents}. A selector with dependents cannot list only entities inside another one.',
+  scopeSourceOptionalHint: 'Optional. Choose another selector to list only the {name} inside its pick.',
+  pathFrom: 'Path from',
+  pathTo: 'to',
+  pathDescription: 'Path of associations from the entity picked in {leader} to the {name} it contains (1 to {max} hops).',
+  pathSourceDescription: 'pick of {leader}',
+  pathEmptyText: 'Add at least one hop.',
+  scopeSourceHint: 'The {name} picker lists only the {name} reached from the {leader} the user picked. When the {leader} changes, a {name} outside it is replaced by the default or cleared.',
+  defaultOutsideWarning: 'The default {name} is not inside the default {leader}. It is cleared when the board opens.',
+  defaultCheckFailed: 'Could not check the default entity.',
+  attributeMappingsLabel: 'Attribute Mappings',
+  selectAttributes: 'Select Attributes...',
+  attributeHeader: 'Attribute',
+  variableNameHeader: 'Variable Name',
+  showInToolbar: 'Show in Toolbar',
+  showInToolbarHint: 'Users can select an entity from a dropdown in the toolbar.',
+  hiddenSelectorHint: 'Hidden selector — variables are resolved from the default entity below.',
+  defaultEntityLabel: 'Default Entity',
+  defaultEntityPlaceholder: 'Select default entity...',
+  defaultEntityDialogTitle: 'Select Default {label}',
+  defaultEntityNeedsType: 'Select a CK type first to pick a default entity.',
+  selectedDefault: 'Selected: {rtId}',
+  defaultFilterMismatch: 'The default entity does not match the picker filter. It still loads, but users cannot pick it again.',
+  defaultUnchecked: 'Cannot check the default entity: the filter uses {variables}, which is filled at view time.',
+  defaultRequired: 'A default entity is required when not shown in toolbar.',
+  defaultHintFollower: 'Optional — used only while the leader has no pick.',
+  defaultHintToolbar: 'Optional — pre-selected entity when the MeshBoard loads.',
+  defaultHintHidden: 'This entity\'s attributes will be used to populate the variables.',
+  childScopeLabel: 'Child Scope (stream-data)',
+  cancel: 'Cancel',
+  update: 'Update',
+  add: 'Add',
+  removeFollowersOne: '{labels} follows this selector. Without a leader they behave as if the leader had no pick until you choose another leader.',
+  removeFollowersOther: '{labels} follow this selector. Without a leader they behave as if the leader had no pick until you choose another leader.',
+  removeDependents: '{dependents}. Their pickers list nothing until you choose another leader or none.',
+  removeTitle: 'Remove selector {name}?',
+  followErrorDependents: '{dependents}. A selector with dependents cannot follow another one.',
+  thisSelector: 'this selector',
+  followNotice: 'The CK type is now the leader\'s ({ckTypeId}); the default entity and attribute mappings of the previous type were cleared.',
+  selectAttributesDialogTitle: 'Select Attributes for Variables',
+  filtersOne: '{count} filter',
+  filtersOther: '{count} filters',
+  modeFollows: 'Follows: {name}',
+  modeFollowsMissing: 'Follows: missing',
+  modeToolbar: 'Toolbar',
+  modeFixed: 'Fixed',
+  variableNameRequired: 'Variable name is required',
+  variableNameInvalid: 'Invalid name (use letters, numbers, underscore)',
+  variableNameInUse: 'Name already in use',
+};
 
 /**
  * Component for editing entity selector configurations in MeshBoard settings.
@@ -80,6 +186,8 @@ import {
   styleUrl: './entity-selector-editor.component.scss'
 })
 export class EntitySelectorEditorComponent {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly attributeSelectorService = inject(AttributeSelectorDialogService);
   private readonly variableService = inject(MeshBoardVariableService);
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
@@ -124,8 +232,18 @@ export class EntitySelectorEditorComponent {
 
   // Leader/follower (AB#7722): id of the selector this one follows ('' = none).
   protected editFollowsSelectorId = '';
-  /** Why choosing the leader changed the form (CK type fixed, mappings/default cleared). */
-  protected followNotice = '';
+  /** The leader's CK type when choosing the leader cleared the form ('' = no notice). */
+  protected followNoticeCkTypeId = '';
+
+  /** Texts of the editor in the host's language. */
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_SELECTOR_EDITOR_MESSAGES>;
+  /** Texts of the "List only entities inside" rules in the host's language. */
+  protected readonly scopeSourceTexts: Signal<EntitySelectorScopeSourceTexts>;
+  /** Leader/follower texts of `utils/entity-selector-follow` ("and" of label lists, follow errors). */
+  private readonly followTexts: Signal<typeof DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES>;
+  /** Hop list validation texts of `utils/entity-selector-scope-path`. */
+  private readonly scopePathTexts: Signal<typeof DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
 
   // Picker filter (AB#7724): attribute rows on the CK type, AND-combined.
   protected editFilters: FieldFilterItem[] = [];
@@ -149,6 +267,11 @@ export class EntitySelectorEditorComponent {
   protected defaultEntityDialogDataSource: RuntimeEntityDialogDataSource | null = null;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_SELECTOR_EDITOR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_EDITOR_MESSAGES);
+    this.scopeSourceTexts = injectMeshBoardTexts(ENTITY_SELECTOR_SCOPE_SOURCE_I18N_AREA, DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES);
+    this.followTexts = injectMeshBoardTexts(ENTITY_SELECTOR_FOLLOW_I18N_AREA, DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES);
+    this.scopePathTexts = injectMeshBoardTexts(ENTITY_SELECTOR_SCOPE_PATH_I18N_AREA, DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
     // Debounced so typing in the filter grid does not fire a request per key;
     // switchMap drops the answer of an outdated check.
     this.defaultCheckRequests.pipe(
@@ -183,7 +306,7 @@ export class EntitySelectorEditorComponent {
     this.editDefaultRtId = '';
     this.editScopeHops = [];
     this.editFollowsSelectorId = '';
-    this.followNotice = '';
+    this.followNoticeCkTypeId = '';
     this.editFilters = [];
     this.followerFilterCount = 0;
     this.defaultFilterCheck = { state: 'none' };
@@ -217,7 +340,7 @@ export class EntitySelectorEditorComponent {
     this.editDefaultRtId = selector.defaultRtId ?? '';
     this.editScopeHops = scopeHopsOf(selector.childScope);
     this.editFollowsSelectorId = selector.followsSelectorId ?? '';
-    this.followNotice = '';
+    this.followNoticeCkTypeId = '';
     this.editFilters = (selector.filters ?? []).map((f, i) => ({
       id: i + 1,
       attributePath: f.attributePath,
@@ -254,19 +377,21 @@ export class EntitySelectorEditorComponent {
       // AB#7722: removing a leader orphans its followers — name them.
       // AB#7917: and its dependents, whose pickers then list nothing.
       const name = selector.label || selector.id;
+      const texts = this.texts();
       const consequences: string[] = [];
       if (followers.length > 0) {
-        consequences.push(`${labelList(followers)} ${followers.length === 1 ? 'follows' : 'follow'} this selector. `
-          + 'Without a leader they behave as if the leader had no pick until you choose another leader.');
+        consequences.push(meshBoardCountText(texts, 'removeFollowers', followers.length, { labels: labelList(followers, this.followTexts()) }));
       }
       if (dependents.length > 0) {
-        consequences.push(`${dependentsSentence(dependents)}. Their pickers list nothing until you choose another leader or none.`);
+        consequences.push(formatMeshBoardMessage(texts.removeDependents, {
+          dependents: dependentsSentence(dependents, this.scopeSourceTexts(), this.followTexts())
+        }));
       }
       const confirmed = await this.confirmationService.showDangerConfirm({
-        title: `Remove selector ${name}?`,
+        title: formatMeshBoardMessage(texts.removeTitle, { name }),
         targetName: name,
         consequence: consequences.join(' '),
-        confirmText: 'Remove selector'
+        confirmText: texts.removeSelector
       });
       if (!confirmed) return;
     }
@@ -291,16 +416,16 @@ export class EntitySelectorEditorComponent {
 
   /** "A, B and C" of the selectors following the edited one. */
   get followedByLabels(): string {
-    return labelList(this.followedBy);
+    return labelList(this.followedBy, this.followTexts());
   }
 
   /** Validation message of the "Follows" choice, or '' when it is valid. */
   get followError(): string {
-    const error = followValidationError(this.entitySelectors, this.editId, this.editFollowsSelectorId || undefined);
+    const error = followValidationError(this.entitySelectors, this.editId, this.editFollowsSelectorId || undefined, this.followTexts());
     if (error) return error;
     // AB#7917: a leader of dependents must keep its picker.
     if (this.editFollowsSelectorId && this.dependents.length > 0) {
-      return `${dependentsSentence(this.dependents)}. A selector with dependents cannot follow another one.`;
+      return formatMeshBoardMessage(this.texts().followErrorDependents, { dependents: this.dependentsText });
     }
     return '';
   }
@@ -312,7 +437,24 @@ export class EntitySelectorEditorComponent {
 
   /** "A and B" of the selectors depending on the edited one. */
   get dependentsLabels(): string {
-    return labelList(this.dependents);
+    return labelList(this.dependents, this.followTexts());
+  }
+
+  /** "A and B list only entities inside this selector" in the current language. */
+  get dependentsText(): string {
+    return dependentsSentence(this.dependents, this.scopeSourceTexts(), this.followTexts());
+  }
+
+  /** Why choosing the leader changed the form (CK type fixed, mappings/default cleared), or ''. */
+  get followNotice(): string {
+    return this.followNoticeCkTypeId
+      ? formatMeshBoardMessage(this.texts().followNotice, { ckTypeId: this.followNoticeCkTypeId })
+      : '';
+  }
+
+  /** A text of the editor with its placeholders filled in (template helper). */
+  protected fill(text: string, values: Record<string, string | number>): string {
+    return formatMeshBoardMessage(text, values);
   }
 
   /** True when the Follows choice is locked: the selector is followed or has dependents and follows nobody. */
@@ -350,7 +492,7 @@ export class EntitySelectorEditorComponent {
 
   /** "Room" — the edited selector in texts. */
   get editName(): string {
-    return this.editLabel.trim() || this.editId || 'this selector';
+    return this.editLabel.trim() || this.editId || this.texts().thisSelector;
   }
 
   /** True when the "Inside the pick of" choice is locked: other selectors depend on this one (one level). */
@@ -361,7 +503,8 @@ export class EntitySelectorEditorComponent {
   /** Validation message of the scope source, or '' when it can be saved (or is dropped on save). */
   get scopeSourceError(): string {
     if (this.isFollower || !this.editScopeSourceSelectorId) return '';
-    return scopeSourceValidationError(this.entitySelectors, this.formSelectorForValidation()) ?? '';
+    return scopeSourceValidationError(
+      this.entitySelectors, this.formSelectorForValidation(), this.scopeSourceTexts(), this.scopePathTexts(), this.followTexts()) ?? '';
   }
 
   /**
@@ -370,7 +513,7 @@ export class EntitySelectorEditorComponent {
    */
   get scopeSourceDisplayError(): string {
     const error = this.scopeSourceError;
-    return error && error !== scopeHopsValidationError(this.editScopeSourceHops) ? error : '';
+    return error && error !== scopeHopsValidationError(this.editScopeSourceHops, this.scopePathTexts()) ? error : '';
   }
 
   /** Maximum hop count of a path (getter: relative imports must not initialise fields). */
@@ -397,7 +540,7 @@ export class EntitySelectorEditorComponent {
 
   /** "Inside: Site (3 hops)" chip of a selector in the list, or ''. */
   getScopeSourceSummary(selector: EntitySelectorConfig): string {
-    return scopeSourceSummary(this.entitySelectors, selector);
+    return scopeSourceSummary(this.entitySelectors, selector, this.scopeSourceTexts());
   }
 
   /** True when a selector's scope source cannot be used (list chip shown as an error). */
@@ -432,7 +575,7 @@ export class EntitySelectorEditorComponent {
    */
   onFollowsChanged(leaderId: string): void {
     this.editFollowsSelectorId = leaderId;
-    this.followNotice = '';
+    this.followNoticeCkTypeId = '';
     this.editShowInToolbar = false;
     // A follower has no picker: its filter rows are ignored and dropped on save (AB#7724).
     this.followerFilterCount = leaderId ? this.editFilters.length : 0;
@@ -446,8 +589,7 @@ export class EntitySelectorEditorComponent {
       this.applyLeaderCkType(leader.ckTypeId);
       this.updateDefaultEntityDataSources();
       if (cleared) {
-        this.followNotice = `The CK type is now the leader's (${leader.ckTypeId}); `
-          + 'the default entity and attribute mappings of the previous type were cleared.';
+        this.followNoticeCkTypeId = leader.ckTypeId;
       }
     }
   }
@@ -507,7 +649,7 @@ export class EntitySelectorEditorComponent {
     const result = await this.attributeSelectorService.openAttributeSelector(
       this.editCkTypeId,
       this.editMappings.map(m => m.attributePath),
-      'Select Attributes for Variables'
+      this.texts().selectAttributesDialogTitle
     );
 
     if (!result.confirmed) return;
@@ -530,7 +672,7 @@ export class EntitySelectorEditorComponent {
 
   /** Validation message of the hop list, or '' when it can be saved. */
   get scopeHopsError(): string {
-    return scopeHopsValidationError(this.editScopeHops) ?? '';
+    return scopeHopsValidationError(this.editScopeHops, this.scopePathTexts()) ?? '';
   }
 
   /**
@@ -582,7 +724,7 @@ export class EntitySelectorEditorComponent {
   getFilterSummary(selector: EntitySelectorConfig): string {
     const count = selector.followsSelectorId ? 0 : selector.filters?.length ?? 0;
     if (count === 0) return '';
-    return count === 1 ? '1 filter' : `${count} filters`;
+    return meshBoardCountText(this.texts(), 'filters', count);
   }
 
   /** "$a, $b" of the variables the default-entity check cannot substitute. */
@@ -713,12 +855,12 @@ export class EntitySelectorEditorComponent {
   getModeLabel(selector: EntitySelectorConfig): string {
     const leader = resolveFollowLeader(this.entitySelectors, selector);
     if (leader.kind === 'leader') {
-      return `Follows: ${leader.leader.label || leader.leader.id}`;
+      return formatMeshBoardMessage(this.texts().modeFollows, { name: leader.leader.label || leader.leader.id });
     }
     if (leader.kind === 'invalid') {
-      return 'Follows: missing';
+      return this.texts().modeFollowsMissing;
     }
-    return selector.showInToolbar !== false ? 'Toolbar' : 'Fixed';
+    return selector.showInToolbar !== false ? this.texts().modeToolbar : this.texts().modeFixed;
   }
 
   /**
@@ -758,9 +900,9 @@ export class EntitySelectorEditorComponent {
    */
   getVariableNameError(mapping: EntitySelectorAttributeMapping): string {
     const name = mapping.variableName.trim();
-    if (!name) return 'Variable name is required';
-    if (!this.isValidVariableName(name)) return 'Invalid name (use letters, numbers, underscore)';
-    if (this.isDuplicateVariableName(name, mapping.attributePath)) return 'Name already in use';
+    if (!name) return this.texts().variableNameRequired;
+    if (!this.isValidVariableName(name)) return this.texts().variableNameInvalid;
+    if (this.isDuplicateVariableName(name, mapping.attributePath)) return this.texts().variableNameInUse;
     return '';
   }
 
@@ -778,7 +920,7 @@ export class EntitySelectorEditorComponent {
       // The default-entity picker lists what the toolbar picker lists (AB#7724).
       const gql = withPickerFilters(this.getEntitiesByCkTypeGQL, this.resolvedEditorFilters().filters);
       this.defaultEntityDataSource = new RuntimeEntitySelectDataSource(gql, this.editCkTypeId);
-      this.defaultEntityDialogDataSource = new RuntimeEntityDialogDataSource(gql, this.editCkTypeId);
+      this.defaultEntityDialogDataSource = new RuntimeEntityDialogDataSource(gql, this.editCkTypeId, () => this.columnTexts());
     } else {
       this.defaultEntityDataSource = null;
       this.defaultEntityDialogDataSource = null;

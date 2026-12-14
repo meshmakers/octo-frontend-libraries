@@ -28,6 +28,7 @@ import { FormulaFieldComponent } from '../../components/formula-field/formula-fi
 import { columnProbeWindow } from '../../utils/column-probe-window';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
 /**
  * Data source type for Gauge. `'formula'` computes the value from a formula over MeshBoard
@@ -249,6 +250,8 @@ interface GaugeTypeOption {
                 [dialogDataSource]="entityDialogDataSource"
                 [placeholder]="texts().searchEntityPlaceholder"
                 [dialogTitle]="texts().selectEntityTitle"
+                [messages]="entitySelectTexts.input()"
+                [dialogMessages]="entitySelectTexts.dialog()"
                 [minSearchLength]="1"
                 [ngModel]="selectedEntity"
                 (entitySelected)="onEntitySelected($event)"
@@ -786,6 +789,8 @@ interface GaugeTypeOption {
   `]
 })
 export class GaugeConfigDialogComponent implements OnInit {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   protected readonly deleteIcon = MM_ACTION_ICONS.delete;
 
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);

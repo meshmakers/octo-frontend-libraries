@@ -1,7 +1,33 @@
 import type { EntitySelectorConfig, EntitySelectorScopeHop, EntitySelectorScopeSource } from '../../models/meshboard.models';
-import { isFollowerSelector, labelList } from '../../utils/entity-selector-follow';
+import { DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES, isFollowerSelector, labelList } from '../../utils/entity-selector-follow';
 import { hasScopeSource, resolveScopeSource } from '../../utils/entity-selector-scope-source';
-import { scopeHopsValidationError } from '../../utils/entity-selector-scope-path';
+import { DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES, scopeHopsValidationError } from '../../utils/entity-selector-scope-path';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { meshBoardCountText } from '../../texts/meshboard-texts';
+
+/**
+ * Translation area of the "List only entities inside" rules of the selector editor:
+ * keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_SCOPE_SOURCE.<member>`.
+ */
+export const ENTITY_SELECTOR_SCOPE_SOURCE_I18N_AREA = 'ENTITY_SELECTOR_SCOPE_SOURCE';
+/** English defaults of the scope source texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES = {
+  dependentsOne: '{labels} lists only entities inside this selector',
+  dependentsOther: '{labels} list only entities inside this selector',
+  errorHasDependents: '{dependents}. A selector with dependents cannot list only entities inside another one.',
+  errorUnknown: 'The selector \'{name}\' does not exist - pick another leader or none.',
+  errorSelf: 'A selector cannot list only entities inside its own pick.',
+  errorLeaderFollower: '{name} follows another selector - pick another leader or none.',
+  errorLeaderDependent: '{name} lists only entities inside another selector - pick another leader or none.',
+  errorNoHops: 'Add at least one hop from {source} to {target}.',
+  errorPathInvalid: 'The path is not valid: {reason}.',
+  errorLastHop: 'The last hop must end at {ckTypeId} (this selector\'s CK type).',
+  summaryOne: 'Inside: {name} ({count} hop)',
+  summaryOther: 'Inside: {name} ({count} hops)',
+};
+
+/** The scope source texts of one language. */
+export type EntitySelectorScopeSourceTexts = typeof DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES;
 
 /**
  * Editor rules of the "List only entities inside" section of the selector
@@ -35,8 +61,12 @@ export function selectorsDependingOn(
 }
 
 /** "A lists" / "A and B list" — the dependents of a selector as the subject of a sentence. */
-export function dependentsSentence(dependents: readonly EntitySelectorConfig[]): string {
-  return `${labelList(dependents)} ${dependents.length === 1 ? 'lists' : 'list'} only entities inside this selector`;
+export function dependentsSentence(
+  dependents: readonly EntitySelectorConfig[],
+  texts: EntitySelectorScopeSourceTexts = DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES,
+  followTexts: typeof DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES = DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES
+): string {
+  return meshBoardCountText(texts, 'dependents', dependents.length, { labels: labelList(dependents, followTexts) });
 }
 
 /** The scope source to save: hop fields only, direction made explicit. */
@@ -69,13 +99,16 @@ export function lockLastHopTarget(hops: EntitySelectorScopeHop[], ckTypeId: stri
  */
 export function scopeSourceValidationError(
   selectors: readonly EntitySelectorConfig[],
-  edited: EntitySelectorConfig
+  edited: EntitySelectorConfig,
+  texts: EntitySelectorScopeSourceTexts = DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES,
+  scopePathTexts: typeof DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES = DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES,
+  followTexts: typeof DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES = DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES
 ): string | null {
   if (!edited.scopeSource || isFollowerSelector(edited)) return null;
 
   const dependents = selectorsDependingOn(selectors, edited.id);
   if (dependents.length > 0) {
-    return `${dependentsSentence(dependents)}. A selector with dependents cannot list only entities inside another one.`;
+    return formatMeshBoardMessage(texts.errorHasDependents, { dependents: dependentsSentence(dependents, texts, followTexts) });
   }
 
   const board = selectors.some(s => s.id === edited.id)
@@ -87,19 +120,19 @@ export function scopeSourceValidationError(
   if (resolution.kind === 'invalid') {
     switch (resolution.problem) {
       case 'unknown':
-        return `The selector '${leaderName}' does not exist - pick another leader or none.`;
+        return formatMeshBoardMessage(texts.errorUnknown, { name: leaderName });
       case 'self':
-        return 'A selector cannot list only entities inside its own pick.';
+        return texts.errorSelf;
       case 'leaderFollower':
-        return `${leaderName} follows another selector - pick another leader or none.`;
+        return formatMeshBoardMessage(texts.errorLeaderFollower, { name: leaderName });
       case 'leaderDependent':
-        return `${leaderName} lists only entities inside another selector - pick another leader or none.`;
+        return formatMeshBoardMessage(texts.errorLeaderDependent, { name: leaderName });
       case 'path': {
         const path = edited.scopeSource.path ?? [];
         if (path.length === 0) {
-          return `Add at least one hop from ${leader?.ckTypeId || leaderName} to ${edited.ckTypeId}.`;
+          return formatMeshBoardMessage(texts.errorNoHops, { source: leader?.ckTypeId || leaderName, target: edited.ckTypeId });
         }
-        return scopeHopsValidationError(path) ?? `The path is not valid: ${resolution.reason}.`;
+        return scopeHopsValidationError(path, scopePathTexts) ?? formatMeshBoardMessage(texts.errorPathInvalid, { reason: resolution.reason });
       }
       case 'follower':
         return null;
@@ -108,18 +141,22 @@ export function scopeSourceValidationError(
   if (resolution.kind === 'source') {
     const last = resolution.hops[resolution.hops.length - 1];
     if (last && last.targetCkTypeId !== edited.ckTypeId) {
-      return `The last hop must end at ${edited.ckTypeId} (this selector's CK type).`;
+      return formatMeshBoardMessage(texts.errorLastHop, { ckTypeId: edited.ckTypeId });
     }
   }
   return null;
 }
 
 /** "Inside: Site (3 hops)" of a selector in the collapsed list, or '' when it is not dependent. */
-export function scopeSourceSummary(selectors: readonly EntitySelectorConfig[], selector: EntitySelectorConfig): string {
+export function scopeSourceSummary(
+  selectors: readonly EntitySelectorConfig[],
+  selector: EntitySelectorConfig,
+  texts: EntitySelectorScopeSourceTexts = DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES
+): string {
   if (!selector.scopeSource || isFollowerSelector(selector)) return '';
   const leader = selectors.find(s => s.id === selector.scopeSource?.selectorId);
   const hops = Array.isArray(selector.scopeSource.path) ? selector.scopeSource.path.length : 0;
-  return `Inside: ${selectorName(leader, selector.scopeSource.selectorId || '?')} (${hops} ${hops === 1 ? 'hop' : 'hops'})`;
+  return meshBoardCountText(texts, 'summary', hops, { name: selectorName(leader, selector.scopeSource.selectorId || '?') });
 }
 
 /**

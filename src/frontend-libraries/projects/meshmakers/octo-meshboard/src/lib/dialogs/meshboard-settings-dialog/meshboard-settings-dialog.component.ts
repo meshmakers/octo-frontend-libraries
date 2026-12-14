@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -15,6 +15,50 @@ import {
   TimeRangePickerComponent,
   TimeRangeSelection as SharedTimeRangeSelection
 } from '@meshmakers/shared-ui';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the MeshBoard settings dialog: keys `MM.OCTO_MESHBOARD.MESHBOARD_SETTINGS.<member>`. */
+export const MESHBOARD_SETTINGS_I18N_AREA = 'MESHBOARD_SETTINGS';
+/** English defaults of the MeshBoard settings dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_MESHBOARD_SETTINGS_MESSAGES = {
+  tabGeneral: 'General',
+  tabVariables: 'Variables',
+  tabTimeFilter: 'Time Filter',
+  tabEntitySelectors: 'Entity Selectors',
+  nameLabel: 'Name *',
+  namePlaceholder: 'Enter MeshBoard name',
+  nameRequired: 'Name is required',
+  descriptionLabel: 'Description',
+  descriptionPlaceholder: 'Enter MeshBoard description (optional)',
+  wellKnownNameLabel: 'Well-Known Name',
+  wellKnownNamePlaceholder: 'e.g., cockpit, dashboard-main',
+  wellKnownNameHint: 'Unique identifier for routing. Use lowercase with hyphens (e.g., \'cockpit\', \'sales-dashboard\').',
+  layoutSettings: 'Layout Settings',
+  columnsLabel: 'Columns *',
+  columnsHint: 'Number of columns in the grid (1-12)',
+  columnsError: 'Columns must be between 1 and 12',
+  rowHeightLabel: 'Row Height *',
+  rowHeightHint: 'Height of each row in pixels (100-1000)',
+  rowHeightError: 'Row height must be between 100 and 1000',
+  gapLabel: 'Gap *',
+  gapHint: 'Space between widgets in pixels (0-100)',
+  gapError: 'Gap must be between 0 and 100',
+  autoRefreshLabel: 'Auto-refresh',
+  autoRefreshHint: 'Refresh interval in seconds (0 = disabled, max 3600). Pauses while the tab is hidden.',
+  autoRefreshError: 'Auto-refresh must be between 0 and 3600 seconds',
+  timeZoneLabel: 'Timezone',
+  timeZoneLocal: 'Local time (browser)',
+  timeZoneUtc: 'UTC',
+  timeZoneSpecific: 'Specific time zone',
+  timeZoneSelectAria: 'IANA time zone',
+  timeZoneHint: 'Basis for the time filter and for how all widgets display dates and times. Local time is the default. A specific time zone resolves civil days (today / yesterday / this month) DST-correctly in that zone and selects matching calendar rollups.',
+  enableTimeFilter: 'Enable Time Filter',
+  enableTimeFilterHint: 'Shows a time range picker in the toolbar. Sets $timeRangeFrom and $timeRangeTo variables.',
+  defaultSelectionLabel: 'Default Selection',
+  defaultSelectionHint: 'Initial time filter shown when no URL parameters are set. Note: User-selected filters override this default. Use the reset button in the toolbar to revert to the default.',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /**
  * Result returned when the dialog is closed with save action.
@@ -62,6 +106,9 @@ export class MeshBoardSettingsResult {
 })
 export class MeshBoardSettingsDialogComponent {
   private readonly windowRef = inject(WindowRef);
+
+  /** Texts of the dialog in the host's language. */
+  protected readonly texts: Signal<typeof DEFAULT_MESHBOARD_SETTINGS_MESSAGES>;
 
   // Form fields
   name = '';
@@ -114,6 +161,7 @@ export class MeshBoardSettingsDialogComponent {
     // imported identifier reads `undefined` under the Vitest module runner (see CLAUDE.md,
     // "Vite/esbuild class-field snapshot").
     this.timeZoneMode = DEFAULT_TIME_ZONE_MODE;
+    this.texts = injectMeshBoardTexts(MESHBOARD_SETTINGS_I18N_AREA, DEFAULT_MESHBOARD_SETTINGS_MESSAGES);
   }
 
   /** True when the board zone is an explicit IANA id (i.e. neither `'local'` nor `'utc'`). */

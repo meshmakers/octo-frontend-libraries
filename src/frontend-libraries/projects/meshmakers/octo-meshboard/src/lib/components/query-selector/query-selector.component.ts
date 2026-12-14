@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ViewChild, AfterViewInit, OnChanges, SimpleChanges, inject, forwardRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, AfterViewInit, OnChanges, SimpleChanges, inject, forwardRef, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { EntitySelectInputComponent } from '@meshmakers/shared-ui';
@@ -7,9 +7,22 @@ import { GetSystemPersistentQueriesDtoGQL } from '../../graphQL/getSystemPersist
 import { PersistentQueryItem } from '../../utils/runtime-entity-data-sources';
 import { QueryFamily } from '../../utils/query-family';
 import {
+  DEFAULT_PERSISTENT_QUERY_DATA_SOURCES_MESSAGES,
+  PERSISTENT_QUERY_DATA_SOURCES_I18N_AREA,
   PersistentQueryAutocompleteDataSource,
   PersistentQueryDialogDataSource
 } from './persistent-query-data-sources';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
+
+/** Translation area of the query selector: keys `MM.OCTO_MESHBOARD.QUERY_SELECTOR.<member>`. */
+export const QUERY_SELECTOR_I18N_AREA = 'QUERY_SELECTOR';
+/** English defaults of the query selector texts (mirrored in i18n/en.json). */
+export const DEFAULT_QUERY_SELECTOR_MESSAGES = {
+  placeholder: 'Select a Query...',
+  dialogTitle: 'Select Query',
+  browse: 'Browse Queries...',
+};
 
 /**
  * Reusable component for selecting a persistent query.
@@ -44,11 +57,13 @@ import {
         #entitySelect
         [dataSource]="queryDataSource"
         [dialogDataSource]="queryDialogDataSource"
-        [placeholder]="placeholder"
+        [placeholder]="placeholder ?? texts().placeholder"
         [disabled]="disabled"
         [minSearchLength]="1"
-        dialogTitle="Select Query"
-        advancedSearchLabel="Browse Queries..."
+        [dialogTitle]="texts().dialogTitle"
+        [messages]="entitySelectTexts.input()"
+        [dialogMessages]="entitySelectTexts.dialog()"
+        [advancedSearchLabel]="texts().browse"
         (entitySelected)="onEntitySelected($event)"
         (entityCleared)="onEntityCleared()">
       </mm-entity-select-input>
@@ -71,12 +86,14 @@ import {
   `]
 })
 export class QuerySelectorComponent implements ControlValueAccessor, AfterViewInit, OnChanges {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly getSystemPersistentQueriesGQL = inject(GetSystemPersistentQueriesDtoGQL);
 
   @ViewChild('entitySelect') entitySelect!: EntitySelectInputComponent;
 
-  /** Placeholder text for the input */
-  @Input() placeholder = 'Select a Query...';
+  /** Placeholder text for the input; unset = "Select a Query..." in the host's language. */
+  @Input() placeholder?: string;
 
   /** Hint text shown below the input */
   @Input() hint?: string;
@@ -111,7 +128,12 @@ export class QuerySelectorComponent implements ControlValueAccessor, AfterViewIn
   private onChange: (value: PersistentQueryItem | null) => void = () => { /* noop */ };
   private onTouched: () => void = () => { /* noop */ };
 
+  protected readonly texts: Signal<typeof DEFAULT_QUERY_SELECTOR_MESSAGES>;
+  private readonly dataSourceTexts: Signal<typeof DEFAULT_PERSISTENT_QUERY_DATA_SOURCES_MESSAGES>;
+
   constructor() {
+    this.texts = injectMeshBoardTexts(QUERY_SELECTOR_I18N_AREA, DEFAULT_QUERY_SELECTOR_MESSAGES);
+    this.dataSourceTexts = injectMeshBoardTexts(PERSISTENT_QUERY_DATA_SOURCES_I18N_AREA, DEFAULT_PERSISTENT_QUERY_DATA_SOURCES_MESSAGES);
     this.rebuildDataSources();
   }
 
@@ -123,7 +145,7 @@ export class QuerySelectorComponent implements ControlValueAccessor, AfterViewIn
 
   private rebuildDataSources(): void {
     this.queryDataSource = new PersistentQueryAutocompleteDataSource(this.getSystemPersistentQueriesGQL, this.acceptFamilies);
-    this.queryDialogDataSource = new PersistentQueryDialogDataSource(this.getSystemPersistentQueriesGQL, this.acceptFamilies);
+    this.queryDialogDataSource = new PersistentQueryDialogDataSource(this.getSystemPersistentQueriesGQL, this.acceptFamilies, () => this.dataSourceTexts());
   }
 
   ngAfterViewInit(): void {
