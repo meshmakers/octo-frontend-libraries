@@ -22,7 +22,9 @@ export class CronParserService {
 
   /**
    * Validate a 6-field cron expression. `messages` give the texts of the builder's own errors
-   * (English without them); an error of the cron parser itself is returned as it reports it.
+   * (English without them). A known error of the cron parser itself (a value or range outside the field's
+   * range, invalid characters) is translated, any other becomes `invalidExpression`; the parser's own
+   * English message stays in `detail`.
    */
   validate(expression: string, messages: Partial<CronParserMessages> = {}): CronValidationResult {
     const texts = { ...DEFAULT_CRON_BUILDER_MESSAGES, ...messages };
@@ -45,9 +47,29 @@ export class CronParserService {
       CronExpressionParser.parse(expression, { currentDate: new Date() });
       return { isValid: true };
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : texts.invalidExpression;
-      return { isValid: false, error: errorMessage };
+      const detail = err instanceof Error ? err.message : undefined;
+      return { isValid: false, error: this.parserErrorText(detail, texts), detail };
     }
+  }
+
+  /** The text of a cron parser error in the given messages; an unknown error becomes `invalidExpression`. */
+  private parserErrorText(detail: string | undefined, texts: CronParserMessages): string {
+    if (!detail) {
+      return texts.invalidExpression;
+    }
+    let match = /^Constraint error, got value (\S+) expected range (\d+)-(\d+)/.exec(detail);
+    if (match) {
+      return formatCronMessage(texts.valueOutOfRange, { value: match[1], min: match[2], max: match[3] });
+    }
+    match = /^Constraint error, got range (\S+) expected range (\d+)-(\d+)/.exec(detail);
+    if (match) {
+      return formatCronMessage(texts.rangeOutOfRange, { range: match[1], min: match[2], max: match[3] });
+    }
+    match = /^Invalid characters, got value: (.*)$/.exec(detail);
+    if (match) {
+      return formatCronMessage(texts.invalidCharacters, { value: match[1] });
+    }
+    return texts.invalidExpression;
   }
 
   /**

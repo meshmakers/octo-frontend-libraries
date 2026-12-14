@@ -635,6 +635,12 @@
         "previewPending": "- (a referenced variable has no value yet)",
         "previewNonFinite": "- ({reason})",
         "circularReference": "Circular reference between series: {keys}"
+      },
+      "RUNTIME_ENTITY_DIALOG_COLUMNS": {
+        "name": "Name",
+        "description": "Description",
+        "rtId": "RT-ID",
+        "ckType": "CK Type"
       }
     }
   }

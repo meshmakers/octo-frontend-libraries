@@ -102,4 +102,23 @@ describe('cron builder texts', () => {
     expect(parser.validate('* * *', { expectedSixFields: '6 Felder erwartet, erhalten: {count}' }).error)
       .toBe('6 Felder erwartet, erhalten: 3');
   });
+
+  it('errors of the cron parser itself are translated, the parser message stays in detail', () => {
+    setup();
+    const parser = TestBed.inject(CronParserService);
+    const de = (DE as { MM: { SHARED_UI: { CRON_BUILDER: Partial<CronBuilderMessages> } } }).MM.SHARED_UI.CRON_BUILDER;
+
+    const value = parser.validate('0 70 * * * *', de);
+    expect(value.isValid).toBe(false);
+    expect(value.error).toBe('Wert 70 liegt außerhalb des erlaubten Bereichs 0-59');
+    expect(value.detail).toContain('Constraint error');
+
+    expect(parser.validate('0 x 0 * * *', de).error).toBe('Ungültige Zeichen: x');
+    expect(parser.validate('0 x 0 * * *').error).toBe('Invalid characters: x');
+
+    const unknown = parser.validate('0 0 * 5-2 * *', de);
+    expect(unknown.isValid).toBe(false);
+    expect(unknown.error).toBe('Ungültiger Cron-Ausdruck');
+    expect(unknown.detail).toBeTruthy();
+  });
 });

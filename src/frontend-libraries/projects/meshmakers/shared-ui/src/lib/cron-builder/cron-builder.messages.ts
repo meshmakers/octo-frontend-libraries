@@ -80,6 +80,9 @@ export const DEFAULT_CRON_BUILDER_MESSAGES = {
   invalidExpression: 'Invalid cron expression',
   expressionRequired: 'Cron expression is required',
   expectedSixFields: 'Expected 6 fields (second minute hour day month weekday), got {count}',
+  valueOutOfRange: 'Value {value} is outside the allowed range {min}-{max}',
+  rangeOutOfRange: 'Range {range} is outside the allowed range {min}-{max}',
+  invalidCharacters: 'Invalid characters: {value}',
   presetEveryMinute: 'Every minute',
   presetEveryMinuteHint: 'Runs every minute',
   presetEvery5Minutes: 'Every 5 minutes',
@@ -121,7 +124,8 @@ export type CronBuilderMessages = { [K in keyof typeof DEFAULT_CRON_BUILDER_MESS
 export type CronHumanizerMessages = Pick<CronBuilderMessages, 'noSchedule' | 'invalidExpression'>;
 
 /** The messages of {@link CronParserService.validate} (a subset of {@link CronBuilderMessages}). */
-export type CronParserMessages = Pick<CronBuilderMessages, 'expressionRequired' | 'expectedSixFields' | 'invalidExpression'>;
+export type CronParserMessages = Pick<CronBuilderMessages,
+  'expressionRequired' | 'expectedSixFields' | 'invalidExpression' | 'valueOutOfRange' | 'rangeOutOfRange' | 'invalidCharacters'>;
 
 /** The cron builder texts in the host language: `MM_TRANSLATE` per key, else the English default. */
 export function translateCronBuilderMessages(t: MmTranslate): CronBuilderMessages {

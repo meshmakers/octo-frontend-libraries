@@ -21,7 +21,7 @@
         }
       </div>
       @if (!validationResult().isValid) {
-        <div class="validation-error">
+        <div class="validation-error" [attr.title]="validationResult().detail ?? null">
           <kendo-svg-icon [icon]="xIcon" size="small"></kendo-svg-icon>
           {{ validationResult().error }}
         </div>

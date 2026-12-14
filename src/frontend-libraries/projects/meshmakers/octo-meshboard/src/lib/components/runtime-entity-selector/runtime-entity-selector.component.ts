@@ -8,7 +8,9 @@ import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import {
   RuntimeEntityItem,
   RuntimeEntitySelectDataSource,
-  RuntimeEntityDialogDataSource
+  RuntimeEntityDialogDataSource,
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
 } from '../../utils/runtime-entity-data-sources';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 
@@ -195,6 +197,7 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
   selectedEntity: RuntimeEntityItem | null = null;
   entityDataSource?: RuntimeEntitySelectDataSource;
   entityDialogDataSource?: RuntimeEntityDialogDataSource;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
 
   // ControlValueAccessor (initialized as noop, set by registerOnChange/registerOnTouched)
   private onChange: (value: RuntimeEntitySelectorValue | null) => void = () => { /* noop */ };
@@ -202,6 +205,7 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
 
   constructor() {
     this.texts = injectMeshBoardTexts(RUNTIME_ENTITY_SELECTOR_I18N_AREA, DEFAULT_RUNTIME_ENTITY_SELECTOR_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
   }
 
   /**
@@ -218,7 +222,8 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
     );
     this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
       this.getEntitiesByCkTypeGQL,
-      ckType.rtCkTypeId
+      ckType.rtCkTypeId,
+      () => this.columnTexts()
     );
 
     this.ckTypeSelected.emit(ckType);
@@ -273,7 +278,8 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
       );
       this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
         this.getEntitiesByCkTypeGQL,
-        ckType.rtCkTypeId
+        ckType.rtCkTypeId,
+        () => this.columnTexts()
       );
 
       // Set the CK Type in the selector

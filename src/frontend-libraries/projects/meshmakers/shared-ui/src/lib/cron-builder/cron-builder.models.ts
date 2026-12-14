@@ -76,6 +76,8 @@ export interface CronFields {
 export interface CronValidationResult {
   isValid: boolean;
   error?: string;
+  /** The cron parser's own (English) message when `error` comes from the parser. */
+  detail?: string;
   errorField?: keyof CronFields;
 }
 

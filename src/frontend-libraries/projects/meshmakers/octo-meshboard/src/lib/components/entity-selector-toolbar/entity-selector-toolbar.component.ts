@@ -5,7 +5,13 @@ import { filter, map } from 'rxjs/operators';
 import type { FieldFilterDto } from '@meshmakers/octo-services';
 import { KENDO_LABELS } from '@progress/kendo-angular-label';
 import { EntitySelectInputComponent, EntitySelectInputMessages } from '@meshmakers/shared-ui';
-import { RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource, RuntimeEntityItem } from '../../utils/runtime-entity-data-sources';
+import {
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA,
+  RuntimeEntitySelectDataSource,
+  RuntimeEntityDialogDataSource,
+  RuntimeEntityItem
+} from '../../utils/runtime-entity-data-sources';
 import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import { EntitySelectorConfig, MeshBoardVariable } from '../../models/meshboard.models';
 import { showsInToolbar } from '../../utils/entity-selector-follow';
@@ -114,12 +120,14 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
   protected readonly texts: Signal<typeof DEFAULT_ENTITY_SELECTOR_TOOLBAR_MESSAGES>;
   private readonly filterTexts: Signal<typeof DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES>;
   private readonly scopeTexts: Signal<typeof DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
   protected readonly fill = formatMeshBoardMessage;
 
   constructor() {
     this.texts = injectMeshBoardTexts(ENTITY_SELECTOR_TOOLBAR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_TOOLBAR_MESSAGES);
     this.filterTexts = injectMeshBoardTexts(ENTITY_SELECTOR_FILTER_I18N_AREA, DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES);
     this.scopeTexts = injectMeshBoardTexts(ENTITY_SELECTOR_PICKER_SCOPE_I18N_AREA, DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -221,7 +229,7 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
       if (!this.dataSourceCache.has(key) || !this.dialogDataSourceCache.has(key)) {
         const gql = this.pickerQuery(selector.id, view, filters);
         this.dataSourceCache.set(key, new RuntimeEntitySelectDataSource(gql, selector.ckTypeId));
-        this.dialogDataSourceCache.set(key, new RuntimeEntityDialogDataSource(gql, selector.ckTypeId));
+        this.dialogDataSourceCache.set(key, new RuntimeEntityDialogDataSource(gql, selector.ckTypeId, () => this.columnTexts()));
       }
 
       this.selectorDataSources.set(selector.id, this.dataSourceCache.get(key)!);

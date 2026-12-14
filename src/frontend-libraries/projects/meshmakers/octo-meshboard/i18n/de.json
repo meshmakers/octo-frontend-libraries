@@ -635,6 +635,12 @@
         "previewPending": "- (eine referenzierte Variable hat noch keinen Wert)",
         "previewNonFinite": "- ({reason})",
         "circularReference": "Zirkelbezug zwischen Reihen: {keys}"
+      },
+      "RUNTIME_ENTITY_DIALOG_COLUMNS": {
+        "name": "Name",
+        "description": "Beschreibung",
+        "rtId": "RT-ID",
+        "ckType": "CK-Typ"
       }
     }
   }
