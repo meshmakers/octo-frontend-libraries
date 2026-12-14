@@ -1,0 +1,48 @@
+{
+  "MM": {
+    "OCTO_MESHBOARD": {
+      "MESSAGES": {
+        "tableNotConfigured": "Tabelle nicht konfiguriert",
+        "scopeResolutionFailed": "Der Bereich von „{label}“ konnte nicht aufgelöst werden – daran gebundene Widgets zeigen keine Daten.",
+        "scopePickRequired": "Wählen Sie {label} aus, um diese Daten zu sehen.",
+        "kpiChangeFavourable": "Günstig",
+        "kpiChangeUnfavourable": "Ungünstig",
+        "loading": "Wird geladen",
+        "loadingMeshBoard": "MeshBoard wird geladen...",
+        "noDataAvailable": "Keine Daten verfügbar",
+        "refreshAllWidgets": "Alle Widgets aktualisieren",
+        "resetTimeFilter": "Auf Standard-Zeitfilter zurücksetzen",
+        "timeShiftPreviousPeriod": "Vorperiode",
+        "timeShiftSamePeriodLastYear": "Gleiche Periode im Vorjahr",
+        "timeShiftPeriodsBack": "{count} Perioden zurück",
+        "timeShiftYearsBack": "{count} Jahre zurück",
+        "dataBadge": "{rows} Zeilen · {points} Pkt.",
+        "dataBadgeLegend": "Zeilen = abgerufene Datenzeilen (Punkte × Serien) · Pkt. = dargestellte Zeitpunkte (totalCount {total})",
+        "dataBadgeClickForDetails": "Für Details klicken.",
+        "noDataForSource": "Keine Daten für {source}",
+        "groupSourceIncomplete": "Nur {read} von {total} Quell-Entitäten wurden gelesen; einige Serien sind möglicherweise unvollständig",
+        "resolutionFlagNoHistory": "⚠ keine Historie",
+        "resolutionFlagLimited": "⚠ begrenzt",
+        "resolutionFlagOfRequested": " (von {requested})",
+        "resolutionFlagNoRollup": "⚠ kein Rollup",
+        "resolutionFlagRaw": "⚠ Rohdaten",
+        "resolutionFlagNoArchive": "⚠ kein Archiv",
+        "resolutionTitleNoHistoryFrom": "Historie in dieser Auflösung ist ab {date} verfügbar",
+        "resolutionTitleNoHistory": "Es gibt eine feinere Auflösung, sie enthält für diesen Zeitraum aber keine Daten.",
+        "resolutionTitleLimited": "Auflösung begrenzt: Das gröbste verfügbare Rollup liefert für diesen Zeitraum weniger Punkte als angefordert.",
+        "resolutionTitleNoRollup": "Kein passendes Rollup für diese Aggregation – das Rohdaten-Archiv wurde unreduziert zurückgegeben.",
+        "resolutionTitleRaw": "Grundraster des Basisarchivs unbekannt – unreduziert zurückgegeben.",
+        "resolutionTitleNoArchive": "Kein auflösbares Archiv für diese Serie.",
+        "resolutionInfoHeading": "Auflösungsabhängig",
+        "resolutionInfoClose": "Schließen",
+        "resolutionInfoOfRequested": " (das Diagramm könnte ~{requested} darstellen)",
+        "resolutionInfoNoHistoryFrom": " Diese Auflösung hat erst ab {date} Historie.",
+        "resolutionInfoNoHistory": "Für diese Serie gibt es eine feinere Auflösung, sie enthält für den gewählten Zeitraum aber keine Daten, daher hat das Diagramm auf eine gröbere zurückgegriffen ({delivered} Punkt(e){ofRequested}).{from} Die Werte sind korrekt – schränken Sie den Zeitraum auf einen abgedeckten Zeitraum ein, um mehr Details zu sehen.",
+        "resolutionInfoLimited": "Dieses Diagramm wählt automatisch die gröbste gespeicherte Auflösung, die noch zur Ansicht passt. Für diesen Zeitraum liefert das feinste passende Rollup nur {delivered} Punkt(e){ofRequested}, daher wird die Linie gröber gezeichnet, als der Bildschirm darstellen könnte. Die Werte sind korrekt – für mehr Details schränken Sie den Zeitraum ein oder legen Sie ein feineres Rollup für diese Serie an.",
+        "resolutionInfoNoRollup": "Kein Rollup passt zur Aggregation dieser Serie, daher wurde das Rohdaten-Archiv unreduziert zurückgegeben ({delivered} Punkte). Legen Sie ein passendes Rollup an, um die Reduktion auf dem Server zu ermöglichen, oder schränken Sie den Zeitraum ein.",
+        "resolutionInfoRaw": "Die native Auflösung des Basisarchivs ist nicht angegeben, daher wurden die Daten unreduziert zurückgegeben. Legen Sie Periode/Raster des Archivs fest, um die auflösungsabhängige Auswahl zu ermöglichen.",
+        "resolutionInfoNoArchive": "Für diese Serie wurde kein abfragbares Archiv gefunden, daher konnte nichts dargestellt werden."
+      }
+    }
+  }
+}

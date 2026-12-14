@@ -1,5 +1,6 @@
 import { InjectionToken, Signal, computed, inject, isSignal } from '@angular/core';
-import { ListViewMessages, TimeRangePickerLabels } from '@meshmakers/shared-ui';
+import { ListViewMessages, TimeRangePickerLabels, injectMmT } from '@meshmakers/shared-ui';
+import { translateMeshBoardTexts } from '../texts/meshboard-texts';
 
 /**
  * Host translations of the MeshBoard widget texts (AB#5622). Every member is optional; a missing
@@ -216,8 +217,22 @@ export function resolveMeshBoardMessages(messages: MeshBoardMessages | null | un
   };
 }
 
-/** The resolved MeshBoard messages of {@link MESHBOARD_MESSAGES} as a signal. Call in an injection context. */
+/** Translation area of {@link DEFAULT_MESHBOARD_MESSAGES}: keys `MM.OCTO_MESHBOARD.MESSAGES.<member>`. */
+export const MESHBOARD_MESSAGES_I18N_AREA = 'MESSAGES';
+
+/**
+ * The resolved MeshBoard messages as a signal. Call in an injection context. Order per member: the host's
+ * {@link MESHBOARD_MESSAGES}, then the host's translation of `MM.OCTO_MESHBOARD.MESSAGES.*` through the
+ * shared-ui hook `MM_TRANSLATE` (AB#6166), then the English default. Reads `MM_LANGUAGE`, so a language
+ * switch relabels without a reload.
+ */
 export function injectMeshBoardMessages(): Signal<MeshBoardMessages & typeof DEFAULT_MESHBOARD_MESSAGES> {
   const source = inject(MESHBOARD_MESSAGES, { optional: true });
-  return computed(() => resolveMeshBoardMessages(readMeshBoardMessagesSource(source)));
+  const t = injectMmT();
+  return computed(() => {
+    const host = readMeshBoardMessagesSource(source);
+    const translated = translateMeshBoardTexts(t, MESHBOARD_MESSAGES_I18N_AREA, DEFAULT_MESHBOARD_MESSAGES);
+    const hostMembers = host ? Object.fromEntries(Object.entries(host).filter(([, value]) => !!value)) : {};
+    return resolveMeshBoardMessages({ ...translated, ...hostMembers });
+  });
 }

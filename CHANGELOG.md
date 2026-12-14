@@ -10,6 +10,13 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: translation keys of the package (AB#6166).** octo-meshboard ships `i18n/en.json` + `de.json`
+  (`MM.OCTO_MESHBOARD.*`, copied into the package like octo-ui's). `injectMeshBoardTexts(area, defaults)` /
+  `translateMeshBoardTexts` / `meshBoardCountText` (`src/lib/texts/meshboard-texts.ts`) look an area's texts up through
+  the shared-ui hook `MM_TRANSLATE`, English defaults otherwise. `MESHBOARD_MESSAGES` texts are translated under
+  `MM.OCTO_MESHBOARD.MESSAGES.*`; a host's own `MESHBOARD_MESSAGES` still win, a host without `MM_TRANSLATE`
+  keeps the English texts. No API change for existing hosts.
+
 - **shared-ui, octo-meshboard: table cells follow a language switch without a refetch (AB#6156).** `mm-list-view`
   re-renders its visible cells on every change of the host's `MM_LANGUAGE` (before: only when `MM_LIST_VIEW_MESSAGES`
   was a function) and when its `messages` input changes, so cell texts a column `formatter`, a badge or status mapping
