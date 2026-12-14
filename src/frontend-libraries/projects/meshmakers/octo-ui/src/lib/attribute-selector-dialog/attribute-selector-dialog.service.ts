@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { WindowService, WindowRef, WindowCloseResult } from '@progress/kendo-angular-dialog';
 import { firstValueFrom } from 'rxjs';
-import { WindowStateService } from '@meshmakers/shared-ui';
+import { WindowStateService, injectMmT } from '@meshmakers/shared-ui';
+import { octoUiTextKey } from '../texts/octo-ui-texts';
+import { ATTRIBUTE_SELECTOR_I18N_AREA, DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES } from './attribute-selector-dialog.messages';
 import {
   AttributeSelectorDialogComponent,
   AttributeSelectorDialogData,
@@ -20,6 +22,7 @@ export interface AttributeSelectorResult {
 export class AttributeSelectorDialogService {
   private readonly windowService = inject(WindowService);
   private readonly windowStateService = inject(WindowStateService);
+  private readonly t = injectMmT();
 
   /**
    * Opens the attribute selector dialog
@@ -68,7 +71,7 @@ export class AttributeSelectorDialogService {
       minWidth: singleSelect ? 450 : 850,
       minHeight: singleSelect ? 550 : 650,
       resizable: true,
-      title: dialogTitle || 'Select Attributes'
+      title: dialogTitle || this.t(octoUiTextKey(ATTRIBUTE_SELECTOR_I18N_AREA, 'dialogTitle'), null, DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES.dialogTitle)
     });
 
     this.windowStateService.applyModalBehavior(dialogKey, windowRef);

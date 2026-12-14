@@ -201,6 +201,7 @@ export class MappingCoverageConfigService {
       result.data?.runtime?.systemUIMappingCoverageConfigurations?.create?.[0]
         ?.rtId;
     if (!created) {
+      // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
       throw new Error('createMappingCoverageConfiguration returned no entity');
     }
     return created;

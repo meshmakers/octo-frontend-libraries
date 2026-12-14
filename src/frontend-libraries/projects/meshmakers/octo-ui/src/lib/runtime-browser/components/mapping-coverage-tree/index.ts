@@ -31,3 +31,7 @@ export type {
   CoverageTreeItem,
   MappingCoverageTreeConfig,
 } from './mapping-coverage-tree.models';
+export { DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES, MAPPING_COVERAGE_TREE_I18N_AREA } from './mapping-coverage-tree.messages';
+export type { MappingCoverageTreeMessages } from './mapping-coverage-tree.messages';
+export { DEFAULT_MAPPING_DIALOGS_MESSAGES, MAPPING_DIALOGS_I18N_AREA } from './mapping-dialogs.messages';
+export type { MappingDialogsMessages } from './mapping-dialogs.messages';

@@ -13,7 +13,9 @@ import { COMMAND_PALETTE_MESSAGES, formatCommandPaletteMessage, resolveCommandPa
 export class PaletteNavigationService {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationDisplayService);
-  private readonly messages = resolveCommandPaletteMessages(inject(COMMAND_PALETTE_MESSAGES, { optional: true }));
+  // Resolved at use time, not here: a host whose COMMAND_PALETTE_MESSAGES follow the active language
+  // (getters over its translations) gets the texts of the language of the moment, also after a switch.
+  private readonly messageOverrides = inject(COMMAND_PALETTE_MESSAGES, { optional: true });
 
   /** The tenant of the current URL (first path segment), or null outside a tenant. */
   currentTenantId(): string | null {
@@ -52,12 +54,13 @@ export class PaletteNavigationService {
 
   /** Copies a value and confirms it with a short notification. */
   async copy(value: string, label: string): Promise<void> {
+    const messages = resolveCommandPaletteMessages(this.messageOverrides);
     try {
       await navigator.clipboard.writeText(value);
-      this.notifications.showSuccess(formatCommandPaletteMessage(this.messages.copied, { label }), 2000);
+      this.notifications.showSuccess(formatCommandPaletteMessage(messages.copied, { label }), 2000);
     } catch (error) {
       console.error('Failed to copy to clipboard:', error);
-      this.notifications.showError(this.messages.copyFailed);
+      this.notifications.showError(messages.copyFailed);
     }
   }
 

@@ -13,6 +13,12 @@ import { GetRuntimeEntityByIdDtoGQL } from '../../../graphQL/getRuntimeEntityByI
 import { UpdateRuntimeEntitiesDtoGQL } from '../../../graphQL/updateRuntimeEntities';
 import { DeleteEntitiesDtoGQL } from '../../../graphQL/deleteEntities';
 import { DeleteStrategiesDto } from '@meshmakers/octo-services';
+import { formatOctoUiText, injectOctoUiTexts } from '../../../texts/octo-ui-texts';
+import {
+  DATA_MAPPING_OVERVIEW_I18N_AREA,
+  DATA_MAPPING_VALIDATION_TEXT,
+  DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES,
+} from './data-mapping-overview.messages';
 import {
   DataPointMappingOverviewItem,
   MappingOverviewSummary,
@@ -38,27 +44,27 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
       <div class="summary-bar">
         <div class="summary-item">
           <span class="summary-count">{{ summary().total }}</span>
-          <span class="summary-label">Total</span>
+          <span class="summary-label">{{ texts().total }}</span>
         </div>
         <div class="summary-item summary-valid">
           <span class="summary-count">{{ summary().valid }}</span>
-          <span class="summary-label">Valid</span>
+          <span class="summary-label">{{ texts().valid }}</span>
         </div>
         <div class="summary-item summary-warnings">
           <span class="summary-count">{{ summary().warnings }}</span>
-          <span class="summary-label">Warnings</span>
+          <span class="summary-label">{{ texts().warnings }}</span>
         </div>
         <div class="summary-item summary-errors">
           <span class="summary-count">{{ summary().errors }}</span>
-          <span class="summary-label">Errors</span>
+          <span class="summary-label">{{ texts().errors }}</span>
         </div>
         <div class="summary-item summary-disabled">
           <span class="summary-count">{{ summary().disabled }}</span>
-          <span class="summary-label">Disabled</span>
+          <span class="summary-label">{{ texts().disabled }}</span>
         </div>
         <div class="summary-spacer"></div>
         <button kendoButton fillMode="flat" size="small" [svgIcon]="refreshIcon"
-          (click)="loadMappings()">Refresh</button>
+          (click)="loadMappings()">{{ texts().refresh }}</button>
       </div>
 
       <!-- Mapping Grid -->
@@ -84,10 +90,10 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
           </ng-template>
         </kendo-grid-column>
 
-        <kendo-grid-column title="Mapping Name" field="name" [width]="200">
+        <kendo-grid-column [title]="texts().columnName" field="name" [width]="200">
         </kendo-grid-column>
 
-        <kendo-grid-column title="Source" field="sourceName" [width]="200">
+        <kendo-grid-column [title]="texts().columnSource" field="sourceName" [width]="200">
           <ng-template kendoGridCellTemplate let-dataItem>
             <span class="entity-ref" (click)="navigateToEntity.emit({ rtId: dataItem.sourceRtId, ckTypeId: dataItem.sourceCkTypeId })">
               {{ dataItem.sourceName || dataItem.sourceRtId | slice:-8 }}
@@ -96,10 +102,10 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
           </ng-template>
         </kendo-grid-column>
 
-        <kendo-grid-column title="Source Attr" field="sourceAttributePath" [width]="120">
+        <kendo-grid-column [title]="texts().columnSourceAttr" field="sourceAttributePath" [width]="120">
         </kendo-grid-column>
 
-        <kendo-grid-column title="Expression" field="mappingExpression" [width]="160">
+        <kendo-grid-column [title]="texts().columnExpression" field="mappingExpression" [width]="160">
           <ng-template kendoGridCellTemplate let-dataItem>
             @if (dataItem.mappingExpression) {
               <code class="expression-cell">{{ dataItem.mappingExpression }}</code>
@@ -107,7 +113,7 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
           </ng-template>
         </kendo-grid-column>
 
-        <kendo-grid-column title="Target" field="targetName" [width]="200">
+        <kendo-grid-column [title]="texts().columnTarget" field="targetName" [width]="200">
           <ng-template kendoGridCellTemplate let-dataItem>
             @if (dataItem.targetRtId) {
               <span class="entity-ref" (click)="navigateToEntity.emit({ rtId: dataItem.targetRtId, ckTypeId: dataItem.targetCkTypeId })">
@@ -115,15 +121,15 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
               </span>
               <div class="entity-type-hint">{{ dataItem.targetCkTypeId }}</div>
             } @else {
-              <span class="no-target">(no target)</span>
+              <span class="no-target">{{ texts().noTarget }}</span>
             }
           </ng-template>
         </kendo-grid-column>
 
-        <kendo-grid-column title="Target Attr" field="targetAttributePath" [width]="120">
+        <kendo-grid-column [title]="texts().columnTargetAttr" field="targetAttributePath" [width]="120">
         </kendo-grid-column>
 
-        <kendo-grid-column title="Enabled" field="enabled" [width]="80">
+        <kendo-grid-column [title]="texts().columnEnabled" field="enabled" [width]="80">
           <ng-template kendoGridCellTemplate let-dataItem>
             <kendo-switch [checked]="dataItem.enabled" size="small"
               (valueChange)="onToggleEnabled(dataItem, $event)">
@@ -134,7 +140,7 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
         <kendo-grid-column title="" [width]="50" [sortable]="false">
           <ng-template kendoGridCellTemplate let-dataItem>
             <button kendoButton fillMode="flat" size="small" themeColor="error" [svgIcon]="deleteIcon"
-              title="Delete mapping" [attr.aria-label]="'Delete mapping ' + (dataItem.name || dataItem.rtId)"
+              [title]="texts().deleteMapping" [attr.aria-label]="format(texts().deleteMappingAria, { name: dataItem.name || dataItem.rtId })"
               data-action="delete" (click)="onDeleteMapping(dataItem); $event.stopPropagation()">
             </button>
           </ng-template>
@@ -144,50 +150,50 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
       <!-- Detail Panel (selected mapping) -->
       @if (selectedMapping()) {
         <div class="detail-panel">
-          <h4>{{ selectedMapping()!.name || 'Mapping Details' }}</h4>
+          <h4>{{ selectedMapping()!.name || texts().detailsTitle }}</h4>
           <div class="detail-grid">
             <div class="detail-row">
-              <label>Source Entity</label>
+              <label>{{ texts().sourceEntity }}</label>
               <span class="entity-ref" (click)="navigateToEntity.emit({ rtId: selectedMapping()!.sourceRtId, ckTypeId: selectedMapping()!.sourceCkTypeId })">
                 {{ selectedMapping()!.sourceName || selectedMapping()!.sourceRtId }}
               </span>
               <span class="entity-type-hint">{{ selectedMapping()!.sourceCkTypeId }}</span>
             </div>
             <div class="detail-row">
-              <label>Source Attribute</label>
-              <span>{{ selectedMapping()!.sourceAttributePath || '(default)' }}</span>
+              <label>{{ texts().sourceAttribute }}</label>
+              <span>{{ selectedMapping()!.sourceAttributePath || texts().defaultValue }}</span>
             </div>
             <div class="detail-row">
-              <label>Expression</label>
-              <code>{{ selectedMapping()!.mappingExpression || '(none — pass through)' }}</code>
+              <label>{{ texts().expression }}</label>
+              <code>{{ selectedMapping()!.mappingExpression || texts().noExpression }}</code>
             </div>
             <div class="detail-row">
-              <label>Target Entity</label>
+              <label>{{ texts().targetEntity }}</label>
               @if (selectedMapping()!.targetRtId) {
                 <span class="entity-ref" (click)="navigateToEntity.emit({ rtId: selectedMapping()!.targetRtId, ckTypeId: selectedMapping()!.targetCkTypeId })">
                   {{ selectedMapping()!.targetName || selectedMapping()!.targetRtId }}
                 </span>
                 <span class="entity-type-hint">{{ selectedMapping()!.targetCkTypeId }}</span>
               } @else {
-                <span class="no-target">(no target configured)</span>
+                <span class="no-target">{{ texts().noTargetConfigured }}</span>
               }
             </div>
             <div class="detail-row">
-              <label>Target Attribute</label>
-              <span>{{ selectedMapping()!.targetAttributePath || '(not set)' }}</span>
+              <label>{{ texts().targetAttribute }}</label>
+              <span>{{ selectedMapping()!.targetAttributePath || texts().notSet }}</span>
             </div>
             <div class="detail-row">
-              <label>Enabled</label>
-              <span>{{ selectedMapping()!.enabled ? 'Yes' : 'No' }}</span>
+              <label>{{ texts().enabled }}</label>
+              <span>{{ selectedMapping()!.enabled ? texts().yes : texts().no }}</span>
             </div>
           </div>
 
           @if (selectedMapping()!.validationMessages.length > 0) {
             <div class="validation-section">
-              <h5>Validation</h5>
+              <h5>{{ texts().validation }}</h5>
               @for (msg of selectedMapping()!.validationMessages; track msg.code) {
                 <div class="validation-msg" [class]="'validation-' + msg.level">
-                  {{ msg.message }}
+                  {{ validationText(msg) }}
                 </div>
               }
             </div>
@@ -196,7 +202,7 @@ const DATA_POINT_MAPPING_CK_TYPE = 'System.Communication/DataPointMapping';
       }
 
       @if (loading()) {
-        <div class="loading-overlay">Loading mappings...</div>
+        <div class="loading-overlay">{{ texts().loadingMappings }}</div>
       }
     </div>
   `,
@@ -342,6 +348,14 @@ export class DataMappingOverviewComponent implements OnInit {
   private readonly updateEntitiesGQL = inject(UpdateRuntimeEntitiesDtoGQL);
   private readonly deleteEntitiesGQL = inject(DeleteEntitiesDtoGQL);
   private readonly confirmation = inject(ConfirmationService);
+  protected readonly texts = injectOctoUiTexts(DATA_MAPPING_OVERVIEW_I18N_AREA, DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES);
+  protected readonly format = formatOctoUiText;
+
+  /** A validation message in the current language (the stored text is the one of the last load). */
+  protected validationText(msg: { code: string; message: string }): string {
+    const member = DATA_MAPPING_VALIDATION_TEXT[msg.code];
+    return member ? this.texts()[member] : msg.message;
+  }
 
   @Output() navigateToEntity = new EventEmitter<{ rtId: string; ckTypeId: string }>();
 
@@ -446,10 +460,10 @@ export class DataMappingOverviewComponent implements OnInit {
     // Danger confirmation naming the mapping (AB#5579): the mapping entity is erased.
     const name = item.name || item.rtId;
     if (!await this.confirmation.showDangerConfirm({
-      title: `Delete mapping ${name}?`,
+      title: formatOctoUiText(this.texts().deleteMappingConfirmTitle, { name }),
       targetName: name,
-      consequence: 'The data point mapping is erased. This cannot be undone.',
-      confirmText: 'Delete mapping',
+      consequence: this.texts().deleteMappingConsequence,
+      confirmText: this.texts().deleteMapping,
     })) {
       return;
     }
@@ -493,7 +507,7 @@ export class DataMappingOverviewComponent implements OnInit {
 
     return {
       rtId: String(entity.rtId),
-      name: getAttr('Name') || `Mapping ${String(entity.rtId).slice(-6)}`,
+      name: getAttr('Name') || formatOctoUiText(this.texts().mappingFallbackName, { id: String(entity.rtId).slice(-6) }),
       enabled,
       sourceAttributePath: getAttr('SourceAttributePath'),
       mappingExpression: getAttr('MappingExpression'),
@@ -514,17 +528,17 @@ export class DataMappingOverviewComponent implements OnInit {
 
     // Error: No source entity
     if (!item.sourceRtId) {
-      messages.push({ level: 'error', code: 'SOURCE_MISSING', message: 'No MapsFrom source entity configured' });
+      messages.push({ level: 'error', code: 'SOURCE_MISSING', message: this.texts().sourceMissing });
     }
 
     // Error: No target entity
     if (!item.targetRtId) {
-      messages.push({ level: 'error', code: 'TARGET_MISSING', message: 'No MapsTo target entity configured' });
+      messages.push({ level: 'error', code: 'TARGET_MISSING', message: this.texts().targetMissing });
     }
 
     // Error: No target attribute
     if (!item.targetAttributePath) {
-      messages.push({ level: 'error', code: 'TARGET_ATTR_MISSING', message: 'TargetAttributePath is not set' });
+      messages.push({ level: 'error', code: 'TARGET_ATTR_MISSING', message: this.texts().targetAttrMissing });
     }
 
     // Warning: Duplicate mapping (same source → same target + attribute)
@@ -536,7 +550,7 @@ export class DataMappingOverviewComponent implements OnInit {
       m.targetAttributePath === item.targetAttributePath
     );
     if (duplicates.length > 0) {
-      messages.push({ level: 'warning', code: 'DUPLICATE', message: 'Duplicate mapping — same source and target attribute' });
+      messages.push({ level: 'warning', code: 'DUPLICATE', message: this.texts().duplicate });
     }
 
     item.validationMessages = messages;

@@ -57,6 +57,7 @@ export class RtEntityIdHelper {
 
       if (parts.length !== 2) {
         throw new Error(
+          // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
           'Invalid entity identifier format. Expected "ckTypeId@rtId"',
         );
       }
@@ -65,12 +66,14 @@ export class RtEntityIdHelper {
 
       if (!rtId || !ckTypeId) {
         throw new Error(
+          // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
           'Invalid encoded entity ID format - missing rtId or ckTypeId',
         );
       }
 
       return { rtId, ckTypeId };
     } catch (error) {
+      // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
       throw new Error(`Failed to decode entity ID: ${error}`, { cause: error });
     }
   }

@@ -10,6 +10,88 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui: upload and import strategy dialogs take translatable texts (AB#6165).** The buttons and the
+  "file type not supported" notification of `mm-upload-file-dialog` and the prompt, options, descriptions and
+  buttons of `mm-import-strategy-dialog` were hard-coded English. New `UploadFileDialogMessages` /
+  `ImportStrategyDialogMessages` with English defaults (`DEFAULT_UPLOAD_FILE_DIALOG_MESSAGES`,
+  `DEFAULT_IMPORT_STRATEGY_DIALOG_MESSAGES`), a `messages` input on both components, an optional last `messages`
+  argument of `FileUploadService.showUploadDialog()` and `ImportStrategyDialogService.showImportStrategyDialog()`
+  and a `defaultMessages` property on both services. Without messages the dialogs look as before.
+  `showImportStrategyDialog()`'s `message` is now optional (default: `messages.selectStrategy`).
+
+- **octo-ui: runtime browser validation, drop zone and file preview texts follow the host language (AB#7095).**
+  The nested text groups `dragDrop`, `binaryReference`, `referencePreview` and `attributeField` of
+  `RuntimeBrowserMessages` now have English defaults in `DEFAULT_RUNTIME_BROWSER_MESSAGES` and keys
+  `MM.OCTO_UI.RUNTIME_BROWSER.<group>.<member>` in `i18n/en.json` / `de.json`, so the attribute validation message,
+  the file drop zone with its upload errors and the binary preview labels appear in German. A host override of one
+  member of a group keeps the translation of the others. New exports: `RUNTIME_BROWSER_TEXT_GROUPS`,
+  `RuntimeBrowserTextGroup`, `runtimeBrowserGroupMessageKey`.
+- **shared-ui: command palette clipboard notifications follow a language switch.** `PaletteNavigationService`
+  resolves `COMMAND_PALETTE_MESSAGES` when it copies instead of once at construction, so a host whose messages
+  follow its active language (getters over its translations) shows "copied" / "copy failed" in the language of the
+  moment. No API change.
+
+- **octo-ui: German terminology follows the Studio glossary (AB#6164).** `i18n/de.json` writes "Dienstkonto" /
+  "Dienstkonten" instead of "Servicekonto" (seeded service account form, MCP server form hints) and "Tenant-Kontext"
+  instead of "Mandantenkontext"; the SAP `client` field keeps "Mandant" (SAP's own term). Texts only, no key changes.
+
+- **octo-ui: translated list heading of `entityFormRoutes` (AB#6164).** New option `titleKey` (route data
+  `entityListTitleKey`): a translation key of the list (and singleton) heading and the list breadcrumb label, resolved
+  through the host's `MM_TRANSLATE` in the active language and again after a language switch; `title` stays the
+  fallback while the key has no translation, then the resolved form title.
+
+- **octo-ui: runtime browser mapping views ship English and German texts; the tree follows a language switch (AB#7095, part 4).**
+  The mapping coverage tree, the mapping edit and bulk mapping dialogs and the data point mapping overview resolve
+  their texts under `MM.OCTO_UI.MAPPING_COVERAGE_TREE.*`, `MM.OCTO_UI.MAPPING_DIALOGS.*` and
+  `MM.OCTO_UI.DATA_MAPPING_OVERVIEW.*` (new exports: their `DEFAULT_*_MESSAGES` and `*_I18N_AREA` constants);
+  `RuntimeBrowserMessages` gains optional `spatialPerspective`, `undoChange`, `navigateToEntity`,
+  `deleteMappingConfirmTitle`, `deleteMappingConsequence`, `deleteMappingConfirm` and `selectMappingTargetTitle`.
+  The runtime browser tree (models root, paging entries) and the built-in perspective name now relabel after a
+  language switch (the tree fetches its roots again). Hints keep technical names as `{placeholders}` rendered as
+  code. Ratchet: `octo-ui/runtime-browser` 140 → 0 (baseline 1769 → 1629).
+  The entity selector dialog (`mm-entity-selector-dialog`) has its own tree data source: it now writes the same
+  tree texts, the perspective label and the built-in perspective name in the host's language and follows a
+  language switch too (it showed "CK Models" in German before).
+
+- **octo-ui: selector dialogs, field filter editor and property grid ship English and German texts (AB#7095, part 3).**
+  The attribute (sort) selector, CK type selector dialog and input, entity selector, data point picker, field filter
+  editor and property grid (incl. value display, record detail dialog and the system property names of
+  `PropertyConverterService`) resolve their texts through `MM_TRANSLATE` / `MM_LANGUAGE` under
+  `MM.OCTO_UI.<AREA>.*` and follow a language switch. Existing `messages` inputs still win. New exports:
+  `DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES`, `DEFAULT_ENTITY_SELECTOR_MESSAGES`, `DEFAULT_FIELD_FILTER_EDITOR_MESSAGES`
+  (with their `*_I18N_AREA` constants and interfaces), `CK_TYPE_SELECTOR_DIALOG_I18N_AREA`,
+  `CK_TYPE_SELECTOR_INPUT_I18N_AREA`, `PROPERTY_GRID_I18N_AREA`; `PropertyGridMessages` gains optional members and
+  `CkTypeSelectorDialogMessages` an optional `search`. The CK type selector service now always passes titlebar
+  tooltips (translated defaults) to the Kendo window. Ratchet: these seven areas are at 0 (baseline 1896 → 1769).
+
+- **octo-ui: the seeded entity forms speak the host language (AB#7095, part 2).** `ENTITY_FORM_LABEL_RESOLVER`
+  now has a language-aware default (`injectDefaultEntityFormLabelResolver()`): the texts of the 26 forms
+  platform-services seeds (title, description, sections, field labels, help texts, placeholders, list columns) are
+  translated by form key under `MM.OCTO_UI.ENTITY_FORM_LABELS.*` (`i18n/en.json` + `de.json`), but only while the text
+  shown is still the seeded English one — tenant-edited and tenant-owned forms keep their wording. A host resolver
+  still replaces the default and can fall back to it. `BUILT_IN_DEFAULT_FORM` takes its texts from the new
+  `DEFAULT_ENTITY_FORM_SEED_LABELS`. The default labels of the system properties, the derived `name` column and the
+  generated section come from `EntityFormsMessages` (`column*`, `furtherAttributes`); `localizeEntityForm` and
+  `localizeEntityListColumns` take the component's messages as an optional third argument. New exports:
+  `createDefaultEntityFormLabelResolver`, `injectDefaultEntityFormLabelResolver`, `entityFormSeedLabelId`,
+  `ENTITY_FORM_LABELS_I18N_PREFIX`, `DEFAULT_ENTITY_FORM_SEED_LABELS`. The entity-forms raw-string ratchet is at 0.
+- **octo-ui: entity forms and the runtime browser ship English and German texts hosts can override (AB#7095, part 1).**
+  The package now contains `i18n/en.json` and `i18n/de.json` (namespace `MM.OCTO_UI.*`). Every member of
+  `EntityFormsMessages` (`MM.OCTO_UI.ENTITY_FORMS.<member>`) and every text member of `RuntimeBrowserMessages`
+  (`MM.OCTO_UI.RUNTIME_BROWSER.<member>`) is resolved through the shared-ui hook `MM_TRANSLATE` / `MM_LANGUAGE`:
+  the `messages` input, route data and `RUNTIME_BROWSER_MESSAGES` still win, then the host's translation (a host key
+  wins over the package key), then the English default. Open forms relabel on a language switch without rebuilding
+  their controls. A host without `MM_TRANSLATE` sees exactly the English texts as before. New exports:
+  `injectEntityFormsMessages`, `translateEntityFormsMessages`, `entityFormsMessageKey`,
+  `injectRuntimeBrowserMessages`, `translateRuntimeBrowserMessages`, `runtimeBrowserMessageKey`.
+  `mm-runtime-browser-page` passes only the route's `RUNTIME_BROWSER_MESSAGES` to the browser (no longer the full
+  English defaults). Hosts register the package file in their translation loader (Refinery Studio: `octo-ui` in
+  `LIB_TRANSLATION_PACKAGES`).
+- **Libraries: raw-string ratchet in `npm run i18n:check` (AB#7095).** Hard-coded UI strings are counted per library
+  area with the Studio ratchet's heuristic against `scripts/i18n-raw-strings.baseline.json` (`npm run i18n:baseline`
+  lowers it); `MM.<LIB>.*` key literals must exist in the library's `en.json`; `i18n-raw-ok` marks deliberate raw
+  text. Details: `shared-ui/docs/i18n.md`.
+
 - **shared-ui/assistant: strict markdown for untrusted content (AB#10975).** New `renderTranscriptMarkdown` and pipe
   `transcriptMarkdown` (`TranscriptMarkdownPipe`): only bold, italic, inline code, code blocks and line breaks render;
   links (inline, reference, autolinks, bare URLs), images, raw HTML, headings, lists, quotes, tables, rules and

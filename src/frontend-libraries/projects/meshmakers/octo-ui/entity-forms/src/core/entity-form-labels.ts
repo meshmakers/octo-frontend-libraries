@@ -1,4 +1,6 @@
 import { InjectionToken } from '@angular/core';
+import { MmTranslate, injectMmT } from '@meshmakers/shared-ui';
+import { DEFAULT_ENTITY_FORMS_MESSAGES, EntityFormsMessages } from '../entity-forms.messages';
 import {
   CkAttributeInfo,
   ResolvedEntityForm,
@@ -6,6 +8,8 @@ import {
   ResolvedListColumn,
   ResolvedSection,
 } from '../models/entity-form.models';
+import { DEFAULT_GENERATED_SECTION_TITLE, GENERATED_SECTION_KEY, SYSTEM_DEFAULT_LABEL_MESSAGES } from './entity-form-resolver';
+import { DEFAULT_ENTITY_FORM_SEED_LABELS } from './entity-form-seed-labels';
 
 /**
  * What a label belongs to (AB#5623):
@@ -67,12 +71,77 @@ export interface EntityFormLabelRequest {
  */
 export type EntityFormLabelResolver = (request: EntityFormLabelRequest) => string | null | undefined;
 
+/** Prefix of the translation keys of the seeded form texts in `octo-ui/i18n/*.json`. */
+export const ENTITY_FORM_LABELS_I18N_PREFIX = 'MM.OCTO_UI.ENTITY_FORM_LABELS';
+
+/**
+ * Id of a label in {@link DEFAULT_ENTITY_FORM_SEED_LABELS}: `<formKey>.formTitle`,
+ * `<formKey>.formDescription`, else `<formKey>.<kind>.<key in lower case>` (field and column keys
+ * are compared case-insensitively). `null` without a form key and for enum options and record
+ * columns (the seeded forms define none).
+ */
+export function entityFormSeedLabelId(request: EntityFormLabelRequest): string | null {
+  if (!request.formKey) {
+    return null;
+  }
+  switch (request.kind) {
+    case 'formTitle':
+    case 'formDescription':
+      return `${request.formKey}.${request.kind}`;
+    case 'enumOption':
+    case 'recordColumn':
+      return null;
+    default:
+      return `${request.formKey}.${request.kind}.${request.key.toLowerCase()}`;
+  }
+}
+
+/**
+ * The language-aware default {@link EntityFormLabelResolver}: it translates the texts of the forms
+ * platform-services seeds (`form-default`, the connection, AI, tenant and runtime-object forms) by
+ * their form key, under `MM.OCTO_UI.ENTITY_FORM_LABELS.<id>` ({@link entityFormSeedLabelId}).
+ *
+ * A text is translated only while it is still exactly the seeded English text: a tenant that
+ * edited a seeded form, a tenant form of its own and a derived type's title keep their wording.
+ * Every other text is left to the next step (`null`). The host's translation of a key wins over
+ * the package translation, the English seed text is the fallback.
+ */
+export function createDefaultEntityFormLabelResolver(t: MmTranslate): EntityFormLabelResolver {
+  return (request) => {
+    const id = entityFormSeedLabelId(request);
+    // A list column without a seeded title of its own shows the text of its field: translate it like the field.
+    const ids = id && request.kind === 'listColumn' ? [id, entityFormSeedLabelId({ ...request, kind: 'field' })] : [id];
+    for (const candidate of ids) {
+      if (candidate && Object.prototype.hasOwnProperty.call(DEFAULT_ENTITY_FORM_SEED_LABELS, candidate)
+        && DEFAULT_ENTITY_FORM_SEED_LABELS[candidate] === request.defaultText) {
+        return t(`${ENTITY_FORM_LABELS_I18N_PREFIX}.${candidate}`, null, request.defaultText);
+      }
+    }
+    return null;
+  };
+}
+
+/**
+ * {@link createDefaultEntityFormLabelResolver} on the shared-ui translation hook (`MM_TRANSLATE`,
+ * `MM_LANGUAGE`; injection context only). It reads the language signal, so forms relabel on a
+ * language switch. A host resolver can fall back to it:
+ * `const seeded = injectDefaultEntityFormLabelResolver(); return (r) => mine(r) ?? seeded(r);`
+ */
+export function injectDefaultEntityFormLabelResolver(): EntityFormLabelResolver {
+  return createDefaultEntityFormLabelResolver(injectMmT());
+}
+
 /**
  * App-wide {@link EntityFormLabelResolver} for `mm-entity-form`, `mm-entity-list` and
- * `mm-entity-page`. Their `labelResolver` input wins over this token. Not provided = the texts of
- * the form definition / CK model are shown unchanged (today's behaviour).
+ * `mm-entity-page`. Their `labelResolver` input wins over this token. Not provided = the
+ * language-aware default ({@link injectDefaultEntityFormLabelResolver}): the seeded forms follow
+ * the host language, every other text of the form definition / CK model is shown unchanged; a
+ * host without a translation hook sees the English texts unchanged.
  */
-export const ENTITY_FORM_LABEL_RESOLVER = new InjectionToken<EntityFormLabelResolver>('ENTITY_FORM_LABEL_RESOLVER');
+export const ENTITY_FORM_LABEL_RESOLVER = new InjectionToken<EntityFormLabelResolver>('ENTITY_FORM_LABEL_RESOLVER', {
+  providedIn: 'root',
+  factory: injectDefaultEntityFormLabelResolver,
+});
 
 /** Resolvers that already threw (warned once each, not once per label). */
 const failedResolvers = new WeakSet<EntityFormLabelResolver>();
@@ -102,14 +171,19 @@ export function resolveEntityFormLabel(
 }
 
 interface LabelContext {
-  resolver: EntityFormLabelResolver;
+  resolver: EntityFormLabelResolver | null;
   rtCkTypeId: string;
   formKey?: string;
+  messages?: EntityFormsMessages | null;
 }
 
-function contextOf(model: ResolvedEntityForm, resolver: EntityFormLabelResolver): LabelContext {
+function contextOf(
+  model: ResolvedEntityForm,
+  resolver: EntityFormLabelResolver | null | undefined,
+  messages?: EntityFormsMessages | null,
+): LabelContext {
   const formKey = model.formWellKnownName ?? model.formRtId;
-  return { resolver, rtCkTypeId: model.rtCkTypeId, ...(formKey ? { formKey } : {}) };
+  return { resolver: resolver ?? null, rtCkTypeId: model.rtCkTypeId, ...(formKey ? { formKey } : {}), messages };
 }
 
 function label(ctx: LabelContext, kind: EntityFormLabelKind, key: string, defaultText: string, extra: Partial<EntityFormLabelRequest> = {}): string {
@@ -121,6 +195,17 @@ function label(ctx: LabelContext, kind: EntityFormLabelKind, key: string, defaul
     defaultText,
     ...extra,
   });
+}
+
+/**
+ * The default label of a system property (or of the derived `name` column) in the current
+ * messages: a text that is still the English default of its message (`columnWellKnownName`,
+ * `columnCreated`, `columnChanged`, `columnName`) shows the message of the host's language or its
+ * override. Any other text (a label of the form definition) stays.
+ */
+function systemDefaultText(ctx: LabelContext, key: string, text: string): string {
+  const member = ctx.messages ? SYSTEM_DEFAULT_LABEL_MESSAGES[key] : undefined;
+  return member && ctx.messages && text === DEFAULT_ENTITY_FORMS_MESSAGES[member] ? (ctx.messages[member] as string) : text;
 }
 
 function localizeEnumOptions(
@@ -147,7 +232,8 @@ function localizeAttributeInfo(ctx: LabelContext, info: CkAttributeInfo[] | unde
 }
 
 function localizeField(ctx: LabelContext, field: ResolvedField): ResolvedField {
-  const out: ResolvedField = { ...field, label: label(ctx, 'field', field.key, field.label) };
+  const defaultLabel = field.kind === 'system' ? systemDefaultText(ctx, field.key, field.label) : field.label;
+  const out: ResolvedField = { ...field, label: label(ctx, 'field', field.key, defaultLabel) };
   if (field.help !== undefined) {
     out.help = label(ctx, 'help', field.key, field.help);
   }
@@ -173,10 +259,16 @@ function localizeField(ctx: LabelContext, field: ResolvedField): ResolvedField {
   return out;
 }
 
+function sectionDefaultTitle(ctx: LabelContext, section: ResolvedSection, title: string): string {
+  return ctx.messages && section.key === GENERATED_SECTION_KEY && title === DEFAULT_GENERATED_SECTION_TITLE
+    ? ctx.messages.furtherAttributes
+    : title;
+}
+
 function localizeSection(ctx: LabelContext, section: ResolvedSection): ResolvedSection {
   const out: ResolvedSection = {
     ...section,
-    title: section.title === null ? null : label(ctx, 'section', section.key, section.title),
+    title: section.title === null ? null : label(ctx, 'section', section.key, sectionDefaultTitle(ctx, section, section.title)),
     fields: section.fields.map((f) => localizeField(ctx, f)),
   };
   if (section.description !== undefined) {
@@ -185,22 +277,31 @@ function localizeSection(ctx: LabelContext, section: ResolvedSection): ResolvedS
   return out;
 }
 
-/** The list columns of a model with translated titles and enum texts (unchanged without a resolver). */
-export function localizeEntityListColumns(
-  model: ResolvedEntityForm,
-  resolver: EntityFormLabelResolver | null | undefined,
-): ResolvedListColumn[] {
-  if (!resolver) {
-    return model.listColumns;
-  }
-  const ctx = contextOf(model, resolver);
-  return model.listColumns.map((c) => {
-    const out: ResolvedListColumn = { ...c, label: label(ctx, 'listColumn', c.field, c.label) };
+function localizeColumns(ctx: LabelContext, columns: ResolvedListColumn[]): ResolvedListColumn[] {
+  return columns.map((c) => {
+    const defaultLabel = c.kind === 'system' || c.field === 'name' ? systemDefaultText(ctx, c.field, c.label) : c.label;
+    const out: ResolvedListColumn = { ...c, label: label(ctx, 'listColumn', c.field, defaultLabel) };
     if (c.enumOptions) {
       out.enumOptions = localizeEnumOptions(ctx, c.field, c.enumOptions);
     }
     return out;
   });
+}
+
+/**
+ * The list columns of a model with translated titles and enum texts. `messages` (the component's
+ * current messages) relabels the default titles of the system columns; unchanged without a
+ * resolver and messages.
+ */
+export function localizeEntityListColumns(
+  model: ResolvedEntityForm,
+  resolver: EntityFormLabelResolver | null | undefined,
+  messages?: EntityFormsMessages | null,
+): ResolvedListColumn[] {
+  if (!resolver && !messages) {
+    return model.listColumns;
+  }
+  return localizeColumns(contextOf(model, resolver, messages), model.listColumns);
 }
 
 /** Translated form title (unchanged without a resolver). */
@@ -211,21 +312,24 @@ export function localizeEntityFormTitle(model: ResolvedEntityForm, resolver: Ent
 /**
  * A copy of a resolved form with every display text passed through the resolver (AB#5623). Keys,
  * attribute names and enum keys are unchanged, so form controls, change sets and queries are not
- * affected. Returns the model itself when there is no resolver.
+ * affected. `messages` (the component's current messages) first relabels the library's own
+ * default texts: the labels of the system properties and the derived `name` column and the title
+ * of the generated section. Returns the model itself without a resolver and messages.
  */
 export function localizeEntityForm(
   model: ResolvedEntityForm,
   resolver: EntityFormLabelResolver | null | undefined,
+  messages?: EntityFormsMessages | null,
 ): ResolvedEntityForm {
-  if (!resolver) {
+  if (!resolver && !messages) {
     return model;
   }
-  const ctx = contextOf(model, resolver);
+  const ctx = contextOf(model, resolver, messages);
   const out: ResolvedEntityForm = {
     ...model,
     title: localizeEntityFormTitle(model, resolver),
     sections: model.sections.map((s) => localizeSection(ctx, s)),
-    listColumns: localizeEntityListColumns(model, resolver),
+    listColumns: localizeColumns(ctx, model.listColumns),
   };
   if (model.description !== undefined) {
     out.description = label(ctx, 'formDescription', model.formWellKnownName ?? model.formRtId ?? model.rtCkTypeId, model.description);

@@ -14,6 +14,11 @@
       "input": "src/lib/runtime-browser/styles",
       "glob": "**/*.scss",
       "output": "lib/runtime-browser/styles"
+    },
+    {
+      "input": "i18n",
+      "glob": "*.json",
+      "output": "i18n"
     }
   ]
 }

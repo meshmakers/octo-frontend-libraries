@@ -72,4 +72,34 @@ describe('PaletteNavigationService messages', () => {
     expect(notifications.showSuccess).toHaveBeenCalledWith('RtId kopiert', 2000);
     writeText.mockRestore();
   });
+
+  it('reads COMMAND_PALETTE_MESSAGES at copy time, so a language switch between two copies shows', async () => {
+    const notifications = { showSuccess: vi.fn(), showError: vi.fn() };
+    let lang: 'en' | 'de' = 'en';
+    // A host whose messages follow its active language (getters over its translations).
+    const messages = {
+      get copied() { return lang === 'de' ? '{label} kopiert' : '{label} copied'; },
+      get copyFailed() { return lang === 'de' ? 'Kopieren fehlgeschlagen' : 'Copy failed'; }
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { url: '/' } },
+        { provide: NotificationDisplayService, useValue: notifications },
+        { provide: COMMAND_PALETTE_MESSAGES, useValue: messages }
+      ]
+    });
+    const service = TestBed.inject(PaletteNavigationService);
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    await service.copy('abc', 'RtId');
+    lang = 'de';
+    await service.copy('abc', 'RtId');
+    expect(notifications.showSuccess.mock.calls.map(call => call[0])).toEqual(['RtId copied', 'RtId kopiert']);
+
+    writeText.mockRejectedValue(new Error('denied'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await service.copy('abc', 'RtId');
+    expect(notifications.showError).toHaveBeenCalledWith('Kopieren fehlgeschlagen');
+    error.mockRestore();
+    writeText.mockRestore();
+  });
 });

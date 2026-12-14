@@ -549,6 +549,7 @@ export class AttributeMapperService {
         // Surfacing the error lets the caller present a validation message to the user.
         console.error('Error converting BINARY_LINKED base64 to byte array:', e);
         throw new Error(
+          // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
           'Invalid base64 value for BINARY_LINKED attribute',
           { cause: e },
         );

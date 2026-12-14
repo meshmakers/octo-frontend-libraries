@@ -48,6 +48,8 @@ import { BulkMappingDialogService } from './bulk-mapping-dialog.service';
 import { MappingCoverageTreeDataSource } from './mapping-coverage-tree-data-source';
 import { MappingExpressionEvaluatorFn } from './mapping-expression-preview';
 import { MappingEditDialogService, MappingEditValue } from './mapping-edit-dialog.service';
+import { DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES, MAPPING_COVERAGE_TREE_I18N_AREA } from './mapping-coverage-tree.messages';
+import { formatOctoUiText, injectOctoUiTexts } from '../../../texts/octo-ui-texts';
 import {
   CoverageEntityRef,
   CoverageMappingItem,
@@ -152,7 +154,7 @@ const SPATIAL_PERSPECTIVE_KEY = 'Spatial';
  */
 const BUILT_IN_SPATIAL_PERSPECTIVE: PerspectiveDefinition = {
   key: SPATIAL_PERSPECTIVE_KEY,
-  displayName: 'Spatial',
+  displayName: 'Spatial', // i18n-raw-ok: shown through displayPerspectives (texts().spatialPerspective)
   rootMode: 'Spatial',
   sortIndex: 0,
 };
@@ -201,6 +203,8 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
   private readonly updateEntitiesGQL = inject(UpdateRuntimeEntitiesDtoGQL);
 
   protected readonly dataSource = inject(MappingCoverageTreeDataSource);
+  protected readonly texts = injectOctoUiTexts(MAPPING_COVERAGE_TREE_I18N_AREA, DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES);
+  protected readonly format = formatOctoUiText;
 
   @ViewChild(TreeComponent, { static: false })
   protected treeView!: TreeComponent;
@@ -253,6 +257,11 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     BUILT_IN_SPATIAL_PERSPECTIVE,
   ]);
   protected readonly activePerspectiveKey = signal<string>(SPATIAL_PERSPECTIVE_KEY);
+  /** The perspectives as shown in the switcher: the built-in one under its name in the host's language. */
+  protected readonly displayPerspectives = computed(() => {
+    const spatialName = this.texts().spatialPerspective;
+    return this.perspectives().map(p => (p === BUILT_IN_SPATIAL_PERSPECTIVE ? { ...p, displayName: spatialName } : p));
+  });
 
   /**
    * CK type whose instances populate the root dropdown: the active `Type`
@@ -446,7 +455,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     if (!node) return null;
     const items = this.mappings();
     const enabled = items.filter(m => m.enabled).length;
-    return `${items.length} mapping(s), ${enabled} enabled`;
+    return formatOctoUiText(this.texts().summaryLine, { count: items.length, enabled });
   });
 
   public async ngOnInit(): Promise<void> {
@@ -568,7 +577,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
   protected async refreshValidation(): Promise<void> {
     const pipeline = this.selectedPipeline();
     if (!pipeline) {
-      this.validationError.set('Pick a validation pipeline first.');
+      this.validationError.set(this.texts().pickValidationPipeline);
       return;
     }
 
@@ -603,7 +612,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
         this.dataSource.setValidationMap(new Map());
         this.validationSummary.set(null);
         this.validationExecutedAt.set(null);
-        this.validationError.set('Pipeline has no validation output yet — run the pipeline first.');
+        this.validationError.set(this.texts().noValidationOutput);
         await this.refreshTreeOverlay();
         return;
       }
@@ -615,7 +624,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       await this.refreshTreeOverlay();
     } catch (error) {
       console.error('Failed to load validation report:', error);
-      this.validationError.set('Failed to load validation report.');
+      this.validationError.set(this.texts().loadValidationFailed);
     } finally {
       this.validationLoading.set(false);
     }
@@ -753,7 +762,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       });
     } catch (error) {
       console.error('Failed to load orphan candidates:', error);
-      this.orphanError.set('Failed to load source candidates.');
+      this.orphanError.set(this.texts().loadSourceCandidatesFailed);
       this.orphanCandidates.set([]);
     } finally {
       this.orphanLoading.set(false);
@@ -791,7 +800,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       await this.loadOrphanCandidates();
     } catch (error) {
       console.error('Failed to create mapping for orphan:', error);
-      this.orphanError.set('Failed to create mapping.');
+      this.orphanError.set(this.texts().createMappingFailed);
     }
   }
 
@@ -887,7 +896,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       await this.loadOrphanCandidates();
     } catch (error) {
       console.error('Failed to bulk-create mappings:', error);
-      this.orphanError.set('Failed to create mappings for the selection.');
+      this.orphanError.set(this.texts().createMappingsFailed);
     }
   }
 
@@ -901,7 +910,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     const tenant = this.tenantId;
     if (!pipeline || !tenant) {
       this.validationError.set(
-        !pipeline ? 'Pick a validation pipeline first.' : 'Tenant context missing — Run is unavailable.',
+        !pipeline ? this.texts().pickValidationPipeline : this.texts().tenantMissing,
       );
       return;
     }
@@ -912,13 +921,13 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     const outcome = await this.executePipelineAndAwaitCompletion(pipeline, tenant);
     this.validationRunning.set(false);
     if (outcome === 'start-failed') {
-      this.validationError.set('Failed to start validation pipeline.');
+      this.validationError.set(this.texts().startValidationFailed);
       return;
     }
     if (outcome === 'timeout') {
       // Leave the button usable again; the user can hit Load Report manually
       // if the pipeline is just slow.
-      this.validationError.set('Validation is still running — use Load Report to refresh later.');
+      this.validationError.set(this.texts().validationStillRunning);
       return;
     }
     await this.refreshValidation();
@@ -936,7 +945,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     const tenant = this.tenantId;
     if (!pipeline || !tenant) {
       this.generationError.set(
-        !pipeline ? 'Pick a generation pipeline first.' : 'Tenant context missing — Run is unavailable.',
+        !pipeline ? this.texts().pickGenerationPipelineFirst : this.texts().tenantMissing,
       );
       return;
     }
@@ -949,11 +958,11 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     const outcome = await this.executePipelineAndAwaitCompletion(pipeline, tenant);
     this.generationRunning.set(false);
     if (outcome === 'start-failed') {
-      this.generationError.set('Failed to start generation pipeline.');
+      this.generationError.set(this.texts().startGenerationFailed);
       return;
     }
     if (outcome === 'timeout') {
-      this.generationError.set('Generation is still running — reload the page state manually later.');
+      this.generationError.set(this.texts().generationStillRunning);
       return;
     }
 
@@ -985,7 +994,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       this.generationStats.set(parseGenerationStatistics(outputData));
     } catch (error) {
       console.error('Failed to load generation result:', error);
-      this.generationError.set('Generation finished but loading its result failed.');
+      this.generationError.set(this.texts().generationResultFailed);
     }
   }
 
@@ -1033,23 +1042,23 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     try {
       const outcome = await this.executePipelineAndAwaitCompletion(pipeline, tenant);
       if (outcome === 'start-failed') {
-        this.backupError.set('Failed to start the export pipeline.');
+        this.backupError.set(this.texts().startExportFailed);
         return;
       }
       if (outcome === 'timeout') {
-        this.backupError.set('Export is still running — try again in a moment.');
+        this.backupError.set(this.texts().exportStillRunning);
         return;
       }
 
       const { outputData } = await this.loadLatestExecutionOutput(pipeline);
       if (!outputData) {
-        this.backupError.set('Export finished but produced no output document.');
+        this.backupError.set(this.texts().exportNoOutput);
         return;
       }
       this.saveJsonFile(outputData, 'datapoint-mappings.json');
     } catch (error) {
       console.error('Mapping export failed:', error);
-      this.backupError.set('Mapping export failed.');
+      this.backupError.set(this.texts().exportFailed);
     } finally {
       this.backupRunning.set(null);
     }
@@ -1079,7 +1088,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
     try {
       document = JSON.parse(await file.text());
     } catch {
-      this.backupError.set(`"${file.name}" is not valid JSON.`);
+      this.backupError.set(formatOctoUiText(this.texts().importInvalidJson, { file: file.name }));
       return;
     }
 
@@ -1089,11 +1098,11 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
         pipeline, tenant, { body: document },
       );
       if (outcome === 'start-failed') {
-        this.backupError.set('Failed to start the import pipeline.');
+        this.backupError.set(this.texts().startImportFailed);
         return;
       }
       if (outcome === 'timeout') {
-        this.backupError.set('Import is still running — reload the page state manually later.');
+        this.backupError.set(this.texts().importStillRunning);
         return;
       }
 
@@ -1110,7 +1119,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       }
     } catch (error) {
       console.error('Mapping import failed:', error);
-      this.backupError.set('Mapping import failed.');
+      this.backupError.set(this.texts().importFailed);
     } finally {
       this.backupRunning.set(null);
     }
@@ -1255,7 +1264,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
 
   protected async pickRoot(): Promise<void> {
     const result = await this.entitySelector.openEntitySelector({
-      title: `Select ${this.activeRootCkTypeId()}`,
+      title: formatOctoUiText(this.texts().selectRootTitle, { type: this.activeRootCkTypeId() }),
     });
     if (!result.confirmed || !result.entity) return;
 
@@ -1358,7 +1367,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       await this.refreshSelected();
     } catch (error) {
       console.error('Failed to create mapping:', error);
-      this.mappingsError.set('Failed to create mapping.');
+      this.mappingsError.set(this.texts().createMappingFailed);
     }
   }
 
@@ -1498,17 +1507,17 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       await this.refreshSelected();
     } catch (error) {
       console.error('Failed to save mapping:', error);
-      this.mappingsError.set('Failed to save mapping changes.');
+      this.mappingsError.set(this.texts().saveMappingFailed);
     }
   }
 
   protected async deleteMapping(mapping: CoverageMappingItem): Promise<void> {
     const name = mapping.name || mapping.rtId;
     const confirmed = await this.confirmation.showDangerConfirm({
-      title: `Delete mapping ${name}?`,
+      title: formatOctoUiText(this.texts().deleteMappingConfirmTitle, { name }),
       targetName: name,
-      consequence: 'The data point mapping is erased. This cannot be undone.',
-      confirmText: 'Delete mapping',
+      consequence: this.texts().deleteMappingConsequence,
+      confirmText: this.texts().deleteMapping,
     });
     if (!confirmed) return;
 
@@ -1524,7 +1533,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
       await this.refreshSelected();
     } catch (error) {
       console.error('Failed to delete mapping:', error);
-      this.mappingsError.set('Failed to delete mapping.');
+      this.mappingsError.set(this.texts().deleteMappingFailed);
     }
   }
 
@@ -1644,7 +1653,7 @@ export class MappingCoverageTreeComponent implements OnInit, OnChanges {
         return;
       }
       console.error('Failed to load mappings:', error);
-      this.mappingsError.set('Failed to load mappings.');
+      this.mappingsError.set(this.texts().loadMappingsFailed);
       this.mappings.set([]);
     } finally {
       if (isCurrent()) {

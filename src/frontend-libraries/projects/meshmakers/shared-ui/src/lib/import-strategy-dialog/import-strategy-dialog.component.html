@@ -1,5 +1,5 @@
 <div class="import-strategy-content">
-  <p class="strategy-message">{{ message }}</p>
+  <p class="strategy-message">{{ message || texts.selectStrategy }}</p>
   <div class="strategy-options">
     <div class="strategy-option">
       <label class="strategy-label">
@@ -7,9 +7,9 @@
                name="importStrategy"
                [value]="ImportStrategyDto.InsertOnly"
                [(ngModel)]="selectedStrategy"/>
-        Insert Only
+        {{ texts.insertOnly }}
       </label>
-      <p class="strategy-description">Only insert new entities. Fails if entities already exist.</p>
+      <p class="strategy-description">{{ texts.insertOnlyDescription }}</p>
     </div>
     <div class="strategy-option">
       <label class="strategy-label">
@@ -17,13 +17,13 @@
                name="importStrategy"
                [value]="ImportStrategyDto.Upsert"
                [(ngModel)]="selectedStrategy"/>
-        Upsert (Recommended)
+        {{ texts.upsert }}
       </label>
-      <p class="strategy-description">Update existing entities and insert new ones.</p>
+      <p class="strategy-description">{{ texts.upsertDescription }}</p>
     </div>
   </div>
 </div>
 <kendo-dialog-actions>
-  <button kendoButton (click)="onCancel()">Cancel</button>
-  <button kendoButton (click)="onImport()" themeColor="primary">Import</button>
+  <button kendoButton (click)="onCancel()">{{ texts.cancel }}</button>
+  <button kendoButton (click)="onImport()" themeColor="primary">{{ texts.import }}</button>
 </kendo-dialog-actions>

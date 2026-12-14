@@ -7,7 +7,7 @@ import { InputsModule } from '@progress/kendo-angular-inputs';
 import { DateInputsModule } from '@progress/kendo-angular-dateinputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import type { CkRecordInfo } from '../../models/entity-form.models';
-import { EntityFormsMessages, mergeEntityFormsMessages, secretStatusLabelsOf } from '../../entity-forms.messages';
+import { EntityFormsMessages, injectEntityFormsMessages, secretStatusLabelsOf } from '../../entity-forms.messages';
 import {
   buildRecordFieldModels,
   buildRow,
@@ -123,7 +123,8 @@ export class EntityFormRecordRowDialogComponent {
   readonly secretWritesDisabled = input(false);
   readonly messages = input<Partial<EntityFormsMessages>>({});
 
-  protected readonly msg = computed(() => mergeEntityFormsMessages(this.messages()));
+  private readonly resolveMessages = injectEntityFormsMessages();
+  protected readonly msg = computed(() => this.resolveMessages(this.messages()));
   protected readonly fields = computed<RecordFieldModel[]>(() => buildRecordFieldModels(this.record()?.attributes ?? []));
   protected readonly enumDefaultItem = computed(() => ({ key: null, name: this.msg().enumPlaceholder }));
 

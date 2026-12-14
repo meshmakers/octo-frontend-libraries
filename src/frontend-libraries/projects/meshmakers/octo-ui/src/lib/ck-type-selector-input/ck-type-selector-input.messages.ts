@@ -10,6 +10,9 @@ export interface CkTypeSelectorInputMessages {
   loadError: string;
 }
 
+/** Translation area: `MM.OCTO_UI.CK_TYPE_SELECTOR_INPUT.<member>` (`octo-ui/i18n/*.json`). */
+export const CK_TYPE_SELECTOR_INPUT_I18N_AREA = 'CK_TYPE_SELECTOR_INPUT';
+
 export const DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES: CkTypeSelectorInputMessages = {
   placeholder: 'Select a CK type...',
   noTypesFound: 'No types found for "{0}"',

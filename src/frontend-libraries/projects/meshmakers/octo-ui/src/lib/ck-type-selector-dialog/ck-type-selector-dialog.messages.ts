@@ -32,7 +32,12 @@ export interface CkTypeSelectorDialogMessages {
   maximizeTitle?: string;
   /** Tooltip on the dialog window restore button. */
   restoreTitle?: string;
+  /** Accessible name of the search button. Optional for older complete message objects. */
+  search?: string;
 }
+
+/** Translation area: `MM.OCTO_UI.CK_TYPE_SELECTOR_DIALOG.<member>` (`octo-ui/i18n/*.json`). */
+export const CK_TYPE_SELECTOR_DIALOG_I18N_AREA = 'CK_TYPE_SELECTOR_DIALOG';
 
 export const DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES: CkTypeSelectorDialogMessages = {
   modelFilterLabel: 'Model Filter',
@@ -63,4 +68,5 @@ export const DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES: CkTypeSelectorDialogMessa
   minimizeTitle: 'Minimize',
   maximizeTitle: 'Maximize',
   restoreTitle: 'Restore',
+  search: 'Search',
 };

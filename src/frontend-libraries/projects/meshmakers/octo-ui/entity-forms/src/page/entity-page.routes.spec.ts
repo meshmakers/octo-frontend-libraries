@@ -29,6 +29,13 @@ describe('entityFormRoutes', () => {
     expect(routes[2].data?.['ckTypeId']).toBe('A/B');
   });
 
+  it('carries title and titleKey as route data entityListTitle / entityListTitleKey on all three routes', () => {
+    const routes = entityFormRoutes({ ckTypeId: 'A/B', title: 'All configurations', titleKey: 'HOST.allConfigurations' });
+    expect(routes.every((r) => r.data?.['entityListTitle'] === 'All configurations')).toBe(true);
+    expect(routes.every((r) => r.data?.['entityListTitleKey'] === 'HOST.allConfigurations')).toBe(true);
+    expect(entityFormRoutes({ ckTypeId: 'A/B' })[0].data?.['entityListTitleKey']).toBeUndefined();
+  });
+
   it('adds no breadcrumbs without a URL', () => {
     const routes = entityFormRoutes();
     expect(routes.every((r) => r.data?.['breadcrumb'] === undefined)).toBe(true);

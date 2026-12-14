@@ -38,4 +38,48 @@ describe('UploadFileDialogComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  function buttonTexts(): string[] {
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    return buttons.map((b) => (b.textContent ?? '').trim());
+  }
+
+  it('shows the English button texts without messages', () => {
+    expect(buttonTexts()).toEqual(['Cancel', 'Upload']);
+  });
+
+  it('shows the button texts of its messages', () => {
+    component.messages = { cancel: 'Abbrechen', upload: 'Hochladen' };
+    fixture.detectChanges();
+
+    expect(buttonTexts()).toEqual(['Abbrechen', 'Hochladen']);
+  });
+
+  it('keeps the English default for a missing or empty member', () => {
+    component.messages = { cancel: 'Abbrechen', upload: '' };
+    fixture.detectChanges();
+
+    expect(buttonTexts()).toEqual(['Abbrechen', 'Upload']);
+  });
+
+  it('shows the not-supported notification in the text of its messages', () => {
+    component.messages = { fileTypeNotSupported: 'Dateityp wird nicht unterstützt' };
+    component.fileExtensions = '.zip';
+
+    component.uploadFile(new File(['x'], 'model.txt', { type: 'text/plain' }));
+
+    expect(mockNotificationService.show).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'Dateityp wird nicht unterstützt' })
+    );
+  });
+
+  it('shows the English not-supported notification without messages', () => {
+    component.fileExtensions = '.zip';
+
+    component.uploadFile(new File(['x'], 'model.txt', { type: 'text/plain' }));
+
+    expect(mockNotificationService.show).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'File type not supported!' })
+    );
+  });
 });

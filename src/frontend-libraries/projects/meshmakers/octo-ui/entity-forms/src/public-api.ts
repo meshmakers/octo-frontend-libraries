@@ -109,7 +109,12 @@ export {
   localizeEntityForm,
   localizeEntityListColumns,
   localizeEntityFormTitle,
+  createDefaultEntityFormLabelResolver,
+  injectDefaultEntityFormLabelResolver,
+  entityFormSeedLabelId,
+  ENTITY_FORM_LABELS_I18N_PREFIX,
 } from './core/entity-form-labels';
+export { DEFAULT_ENTITY_FORM_SEED_LABELS } from './core/entity-form-seed-labels';
 export type { EntityFormLabelResolver, EntityFormLabelRequest, EntityFormLabelKind } from './core/entity-form-labels';
 export {
   entityFormPrefillState,

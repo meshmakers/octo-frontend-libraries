@@ -7,9 +7,17 @@ import {
   Output,
   SimpleChanges,
   inject,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  computed
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { injectOctoUiTexts } from '../texts/octo-ui-texts';
+import {
+  DEFAULT_FIELD_FILTER_EDITOR_MESSAGES,
+  FIELD_FILTER_EDITOR_I18N_AREA,
+  FieldFilterOperatorOption,
+  fieldFilterOperatorOptions,
+} from './field-filter-editor.messages';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { DateInputsModule } from '@progress/kendo-angular-dateinputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
@@ -81,10 +89,10 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
               [(ngModel)]="includeNavigationProperties"
               (ngModelChange)="onNavigationPropertiesChange()"
             />
-            Include Navigation Properties
+            {{ m().includeNavigationProperties }}
           </label>
           <label class="inline-field">
-            Max Depth
+            {{ m().maxDepth }}
             <kendo-numerictextbox
               [(ngModel)]="maxDepth"
               [min]="1"
@@ -99,7 +107,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
             </kendo-numerictextbox>
           </label>
           @if (isLoadingAttributes) {
-            <span class="loading-hint">Loading...</span>
+            <span class="loading-hint">{{ m().loading }}</span>
           }
         </div>
       }
@@ -109,9 +117,9 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
           [svgIcon]="plusIcon"
           themeColor="primary"
           (click)="addFilter()"
-          title="Add filter"
+          [title]="m().addFilterTitle"
         >
-          Add Filter
+          {{ m().addFilter }}
         </button>
         <button
           kendoButton
@@ -119,9 +127,9 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
           themeColor="error"
           (click)="removeSelected()"
           [disabled]="selectedKeys.length === 0"
-          title="Remove selected filters"
+          [title]="m().removeSelectedTitle"
         >
-          Remove Selected
+          {{ m().removeSelected }}
         </button>
       </div>
 
@@ -153,7 +161,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
 
         <kendo-grid-column
           field="attributePath"
-          title="Attribute Path"
+          [title]="m().columnAttributePath"
           [width]="220"
         >
           <ng-template kendoGridCellTemplate let-dataItem>
@@ -185,7 +193,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
               <kendo-textbox
                 [(ngModel)]="dataItem.attributePath"
                 (valueChange)="onFilterChange()"
-                placeholder="Enter attribute path"
+                [placeholder]="m().attributePathPlaceholder"
                 class="attribute-input"
               >
               </kendo-textbox>
@@ -193,7 +201,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
           </ng-template>
         </kendo-grid-column>
 
-        <kendo-grid-column field="operator" title="Operator" [width]="150">
+        <kendo-grid-column field="operator" [title]="m().columnOperator" [width]="150">
           <ng-template kendoGridCellTemplate let-dataItem>
             <kendo-dropdownlist
               [data]="operators"
@@ -210,7 +218,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
           </ng-template>
         </kendo-grid-column>
 
-        <kendo-grid-column field="comparisonValue" title="Value" [width]="220">
+        <kendo-grid-column field="comparisonValue" [title]="m().columnValue" [width]="220">
           <ng-template kendoGridCellTemplate let-dataItem>
             <div class="value-cell">
               @if (dataItem.useVariable && enableVariables) {
@@ -223,7 +231,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
                   [valueField]="'name'"
                   [valuePrimitive]="false"
                   [popupSettings]="{ appendTo: 'root', animate: true }"
-                  placeholder="Select variable..."
+                  [attr.placeholder]="m().selectVariable"
                   class="value-input variable-dropdown"
                 >
                   <ng-template kendoDropDownListItemTemplate let-item>
@@ -243,7 +251,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
                       }}</span>
                     } @else {
                       <span class="variable-placeholder"
-                        >Select variable...</span
+                        >{{ m().selectVariable }}</span
                       >
                     }
                   </ng-template>
@@ -258,7 +266,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
                         (valueChange)="
                           onComparisonValueChange(dataItem, $event)
                         "
-                        placeholder="true, false"
+                        [placeholder]="booleanListPlaceholder"
                         class="value-input"
                       >
                       </kendo-textbox>
@@ -360,7 +368,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
               fillMode="flat"
               themeColor="error"
               (click)="removeFilter(dataItem)"
-              title="Remove this filter" aria-label="Remove this filter"
+              [title]="m().removeFilter" [attr.aria-label]="m().removeFilter"
             ></button>
           </ng-template>
         </kendo-grid-column>
@@ -369,7 +377,7 @@ type InputType = 'text' | 'number' | 'boolean' | 'datetime';
 
       @if (filters.length === 0) {
         <div class="empty-state">
-          <p>No filters defined. Click "Add Filter" to create a new filter.</p>
+          <p>{{ m().emptyState }}</p>
         </div>
       }
     </div>
@@ -544,28 +552,18 @@ export class FieldFilterEditorComponent implements OnChanges {
     FieldFilterOperatorsDto.NotInDto,
   ];
 
-  public readonly operators: {
-    label: string;
-    value: FieldFilterOperatorsDto;
-  }[] = [
-    { label: 'Equals', value: FieldFilterOperatorsDto.EqualsDto },
-    { label: 'Not Equals', value: FieldFilterOperatorsDto.NotEqualsDto },
-    { label: 'Greater Than', value: FieldFilterOperatorsDto.GreaterThanDto },
-    {
-      label: 'Greater Equal',
-      value: FieldFilterOperatorsDto.GreaterEqualThanDto,
-    },
-    { label: 'Less Than', value: FieldFilterOperatorsDto.LessThanDto },
-    { label: 'Less Equal', value: FieldFilterOperatorsDto.LessEqualThanDto },
-    { label: 'Like', value: FieldFilterOperatorsDto.LikeDto },
-    { label: 'In', value: FieldFilterOperatorsDto.InDto },
-    { label: 'Not In', value: FieldFilterOperatorsDto.NotInDto },
-    { label: 'Any Equals', value: FieldFilterOperatorsDto.AnyEqDto },
-    { label: 'Any Like', value: FieldFilterOperatorsDto.AnyLikeDto },
-    { label: 'Match RegEx', value: FieldFilterOperatorsDto.MatchRegExDto },
-  ];
+  /** The editor texts in the host's language (follow a language switch). */
+  protected readonly m = injectOctoUiTexts(FIELD_FILTER_EDITOR_I18N_AREA, DEFAULT_FIELD_FILTER_EDITOR_MESSAGES);
+  private readonly operatorOptions = computed(() => fieldFilterOperatorOptions(this.m()));
+
+  /** Operator dropdown entries, labelled in the host's language. */
+  public get operators(): FieldFilterOperatorOption[] {
+    return this.operatorOptions();
+  }
 
   public readonly booleanOptions = ['true', 'false'];
+  /** Placeholder of a boolean list value: the literals themselves, not translated. */
+  protected readonly booleanListPlaceholder = 'true, false'; // i18n-raw-ok: boolean literals
 
   @Input() public availableAttributes: AttributeItem[] = [];
 

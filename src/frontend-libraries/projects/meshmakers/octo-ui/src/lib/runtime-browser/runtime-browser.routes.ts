@@ -37,7 +37,7 @@ export interface RuntimeBrowserRouteOptions {
  *     entityBreadcrumbLabel: 'Entity Details',
  *     svgIcon: storage,
  *   }),
- *   data: { roles: [Roles.AdminPanelManagement], breadcrumb: [{ label: 'Repository', url: 'repository' }] },
+ *   data: { roles: [Roles.AdminPanelManagement], breadcrumb: [{ label: 'Repository', url: 'repository' }] }, // i18n-raw-ok: doc example
  * }
  */
 export function createRuntimeBrowserRoutes(

@@ -3,7 +3,7 @@ import { Component, NO_ERRORS_SCHEMA, input, output, signal } from '@angular/cor
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BreadCrumbService } from '@meshmakers/shared-services';
-import { ConfirmationService, NotificationDisplayService } from '@meshmakers/shared-ui';
+import { ConfirmationService, MM_LANGUAGE, MM_TRANSLATE, NotificationDisplayService } from '@meshmakers/shared-ui';
 import { expectIconButtonsAccessible } from '@meshmakers/shared-ui/testing';
 import { of } from 'rxjs';
 import { EntityFormGetListDtoGQL } from '../graphQL/getEntityFormList';
@@ -301,6 +301,45 @@ describe('EntityPageComponent', () => {
     expect(api.listTitle()).toBe('All configurations');
     expect(api.showTypeColumn()).toBe(true);
     expect(breadCrumbs.updateBreadcrumbLabels).toHaveBeenCalledWith({ entityFormTitle: 'All configurations' });
+  });
+
+  it('translates the title key of the route through the host and follows a language switch', async () => {
+    const lang = signal('en');
+    const texts: Record<string, Record<string, string>> = {
+      en: { 'HOST.allConfigurations': 'All configurations' },
+      de: { 'HOST.allConfigurations': 'Alle Konfigurationen' },
+    };
+    formService.resolve.mockResolvedValue(makeModel({ title: 'Configuration' }));
+    await create(
+      { ckTypeId: 'System/Configuration', entityListTitleKey: 'HOST.allConfigurations', entityListTitle: 'All configurations' },
+      {}, {}, false,
+      [
+        { provide: MM_LANGUAGE, useValue: lang.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => texts[lang()][key] },
+      ],
+    );
+    expect(api.listTitle()).toBe('All configurations');
+    lang.set('de');
+    fixture.detectChanges();
+    await settle();
+    expect(api.listTitle()).toBe('Alle Konfigurationen');
+    expect(breadCrumbs.updateBreadcrumbLabels).toHaveBeenLastCalledWith({ entityFormTitle: 'Alle Konfigurationen' });
+  });
+
+  it('falls back to the route title, then the form title, while the title key has no translation', async () => {
+    formService.resolve.mockResolvedValue(makeModel({ title: 'Configuration' }));
+    await create(
+      { ckTypeId: 'System/Configuration', entityListTitleKey: 'HOST.missing', entityListTitle: 'All configurations' },
+      {}, {}, false,
+      [{ provide: MM_TRANSLATE, useValue: () => undefined }],
+    );
+    expect(api.listTitle()).toBe('All configurations');
+  });
+
+  it('shows the form title when only an untranslated title key is given', async () => {
+    formService.resolve.mockResolvedValue(makeModel({ title: 'Configuration' }));
+    await create({ ckTypeId: 'System/Configuration', entityListTitleKey: 'HOST.missing' });
+    expect(api.listTitle()).toBe('Configuration');
   });
 
   it('opens create with the well-known name when the singleton does not exist yet', async () => {

@@ -22,6 +22,7 @@ import { UpdateRuntimeEntitiesDtoGQL } from '../../../graphQL/updateRuntimeEntit
 import { Attribute } from '../../models/attribute';
 import {
   DEFAULT_RUNTIME_BROWSER_MESSAGES,
+  injectRuntimeBrowserMessages,
   RuntimeBrowserMessages,
 } from '../../runtime-browser.model';
 import { AttributeCoordinatorService } from '../../services/attribute-coordinator.service';
@@ -134,12 +135,8 @@ export class UpdateEditorComponent {
   // Inputs
   updateInput = input.required<UpdateInput>();
   messages = input<Partial<RuntimeBrowserMessages>>({});
-  protected readonly resolvedMessages = computed<RuntimeBrowserMessages>(
-    () => ({
-      ...DEFAULT_RUNTIME_BROWSER_MESSAGES,
-      ...this.messages(),
-    }),
-  );
+  private readonly resolveMessages = injectRuntimeBrowserMessages();
+  protected readonly resolvedMessages = computed<RuntimeBrowserMessages>(() => this.resolveMessages(this.messages()));
   // Outputs
   updateOutput = output<UpdateOutput>();
   cancelRequested = output<void>();

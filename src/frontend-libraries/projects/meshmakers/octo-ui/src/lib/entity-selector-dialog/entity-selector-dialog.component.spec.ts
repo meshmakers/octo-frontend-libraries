@@ -1,10 +1,16 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../i18n/de.json';
 import { WindowRef } from '@progress/kendo-angular-dialog';
 import { TreeItemDataTyped } from '@meshmakers/shared-services';
 import { fileIcon } from '@progress/kendo-svg-icons';
 import { RtEntityDto } from '@meshmakers/octo-services';
 import { EntitySelectorDialogComponent } from './entity-selector-dialog.component';
-import { RuntimeBrowserDataSource } from '../runtime-browser/data-sources/runtime-browser-data-source.service';
+import {
+  BUILT_IN_SPATIAL_PERSPECTIVE,
+  RuntimeBrowserDataSource,
+} from '../runtime-browser/data-sources/runtime-browser-data-source.service';
 
 describe('EntitySelectorDialogComponent', () => {
   let component: EntitySelectorDialogComponent;
@@ -60,5 +66,59 @@ describe('EntitySelectorDialogComponent', () => {
     );
 
     expect(component.selectedEntity).toBeNull();
+  });
+});
+
+describe('EntitySelectorDialogComponent texts', () => {
+  // The picker tree has its own data source (component provider), so the runtime browser's binding
+  // does not reach it: the dialog writes the tree texts itself and follows a language switch.
+  function setUp(language: ReturnType<typeof signal<string>>) {
+    const dataSource = {
+      ckModelsRootText: 'CK Models',
+      loadMoreText: 'Load more...',
+      loadingText: 'Loading...',
+      loadErrorText: 'Error loading data',
+      getPerspectives: () => Promise.resolve([BUILT_IN_SPATIAL_PERSPECTIVE]),
+      getActivePerspectiveKey: () => BUILT_IN_SPATIAL_PERSPECTIVE.key,
+      setActivePerspective: () => undefined,
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: WindowRef, useValue: {} },
+        { provide: RuntimeBrowserDataSource, useValue: dataSource },
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ],
+    });
+    const component = TestBed.runInInjectionContext(() => new EntitySelectorDialogComponent());
+    return { component, dataSource };
+  }
+
+  const de = (member: string) => lookupMmTable(DE, `MM.OCTO_UI.RUNTIME_BROWSER.${member}`);
+
+  it('shows the models root and the built-in perspective in the host language', async () => {
+    const { component, dataSource } = setUp(signal('de'));
+    await component.ngOnInit();
+
+    expect(dataSource.ckModelsRootText).toBe(de('ckModelsRoot'));
+    expect(dataSource.ckModelsRootText).not.toBe('CK Models');
+    const shown = (component as unknown as { displayPerspectives: () => { displayName: string }[] }).displayPerspectives();
+    expect(shown[0].displayName).toBe(de('spatialPerspective'));
+  });
+
+  it('relabels the tree after a language switch and keeps English without a translation', async () => {
+    const language = signal('en');
+    const { component, dataSource } = setUp(language);
+    await component.ngOnInit();
+    TestBed.tick();
+    expect(dataSource.ckModelsRootText).toBe('CK Models');
+
+    language.set('de');
+    TestBed.tick();
+    expect(dataSource.ckModelsRootText).toBe(de('ckModelsRoot'));
+
+    language.set('en');
+    TestBed.tick();
+    expect(dataSource.ckModelsRootText).toBe('CK Models');
   });
 });

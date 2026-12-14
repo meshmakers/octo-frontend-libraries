@@ -277,14 +277,20 @@ All complex dialogs are opened via injected services:
 
 All confirmation dialogs are `min(320px, 100vw − 32px)` to `min(560px, 100vw − 32px)` wide, so a long message wraps instead of stretching the dialog across the viewport.
 | `InputService` | — | Text input dialog |
-| `FileUploadService` | — | File upload dialog |
+| `FileUploadService` | `showUploadDialog(title, message, mimeTypes?, fileExtensions?, messages?)` | File upload dialog |
 | `ProgressWindowService` | `showDeterminateProgress()` | Progress bar with percentage |
 | | `showIndeterminateProgress()` | Spinning loader |
 | `NotificationDisplayService` | `showSuccess()`, `showError()`, `showWarning()`, `showInfo()` | Toast notifications |
 | `EntitySelectDialogService` | — | Entity selection modal |
 | `SaveAsDialogService` | — | Save-as dialog with path navigation |
-| `ImportStrategyDialogService` | — | Import strategy selection |
+| `ImportStrategyDialogService` | `showImportStrategyDialog(title?, message?, messages?)` | Import strategy selection |
 | `MessageDetailsDialogService` | — | Detailed message/error display |
+
+Texts of the upload and import strategy dialogs: `UploadFileDialogMessages` (`cancel`, `upload`,
+`fileTypeNotSupported`) and `ImportStrategyDialogMessages` (`selectStrategy`, `insertOnly`,
+`insertOnlyDescription`, `upsert`, `upsertDescription`, `cancel`, `import`), all optional with English
+defaults (`DEFAULT_UPLOAD_FILE_DIALOG_MESSAGES`, `DEFAULT_IMPORT_STRATEGY_DIALOG_MESSAGES`). Pass them per call
+(last argument) or set the service's `defaultMessages`; a missing or empty member keeps the English default.
 
 Toast stacking is configurable with `NOTIFICATION_DISPLAY_OPTIONS`: identical visible toasts (same
 type, text and details) are never stacked twice (`dedupe`, default on); `errorHideAfter` /

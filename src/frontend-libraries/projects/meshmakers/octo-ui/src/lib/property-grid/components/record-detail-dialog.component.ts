@@ -1,4 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA } from '../property-grid.messages';
+import { formatOctoUiText, injectOctoUiTexts } from '../../texts/octo-ui-texts';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
 import { GridModule } from '@progress/kendo-angular-grid';
@@ -49,17 +51,17 @@ interface RecordArrayItem {
             class="search-input"
             [value]="searchTerm"
             (input)="onSearchInput($event)"
-            placeholder="Search records, keys, values…"
-            aria-label="Search" />
+            [placeholder]="texts().searchRecordsPlaceholder"
+            [attr.aria-label]="texts().search" />
           @if (searchTerm) {
             <button
               type="button"
               class="search-clear"
               (click)="clearSearch()"
-              aria-label="Clear search"
-              title="Clear search">×</button>
+              [attr.aria-label]="texts().clearSearch"
+              [title]="texts().clearSearch">×</button>
             <span class="match-count">
-              {{ visibleRecords.length }} of {{ recordItems.length }}
+              {{ format(texts().matchCount, { visible: visibleRecords.length, total: recordItems.length }) }}
             </span>
           }
           <span class="toolbar-spacer"></span>
@@ -68,20 +70,20 @@ interface RecordArrayItem {
             fillMode="flat"
             [svgIcon]="chevronDownIcon"
             (click)="expandAll()">
-            Expand All
+            {{ texts().expandAll }}
           </button>
           <button
             kendoButton
             fillMode="flat"
             [svgIcon]="chevronRightIcon"
             (click)="collapseAll()">
-            Collapse All
+            {{ texts().collapseAll }}
           </button>
         </div>
       }
 
       @if (isRecordArray && searchTerm && visibleRecords.length === 0) {
-        <div class="no-matches">No records match "{{ searchTerm }}".</div>
+        <div class="no-matches">{{ format(texts().noRecordsMatch, { term: searchTerm }) }}</div>
       } @else if (isRecordArray && visibleRecords.length > 0) {
         <div class="record-array-list">
           @for (record of visibleRecords; track record.originalIndex) {
@@ -101,7 +103,7 @@ interface RecordArrayItem {
               </div>
               @if (isRecordExpanded(record)) {
                 <kendo-grid [data]="record.properties" [resizable]="true" scrollable="none" class="detail-grid">
-                  <kendo-grid-column field="key" title="Property" [width]="180">
+                  <kendo-grid-column field="key" [title]="texts().columnPropertyTitle" [width]="180">
                     <ng-template kendoGridCellTemplate let-dataItem="dataItem">
                       <div class="property-name-cell">
                         <kendo-svgicon [icon]="getTypeIcon(dataItem.type)" class="type-icon"></kendo-svgicon>
@@ -109,12 +111,12 @@ interface RecordArrayItem {
                       </div>
                     </ng-template>
                   </kendo-grid-column>
-                  <kendo-grid-column field="formattedValue" title="Value">
+                  <kendo-grid-column field="formattedValue" [title]="texts().columnValueTitle">
                     <ng-template kendoGridCellTemplate let-dataItem="dataItem">
                       <span class="property-value" [title]="dataItem.formattedValue">{{ dataItem.formattedValue }}</span>
                     </ng-template>
                   </kendo-grid-column>
-                  <kendo-grid-column field="type" title="Type" [width]="120">
+                  <kendo-grid-column field="type" [title]="texts().columnTypeTitle" [width]="120">
                     <ng-template kendoGridCellTemplate let-dataItem="dataItem">
                       <span class="type-badge">{{ formatTypeName(dataItem.type) }}</span>
                     </ng-template>
@@ -126,7 +128,7 @@ interface RecordArrayItem {
         </div>
       } @else {
         <kendo-grid [data]="singleRecordProperties" [resizable]="true" class="detail-grid">
-          <kendo-grid-column field="key" title="Property" [width]="180">
+          <kendo-grid-column field="key" [title]="texts().columnPropertyTitle" [width]="180">
             <ng-template kendoGridCellTemplate let-dataItem="dataItem">
               <div class="property-name-cell">
                 <kendo-svgicon [icon]="getTypeIcon(dataItem.type)" class="type-icon"></kendo-svgicon>
@@ -134,12 +136,12 @@ interface RecordArrayItem {
               </div>
             </ng-template>
           </kendo-grid-column>
-          <kendo-grid-column field="formattedValue" title="Value">
+          <kendo-grid-column field="formattedValue" [title]="texts().columnValueTitle">
             <ng-template kendoGridCellTemplate let-dataItem="dataItem">
               <span class="property-value" [title]="dataItem.formattedValue">{{ dataItem.formattedValue }}</span>
             </ng-template>
           </kendo-grid-column>
-          <kendo-grid-column field="type" title="Type" [width]="120">
+          <kendo-grid-column field="type" [title]="texts().columnTypeTitle" [width]="120">
             <ng-template kendoGridCellTemplate let-dataItem="dataItem">
               <span class="type-badge">{{ formatTypeName(dataItem.type) }}</span>
             </ng-template>
@@ -344,6 +346,9 @@ interface RecordArrayItem {
   `]
 })
 export class RecordDetailDialogComponent implements OnInit {
+  /** Texts in the host's language (follow a language switch). */
+  protected readonly texts = injectOctoUiTexts(PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES);
+  protected readonly format = formatOctoUiText;
   @Input() attributeName = 'Record';
   @Input() value: unknown;
   @Input() type: AttributeValueTypeDto = AttributeValueTypeDto.RecordDto;

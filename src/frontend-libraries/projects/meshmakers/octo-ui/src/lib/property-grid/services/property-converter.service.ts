@@ -1,4 +1,7 @@
 import { Injectable, inject } from '@angular/core';
+import { injectMmT } from '@meshmakers/shared-ui';
+import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA } from '../property-grid.messages';
+import { formatOctoUiText, translateOctoUiTexts } from '../../texts/octo-ui-texts';
 import { Observable, of, forkJoin } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { PropertyGridItem, DefaultPropertyCategory, AttributeValueTypeDto } from '../models/property-grid.models';
@@ -39,6 +42,12 @@ interface RtEntity {
 })
 export class PropertyConverterService {
   private readonly ckTypeAttributeService = inject(CkTypeAttributeService);
+  private readonly t = injectMmT();
+
+  /** Names and descriptions of the system properties in the host's language at conversion time. */
+  private texts(): Required<typeof DEFAULT_PROPERTY_GRID_MESSAGES> {
+    return translateOctoUiTexts(this.t, PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES);
+  }
 
   /**
    * Convert OctoMesh RtEntity attributes to property grid items using CK type definitions.
@@ -68,6 +77,7 @@ export class PropertyConverterService {
       return [];
     }
 
+    const texts = this.texts();
     return Object.keys(obj).map(key => ({
       id: `obj_${key}`,
       name: key,
@@ -76,7 +86,7 @@ export class PropertyConverterService {
       type: this.inferAttributeType(obj[key]),
       category: category || DefaultPropertyCategory.General,
       readOnly: false,
-      description: `Property: ${key}`
+      description: formatOctoUiText(texts.propertyDescription, { key })
     }));
   }
 
@@ -104,12 +114,12 @@ export class PropertyConverterService {
         properties.push({
           id: 'ckRecordId',
           name: 'ckRecordId',
-          displayName: 'Record ID',
+          displayName: this.texts().recordIdName,
           value: ckRecordId,
           type: AttributeValueTypeDto.StringDto,
           category: DefaultPropertyCategory.System,
           readOnly: true,
-          description: 'Construction kit record identifier'
+          description: this.texts().recordIdDescription
         });
 
         // Convert attributes with CK types (record.attributes is guaranteed non-null by the guard above)
@@ -136,12 +146,12 @@ export class PropertyConverterService {
       properties.push({
         id: 'rtId',
         name: 'rtId',
-        displayName: 'Runtime ID',
+        displayName: this.texts().runtimeIdName,
         value: entity.rtId,
         type: AttributeValueTypeDto.StringDto,
         category: DefaultPropertyCategory.System,
         readOnly: true,
-        description: 'Unique runtime identifier'
+        description: this.texts().runtimeIdDescription
       });
     }
 
@@ -149,12 +159,12 @@ export class PropertyConverterService {
       properties.push({
         id: 'ckTypeId',
         name: 'ckTypeId',
-        displayName: 'Type ID',
+        displayName: this.texts().typeIdName,
         value: entity.ckTypeId,
         type: AttributeValueTypeDto.StringDto,
         category: DefaultPropertyCategory.System,
         readOnly: true,
-        description: 'Construction kit type identifier'
+        description: this.texts().typeIdDescription
       });
     }
 
@@ -162,12 +172,12 @@ export class PropertyConverterService {
       properties.push({
         id: 'rtCreationDateTime',
         name: 'rtCreationDateTime',
-        displayName: 'Created',
+        displayName: this.texts().createdName,
         value: entity.rtCreationDateTime,
         type: AttributeValueTypeDto.DateTimeDto,
         category: DefaultPropertyCategory.System,
         readOnly: true,
-        description: 'Creation date and time'
+        description: this.texts().createdDescription
       });
     }
 
@@ -175,12 +185,12 @@ export class PropertyConverterService {
       properties.push({
         id: 'rtChangedDateTime',
         name: 'rtChangedDateTime',
-        displayName: 'Modified',
+        displayName: this.texts().modifiedName,
         value: entity.rtChangedDateTime,
         type: AttributeValueTypeDto.DateTimeDto,
         category: DefaultPropertyCategory.System,
         readOnly: true,
-        description: 'Last modification date and time'
+        description: this.texts().modifiedDescription
       });
     }
 
@@ -188,12 +198,12 @@ export class PropertyConverterService {
       properties.push({
         id: 'rtWellKnownName',
         name: 'rtWellKnownName',
-        displayName: 'Well Known Name',
+        displayName: this.texts().wellKnownNameName,
         value: entity.rtWellKnownName,
         type: AttributeValueTypeDto.StringDto,
         category: DefaultPropertyCategory.General,
         readOnly: false,
-        description: 'Well-known name for the entity'
+        description: this.texts().wellKnownNameDescription
       });
     }
 
@@ -257,7 +267,7 @@ export class PropertyConverterService {
             type: this.getAttributeType(attr?.attributeName, ckAttributeMap),
             category: DefaultPropertyCategory.Attributes,
             readOnly: false,
-            description: `Attribute: ${attr?.attributeName}`
+            description: formatOctoUiText(this.texts().attributeDescription, { name: attr?.attributeName ?? '' })
           }))
         );
       } else {
@@ -292,7 +302,7 @@ export class PropertyConverterService {
         type: AttributeValueTypeDto.SecretDto,
         category: DefaultPropertyCategory.Attributes,
         readOnly: true,
-        description: `Attribute: ${attr?.attributeName} (secret, write-only)`
+        description: formatOctoUiText(this.texts().secretAttributeDescription, { name: attr?.attributeName ?? '' })
       };
     }
     const value = this.convertRtEntityAttributeValueSync(attr?.value);
@@ -305,7 +315,7 @@ export class PropertyConverterService {
       type: this.getAttributeType(attr?.attributeName, ckAttributeMap),
       category: DefaultPropertyCategory.Attributes,
       readOnly: false,
-      description: `Attribute: ${attr?.attributeName}`
+      description: formatOctoUiText(this.texts().attributeDescription, { name: attr?.attributeName ?? '' })
     };
   }
 

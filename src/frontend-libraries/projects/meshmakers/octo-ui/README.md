@@ -303,6 +303,78 @@ Deviations from concept §6.2 (contrast-driven): light `--theme-text-accent` /
 Fonts are not bundled: the host loads Montserrat, Roboto and Roboto Mono
 (the Refinery Studio does so via Google Fonts in `index.html`).
 
+## Translations (en/de)
+
+octo-ui ships English and German texts as package assets: `i18n/en.json` and `i18n/de.json`
+(namespace `MM.OCTO_UI.*`, copied into the package by `ng-package.json` → `assets`). The library has
+no translation framework dependency; it asks the host through the shared-ui hook `MM_TRANSLATE` /
+`MM_LANGUAGE` (see `shared-ui/docs/i18n.md`).
+
+**Host wiring.** Copy the package files into the app's assets and merge them under the app's own
+translation file (the app wins), then provide `MM_TRANSLATE` and `MM_LANGUAGE`. Refinery Studio:
+`angular.json` asset `node_modules/@meshmakers/octo-ui/i18n` → `/i18n/octo-ui`, plus `'octo-ui'` in
+`LIB_TRANSLATION_PACKAGES`. A host that provides nothing (e.g. the meshmakers-app today) keeps the
+English defaults unchanged.
+
+**Resolution order** of a text (per member):
+
+1. the host's override for that component — the `messages` input, route data `messages` of
+   `entityFormRoutes()`, or the `RUNTIME_BROWSER_MESSAGES` token (unchanged API, D5);
+2. the host's translation of the key through `MM_TRANSLATE` — a key in the host's own file wins over
+   the same key of the package file, so a host overrides single library texts;
+3. the English default (`DEFAULT_ENTITY_FORMS_MESSAGES`, `DEFAULT_RUNTIME_BROWSER_MESSAGES`).
+
+**Keys.** `MM.OCTO_UI.ENTITY_FORMS.<member>` for every member of `EntityFormsMessages`
+(`entityFormsMessageKey()`), `MM.OCTO_UI.RUNTIME_BROWSER.<member>` for every text member of
+`RuntimeBrowserMessages` (`runtimeBrowserMessageKey()`), and `MM.OCTO_UI.RUNTIME_BROWSER.<group>.<member>` for
+the nested text groups `dragDrop`, `binaryReference`, `referencePreview` and `attributeField`
+(`RUNTIME_BROWSER_TEXT_GROUPS`, `runtimeBrowserGroupMessageKey()`; a host override of such a group is merged member
+by member). Their placeholders keep the `{name}` form
+of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
+`entity-forms.i18n.spec.ts`, `runtime-browser.i18n.spec.ts`): change both together.
+
+**Selectors, filter editor, property grid, data point mappings.** These components resolve their texts with
+`injectOctoUiTexts(area, defaults, overrides?)` (`src/lib/texts/octo-ui-texts.ts`), a signal over
+`MM.OCTO_UI.<AREA>.<member>`:
+
+| Area | Defaults | Components |
+|---|---|---|
+| `ATTRIBUTE_SELECTOR` | `DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES` | attribute selector and attribute sort selector dialogs (+ services' window titles) |
+| `CK_TYPE_SELECTOR_DIALOG` | `DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES` | CK type selector dialog and its window title / titlebar tooltips |
+| `CK_TYPE_SELECTOR_INPUT` | `DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES` | CK type autocomplete input |
+| `ENTITY_SELECTOR` | `DEFAULT_ENTITY_SELECTOR_MESSAGES` | entity selector dialog |
+| `FIELD_FILTER_EDITOR` | `DEFAULT_FIELD_FILTER_EDITOR_MESSAGES` | field filter editor (incl. operator names) |
+| `PROPERTY_GRID` | `DEFAULT_PROPERTY_GRID_MESSAGES` | property grid, value display, record detail dialog, system property names of `PropertyConverterService` |
+| `DATA_POINT_PICKER` | — (`mmT` fallback) | data point picker |
+| `MAPPING_COVERAGE_TREE` | `DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES` | mapping coverage tree (coverage and orphan tabs, validation, generation and backup bars, status and error texts) |
+| `MAPPING_DIALOGS` | `DEFAULT_MAPPING_DIALOGS_MESSAGES` | mapping edit and bulk mapping dialogs (+ services' window titles) |
+| `DATA_MAPPING_OVERVIEW` | `DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES` | data point mapping overview grid, detail panel and validation messages |
+
+Hints that show technical names as `<code>` keep them out of the translation as `{placeholders}`;
+`octoUiTextSegments(text, values)` splits the text so the template renders the values as code.
+
+Order: a `messages` input (where the component has one) wins, then the host's translation, then
+the English default; existing `messages` inputs keep working. The CK value type names in the type
+filters and boolean literals stay untranslated. `PropertyConverterService` translates the names and
+descriptions of system properties when it converts an entity (a language switch shows on the next
+conversion); everything else follows a switch at once. Spec: `src/lib/texts/octo-ui-texts.spec.ts`.
+
+**Seeded entity forms.** `MM.OCTO_UI.ENTITY_FORM_LABELS.<form key>.<kind>[.<key>]` holds the texts of
+the entity forms platform-services seeds (26 forms); the default `ENTITY_FORM_LABEL_RESOLVER`
+translates a seeded text while it is unchanged. Details: `entity-forms/README.md`, "Seeded form texts".
+
+**Language switch.** The components resolve their texts in a `computed()` that reads `MM_LANGUAGE`
+(`injectEntityFormsMessages()`, `injectRuntimeBrowserMessages()`), so an open form or browser
+relabels without a reload; form controls are not rebuilt and unsaved input stays. The runtime browser
+tree takes its texts (models root, paging entries) and the name of the built-in perspective from the
+messages too: a switch writes them into the data source and fetches the tree roots again
+(`runtime-browser-tree-texts.ts`, spec `runtime-browser-tree-texts.spec.ts`).
+
+**Checks.** `npm run i18n:check` (part of `npm run lint`) checks en/de parity, placeholders, the
+`MM.OCTO_UI.` namespace, that every `MM.OCTO_UI.*` literal in the code exists in `en.json`, and the
+library raw-string ratchet (`scripts/i18n-raw-strings.baseline.json`, see
+`shared-ui/docs/i18n.md`).
+
 ## Secondary Entry Points
 
 Heavy admin editors live in their own entry points so apps that do not use them keep the

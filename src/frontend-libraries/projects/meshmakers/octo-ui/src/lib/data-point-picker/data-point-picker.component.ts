@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { ComboBoxModule } from '@progress/kendo-angular-dropdowns';
 import { RtEntityDto } from '@meshmakers/octo-services';
+import { MmTranslatePipe } from '@meshmakers/shared-ui';
 import { AttributeItemLike, DataPointInfo } from './data-point-picker.utils';
 import { DataPointResolverService } from './data-point-resolver.service';
 
@@ -28,7 +29,7 @@ import { DataPointResolverService } from './data-point-resolver.service';
   selector: 'mm-data-point-picker',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ComboBoxModule],
+  imports: [ComboBoxModule, MmTranslatePipe],
   template: `
     <kendo-combobox
       [data]="filteredOptions()"
@@ -43,7 +44,7 @@ import { DataPointResolverService } from './data-point-resolver.service';
       (filterChange)="onFilterChange($event)">
     </kendo-combobox>
     @if (loading()) {
-      <span class="dpp-loading">loading…</span>
+      <span class="dpp-loading">{{ 'MM.OCTO_UI.DATA_POINT_PICKER.loading' | mmT : null : 'loading…' }}</span>
     }
   `,
   styles: [`

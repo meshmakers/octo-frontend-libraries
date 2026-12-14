@@ -1,0 +1,1443 @@
+{
+  "MM": {
+    "OCTO_UI": {
+      "ENTITY_FORMS": {
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "new": "New",
+        "newEntity": "New {title}",
+        "edit": "Edit",
+        "duplicate": "Duplicate",
+        "export": "Export",
+        "close": "Close",
+        "apply": "Apply",
+        "refresh": "Refresh",
+        "back": "Back",
+        "add": "Add",
+        "remove": "Remove",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "select": "Select",
+        "clear": "Clear",
+        "secretSetPlaceholder": "Leave empty to keep",
+        "secretNotSetPlaceholder": "Not set",
+        "secretBadge": "Secret",
+        "secretHelp": "Write-only. The stored value is never shown; type a new value to replace it.",
+        "secretStatusSet": "Set",
+        "secretStatusSetAt": "Set · set at {setAt}",
+        "secretStatusNotSet": "Not set",
+        "secretStatusKeyMissing": "Key missing — re-enter",
+        "secretStatusNeedsReEntry": "Needs re-entry",
+        "secretStatusClearStaged": "Will be cleared",
+        "secretClear": "Clear",
+        "secretUndoClear": "Undo",
+        "secretClearStagedNote": "The stored value is removed when you save.",
+        "secretShow": "Show",
+        "secretHide": "Hide",
+        "secretWritesDisabled": "Secrets cannot be changed: no encryption key ring is configured for this environment.",
+        "secretRequiredWritesDisabled": "Cannot create: {fields} must be set, but secrets cannot be written without an encryption key ring.",
+        "secretMultilineMasked": "Masked · {lines} line(s) entered. Use Show to check the value.",
+        "secretRecordMemberKeep": "Leave empty to keep the stored value",
+        "secretRecordMemberNewValue": "New value (unsaved)",
+        "furtherAttributes": "Further attributes",
+        "confirmDeleteTitle": "Delete entity",
+        "confirmDeleteMessage": "Do you really want to delete \"{name}\"? This cannot be undone.",
+        "confirmDeleteManyMessage": "Do you really want to delete {count} entities? This cannot be undone.",
+        "confirmDeleteNamedTitle": "Delete {name}?",
+        "confirmDeleteManyTitle": "Delete {count} entities?",
+        "confirmDeleteManyTarget": "{count} entities",
+        "confirmDeleteConsequence": "The entity and its values are deleted. This cannot be undone.",
+        "confirmDeleteManyConsequence": "The {count} entities and their values are deleted. This cannot be undone.",
+        "confirmDeleteConfirmText": "Delete entity",
+        "confirmDeleteManyConfirmText": "Delete entities",
+        "recordRowLabel": "row {index}",
+        "unsavedChangesTitle": "Unsaved changes",
+        "unsavedChangesMessage": "You have unsaved changes. Do you want to discard them?",
+        "discardChanges": "Discard",
+        "keepEditing": "Keep editing",
+        "saveSuccess": "Changes saved.",
+        "saveError": "The changes could not be saved.",
+        "createSuccess": "Entity created.",
+        "deleteSuccess": "Entity deleted.",
+        "deleteError": "The entity could not be deleted.",
+        "loadError": "The data could not be loaded.",
+        "noChanges": "There are no changes to save.",
+        "saveVetoed": "The changes were not saved.",
+        "reloadAfterSaveFailed": "The changes were saved, but the view could not be refreshed. Reload the page to see the current values.",
+        "notConfigured": "Not configured",
+        "emptyList": "No entries yet.",
+        "emptyRecords": "No entries.",
+        "emptyReferences": "Nothing selected.",
+        "referenceLabelsFailed": "The labels of some selected entries could not be loaded; their plain names are shown.",
+        "entityNotFound": "The entity was not found.",
+        "formNotFound": "No form is configured for this type.",
+        "noFieldsToShow": "This form has no fields.",
+        "loading": "Loading…",
+        "validationRequired": "This field is required.",
+        "validationMin": "The value must be at least {min}.",
+        "validationMax": "The value must be at most {max}.",
+        "validationPattern": "The value does not match the expected format.",
+        "validationEmail": "Enter a valid email address.",
+        "validationUrl": "Enter a valid URL.",
+        "validationJson": "Enter valid JSON.",
+        "validationNumber": "Enter a valid number.",
+        "validationMaxItems": "Select at most {max} entries.",
+        "formInvalid": "Please correct the highlighted fields.",
+        "unsupportedEditor": "This value cannot be edited here.",
+        "chipsPlaceholder": "Type a value and press Enter",
+        "referencePlaceholder": "Search…",
+        "enumPlaceholder": "Select…",
+        "toggleOn": "Yes",
+        "toggleOff": "No",
+        "recordReadOnlyWarning": "This field is read-only here because one of its entries shares a name with a secret attribute.",
+        "nestedRecordReadOnly": "Nested entries cannot be edited here.",
+        "recordRowDialogTitleAdd": "Add entry",
+        "recordRowDialogTitleEdit": "Edit entry",
+        "columnWellKnownName": "Well-known name",
+        "columnName": "Name",
+        "columnChanged": "Changed",
+        "columnCreated": "Created",
+        "columnType": "Type",
+        "columnActions": "Actions",
+        "copyId": "Copy ID",
+        "copyRtId": "RtId",
+        "copyCkTypeId": "CkTypeId",
+        "copyRtCkTypeId": "RtCkTypeId",
+        "copyRtEntityId": "RtEntityId",
+        "copied": "Copied to clipboard.",
+        "copyIdTooltip": "Copy Entity ID to clipboard",
+        "copiedId": "{label} copied",
+        "copyFailed": "Failed to copy to clipboard",
+        "searchPlaceholder": "Search…",
+        "typeColumn": "Type",
+        "selectSubtypeTitle": "Select the type to create",
+        "createTitle": "New entry",
+        "editTitle": "Edit {name}",
+        "viewTitle": "Details",
+        "readOnlyNotice": "You can view this entry but not change it.",
+        "singletonCreateHint": "This entry does not exist yet. Fill in the form to create it."
+      },
+      "RUNTIME_BROWSER": {
+        "recordLabel": "Record",
+        "back": "Back",
+        "recordArrayHint": "Add records to this array. Remove to delete the selected record. Empty arrays are not saved.",
+        "recordHint": "Load attributes to edit this optional record. Unload to remove all data and clear validation.",
+        "addRecord": "Add",
+        "removeRecord": "Remove",
+        "loadRecord": "Load",
+        "unloadRecord": "Unload",
+        "longitudeHint": "The longitude of the point on the Earth surface (-180 to 180 degrees).",
+        "latitudeHint": "The latitude of the point on the Earth surface (-90 to 90 degrees).",
+        "secretWriteOnlyHint": "Write-only. The stored value is never shown; leave empty to keep it.",
+        "recordWithSecretNotSaved": "Some changed fields contain secret values that are never loaded here; those changes were not saved.",
+        "title": "Runtime Browser",
+        "badgeLabel": "Entities & Data",
+        "titlePrefix": "REPOSITORY",
+        "ready": "READY",
+        "selectItem": "Select an item from the tree to view its details",
+        "noPropertiesAvailable": "No properties available for this entity",
+        "constructionKitModel": "Construction Kit Model",
+        "constructionKitModels": "Construction Kit Models",
+        "fullName": "Full Name",
+        "semanticName": "Semantic Name",
+        "modelName": "Model Name",
+        "version": "Version",
+        "state": "State",
+        "selectTypeFromTree": "Select a type from the tree to view its details.",
+        "browseModelsAndTypes": "Browse available construction kit models and their types.",
+        "type": "Type",
+        "abstract": "Abstract",
+        "final": "Final",
+        "base": "Base",
+        "runtimeEntities": "Runtime Entities",
+        "runtimeId": "Runtime ID",
+        "typeId": "Type ID",
+        "entityIdentifier": "Entity Identifier",
+        "wellKnownName": "Well Known Name",
+        "entityInformation": "Entity Information",
+        "loadingEntityDetails": "Loading entity details...",
+        "retry": "Retry",
+        "attributes": "Attributes",
+        "associations": "Associations",
+        "direction": "Direction",
+        "role": "Role",
+        "relatedType": "Related Type",
+        "relatedEntity": "Related Entity",
+        "all": "All",
+        "inbound": "Inbound",
+        "outbound": "Outbound",
+        "allRoles": "All roles",
+        "allTypes": "All types",
+        "entityId": "Entity ID",
+        "viewDetails": "View Details",
+        "copyToClipboard": "Copy to clipboard",
+        "copyEntityIdentifierToClipboard": "Copy entity identifier to clipboard",
+        "goToEntity": "Goto Entity",
+        "refresh": "Refresh",
+        "create": "Create",
+        "edit": "Edit",
+        "delete": "Delete",
+        "confirmDeleteEntityTitle": "Delete {name}?",
+        "confirmDeleteEntityConsequence": "The entity and all its child entities are erased. This cannot be undone.",
+        "confirmDeleteEntityConfirmText": "Delete entity",
+        "createEntity": "Create Entity",
+        "updateEntity": "Update Entity",
+        "name": "Name",
+        "runtimeCkTypeId": "Runtime CK Type ID",
+        "targetLocation": "Target Location",
+        "rootLevel": "Root Level",
+        "entityType": "Entity Type",
+        "selectType": "Select Type...",
+        "selectTypePrompt": "Please select an Entity Type to configure attributes.",
+        "requiredRelations": "Required relations",
+        "relatedTo": "Related to",
+        "requiredRelationPlaceholder": "Select {type}...",
+        "requiredRelationMissing": "Select the {relation}. It is required.",
+        "missingRequiredRelations": "Required relations missing: {relations}",
+        "requiredRelationsLoading": "Loading the relations of this type...",
+        "requiredRelationsLoadFailed": "The relations of this type could not be loaded, so the entity cannot be created. Choose the type again to retry.",
+        "noRelationCandidates": "No {type} exists yet. Create one first.",
+        "relationCandidatesTruncated": "Showing the first {count} of {total}.",
+        "relationCandidatesLoadFailed": "The entities for this relation could not be loaded.",
+        "addRelatedEntity": "Add related entity",
+        "noRelatedTypes": "No entity type can be related to this entity.",
+        "relatedTypesLoadFailed": "The entity types that can be related to this entity could not be loaded.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "longitude": "Longitude (X)",
+        "latitude": "Latitude (Y)",
+        "resetToInitialValue": "Reset to initial value",
+        "attributesFor": "Attributes for",
+        "couldNotLoadEntityDetails": "Could not load entity details",
+        "failedToLoadEntityDetails": "Failed to load entity details",
+        "entityNotFound": "Entity not found",
+        "entityIdInvalidFormat": "Invalid entity ID format",
+        "copiedToClipboard": "copied to clipboard",
+        "failedToCopyToClipboard": "Failed to copy to clipboard",
+        "downloadNotAvailable": "Download not available for this file",
+        "failedToLoadDownloadInfo": "Failed to download the file",
+        "missingRequiredIdentifiers": "Missing required identifiers to create an entity.",
+        "failedToCreateEntity": "Failed to create entity. Please try again.",
+        "failedToUpdateEntity": "Failed to update entity. Please try again.",
+        "goToEntityTitle": "Go to Entity",
+        "goToEntityPrompt": "Enter entity identifier in format \"ckTypeId@rtId\":",
+        "go": "Go",
+        "created": "Created",
+        "modified": "Modified",
+        "dataMapping": "Data Mapping",
+        "mappingTarget": "Target Entity",
+        "mappingSourceAttributePath": "Source Attribute Path",
+        "mappingTargetAttributePath": "Target Attribute Path",
+        "mappingExpression": "Expression",
+        "mappingExpressionHint": "Variable: value. Functions: abs(), min(), max(), round(). Ternary: value > 0 ? value : 0",
+        "selectTargetEntity": "Select Target Entity...",
+        "removeMapping": "Remove Mapping",
+        "saveMapping": "Save Mapping",
+        "noMappingConfigured": "No data mapping configured. Select a target entity to map this data point.",
+        "mappingSaved": "Data mapping saved successfully",
+        "mappingRemoved": "Data mapping removed",
+        "failedToSaveMapping": "Failed to save data mapping",
+        "failedToLoadMapping": "Failed to load data mapping",
+        "treeMoveToRootUnsupported": "Moving item to the root of the tree is not supported",
+        "treeMoveOnRootUnsupported": "Moving item on the root of the tree is not supported",
+        "mappingHeader": "MAPPING",
+        "mappingRemove": "Remove mapping",
+        "mappingSourceDataPoint": "Source Data Point",
+        "mappingAddMapping": "+ Add Mapping",
+        "mappingSaveAll": "Save All Mappings",
+        "mappingNotSet": "(not set)",
+        "mappingSelect": "Select...",
+        "mappingNoneConfigured": "No data point mappings configured yet.",
+        "perspective": "Perspective",
+        "noEntitiesOfType": "No entities of this type yet",
+        "noEntitiesOfTypeText": "Entities of this type appear here once they are created.",
+        "ckModelsRoot": "CK Models",
+        "treeLoadMore": "Load more ({loaded} of {total})",
+        "treeLoading": "Loading…",
+        "treeLoadError": "Could not load the entries. Select to retry.",
+        "spatialPerspective": "Spatial",
+        "undoChange": "Undo change",
+        "navigateToEntity": "Navigate to entity",
+        "deleteMappingConfirmTitle": "Delete mapping {name}?",
+        "deleteMappingConsequence": "The data point mapping is erased. This cannot be undone.",
+        "deleteMappingConfirm": "Delete mapping",
+        "selectMappingTargetTitle": "Select Mapping Target Entity",
+        "dragDrop": {
+          "dropZone": "Drop files here to upload",
+          "errorFileTooBig": "File size too large.",
+          "errorInvalidType": "File type not allowed.",
+          "errorUploadFailed": "File failed to upload."
+        },
+        "binaryReference": {
+          "label": "Preview (restored from stored data)",
+          "tooltip": "Content and size are from stored data. File name is a placeholder because the original name is not stored."
+        },
+        "referencePreview": {
+          "label": "Preview (reference file)",
+          "tooltip": "Shows metadata of an existing file in the system; content is not loaded. Replace with a file to change."
+        },
+        "attributeField": {
+          "errorMessage": "This field is required or invalid."
+        }
+      },
+      "ENTITY_FORM_LABELS": {
+        "form-default": {
+          "formTitle": "Default form",
+          "formDescription": "Fallback form for every entity type without a form of its own. Seeded by platform-services; create a tenant EntityForm for a type to override it.",
+          "section": {
+            "__generated": "Attributes",
+            "general": "General",
+            "system": "System"
+          },
+          "sectionDescription": {
+            "system": "Blueprint provenance stamped by the engine when a blueprint seeded this entity."
+          },
+          "field": {
+            "rtwellknownname": "Well-known name",
+            "rtblueprintsource": "Blueprint source",
+            "rtblueprintlocked": "Blueprint locked",
+            "rtblueprintappliedat": "Blueprint applied at"
+          },
+          "help": {
+            "rtwellknownname": "Stable, tenant-unique handle other entities, pipelines and the Studio use to find this entity. Cannot be changed after creation.",
+            "rtblueprintsource": "Blueprint that seeded this entity.",
+            "rtblueprintlocked": "Whether the blueprint still manages this entity (a re-apply overwrites it); false keeps it as user data.",
+            "rtblueprintappliedat": "When the blueprint last wrote this entity."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "rtchangeddatetime": "Changed"
+          }
+        },
+        "form-sftp-configuration": {
+          "formTitle": "SFTP configuration",
+          "formDescription": "Connection to an SFTP server (password or private-key authentication).",
+          "section": {
+            "server": "Server",
+            "auth": "Authentication",
+            "limits": "Limits"
+          },
+          "sectionDescription": {
+            "auth": "Password and/or private key; at least one is needed to log in."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "Host",
+            "port": "Port",
+            "username": "Username",
+            "password": "Password",
+            "privatekey": "Private key",
+            "privatekeypassphrase": "Private key passphrase",
+            "maxconcurrentconnections": "Max concurrent connections"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "host": "Host name or IP address of the SFTP server.",
+            "port": "TCP port of the SFTP server (default 22).",
+            "password": "Password for password authentication (optional when a private key is used).",
+            "privatekey": "Private key (PEM / OpenSSH format) for key-based authentication (optional).",
+            "privatekeypassphrase": "Passphrase protecting the private key, if any.",
+            "maxconcurrentconnections": "Maximum number of connections opened to the server at the same time. Empty = adapter default."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name",
+            "username": "Enter username"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name"
+          }
+        },
+        "form-grafana-configuration": {
+          "formTitle": "Grafana configuration",
+          "formDescription": "Grafana integration used by the GrafanaProvisionTenant / GrafanaDeprovisionTenant pipeline nodes.",
+          "section": {
+            "grafana": "Grafana",
+            "octomesh": "OctoMesh endpoints"
+          },
+          "sectionDescription": {
+            "octomesh": "OctoMesh services the provisioned Grafana datasource points at."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "grafanaurl": "Grafana URL",
+            "adminuser": "Admin user",
+            "adminpassword": "Admin password",
+            "octomeshurl": "OctoMesh URL",
+            "identityserverurl": "Identity server URL",
+            "oauthclientid": "OAuth client ID"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "grafanaurl": "Base URL of the Grafana instance.",
+            "adminuser": "Grafana server admin username used for the organization management API.",
+            "adminpassword": "Grafana server admin password.",
+            "octomeshurl": "URL of the OctoMesh Asset Repository used in the provisioned datasource.",
+            "identityserverurl": "URL of the OctoMesh Identity Server used for the datasource OAuth configuration.",
+            "oauthclientid": "OAuth client ID for the Grafana datasource plugin (optional)."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name",
+            "adminuser": "Enter Grafana admin username"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "grafanaurl": "Grafana URL",
+            "adminuser": "Admin user"
+          }
+        },
+        "form-discord-configuration": {
+          "formTitle": "Discord configuration",
+          "formDescription": "Discord bot used by the ToDiscord pipeline node.",
+          "section": {
+            "bot": "Discord bot"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "bottoken": "Bot token",
+            "guildid": "Guild ID"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "bottoken": "Bot token sent as 'Authorization: Bot {token}' to the Discord REST API.",
+            "guildid": "Discord guild (server) snowflake ID. Reserved for future channel-name resolution; not read by the ToDiscord node yet."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name",
+            "guildid": "Discord guild (server) snowflake ID (optional)"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "guildid": "Guild ID"
+          }
+        },
+        "form-loxone-configuration": {
+          "formTitle": "Loxone configuration",
+          "formDescription": "Connection to a Loxone Miniserver via its REST API.",
+          "section": {
+            "server": "Miniserver",
+            "auth": "Authentication",
+            "polling": "Polling"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "Host / IP",
+            "port": "Port",
+            "issslenabled": "Enable SSL",
+            "username": "Username",
+            "password": "Password",
+            "pollintervalseconds": "Poll interval (seconds)"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "host": "Host name or IP address of the Miniserver.",
+            "port": "TCP port of the Miniserver (default 80).",
+            "issslenabled": "Connect via HTTPS instead of HTTP.",
+            "pollintervalseconds": "Interval in seconds between polling cycles (default 30)."
+          },
+          "placeholder": {
+            "rtwellknownname": "e.g. LoxoneOffice",
+            "username": "Enter Miniserver username"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name"
+          }
+        },
+        "form-email-sender-configuration": {
+          "formTitle": "E-mail sender configuration",
+          "formDescription": "SMTP server for outgoing e-mail delivery.",
+          "section": {
+            "server": "SMTP server",
+            "auth": "Authentication"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "SMTP host",
+            "port": "Port",
+            "issslenabled": "Enable SSL",
+            "senderemail": "Sender e-mail",
+            "username": "Username",
+            "password": "Password"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "host": "Host name of the SMTP server.",
+            "port": "TCP port of the SMTP server (e.g. 587 for STARTTLS, 465 for SSL).",
+            "issslenabled": "Use an encrypted connection to the SMTP server.",
+            "senderemail": "E-mail address used as the sender (From) of outgoing e-mails."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name",
+            "username": "Enter SMTP username"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "host": "SMTP host",
+            "senderemail": "Sender"
+          }
+        },
+        "form-email-receiver-configuration": {
+          "formTitle": "E-mail receiver configuration",
+          "formDescription": "IMAP mailbox polled for incoming e-mails.",
+          "section": {
+            "server": "IMAP server",
+            "auth": "Authentication",
+            "mailbox": "Mailbox"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "host": "IMAP host",
+            "port": "Port",
+            "issslenabled": "Enable SSL",
+            "username": "Username",
+            "password": "Password",
+            "folder": "Folder"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "host": "Host name of the IMAP server.",
+            "port": "TCP port of the IMAP server (e.g. 993 for IMAPS).",
+            "issslenabled": "Use an encrypted connection to the IMAP server.",
+            "password": "Password or app password of the mailbox.",
+            "folder": "Mailbox folder to monitor for incoming e-mails."
+          },
+          "placeholder": {
+            "rtwellknownname": "e.g. EmailInvoiceImport",
+            "username": "E-mail address / username"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "host": "IMAP host"
+          }
+        },
+        "form-we-clapp-configuration": {
+          "formTitle": "WeClapp configuration",
+          "formDescription": "WeClapp cloud ERP API used by the WeClapp adapter nodes.",
+          "section": {
+            "api": "WeClapp API"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "baseurl": "Base URL",
+            "apikey": "API key"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "baseurl": "Tenant-specific WeClapp API base URL."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "baseurl": "Base URL"
+          }
+        },
+        "form-eda-configuration": {
+          "formTitle": "EDA configuration",
+          "formDescription": "Market partner for the EDA energy data exchange.",
+          "section": {
+            "eda": "EDA"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "partnerid": "Market partner ID",
+            "notificationemailcontact": "Notification e-mail"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "partnerid": "Market partner ID"
+          }
+        },
+        "form-energy-community-configuration": {
+          "formTitle": "Energy community configuration",
+          "formDescription": "Community, billing and branding settings of an energy community.",
+          "section": {
+            "__generated": "Branding and further attributes",
+            "community": "Community",
+            "billing": "Billing"
+          },
+          "field": {
+            "rtwellknownname": "Configuration name",
+            "name": "Community name",
+            "energycommunityid": "Energy community ID",
+            "partnerid": "Market partner ID",
+            "notificationemailcontact": "Notification e-mail",
+            "consumptionrecordrequestdelay": "Consumption record request delay (days)",
+            "bankaccountiban": "Bank account IBAN",
+            "billingmailserverconfiguration": "Billing mail sender"
+          },
+          "help": {
+            "billingmailserverconfiguration": "Well-known name of the e-mail sender configuration used for billing mail."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "name": "Community",
+            "energycommunityid": "Community ID"
+          }
+        },
+        "form-sap-configuration": {
+          "formTitle": "SAP configuration",
+          "formDescription": "RFC connection to an SAP system (application server, client, user) used by the SAP adapter.",
+          "section": {
+            "server": "Application server",
+            "auth": "Logon",
+            "gateway": "Gateway (RFC server)"
+          },
+          "sectionDescription": {
+            "gateway": "Only needed when SAP calls the adapter (registered RFC server program)."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "appserverhost": "Application server host",
+            "systemnumber": "System number",
+            "systemid": "System ID",
+            "client": "Client",
+            "language": "Language",
+            "user": "User",
+            "password": "Password",
+            "trace": "Trace level",
+            "gatewayhost": "Gateway host",
+            "gatewayservice": "Gateway service",
+            "programid": "Program ID",
+            "registrationcount": "Registration count"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "systemnumber": "Two-digit instance number, e.g. 00.",
+            "systemid": "Three-character SAP system ID (SID).",
+            "client": "Three-digit SAP client (Mandant), e.g. 100.",
+            "language": "Logon language, e.g. EN or DE.",
+            "trace": "RFC trace level of the SAP connector (0 = off; the former page defaulted to 8)."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "appserverhost": "Host"
+          }
+        },
+        "form-microsoft-graph-configuration": {
+          "formTitle": "Microsoft Graph configuration",
+          "formDescription": "Entra ID app registration (client credentials) for the Microsoft Graph API.",
+          "section": {
+            "app": "App registration"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "azuretenantid": "Azure tenant ID",
+            "clientid": "Client ID",
+            "clientsecret": "Client secret"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "azuretenantid": "Directory (tenant) ID of the Entra ID tenant (GUID).",
+            "clientid": "Application (client) ID of the app registration.",
+            "clientsecret": "Secret value of the app registration (not the secret ID)."
+          },
+          "placeholder": {
+            "rtwellknownname": "e.g. MicrosoftGraphInvoices"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "azuretenantid": "Azure tenant ID",
+            "clientid": "Client ID"
+          }
+        },
+        "form-finapi-configuration": {
+          "formTitle": "finAPI configuration",
+          "formDescription": "finAPI banking API connection used by the finAPI adapter.",
+          "section": {
+            "api": "finAPI",
+            "client": "OAuth2 client",
+            "user": "finAPI user"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "baseurl": "Base URL",
+            "issandbox": "Sandbox",
+            "clientid": "Client ID",
+            "clientsecret": "Client secret",
+            "username": "Username",
+            "password": "Password"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipelines reference it by this name. Cannot be changed after creation.",
+            "issandbox": "Use the finAPI sandbox environment."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "baseurl": "Base URL",
+            "issandbox": "Sandbox"
+          }
+        },
+        "form-helm-repository-configuration": {
+          "formTitle": "Helm repository",
+          "formDescription": "Helm chart repository the Communication Operator pulls adapter and application charts from.",
+          "section": {
+            "repository": "Repository",
+            "auth": "Authentication",
+            "usage": "Usage"
+          },
+          "sectionDescription": {
+            "auth": "Only for private repositories."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "repositoryurl": "Repository URL",
+            "channel": "Channel",
+            "username": "Username",
+            "password": "Password",
+            "assoc:system_communication/helmrepository": "Used by"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the repository configuration. Cannot be changed after creation.",
+            "channel": "Dev or Release; a label only, the operator does not derive behaviour from it.",
+            "password": "Stored encrypted. Leave empty to keep the current password.",
+            "assoc:system_communication/helmrepository": "Adapters and applications that pull their chart from this repository. Change the link on the adapter or application."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "repositoryurl": "Repository URL"
+          }
+        },
+        "form-service-account-configuration": {
+          "formTitle": "Service accounts",
+          "formDescription": "Identities the adapters' pipelines run as; edit and rotate secrets on the service account page.",
+          "field": {
+            "rtwellknownname": "Name",
+            "clientsecret": "Client secret"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the service account configuration."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "clientid": "Client ID",
+            "issueruri": "Issuer"
+          }
+        },
+        "form-ai-configuration": {
+          "formTitle": "AI configuration",
+          "formDescription": "API credentials and default model settings for AI pipeline nodes (referenced by name).",
+          "section": {
+            "api": "Connection",
+            "model": "Model defaults",
+            "legacy": "Legacy"
+          },
+          "sectionDescription": {
+            "legacy": "Kept for compatibility, not recommended: use Endpoint URL and API key above, and MCP configurations for MCP servers."
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "apikey": "API key",
+            "baseurl": "Endpoint URL",
+            "aimodel": "Model ID or deployment name",
+            "maxtokens": "Max output tokens",
+            "temperature": "Temperature",
+            "providerendpoint": "Provider endpoint JSON (legacy)",
+            "mcpserverurl": "MCP base URL (legacy)"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipeline nodes reference it as apiKeyConfigurationName. Cannot be changed after creation.",
+            "apikey": "Sent as API key to the Endpoint URL, or to the Anthropic default endpoint when the Endpoint URL is empty. Leave empty for a keyless local model (e.g. Ollama).",
+            "baseurl": "Empty = Anthropic default endpoint (api.anthropic.com). Required for every other endpoint (OpenAI-compatible: OpenRouter, Azure OpenAI/Foundry, Ollama), e.g. https://openrouter.ai/api/v1. Must start with https://; http:// only for localhost, 127.0.0.1 or [::1]. No user name (@), query (?) or fragment (#). The API key is sent to this URL; the pipeline node's provider option must match the endpoint's API (LlmQuery@1; AnthropicAiQuery@1 always uses the Anthropic default with the API key).",
+            "aimodel": "For example claude-sonnet-4-6; on Azure OpenAI/Foundry, the deployment name.",
+            "maxtokens": "Maximum number of tokens in the response (including reasoning tokens). Default 4000.",
+            "temperature": "Default 0.1. Anthropic accepts 0–1, OpenAI-compatible endpoints 0–2. Newer Claude models reject a temperature; LlmQuery then retries without it.",
+            "providerendpoint": "Legacy, kept for compatibility; prefer Endpoint URL + API key. Endpoint and key as one JSON value: {\"baseUrl\":\"https://…\",\"apiKey\":\"…\"} (apiKey may be empty for a keyless local endpoint). If set, it wins over Endpoint URL and API key (LlmQuery@1; AnthropicAiQuery@1 always uses the Anthropic default with the API key).",
+            "mcpserverurl": "Legacy, prefer MCP configurations (node option mcpConfigurationNames). Used only when the node sets no mcpConfigurationNames; the tenant ID and /mcp are appended."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name",
+            "baseurl": "Empty = Anthropic (api.anthropic.com)",
+            "aimodel": "e.g. claude-sonnet-4-6"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "aimodel": "Model ID"
+          }
+        },
+        "form-ai-agent-config": {
+          "formTitle": "AI agent configuration",
+          "formDescription": "Auth mode, default model, workspace lifecycle and worker image of the AI adapter.",
+          "section": {
+            "agent": "Agent",
+            "workspace": "Workspace"
+          },
+          "field": {
+            "name": "Name",
+            "defaultmodel": "Default model",
+            "authmode": "Auth mode",
+            "subscriptionscope": "Subscription scope",
+            "workspacemode": "Workspace mode",
+            "hibernationidleminutes": "Hibernation idle minutes",
+            "workerimagetag": "Worker image tag",
+            "devbridgeenabled": "Dev bridge enabled"
+          },
+          "help": {
+            "authmode": "Subscription: token lease; CentralKey / ByoKey: API key of the linked AI configuration.",
+            "hibernationidleminutes": "Minutes of inactivity before the workspace scales to zero (0 disables)."
+          },
+          "placeholder": {
+            "workerimagetag": "e.g. \"stable\", \"canary\", \"pinned:1.2.3\""
+          },
+          "listColumn": {
+            "authmode": "Auth mode",
+            "defaultmodel": "Default model",
+            "workspacemode": "Workspace mode"
+          }
+        },
+        "form-ai-quota-limit": {
+          "formTitle": "AI quota limit",
+          "formDescription": "Token budgets, monthly cost cap and session limits the tenant cannot exceed.",
+          "section": {
+            "budget": "Budget",
+            "sessions": "Sessions"
+          },
+          "field": {
+            "tokensperday": "Tokens per day",
+            "tokensperjob": "Tokens per job",
+            "costcapmonthlyeur": "Cost cap (EUR / month)",
+            "concurrentjobs": "Concurrent jobs",
+            "maxsessiondurationminutes": "Max session duration (minutes)",
+            "maxsessionsqueued": "Max sessions queued"
+          },
+          "help": {
+            "tokensperday": "Daily token cap (CentralKey / ByoKey modes).",
+            "concurrentjobs": "Maximum simultaneous sessions.",
+            "maxsessiondurationminutes": "Watchdog limit per session.",
+            "maxsessionsqueued": "Maximum queue depth behind Concurrent jobs."
+          },
+          "listColumn": {
+            "rtchangeddatetime": "Changed",
+            "tokensperday": "Tokens per day",
+            "costcapmonthlyeur": "Cost cap (EUR)",
+            "concurrentjobs": "Concurrent jobs"
+          }
+        },
+        "form-mcp-configuration": {
+          "formTitle": "MCP configuration",
+          "formDescription": "MCP server, identity and allowed tools for AI pipeline nodes (referenced by name).",
+          "section": {
+            "server": "Connection",
+            "identity": "Identity",
+            "tools": "Allowed tools"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "serverurl": "MCP server URL",
+            "serviceaccountconfigurationname": "Service account",
+            "accesstoken": "Access token",
+            "allowcallerdelegation": "Allow caller delegation",
+            "allowalltools": "Allow all tools",
+            "allowedtoolnames": "Allowed tool names"
+          },
+          "help": {
+            "rtwellknownname": "Unique name of the configuration; pipeline nodes reference it in mcpConfigurationNames. Cannot be changed after creation.",
+            "serverurl": "Full URL of the MCP endpoint, e.g. https://<host>/<tenant>/mcp for the OctoMesh MCP server or https://mcp.deepwiki.com/mcp. Must start with https://; http:// only for localhost, 127.0.0.1 or [::1]. No user name (@), query (?) or fragment (#).",
+            "serviceaccountconfigurationname": "Name of the ServiceAccountConfiguration used to get an OctoMesh token for the OctoMesh MCP server. Caller delegation also needs it (the caller's token is exchanged through it). Leave empty for public servers or when an access token is set; setting both is an error.",
+            "accesstoken": "Sent as Bearer token to the MCP server (for example an API key). Leave empty for public servers or when a service account is set.",
+            "allowcallerdelegation": "On: a pipeline node with identity \"Caller\" calls this MCP server as the user who triggered the pipeline, with that user's rights instead of the service account's. Needs the service account above (the user's token is exchanged through it); OctoMesh MCP server only. Off: such a node makes no MCP call to this server.",
+            "allowalltools": "On: every tool of the MCP server is allowed. Off: only the tools listed below. A pipeline node can narrow the allowed tools (mcpToolNames), never widen them.",
+            "allowedtoolnames": "The tools of the MCP server the nodes may use. Type one tool name and press Enter; repeat for each tool, e.g. resolve-library-id. Empty = no tools; pipeline runs then log a warning."
+          },
+          "placeholder": {
+            "rtwellknownname": "Enter configuration name",
+            "allowedtoolnames": "Tool name, then Enter"
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "serverurl": "MCP server URL"
+          }
+        },
+        "form-tenant-mode-configuration": {
+          "formTitle": "Tenant mode",
+          "formDescription": "Environment mode, maintenance level and observability opt-in of the tenant.",
+          "section": {
+            "mode": "Mode",
+            "observability": "Observability"
+          },
+          "field": {
+            "rtwellknownname": "Name",
+            "environmentmode": "Environment mode",
+            "maintenancelevel": "Maintenance level",
+            "publishckmodelobservability": "Publish CK model observability",
+            "publishworkloadobservability": "Publish workload observability"
+          },
+          "help": {
+            "rtwellknownname": "Fixed name of the tenant mode configuration.",
+            "environmentmode": "Operational mode of the tenant: Development, Testing, Staging or Production. Production asks for confirmation before destructive actions.",
+            "maintenancelevel": "Off = fully operational; UserApps = user apps unavailable; FullSystem = tenant not operational.",
+            "publishckmodelobservability": "Publishes CK model health for this tenant: library resolve failures and catalog inconsistencies.",
+            "publishworkloadobservability": "Publishes workload state for this tenant: deployment state, online/offline and configuration errors of adapters, pools and applications. Requires communication to be enabled; without it the tenant is skipped silently."
+          },
+          "listColumn": {
+            "rtwellknownname": "Name",
+            "environmentmode": "Environment mode",
+            "maintenancelevel": "Maintenance level"
+          }
+        },
+        "form-tenant-configuration": {
+          "formTitle": "Tenant configuration",
+          "formDescription": "Internal key/value settings of the tenant, maintained by the platform services.",
+          "section": {
+            "entry": "Entry"
+          },
+          "field": {
+            "rtwellknownname": "Key",
+            "configurationvalue": "Value"
+          },
+          "help": {
+            "rtwellknownname": "Key of the entry; platform services look the value up by this name. Cannot be changed after creation.",
+            "configurationvalue": "Serialized value as written by the platform services. Changing it changes platform behaviour."
+          },
+          "listColumn": {
+            "rtwellknownname": "Key",
+            "rtchangeddatetime": "Changed"
+          }
+        },
+        "form-adapter": {
+          "formTitle": "Adapter",
+          "formDescription": "Detail form of adapters (including derived adapter types): pool, runtime configuration, Helm deployment and ingress. Runtime state is hidden.",
+          "section": {
+            "__generated": "Further attributes",
+            "general": "General",
+            "runtime": "Runtime",
+            "resources": "Resources",
+            "helm": "Helm deployment",
+            "ingress": "Ingress",
+            "system": "System"
+          },
+          "sectionDescription": {
+            "resources": "CPU and memory of the workload. Empty fields use the chart default; an explicit values.yaml or value override wins over these fields."
+          },
+          "field": {
+            "configuration": "Configuration (JSON)",
+            "lifecyclemode": "Lifecycle mode",
+            "idletimeoutminutes": "Idle timeout (minutes)",
+            "assoc:system_communication/manages": "Pool",
+            "assoc:system_communication/hosts": "Deployment site",
+            "cpurequest": "CPU request",
+            "cpulimit": "CPU limit",
+            "memoryrequest": "Memory request",
+            "memorylimit": "Memory limit",
+            "assoc:system_communication/helmrepository": "Helm repository",
+            "receivesclustersecrets": "Receives cluster secrets",
+            "ingressenabled": "Public ingress",
+            "rtblueprintsource": "Blueprint source",
+            "rtblueprintlocked": "Blueprint locked",
+            "rtblueprintappliedat": "Blueprint applied at"
+          },
+          "help": {
+            "configuration": "Adapter configuration string pushed with the pipelines (\"Push configuration\").",
+            "lifecyclemode": "On demand scales the adapter to zero when idle. Pipelines polling inside the adapter (FromPolling, FromMicrosoftGraphEmail) stop running at zero replicas.",
+            "assoc:system_communication/manages": "Pool whose operator deploys this adapter. Use Move… on the overview to change it later.",
+            "assoc:system_communication/hosts": "Deployment site whose operator deploys this adapter. Use Move… on the overview to change it later.",
+            "cpurequest": "Cores or millicores, e.g. 250m or 0.5. Empty = chart default.",
+            "cpulimit": "Cores or millicores, e.g. 250m or 0.5. Empty = chart default.",
+            "memoryrequest": "Bytes with a suffix, e.g. 512Mi or 1Gi. Empty = chart default.",
+            "memorylimit": "Bytes with a suffix, e.g. 512Mi or 1Gi. Empty = chart default.",
+            "assoc:system_communication/helmrepository": "Repository the chart is pulled from. Required to deploy.",
+            "chartname": "Required to deploy.",
+            "chartversion": "Empty = the newest chart in the repository is deployed.",
+            "valuesyaml": "Placeholders such as {{context.tenantId}}, {{domain.NAME}} and {{service.NAME}} are resolved at deploy time; the available ones are listed below the form.",
+            "receivesclustersecrets": "The operator injects cluster-internal credentials (MongoDB, CrateDB, RabbitMQ) as secret value overrides. Keep off for edge or untrusted workloads.",
+            "hostname": "Public host name of the ingress. Placeholders such as {{context.tenantId}}, {{domain.NAME}} and {{service.NAME}} are resolved at deploy time; the available ones are listed below the form."
+          },
+          "placeholder": {
+            "cpurequest": "chart default",
+            "cpulimit": "chart default",
+            "memoryrequest": "chart default",
+            "memorylimit": "chart default"
+          }
+        },
+        "form-pool": {
+          "formTitle": "Pool",
+          "formDescription": "Detail form of pools: name, environment (Edge / Cloud) and description. Runtime state is hidden.",
+          "section": {
+            "__generated": "Further attributes",
+            "general": "General",
+            "system": "System"
+          },
+          "help": {
+            "environment": "Cloud pools are deployed by the central Communication Operator (\"Deploy pool\"); edge pools are installed and run by an external operator."
+          },
+          "field": {
+            "rtblueprintsource": "Blueprint source",
+            "rtblueprintlocked": "Blueprint locked",
+            "rtblueprintappliedat": "Blueprint applied at"
+          }
+        },
+        "form-deployment-site": {
+          "formTitle": "Deployment site",
+          "formDescription": "Detail form of deployment sites (System.Communication 4.x; formerly pools): name, environment (Edge / Cloud) and description. Runtime state is hidden.",
+          "section": {
+            "__generated": "Further attributes",
+            "general": "General",
+            "system": "System"
+          },
+          "help": {
+            "environment": "Cloud deployment sites are deployed by the central Communication Operator (\"Deploy deployment site\"); edge deployment sites are installed and run by an external operator."
+          },
+          "field": {
+            "rtblueprintsource": "Blueprint source",
+            "rtblueprintlocked": "Blueprint locked",
+            "rtblueprintappliedat": "Blueprint applied at"
+          }
+        },
+        "form-application": {
+          "formTitle": "Application",
+          "formDescription": "Detail form of applications: pool, Helm deployment and ingress. Runtime state is hidden.",
+          "section": {
+            "__generated": "Further attributes",
+            "general": "General",
+            "resources": "Resources",
+            "helm": "Helm deployment",
+            "ingress": "Ingress",
+            "system": "System"
+          },
+          "sectionDescription": {
+            "resources": "CPU and memory of the workload. Empty fields use the chart default; an explicit values.yaml or value override wins over these fields."
+          },
+          "field": {
+            "assoc:system_communication/manages": "Pool",
+            "assoc:system_communication/hosts": "Deployment site",
+            "cpurequest": "CPU request",
+            "cpulimit": "CPU limit",
+            "memoryrequest": "Memory request",
+            "memorylimit": "Memory limit",
+            "assoc:system_communication/helmrepository": "Helm repository",
+            "receivesclustersecrets": "Receives cluster secrets",
+            "ingressenabled": "Public ingress",
+            "rtblueprintsource": "Blueprint source",
+            "rtblueprintlocked": "Blueprint locked",
+            "rtblueprintappliedat": "Blueprint applied at"
+          },
+          "help": {
+            "assoc:system_communication/manages": "Pool whose operator deploys this application.",
+            "assoc:system_communication/hosts": "Deployment site whose operator deploys this application.",
+            "cpurequest": "Cores or millicores, e.g. 250m or 0.5. Empty = chart default.",
+            "cpulimit": "Cores or millicores, e.g. 250m or 0.5. Empty = chart default.",
+            "memoryrequest": "Bytes with a suffix, e.g. 512Mi or 1Gi. Empty = chart default.",
+            "memorylimit": "Bytes with a suffix, e.g. 512Mi or 1Gi. Empty = chart default.",
+            "assoc:system_communication/helmrepository": "Repository the chart is pulled from. Required to deploy.",
+            "chartname": "Required to deploy.",
+            "chartversion": "Empty = the newest chart in the repository is deployed.",
+            "valuesyaml": "Placeholders such as {{context.tenantId}}, {{domain.NAME}} and {{service.NAME}} are resolved at deploy time; the available ones are listed below the form.",
+            "receivesclustersecrets": "The operator injects cluster-internal credentials (MongoDB, CrateDB, RabbitMQ) as secret value overrides. Keep off for edge or untrusted workloads.",
+            "hostname": "Public host name of the ingress. Placeholders such as {{context.tenantId}}, {{domain.NAME}} and {{service.NAME}} are resolved at deploy time; the available ones are listed below the form."
+          },
+          "placeholder": {
+            "cpurequest": "chart default",
+            "cpulimit": "chart default",
+            "memoryrequest": "chart default",
+            "memorylimit": "chart default"
+          }
+        },
+        "form-data-flow": {
+          "formTitle": "Data flow",
+          "formDescription": "Detail form of data flows: name and description.",
+          "section": {
+            "__generated": "Further attributes",
+            "general": "General",
+            "system": "System"
+          },
+          "field": {
+            "rtblueprintsource": "Blueprint source",
+            "rtblueprintlocked": "Blueprint locked",
+            "rtblueprintappliedat": "Blueprint applied at"
+          }
+        }
+      },
+      "ATTRIBUTE_SELECTOR": {
+        "dialogTitle": "Select Attributes",
+        "sortDialogTitle": "Select Attributes with Sort Order",
+        "searchPlaceholder": "Search path & description...",
+        "search": "Search",
+        "allTypes": "All Types",
+        "includeNavigationProperties": "Include Navigation Properties",
+        "maxDepth": "Max Depth",
+        "depthPlaceholder": "Depth",
+        "includeMultiAssociations": "Include Multi-Associations",
+        "includeMultiAssociationsHint": "Also offer value columns across inbound and to-many associations. Such a column resolves per row to the first matching entity; use the selector editor to pin an exact one.",
+        "availableAttributes": "Available Attributes",
+        "selectedAttributes": "Selected Attributes ({count})",
+        "selectedCount": "Selected ({count})",
+        "columnAttributePath": "Attribute Path",
+        "columnType": "Type",
+        "columnDescription": "Description",
+        "columnSort": "Sort",
+        "addSelected": "Add selected",
+        "removeSelected": "Remove selected",
+        "addAll": "Add all",
+        "removeAll": "Remove all",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "editEntitySelector": "Edit entity selector (pin the target entity)",
+        "entitySelectorFor": "Entity selector for",
+        "selectorByWellKnownName": "By wellKnownName",
+        "selectorByRtId": "By rtId",
+        "selectorByAttributeValue": "By attribute value",
+        "selectorAttributeName": "Attribute name",
+        "selectorValue": "Value",
+        "apply": "Apply",
+        "remove": "Remove",
+        "close": "Close",
+        "cancel": "Cancel",
+        "ok": "OK",
+        "sortOrder": "Sort Order",
+        "sortStandard": "Standard",
+        "sortStandardHint": "Standard (no sort)",
+        "sortAscending": "Ascending",
+        "sortDescending": "Descending",
+        "addWithSort": "Add →"
+      },
+      "CK_TYPE_SELECTOR_DIALOG": {
+        "modelFilterLabel": "Model Filter",
+        "modelFilterPlaceholder": "All Models",
+        "typeSearchLabel": "Type Search",
+        "typeSearchPlaceholder": "Search types...",
+        "clearFiltersTitle": "Clear filters",
+        "columnTypeTitle": "Type",
+        "columnBaseTypeTitle": "Base Type",
+        "columnDescriptionTitle": "Description",
+        "badgeAbstract": "abstract",
+        "badgeFinal": "final",
+        "selectedLabel": "Selected:",
+        "cancel": "Cancel",
+        "ok": "OK",
+        "defaultDialogTitle": "Select Construction Kit Type",
+        "pagerItemsPerPage": "items per page",
+        "pagerOf": "of",
+        "pagerItems": "items",
+        "pagerPage": "Page",
+        "pagerFirstPage": "Go to the first page",
+        "pagerLastPage": "Go to the last page",
+        "pagerPreviousPage": "Go to the previous page",
+        "pagerNextPage": "Go to the next page",
+        "noRecords": "No records available.",
+        "loadError": "The types could not be loaded: {0}",
+        "closeTitle": "Close",
+        "minimizeTitle": "Minimize",
+        "maximizeTitle": "Maximize",
+        "restoreTitle": "Restore",
+        "search": "Search"
+      },
+      "CK_TYPE_SELECTOR_INPUT": {
+        "placeholder": "Select a CK type...",
+        "noTypesFound": "No types found for \"{0}\"",
+        "minCharactersHint": "Type at least {0} characters to search...",
+        "advancedSearchLabel": "Advanced Search...",
+        "defaultDialogTitle": "Select Construction Kit Type",
+        "loadError": "The types could not be loaded: {0}"
+      },
+      "ENTITY_SELECTOR": {
+        "dialogTitle": "Select Target Entity",
+        "nameLabel": "Name:",
+        "typeLabel": "Type:",
+        "rtIdLabel": "RtId:",
+        "selectHint": "Select an entity from the tree above.",
+        "cancel": "Cancel",
+        "select": "Select"
+      },
+      "DATA_POINT_PICKER": {
+        "loading": "loading…"
+      },
+      "PROPERTY_GRID": {
+        "searchPlaceholder": "Search attributes...",
+        "columnPropertyTitle": "Property",
+        "columnValueTitle": "Value",
+        "columnTypeTitle": "Type",
+        "readOnlyTooltip": "Read-only",
+        "showDetails": "Show details",
+        "download": "Download",
+        "downloadFile": "Download file",
+        "recordCountOne": "{count} record",
+        "recordCountMany": "{count} records",
+        "recordAttributesOne": "Record ({count} attribute)",
+        "recordAttributesMany": "Record ({count} attributes)",
+        "objectPropertiesOne": "Object with {count} property",
+        "objectPropertiesMany": "Object with {count} properties",
+        "complexObject": "Complex object",
+        "arrayOfComplexObjects": "Array of complex objects",
+        "arrayOfStrings": "Array of strings",
+        "arrayOfNumbers": "Array of numbers",
+        "binaryData": "Binary data",
+        "typeDescription": "Type: {type}",
+        "secretSet": "Set",
+        "secretSetAt": "Set · set at {setAt}",
+        "secretNotSet": "Not set",
+        "secretKeyMissing": "Key missing — re-enter",
+        "expandAll": "Expand All",
+        "collapseAll": "Collapse All",
+        "searchRecordsPlaceholder": "Search records, keys, values…",
+        "search": "Search",
+        "clearSearch": "Clear search",
+        "matchCount": "{visible} of {total}",
+        "noRecordsMatch": "No records match \"{term}\".",
+        "recordIdName": "Record ID",
+        "recordIdDescription": "Construction kit record identifier",
+        "runtimeIdName": "Runtime ID",
+        "runtimeIdDescription": "Unique runtime identifier",
+        "typeIdName": "Type ID",
+        "typeIdDescription": "Construction kit type identifier",
+        "createdName": "Created",
+        "createdDescription": "Creation date and time",
+        "modifiedName": "Modified",
+        "modifiedDescription": "Last modification date and time",
+        "wellKnownNameName": "Well Known Name",
+        "wellKnownNameDescription": "Well-known name for the entity",
+        "propertyDescription": "Property: {key}",
+        "attributeDescription": "Attribute: {name}",
+        "secretAttributeDescription": "Attribute: {name} (secret, write-only)"
+      },
+      "FIELD_FILTER_EDITOR": {
+        "includeNavigationProperties": "Include Navigation Properties",
+        "maxDepth": "Max Depth",
+        "loading": "Loading...",
+        "addFilter": "Add Filter",
+        "addFilterTitle": "Add filter",
+        "removeSelected": "Remove Selected",
+        "removeSelectedTitle": "Remove selected filters",
+        "columnAttributePath": "Attribute Path",
+        "attributePathPlaceholder": "Enter attribute path",
+        "columnOperator": "Operator",
+        "columnValue": "Value",
+        "selectVariable": "Select variable...",
+        "removeFilter": "Remove this filter",
+        "emptyState": "No filters defined. Click \"Add Filter\" to create a new filter.",
+        "operatorEquals": "Equals",
+        "operatorNotEquals": "Not Equals",
+        "operatorGreaterThan": "Greater Than",
+        "operatorGreaterEqual": "Greater Equal",
+        "operatorLessThan": "Less Than",
+        "operatorLessEqual": "Less Equal",
+        "operatorLike": "Like",
+        "operatorIn": "In",
+        "operatorNotIn": "Not In",
+        "operatorAnyEquals": "Any Equals",
+        "operatorAnyLike": "Any Like",
+        "operatorMatchRegEx": "Match RegEx"
+      },
+      "DATA_MAPPING_OVERVIEW": {
+        "total": "Total",
+        "valid": "Valid",
+        "warnings": "Warnings",
+        "errors": "Errors",
+        "disabled": "Disabled",
+        "refresh": "Refresh",
+        "columnName": "Mapping Name",
+        "columnSource": "Source",
+        "columnSourceAttr": "Source Attr",
+        "columnExpression": "Expression",
+        "columnTarget": "Target",
+        "columnTargetAttr": "Target Attr",
+        "columnEnabled": "Enabled",
+        "noTarget": "(no target)",
+        "deleteMapping": "Delete mapping",
+        "deleteMappingAria": "Delete mapping {name}",
+        "deleteMappingConfirmTitle": "Delete mapping {name}?",
+        "deleteMappingConsequence": "The data point mapping is erased. This cannot be undone.",
+        "detailsTitle": "Mapping Details",
+        "sourceEntity": "Source Entity",
+        "sourceAttribute": "Source Attribute",
+        "defaultValue": "(default)",
+        "expression": "Expression",
+        "noExpression": "(none — pass through)",
+        "targetEntity": "Target Entity",
+        "noTargetConfigured": "(no target configured)",
+        "targetAttribute": "Target Attribute",
+        "notSet": "(not set)",
+        "enabled": "Enabled",
+        "yes": "Yes",
+        "no": "No",
+        "validation": "Validation",
+        "loadingMappings": "Loading mappings...",
+        "mappingFallbackName": "Mapping {id}",
+        "sourceMissing": "No MapsFrom source entity configured",
+        "targetMissing": "No MapsTo target entity configured",
+        "targetAttrMissing": "TargetAttributePath is not set",
+        "duplicate": "Duplicate mapping — same source and target attribute"
+      },
+      "MAPPING_DIALOGS": {
+        "editTitle": "Edit Mapping",
+        "bulkTitle": "Map {count} sources",
+        "name": "Name",
+        "namePlaceholder": "Mapping name",
+        "generateName": "Generate name from source + target",
+        "enabled": "Enabled",
+        "disabledHint": "Mapping is disabled — it will be skipped by data acquisition.",
+        "sourceEntity": "Source Entity",
+        "sources": "Sources",
+        "sourcesSelected": "{count} entities selected",
+        "change": "Change…",
+        "select": "Select…",
+        "noSourceLinked": "No source entity linked.",
+        "sourceDataPoint": "Source Data Point",
+        "sourceDataPointHint": "Data points exposed by the source entity's {states} / {dataPoints} array, with {currentValue} as the default for single-state controls. Free text allowed.",
+        "pickSourceFirstHint": "Pick a source entity above to load its available data points.",
+        "bulkSourceDataPointHint": "Applied to every selected source. Options come from the first selected entity's data points; free text is allowed.",
+        "mappingExpression": "Mapping Expression",
+        "expressionPlaceholder": "e.g. value, value / 100, value > 50 ? 1 : 0",
+        "expressionHint": "Optional. mXparser expression. {value} = raw source value.",
+        "preview": "Preview:",
+        "previewOf": "Preview ({name}):",
+        "passThrough": "(pass-through)",
+        "noEvaluator": "(no evaluator available)",
+        "targetEntity": "Target Entity",
+        "noTargetLinked": "No target entity linked.",
+        "bulkTargetHint": "All created mappings point to this one entity.",
+        "targetAttributePath": "Target Attribute Path",
+        "loading": "loading…",
+        "targetAttributePlaceholder": "e.g. Temperature, CO2Level",
+        "browseAttributes": "Browse all attributes (incl. navigation properties)",
+        "directAttributesHint": "Direct attributes on {type}. Click the browse button for navigation properties or to escape autocomplete.",
+        "pickTargetFirstHint": "Pick a target entity above to see available attribute paths.",
+        "cancel": "Cancel",
+        "save": "Save",
+        "createMappings": "Create {count} mappings",
+        "selectSourceEntityTitle": "Select Source Entity",
+        "selectTargetEntityTitle": "Select Target Entity",
+        "selectTargetAttributeTitle": "Select Target Attribute Path"
+      },
+      "MAPPING_COVERAGE_TREE": {
+        "tabCoverage": "Coverage Tree",
+        "tabOrphans": "Orphan Sources",
+        "spatialPerspective": "Spatial",
+        "treeLabel": "Tree:",
+        "pickType": "— Pick a {type} —",
+        "refreshTreeList": "Refresh tree list",
+        "browseForEntity": "Browse for entity",
+        "browse": "Browse...",
+        "selectRootTitle": "Select {type}",
+        "validationLabel": "Validation:",
+        "validationRunningTitle": "Validation running…",
+        "runValidationTitle": "Run pipeline + load report",
+        "running": "Running…",
+        "run": "Run",
+        "loadReport": "Load Report",
+        "clear": "Clear",
+        "loading": "Loading…",
+        "badgeError": "error",
+        "badgeWarning": "warning",
+        "badgeOk": "ok",
+        "badgeInfoTitle": "info / unscoped",
+        "countErr": "{count} err",
+        "countWarn": "{count} warn",
+        "countOk": "{count} ok",
+        "countInfo": "{count} info",
+        "countTotal": "{count} total",
+        "generationLabel": "Generation:",
+        "pickGenerationPipeline": "— Pick an auto-mapping pipeline —",
+        "generationRunningTitle": "Generation running…",
+        "runGenerationTitle": "Run the auto-mapping pipeline and reload counts",
+        "generate": "Generate",
+        "generatingMappings": "Generating mappings…",
+        "suggestionsTitle": "mapping suggestions produced",
+        "countMappings": "{count} mappings",
+        "matchedTitle": "containers (e.g. rooms) matched to a target",
+        "countMatched": "{matched}/{total} matched",
+        "unmatchedTitle": "Unmatched: {names}",
+        "countUnmatched": "{count} unmatched",
+        "generationCompletedNoStats": "Completed {time} (no statistics in OutputData)",
+        "backupLabel": "Backup:",
+        "exportTitle": "Run the export pipeline and download the mapping document as JSON",
+        "exporting": "Exporting…",
+        "export": "Export",
+        "importTitle": "Import a previously exported mapping document (JSON)",
+        "importing": "Importing…",
+        "import": "Import…",
+        "exportingMappings": "Exporting mappings…",
+        "importingMappings": "Importing mappings…",
+        "importedTitle": "mappings resolved and imported",
+        "countImported": "{count} imported",
+        "unresolvedTitle": "Unresolved: {names}",
+        "countUnresolved": "{count} unresolved",
+        "importCompletedNoStats": "Import completed {time} (no statistics in OutputData)",
+        "selectTreeHint": "Select a tree to start. Counts in brackets show how many mappings point to that node.",
+        "refresh": "Refresh",
+        "refreshMappings": "Refresh mappings",
+        "mappingsTitle": "Mappings",
+        "add": "Add",
+        "loadingMappings": "Loading mappings…",
+        "noMappingsForNode": "No mappings reference this node yet. Add one using the button above.",
+        "mappingFallbackName": "Mapping {index}",
+        "disabledBadge": "disabled",
+        "sourceKey": "Source:",
+        "notLinked": "— not linked —",
+        "attrKey": "Attr:",
+        "exprKey": "Expr:",
+        "editMapping": "Edit mapping",
+        "editMappingAria": "Edit mapping {name}",
+        "deleteMapping": "Delete mapping",
+        "deleteMappingAria": "Delete mapping {name}",
+        "deleteMappingConfirmTitle": "Delete mapping {name}?",
+        "deleteMappingConsequence": "The data point mapping is erased. This cannot be undone.",
+        "selectNodeHint": "Select a node from the tree to view and edit its mappings.",
+        "summaryLine": "{count} mapping(s), {enabled} enabled",
+        "sourceTypeLabel": "Source type:",
+        "pickSourceType": "— Pick a source type —",
+        "reload": "Reload",
+        "reloadOrphans": "Reload orphans",
+        "searchPlaceholder": "Search name, room, description…",
+        "clearSearch": "Clear search",
+        "hideMapped": "Hide already-mapped",
+        "groupByLabel": "Group by:",
+        "noGrouping": "(no grouping)",
+        "filterGroupsPlaceholder": "Filter groups…",
+        "filterGroupsTitle": "Show only the selected groups (e.g. specific categories)",
+        "selectAll": "Select all",
+        "selectAllTitle": "Select every row visible under the current filter",
+        "mapSelectedTitle": "Create one mapping per selected source (shared target + paths)",
+        "mapSelected": "Map {count} selected…",
+        "shownTitle": "rows matching search + group filter",
+        "countShown": "{count} shown",
+        "unmappedTitle": "unmapped — no DataPointMapping yet",
+        "countUnmapped": "{count} unmapped",
+        "mappedTitle": "already covered by at least one mapping",
+        "countMapped": "{count} mapped",
+        "loadingSourceCandidates": "Loading source candidates…",
+        "noGroupMatch": "No entries in the selected group(s) match the current filters.",
+        "noSearchMatch": "No entries match \"{text}\".",
+        "allMapped": "All {type} entities are mapped at least once.",
+        "noEntitiesOfType": "No entities of type {type} found.",
+        "selectRowAria": "Select {name}",
+        "mappingCountOne": "{count} mapping",
+        "mappingCountMany": "{count} mappings",
+        "unmappedBadge": "unmapped",
+        "parentChainTitle": "Parent chain (root-first)",
+        "createFromSourceTitle": "Create mapping pre-linked to this source",
+        "mapOne": "Map…",
+        "pickValidationPipeline": "Pick a validation pipeline first.",
+        "pickGenerationPipelineFirst": "Pick a generation pipeline first.",
+        "tenantMissing": "Tenant context missing — Run is unavailable.",
+        "noValidationOutput": "Pipeline has no validation output yet — run the pipeline first.",
+        "loadValidationFailed": "Failed to load validation report.",
+        "loadSourceCandidatesFailed": "Failed to load source candidates.",
+        "createMappingFailed": "Failed to create mapping.",
+        "createMappingsFailed": "Failed to create mappings for the selection.",
+        "startValidationFailed": "Failed to start validation pipeline.",
+        "validationStillRunning": "Validation is still running — use Load Report to refresh later.",
+        "startGenerationFailed": "Failed to start generation pipeline.",
+        "generationStillRunning": "Generation is still running — reload the page state manually later.",
+        "generationResultFailed": "Generation finished but loading its result failed.",
+        "startExportFailed": "Failed to start the export pipeline.",
+        "exportStillRunning": "Export is still running — try again in a moment.",
+        "exportNoOutput": "Export finished but produced no output document.",
+        "exportFailed": "Mapping export failed.",
+        "importInvalidJson": "\"{file}\" is not valid JSON.",
+        "startImportFailed": "Failed to start the import pipeline.",
+        "importStillRunning": "Import is still running — reload the page state manually later.",
+        "importFailed": "Mapping import failed.",
+        "saveMappingFailed": "Failed to save mapping changes.",
+        "deleteMappingFailed": "Failed to delete mapping.",
+        "loadMappingsFailed": "Failed to load mappings."
+      }
+    }
+  }
+}

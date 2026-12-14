@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { WindowService, WindowCloseResult } from '@progress/kendo-angular-dialog';
 import { firstValueFrom } from 'rxjs';
 import { CkTypeSelectorItem } from '@meshmakers/octo-services';
-import { WindowStateService } from '@meshmakers/shared-ui';
+import { WindowStateService, injectMmT } from '@meshmakers/shared-ui';
+import { translateOctoUiTexts } from '../texts/octo-ui-texts';
 import {
   CkTypeSelectorDialogComponent,
   CkTypeSelectorDialogData,
@@ -11,6 +12,7 @@ import {
 import {
   CkTypeSelectorDialogMessages,
   DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES,
+  CK_TYPE_SELECTOR_DIALOG_I18N_AREA,
 } from './ck-type-selector-dialog.messages';
 
 export interface CkTypeSelectorResult {
@@ -22,6 +24,7 @@ export interface CkTypeSelectorResult {
 export class CkTypeSelectorDialogService {
   private readonly windowService = inject(WindowService);
   private readonly windowStateService = inject(WindowStateService);
+  private readonly t = injectMmT();
 
   public defaultMessages: Partial<CkTypeSelectorDialogMessages> | undefined;
 
@@ -47,21 +50,19 @@ export class CkTypeSelectorDialogService {
     };
 
     const size = this.windowStateService.resolveWindowSize('ck-type-selector', { width: 900, height: 650 });
-    const defaultTitle =
-      effectiveMessages?.defaultDialogTitle ??
-      DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES.defaultDialogTitle;
+    // Host messages win, then the host's translation, then the English defaults.
+    const translated = translateOctoUiTexts(this.t, CK_TYPE_SELECTOR_DIALOG_I18N_AREA, DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES);
+    const defaultTitle = effectiveMessages?.defaultDialogTitle ?? translated.defaultDialogTitle;
 
     // Forward titlebar tooltips through WindowSettings.messages — Kendo's
     // Window reads them on open. <kendo-window-messages> in projected content
     // is out of reach for its ContentChild query.
-    const windowMessages = effectiveMessages
-      ? {
-        closeTitle: effectiveMessages.closeTitle,
-        minimizeTitle: effectiveMessages.minimizeTitle,
-        maximizeTitle: effectiveMessages.maximizeTitle,
-        restoreTitle: effectiveMessages.restoreTitle,
-      }
-      : undefined;
+    const windowMessages = {
+      closeTitle: effectiveMessages?.closeTitle ?? translated.closeTitle,
+      minimizeTitle: effectiveMessages?.minimizeTitle ?? translated.minimizeTitle,
+      maximizeTitle: effectiveMessages?.maximizeTitle ?? translated.maximizeTitle,
+      restoreTitle: effectiveMessages?.restoreTitle ?? translated.restoreTitle,
+    };
 
     const windowRef = this.windowService.open({
       content: CkTypeSelectorDialogComponent,

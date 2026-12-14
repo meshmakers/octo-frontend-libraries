@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, Input, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef, WindowModule } from '@progress/kendo-angular-dialog';
@@ -21,7 +21,9 @@ import { formatCkTypeLoadError } from '../ck-type-selector-input/ck-type-load-er
 import {
   CkTypeSelectorDialogMessages,
   DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES,
+  CK_TYPE_SELECTOR_DIALOG_I18N_AREA,
 } from './ck-type-selector-dialog.messages';
+import { injectOctoUiTexts } from '../texts/octo-ui-texts';
 
 export interface CkTypeSelectorDialogData {
   selectedCkTypeId?: string;
@@ -76,12 +78,12 @@ export interface CkTypeSelectorDialogResult {
               [placeholder]="_messages.typeSearchPlaceholder"
               class="filter-input">
               <ng-template kendoTextBoxSuffixTemplate>
-                <button kendoButton [svgIcon]="searchIcon" fillMode="clear" size="small" title="Search" aria-label="Search"></button>
+                <button kendoButton [svgIcon]="searchIcon" fillMode="clear" size="small" [title]="_messages.search" [attr.aria-label]="_messages.search"></button>
               </ng-template>
             </kendo-textbox>
           </div>
           <div class="filter-item filter-actions">
-            <label>&nbsp;</label>
+            <label aria-hidden="true">&nbsp;</label> <!-- i18n-raw-ok: spacer label aligning the clear button -->
             <button kendoButton [svgIcon]="filterClearIcon" (click)="clearFilters()" [title]="_messages.clearFiltersTitle" [attr.aria-label]="_messages.clearFiltersTitle"></button>
           </div>
         </div>
@@ -283,10 +285,21 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
   public dialogTitle = DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES.defaultDialogTitle;
   public allowAbstract = true;
 
-  public _messages: CkTypeSelectorDialogMessages = { ...DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES };
+  private readonly messageOverrides = signal<Partial<CkTypeSelectorDialogMessages> | undefined>(undefined);
+  /** Host overrides (`messages` input, dialog data) > host translation > English defaults. */
+  private readonly texts = injectOctoUiTexts(
+    CK_TYPE_SELECTOR_DIALOG_I18N_AREA,
+    DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES,
+    () => this.messageOverrides(),
+  );
+
+  /** The dialog texts in the host's language; follows a language switch. */
+  public get _messages(): CkTypeSelectorDialogMessages & { search: string } {
+    return this.texts() as CkTypeSelectorDialogMessages & { search: string };
+  }
 
   @Input() set messages(value: Partial<CkTypeSelectorDialogMessages> | undefined) {
-    this._messages = { ...DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES, ...(value ?? {}) };
+    this.messageOverrides.set(value);
   }
 
   public searchText = '';
@@ -318,7 +331,7 @@ export class CkTypeSelectorDialogComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (this.data) {
       if (this.data.messages) {
-        this._messages = { ...DEFAULT_CK_TYPE_SELECTOR_DIALOG_MESSAGES, ...this.data.messages };
+        this.messageOverrides.set(this.data.messages);
       }
       this.dialogTitle = this.data.dialogTitle || this._messages.defaultDialogTitle;
       this.allowAbstract = this.data.allowAbstract ?? true;
