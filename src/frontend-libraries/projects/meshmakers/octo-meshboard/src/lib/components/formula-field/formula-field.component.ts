@@ -1,17 +1,53 @@
-import { ChangeDetectionStrategy, Component, computed, Directive, inject, input, model, OnChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, Directive, inject, input, model, OnChanges, Signal } from '@angular/core';
 import { AbstractControl, FormsModule, NG_VALIDATORS, ValidationErrors, Validator } from '@angular/forms';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { MeshBoardVariable } from '../../models/meshboard.models';
 import {
+  DEFAULT_MESHBOARD_FORMULA_MESSAGES,
   evaluateFormula,
   FormulaEvaluationResult,
+  MESHBOARD_FORMULA_I18N_AREA,
   formulaPreviewText,
   FormulaValidationResult,
   requireNumericFormulaResult,
   validateFormulaField
 } from '../../utils/meshboard-formula';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the formula field: keys `MM.OCTO_MESHBOARD.FORMULA_FIELD.<member>`. */
+export const FORMULA_FIELD_I18N_AREA = 'FORMULA_FIELD';
+/**
+ * English defaults of the formula field texts (mirrored in i18n/en.json). `{names}` is the operand
+ * noun as a plural noun (`namesNoun` input, default `variablesNoun`); `{syntax}` and `{example}`
+ * are rendered as code.
+ */
+export const DEFAULT_FORMULA_FIELD_MESSAGES = {
+  label: 'Formula',
+  variablesLabel: 'Available Variables',
+  variablesNoun: 'variables',
+  emptyVariables: 'No variables defined. Add variables in the MeshBoard settings or publish a widget value as output variable.',
+  placeholder: 'e.g., (${a} - ${b}) / 1000',
+  hintReference: 'Reference {names} with {syntax}.',
+  hintSupported: 'Supported:',
+  hintParentheses: 'parentheses',
+  hintDecimal: 'Numbers use a dot as decimal separator.',
+  hintClamp: 'Keep the value on the scale with {example}.',
+  preview: 'Preview:',
+  insert: 'Insert {name}',
+  insertWithValue: 'Insert {name} (current value: {value})',
+  widgetSource: '(widget)',
+  invalidFormula: 'Invalid formula',
+};
+
+/** Text before and after the `{key}` placeholder of `text` (the placeholder is rendered as code). */
+function aroundPlaceholder(text: string, key: string): [string, string] {
+  const marker = `{${key}}`;
+  const index = text.indexOf(marker);
+  return index < 0 ? [text, ''] : [text.slice(0, index), text.slice(index + marker.length)];
+}
 
 let nextFormulaFieldId = 0;
 
@@ -31,7 +67,7 @@ export class FormulaValidityDirective implements Validator, OnChanges {
 
   validate(_control: AbstractControl): ValidationErrors | null {
     const result = this.mmFormulaValidity();
-    return result && !result.valid ? { formula: result.error ?? 'Invalid formula' } : null;
+    return result && !result.valid ? { formula: result.error ?? DEFAULT_FORMULA_FIELD_MESSAGES.invalidFormula } : null;
   }
 
   registerOnValidatorChange(fn: () => void): void {
@@ -66,43 +102,43 @@ export class FormulaValidityDirective implements Validator, OnChanges {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="form-field">
-      <label [attr.for]="inputId">{{ label() }} <span class="required" aria-hidden="true">*</span></label>
+      <label [attr.for]="inputId">{{ label() ?? texts().label }} <span class="required" aria-hidden="true">*</span></label>
       <kendo-textbox
         [ngModel]="formula()"
         (ngModelChange)="formula.set($event ?? '')"
         [mmFormulaValidity]="validation()"
-        [placeholder]="placeholder()"
+        [placeholder]="placeholder() ?? texts().placeholder"
         [focusableId]="inputId"
         [inputAttributes]="inputAttributes()">
       </kendo-textbox>
       <p class="field-hint" [id]="hintId">
-        Reference {{ namesNoun() }} with <code>{{ syntaxHint() }}</code>. Supported: <code>+ - * / % ^</code>, parentheses,
+        {{ referenceHint()[0] }}<code>{{ syntaxHint() }}</code>{{ referenceHint()[1] }} {{ texts().hintSupported }} <code>+ - * / % ^</code>, {{ texts().hintParentheses }},
         <code>min</code>, <code>max</code>, <code>abs</code>, <code>round</code>, <code>clamp</code>, <code>? :</code>.
-        Numbers use a dot as decimal separator.
+        {{ texts().hintDecimal }}
         @if (clampHint()) {
-          Keep the value on the scale with <code>{{ clampExample }}</code>.
+          {{ clampHintText()[0] }}<code>{{ clampExample }}</code>{{ clampHintText()[1] }}
         }
       </p>
       @if (formula().trim() && validation().error) {
         <p class="field-error" [id]="messageId" role="alert">{{ validation().error }}</p>
       } @else if (formula().trim() && showPreview()) {
-        <p class="field-hint" [id]="messageId" aria-live="polite">Preview: <strong>{{ preview() }}</strong></p>
+        <p class="field-hint" [id]="messageId" aria-live="polite">{{ texts().preview }} <strong>{{ preview() }}</strong></p>
       }
     </div>
     <div class="form-field">
-      <span class="field-label" [id]="variablesLabelId">{{ variablesLabel() }}</span>
+      <span class="field-label" [id]="variablesLabelId">{{ variablesLabel() ?? texts().variablesLabel }}</span>
       @if (variables().length > 0) {
         <div class="variable-list" role="group" [attr.aria-labelledby]="variablesLabelId">
           @for (variable of variables(); track variable.name) {
             <button kendoButton fillMode="flat" size="small" type="button"
-                    [title]="showPreview() ? 'Insert ' + variable.name + ' (current value: ' + (variable.value || '-') + ')' : 'Insert ' + variable.name"
+                    [title]="showPreview() ? fill(texts().insertWithValue, { name: variable.name, value: variable.value || '-' }) : fill(texts().insert, { name: variable.name })"
                     (click)="insertVariable(variable.name)">
-              {{ variable.name }}@if (variable.source === 'widget') { <span class="variable-source">(widget)</span> }
+              {{ variable.name }}@if (variable.source === 'widget') { <span class="variable-source">{{ texts().widgetSource }}</span> }
             </button>
           }
         </div>
       } @else {
-        <p class="field-hint">{{ emptyVariablesText() }}</p>
+        <p class="field-hint">{{ emptyVariablesText() ?? texts().emptyVariables }}</p>
       }
     </div>
   `,
@@ -162,21 +198,40 @@ export class FormulaFieldComponent {
   readonly numericOnly = input(false);
   /** Show the clamp pattern in the hint (widgets with a scale) */
   readonly clampHint = input(false);
-  readonly label = input('Formula');
+  /** Field label; unset = "Formula" in the host's language. */
+  readonly label = input<string | undefined>(undefined);
   /**
    * Show the live preview (default). Chart formula series (AB#7952) turn it off: their operands
    * have one value per bucket, so a single preview value means nothing.
    */
   readonly showPreview = input(true);
-  /** Heading of the insertable names (chart formula series: "Available series"). */
-  readonly variablesLabel = input('Available Variables');
-  /** What the operands are called in the hint ("variables" / "series"). */
-  readonly namesNoun = input('variables');
+  /** Heading of the insertable names (chart formula series: "Available series"); unset = "Available Variables". */
+  readonly variablesLabel = input<string | undefined>(undefined);
+  /** What the operands are called in the hint, a plural noun ("variables" / "series"); unset = "variables". */
+  readonly namesNoun = input<string | undefined>(undefined);
   /** Reference syntax shown in the hint. */
   readonly syntaxHint = input('${variableName}');
-  /** Text shown when there is nothing to insert. */
-  readonly emptyVariablesText = input('No variables defined. Add variables in the MeshBoard settings or publish a widget value as output variable.');
-  readonly placeholder = input('e.g., (${a} - ${b}) / 1000');
+  /** Text shown when there is nothing to insert; unset = the variables text in the host's language. */
+  readonly emptyVariablesText = input<string | undefined>(undefined);
+  /** Input placeholder; unset = the default formula sample. */
+  readonly placeholder = input<string | undefined>(undefined);
+
+  protected readonly texts: Signal<typeof DEFAULT_FORMULA_FIELD_MESSAGES>;
+  private readonly formulaTexts: Signal<typeof DEFAULT_MESHBOARD_FORMULA_MESSAGES>;
+  protected readonly fill = formatMeshBoardMessage;
+  /** "Reference … with" split around the syntax code. */
+  protected readonly referenceHint: Signal<[string, string]>;
+  /** "Keep the value on the scale with" split around the clamp example. */
+  protected readonly clampHintText: Signal<[string, string]>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(FORMULA_FIELD_I18N_AREA, DEFAULT_FORMULA_FIELD_MESSAGES);
+    this.formulaTexts = injectMeshBoardTexts(MESHBOARD_FORMULA_I18N_AREA, DEFAULT_MESHBOARD_FORMULA_MESSAGES);
+    this.referenceHint = computed(() => aroundPlaceholder(
+      formatMeshBoardMessage(this.texts().hintReference, { names: this.namesNoun() ?? this.texts().variablesNoun }),
+      'syntax'));
+    this.clampHintText = computed(() => aroundPlaceholder(this.texts().hintClamp, 'example'));
+  }
 
   readonly clampExample = 'max(0, min(100, …))';
 
@@ -188,15 +243,15 @@ export class FormulaFieldComponent {
 
   /** Validation of the current formula (the same rule the dialogs use for Save) */
   readonly validation = computed<FormulaValidationResult>(() =>
-    validateFormulaField(this.formula(), this.variables(), this.declaredNames(), this.evaluator));
+    validateFormulaField(this.formula(), this.variables(), this.declaredNames(), this.evaluator, this.formulaTexts()));
 
   /** Evaluation of the current formula over the current variable values */
   readonly evaluation = computed<FormulaEvaluationResult>(() => {
-    const result = evaluateFormula(this.formula(), this.variables(), this.evaluator);
-    return this.numericOnly() ? requireNumericFormulaResult(result) : result;
+    const result = evaluateFormula(this.formula(), this.variables(), this.evaluator, this.formulaTexts());
+    return this.numericOnly() ? requireNumericFormulaResult(result, this.formulaTexts()) : result;
   });
 
-  readonly preview = computed(() => formulaPreviewText(this.evaluation()));
+  readonly preview = computed(() => formulaPreviewText(this.evaluation(), this.formulaTexts()));
 
   readonly inputAttributes = computed<Record<string, string>>(() => {
     const describedBy = this.formula().trim() ? `${this.hintId} ${this.messageId}` : this.hintId;

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from '@progress/kendo-angular-dialog';
@@ -8,6 +8,32 @@ import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import { MeshBoardGridService } from '../../services/meshboard-grid.service';
 import { AnyWidgetConfig, WidgetZone } from '../../models/meshboard.models';
 import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the edit-widget dialog: keys `MM.OCTO_MESHBOARD.EDIT_WIDGET_DIALOG.<member>`. */
+export const EDIT_WIDGET_DIALOG_I18N_AREA = 'EDIT_WIDGET_DIALOG';
+/** English defaults of the edit-widget dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_EDIT_WIDGET_DIALOG_MESSAGES = {
+  dialogTitle: 'Edit Widget',
+  title: 'Title',
+  titlePlaceholder: 'Enter widget title',
+  zone: 'Zone',
+  zoneGrid: 'Grid',
+  zoneBanner: 'Banner',
+  column: 'Column',
+  row: 'Row',
+  width: 'Width (columns)',
+  height: 'Height (rows)',
+  bannerHint: 'Banner widgets are rendered as a full-width stack above the grid.',
+  chromeless: 'Hide title bar and border in view mode',
+  cancel: 'Cancel',
+  save: 'Save',
+  overlapError: 'Position overlaps with another widget. Please choose a different position.',
+  outOfBoundsError: 'Widget extends beyond the grid. Reduce column or width.',
+};
+
+/** A validation error of the dialog; its text follows the language. */
+type EditWidgetError = '' | 'overlap' | 'outOfBounds';
 
 export interface WidgetPositionUpdate {
   id: string;
@@ -39,37 +65,38 @@ interface ZoneOption {
   ],
   template: `
     <kendo-dialog
-      title="Edit Widget"
+      [title]="texts().dialogTitle"
       [minWidth]="350"
       [width]="400"
       (close)="onCancel()">
 
       <div class="edit-widget-form">
         <div class="form-field">
-          <label for="editWidgetTitle">Title</label>
+          <label for="editWidgetTitle">{{ texts().title }}</label>
           <kendo-textbox
             id="editWidgetTitle"
             [(ngModel)]="form.title"
-            placeholder="Enter widget title">
+            [placeholder]="texts().titlePlaceholder">
           </kendo-textbox>
         </div>
 
         <div class="form-field">
-          <label for="editWidgetZone">Zone</label>
+          <label for="editWidgetZone">{{ texts().zone }}</label>
           <kendo-dropdownlist
             id="editWidgetZone"
-            [data]="zoneOptions"
+            [data]="zoneOptions()"
             textField="text"
             valueField="value"
             [value]="selectedZoneOption"
             (valueChange)="onZoneChange($event)">
+            <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.text }}</ng-template>
           </kendo-dropdownlist>
         </div>
 
         @if (form.zone !== 'banner') {
           <div class="form-row">
             <div class="form-field">
-              <label for="editWidgetCol">Column</label>
+              <label for="editWidgetCol">{{ texts().column }}</label>
               <kendo-numerictextbox
                 id="editWidgetCol"
                 [(value)]="form.col"
@@ -80,7 +107,7 @@ interface ZoneOption {
               </kendo-numerictextbox>
             </div>
             <div class="form-field">
-              <label for="editWidgetRow">Row</label>
+              <label for="editWidgetRow">{{ texts().row }}</label>
               <kendo-numerictextbox
                 id="editWidgetRow"
                 [(value)]="form.row"
@@ -93,7 +120,7 @@ interface ZoneOption {
 
           <div class="form-row">
             <div class="form-field">
-              <label for="editWidgetColSpan">Width (columns)</label>
+              <label for="editWidgetColSpan">{{ texts().width }}</label>
               <kendo-numerictextbox
                 id="editWidgetColSpan"
                 [(value)]="form.colSpan"
@@ -104,7 +131,7 @@ interface ZoneOption {
               </kendo-numerictextbox>
             </div>
             <div class="form-field">
-              <label for="editWidgetRowSpan">Height (rows)</label>
+              <label for="editWidgetRowSpan">{{ texts().height }}</label>
               <kendo-numerictextbox
                 id="editWidgetRowSpan"
                 [(value)]="form.rowSpan"
@@ -116,27 +143,27 @@ interface ZoneOption {
           </div>
         } @else {
           <div class="form-hint">
-            Banner widgets are rendered as a full-width stack above the grid.
+            {{ texts().bannerHint }}
           </div>
         }
 
         <div class="form-field form-field-checkbox">
           <input type="checkbox" id="editWidgetChromeless" [(ngModel)]="form.chromeless" />
-          <label for="editWidgetChromeless">Hide title bar and border in view mode</label>
+          <label for="editWidgetChromeless">{{ texts().chromeless }}</label>
         </div>
 
         @if (error) {
-          <div class="form-error">{{ error }}</div>
+          <div class="form-error">{{ errorText }}</div>
         }
       </div>
 
       <kendo-dialog-actions class="mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </kendo-dialog-actions>
 
@@ -209,12 +236,24 @@ export class EditWidgetDialogComponent implements OnInit {
   @Output() save = new EventEmitter<WidgetPositionUpdate>();
   @Output() cancelled = new EventEmitter<void>();
 
-  readonly zoneOptions: ZoneOption[] = [
-    { text: 'Grid', value: 'grid' },
-    { text: 'Banner', value: 'banner' }
-  ];
+  protected readonly texts: Signal<typeof DEFAULT_EDIT_WIDGET_DIALOG_MESSAGES>;
 
-  selectedZoneOption: ZoneOption = this.zoneOptions[0];
+  /** Zone options; their texts follow a language switch, the selected zone stays. */
+  readonly zoneOptions: Signal<ZoneOption[]>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(EDIT_WIDGET_DIALOG_I18N_AREA, DEFAULT_EDIT_WIDGET_DIALOG_MESSAGES);
+    this.zoneOptions = computed(() => [
+      { text: this.texts().zoneGrid, value: 'grid' },
+      { text: this.texts().zoneBanner, value: 'banner' }
+    ]);
+  }
+
+  /** The option of the current zone (in the current language). */
+  get selectedZoneOption(): ZoneOption {
+    const options = this.zoneOptions();
+    return options.find(o => o.value === (this.form.zone ?? 'grid')) ?? options[0];
+  }
 
   form: WidgetPositionUpdate = {
     id: '',
@@ -225,7 +264,19 @@ export class EditWidgetDialogComponent implements OnInit {
     rowSpan: 1
   };
 
-  error = '';
+  error: EditWidgetError = '';
+
+  /** The text of the current validation error in the current language. */
+  get errorText(): string {
+    switch (this.error) {
+      case 'overlap':
+        return this.texts().overlapError;
+      case 'outOfBounds':
+        return this.texts().outOfBoundsError;
+      default:
+        return '';
+    }
+  }
 
   ngOnInit(): void {
     const zone = this.widget.zone ?? 'grid';
@@ -239,11 +290,9 @@ export class EditWidgetDialogComponent implements OnInit {
       chromeless: this.widget.chromeless ?? false,
       zone
     };
-    this.selectedZoneOption = this.zoneOptions.find(o => o.value === zone) ?? this.zoneOptions[0];
   }
 
   onZoneChange(option: ZoneOption): void {
-    this.selectedZoneOption = option;
     this.form.zone = option.value;
     this.error = '';
   }
@@ -262,13 +311,13 @@ export class EditWidgetDialogComponent implements OnInit {
       );
 
       if (wouldOverlap) {
-        this.error = 'Position overlaps with another widget. Please choose a different position.';
+        this.error = 'overlap';
         return;
       }
 
       // Validate: check bounds
       if (this.gridService.isOutOfBounds(this.form.col, this.form.colSpan, this.maxColumns)) {
-        this.error = 'Widget extends beyond the grid. Reduce column or width.';
+        this.error = 'outOfBounds';
         return;
       }
     }

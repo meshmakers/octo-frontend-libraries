@@ -12,6 +12,15 @@ import { GetSystemPersistentQueriesDtoGQL } from '../../graphQL/getSystemPersist
 import { PersistentQueryItem } from '../../utils/runtime-entity-data-sources';
 import { QueryFamily, queryFamily } from '../../utils/query-family';
 
+/** Translation area of the persistent query pickers' data sources: keys `MM.OCTO_MESHBOARD.PERSISTENT_QUERY_DATA_SOURCES.<member>`. */
+export const PERSISTENT_QUERY_DATA_SOURCES_I18N_AREA = 'PERSISTENT_QUERY_DATA_SOURCES';
+/** English defaults of the query dialog column headers (mirrored in i18n/en.json). */
+export const DEFAULT_PERSISTENT_QUERY_DATA_SOURCES_MESSAGES = {
+  columnName: 'Name',
+  columnDescription: 'Description',
+  columnCkType: 'CK Type',
+};
+
 /**
  * Filter the result list down to queries whose family is in the accept list.
  * Family is classified by the persistent-query entity's own CK type
@@ -90,14 +99,17 @@ export class PersistentQueryAutocompleteDataSource implements EntitySelectDataSo
 export class PersistentQueryDialogDataSource implements EntitySelectDialogDataSource<PersistentQueryItem> {
   constructor(
     private gql: GetSystemPersistentQueriesDtoGQL,
-    private acceptFamilies: readonly QueryFamily[] = ['runtime', 'streamData']
+    private acceptFamilies: readonly QueryFamily[] = ['runtime', 'streamData'],
+    /** Column header texts, read on every `getColumns()` call so they follow a language switch. */
+    private texts: () => typeof DEFAULT_PERSISTENT_QUERY_DATA_SOURCES_MESSAGES = () => DEFAULT_PERSISTENT_QUERY_DATA_SOURCES_MESSAGES
   ) {}
 
   getColumns(): ColumnDefinition[] {
+    const texts = this.texts();
     return [
-      { field: 'name', displayName: 'Name', dataType: 'text' },
-      { field: 'description', displayName: 'Description', dataType: 'text' },
-      { field: 'queryCkTypeId', displayName: 'CK Type', dataType: 'text' }
+      { field: 'name', displayName: texts.columnName, dataType: 'text' },
+      { field: 'description', displayName: texts.columnDescription, dataType: 'text' },
+      { field: 'queryCkTypeId', displayName: texts.columnCkType, dataType: 'text' }
     ];
   }
 

@@ -1,13 +1,13 @@
 <div class="variables-editor">
   <div class="variables-header">
-    <span class="section-title">Variables</span>
+    <span class="section-title">{{ texts().title }}</span>
     <div class="header-actions">
       <button
         kendoButton
         (click)="addVariable()"
         [svgIcon]="plusIcon"
         themeColor="primary">
-        Add Variable
+        {{ texts().addVariable }}
       </button>
     </div>
   </div>
@@ -15,8 +15,8 @@
   @if (variables.length > 0) {
     <div class="variables-list">
       <div class="list-header">
-        <span class="col-name">Name</span>
-        <span class="col-config">Configuration</span>
+        <span class="col-name">{{ texts().columnName }}</span>
+        <span class="col-config">{{ texts().columnConfiguration }}</span>
         <span class="col-actions"></span>
       </div>
 
@@ -31,10 +31,10 @@
               [style.width.%]="100">
             </kendo-textbox>
             @if (!isValidName(variable.name)) {
-              <span class="error-text">Invalid name</span>
+              <span class="error-text">{{ texts().invalidName }}</span>
             }
             @if (isDuplicateName(variable.name, i)) {
-              <span class="error-text">Duplicate</span>
+              <span class="error-text">{{ texts().duplicate }}</span>
             }
           </div>
 
@@ -43,12 +43,13 @@
             <div class="static-config">
               <div class="static-config-row">
                 <kendo-dropdownlist
-                  [data]="typeOptions"
+                  [data]="typeOptions()"
                   [value]="getTypeOption(variable)"
                   (valueChange)="onTypeChange(i, $event.value)"
                   textField="label"
                   valueField="value"
                   class="type-dropdown">
+                  <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                 </kendo-dropdownlist>
 
                 @switch (variable.type) {
@@ -85,7 +86,7 @@
                     <kendo-textbox
                       [value]="variable.value"
                       (valueChange)="onValueChange(i, $event)"
-                      placeholder="Value"
+                      [placeholder]="texts().valuePlaceholder"
                       class="value-input">
                     </kendo-textbox>
                   }
@@ -94,7 +95,7 @@
                 <kendo-textbox
                   [value]="variable.defaultValue ?? ''"
                   (valueChange)="onDefaultValueChange(i, $event)"
-                  placeholder="Default"
+                  [placeholder]="texts().defaultPlaceholder"
                   class="default-input">
                 </kendo-textbox>
               </div>
@@ -109,8 +110,8 @@
               [svgIcon]="trashIcon"
               fillMode="flat"
               themeColor="error"
-              title="Remove variable"
-              [attr.aria-label]="'Remove variable ' + (variable.name || (i + 1))">
+              [title]="texts().removeVariable"
+              [attr.aria-label]="removeAriaLabel(variable.name, i)">
             </button>
           </div>
         </div>
@@ -118,12 +119,12 @@
     </div>
   } @else {
     <div class="empty-state">
-      <p>No variables defined.</p>
-      <p class="hint">Click "Add Variable" to create one. Use Entity Selectors for entity-based variables.</p>
+      <p>{{ texts().emptyText }}</p>
+      <p class="hint">{{ texts().emptyHint }}</p>
     </div>
   }
 
   <div class="usage-hint">
-    <strong>Usage:</strong> Reference variables in filter values as <code>{{ '${variableName}' }}</code>
+    <strong>{{ texts().usageLabel }}</strong> {{ texts().usageText }} <code>{{ '${variableName}' }}</code>
   </div>
 </div>

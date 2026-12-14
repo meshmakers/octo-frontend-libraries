@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
@@ -10,6 +10,33 @@ import { plusIcon } from '@progress/kendo-svg-icons';
 import { MM_ACTION_ICONS } from '@meshmakers/shared-ui';
 import { MeshBoardVariable, MeshBoardVariableType } from '../../models/meshboard.models';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the variables editor: keys `MM.OCTO_MESHBOARD.VARIABLES_EDITOR.<member>`. */
+export const VARIABLES_EDITOR_I18N_AREA = 'VARIABLES_EDITOR';
+/** English defaults of the variables editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_VARIABLES_EDITOR_MESSAGES = {
+  title: 'Variables',
+  addVariable: 'Add Variable',
+  columnName: 'Name',
+  columnConfiguration: 'Configuration',
+  invalidName: 'Invalid name',
+  duplicate: 'Duplicate',
+  typeString: 'String',
+  typeNumber: 'Number',
+  typeBoolean: 'Boolean',
+  typeDate: 'Date',
+  typeDateTime: 'DateTime',
+  valuePlaceholder: 'Value',
+  defaultPlaceholder: 'Default',
+  removeVariable: 'Remove variable',
+  removeVariableAria: 'Remove variable {name}',
+  emptyText: 'No variables defined.',
+  emptyHint: 'Click "Add Variable" to create one. Use Entity Selectors for entity-based variables.',
+  usageLabel: 'Usage:',
+  usageText: 'Reference variables in filter values as',
+};
 
 interface VariableTypeOption {
   value: MeshBoardVariableType;
@@ -49,13 +76,30 @@ export class VariablesEditorComponent {
   protected readonly plusIcon = plusIcon;
   protected readonly trashIcon = MM_ACTION_ICONS.delete;
 
-  protected readonly typeOptions: VariableTypeOption[] = [
-    { value: 'string', label: 'String' },
-    { value: 'number', label: 'Number' },
-    { value: 'boolean', label: 'Boolean' },
-    { value: 'date', label: 'Date' },
-    { value: 'datetime', label: 'DateTime' }
-  ];
+  /** Texts of the editor in the host's language. */
+  protected readonly texts: Signal<typeof DEFAULT_VARIABLES_EDITOR_MESSAGES>;
+
+  /** Variable type options; labels follow a language switch, the selected type stays. */
+  protected readonly typeOptions: Signal<VariableTypeOption[]>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(VARIABLES_EDITOR_I18N_AREA, DEFAULT_VARIABLES_EDITOR_MESSAGES);
+    this.typeOptions = computed<VariableTypeOption[]>(() => {
+      const texts = this.texts();
+      return [
+        { value: 'string', label: texts.typeString },
+        { value: 'number', label: texts.typeNumber },
+        { value: 'boolean', label: texts.typeBoolean },
+        { value: 'date', label: texts.typeDate },
+        { value: 'datetime', label: texts.typeDateTime }
+      ];
+    });
+  }
+
+  /** The accessible name of a row's remove button. */
+  protected removeAriaLabel(name: string, index: number): string {
+    return formatMeshBoardMessage(this.texts().removeVariableAria, { name: name || String(index + 1) });
+  }
 
   protected readonly booleanOptions = ['true', 'false'];
 
@@ -176,7 +220,8 @@ export class VariablesEditorComponent {
    * Gets the type option for a variable.
    */
   getTypeOption(variable: MeshBoardVariable): VariableTypeOption {
-    return this.typeOptions.find(t => t.value === variable.type) ?? this.typeOptions[0];
+    const options = this.typeOptions();
+    return options.find(t => t.value === variable.type) ?? options[0];
   }
 
   /**

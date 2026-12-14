@@ -7,7 +7,9 @@ import {
   Input,
   Output,
   QueryList,
+  Signal,
   ViewChildren,
+  computed,
   inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +24,42 @@ import type { CkTypeSelectorItem } from '@meshmakers/octo-services';
 import { MAX_SCOPE_HOPS, type EntitySelectorScopeHop } from '../../models/meshboard.models';
 import { GetCkTypeAssociationRolesDtoGQL } from '../../graphQL/getCkTypeAssociationRoles';
 import { scopePathLabel } from '../../utils/entity-selector-scope-path';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the scope path editor: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_SCOPE_PATH_EDITOR.<member>`. */
+export const ENTITY_SELECTOR_SCOPE_PATH_EDITOR_I18N_AREA = 'ENTITY_SELECTOR_SCOPE_PATH_EDITOR';
+/** English defaults of the scope path editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_EDITOR_MESSAGES = {
+  description: 'Optional. Path of associations from the picked entity to the entities whose rtIds scope bound stream-data widgets (up to {max} hops).',
+  pickedEntity: 'picked entity',
+  emptyText: 'No child scope: widgets use the picked entity\'s own rtId.',
+  from: 'From:',
+  metadataFailed: 'Associations could not be loaded; enter the role manually.',
+  hopTitle: 'Hop {n}',
+  hopSourceFrom: 'from',
+  moveUp: 'Move hop {n} up',
+  moveDown: 'Move hop {n} down',
+  removeHop: 'Remove hop {n}',
+  association: 'Association',
+  selectAssociation: 'Select an association…',
+  otherRole: 'Other role…',
+  inbound: 'inbound',
+  outbound: 'outbound',
+  directionInbound: 'Inbound',
+  directionOutbound: 'Outbound',
+  rolePlaceholder: 'Association role (e.g. System/ParentChild)',
+  directionOf: 'Direction of hop {n}',
+  associationWarning: 'Association {role} is not defined on {source}.',
+  theSourceType: 'the source type',
+  targetType: 'Target type',
+  fixedTarget: '(fixed: this selector\'s CK type)',
+  targetPlaceholder: 'Target CK type…',
+  hopError: 'Hop {n} needs an association and a target type.',
+  addHop: 'Add hop',
+  atMostHops: 'At most {max} hops.',
+  path: 'Path: {path}',
+};
 
 /** One association of a CK type as the "Association" dropdown offers it. */
 export interface ScopeAssociationOption {
@@ -87,6 +125,11 @@ export class EntitySelectorScopePathEditorComponent {
 
   @ViewChildren('hopCard') private hopCards?: QueryList<ElementRef<HTMLElement>>;
 
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_EDITOR_MESSAGES>;
+  /** Placeholder entry of the association dropdown (follows a language switch). */
+  protected readonly defaultAssociationItem: Signal<{ key: string; label: string }>;
+  protected readonly fill = formatMeshBoardMessage;
+
   protected rows: HopRow[] = [];
   protected readonly plusIcon = plusIcon;
   protected readonly arrowUpIcon = arrowUpIcon;
@@ -98,8 +141,8 @@ export class EntitySelectorScopePathEditorComponent {
    * the scope-source section of the selector editor passes its own (AB#7917).
    */
   @Input() description: string | null = null;
-  /** What the source of hop 1 is, shown after its type ("picked entity"). */
-  @Input() sourceDescription = 'picked entity';
+  /** What the source of hop 1 is, shown after its type. Unset = "picked entity". */
+  @Input() sourceDescription: string | null = null;
   /** Text shown while there is no hop. Unset = the child-scope text. */
   @Input() emptyText: string | null = null;
 
@@ -107,6 +150,11 @@ export class EntitySelectorScopePathEditorComponent {
   private _lockedTargetCkTypeId = '';
   private lastEmitted: EntitySelectorScopeHop[] | null = null;
   private readonly associations = new Map<string, AssociationLoad>();
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_SELECTOR_SCOPE_PATH_EDITOR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_EDITOR_MESSAGES);
+    this.defaultAssociationItem = computed(() => ({ key: '', label: this.texts().selectAssociation }));
+  }
 
   /** CK type of the picked entity — the source type of hop 1. */
   @Input()
@@ -198,13 +246,18 @@ export class EntitySelectorScopePathEditorComponent {
   /** Dropdown entries of hop `index`: the source type's associations plus "Other role…". */
   associationOptions(index: number): ScopeAssociationOption[] {
     const load = this.loadOf(index);
-    const options = load?.state === 'loaded' ? load.options : [];
+    const texts = this.texts();
+    // Labels are built on every call so they follow a language switch.
+    const options = (load?.state === 'loaded' ? load.options : []).map(o => ({
+      ...o,
+      label: associationLabel(o.roleId, o.direction, o.baseTargetCkTypeId, texts)
+    }));
     return [...options, {
       key: OTHER_ASSOCIATION,
       roleId: '',
       direction: 'in',
       baseTargetCkTypeId: '',
-      label: 'Other role…'
+      label: texts.otherRole
     }];
   }
 
@@ -237,14 +290,18 @@ export class EntitySelectorScopePathEditorComponent {
     const load = this.loadOf(index);
     const defined = load?.state === 'loaded'
       && load.options.some(o => o.roleId === row.roleId.trim() && o.direction === row.direction);
-    return defined ? '' : `Association ${row.roleId.trim()} is not defined on ${this.sourceTypeOf(index) || 'the source type'}.`;
+    const texts = this.texts();
+    return defined ? '' : formatMeshBoardMessage(texts.associationWarning, {
+      role: row.roleId.trim(),
+      source: this.sourceTypeOf(index) || texts.theSourceType
+    });
   }
 
   /** Validation message of hop `index`: an incomplete hop blocks saving (see `scopeHopsValidationError`). */
   hopError(index: number): string {
     const row = this.rows[index];
     return !row.roleId.trim() || this.isTargetInvalid(index)
-      ? `Hop ${index + 1} needs an association and a target type.`
+      ? formatMeshBoardMessage(this.texts().hopError, { n: index + 1 })
       : '';
   }
 
@@ -389,7 +446,7 @@ export class EntitySelectorScopePathEditorComponent {
             roleId,
             direction,
             baseTargetCkTypeId: base,
-            label: `${roleId} · ${direction === 'in' ? 'inbound' : 'outbound'}${base ? ` · ${base}` : ''}`
+            label: associationLabel(roleId, direction, base, DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_EDITOR_MESSAGES)
           });
         }
       };
@@ -412,6 +469,16 @@ export class EntitySelectorScopePathEditorComponent {
       (button ?? card)?.focus();
     });
   }
+}
+
+/** "System/ParentChild · inbound · System/Entity" (the direction in the given language). */
+function associationLabel(
+  roleId: string,
+  direction: 'in' | 'out',
+  base: string,
+  texts: typeof DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_EDITOR_MESSAGES
+): string {
+  return `${roleId} · ${direction === 'in' ? texts.inbound : texts.outbound}${base ? ` · ${base}` : ''}`;
 }
 
 function ckTypeItem(ckTypeId: string): CkTypeSelectorItem {

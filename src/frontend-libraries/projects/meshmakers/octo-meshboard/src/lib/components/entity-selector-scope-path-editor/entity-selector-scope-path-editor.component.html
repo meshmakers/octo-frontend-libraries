@@ -3,18 +3,17 @@
     @if (description) {
       {{ description }}
     } @else {
-      Optional. Path of associations from the picked entity to the entities whose
-      rtIds scope bound stream-data widgets (up to {{ maxHops }} hops).
+      {{ fill(texts().description, { max: maxHops }) }}
     }
   </span>
 
   @if (rows.length === 0) {
-    <p class="scope-empty" data-test="scope-empty">{{ emptyText || "No child scope: widgets use the picked entity's own rtId." }}</p>
+    <p class="scope-empty" data-test="scope-empty">{{ emptyText || texts().emptyText }}</p>
   } @else {
-    <span class="scope-from">From: <code>{{ sourceCkTypeId || '?' }}</code> ({{ sourceDescription }})</span>
+    <span class="scope-from">{{ texts().from }} <code>{{ sourceCkTypeId || '?' }}</code> ({{ sourceDescription || texts().pickedEntity }})</span>
     @if (metadataFailed) {
       <span class="field-hint scope-metadata-failed" data-test="metadata-failed">
-        Associations could not be loaded; enter the role manually.
+        {{ texts().metadataFailed }}
       </span>
     }
 
@@ -22,33 +21,33 @@
       <div class="hop-card" #hopCard tabindex="-1" [attr.data-test]="'hop-' + (i + 1)">
         <div class="hop-header">
           <span class="hop-title">
-            Hop {{ i + 1 }}
+            {{ fill(texts().hopTitle, { n: i + 1 }) }}
             @if (i > 0) {
-              <span class="hop-source">(from <code>{{ sourceTypeOf(i) || '?' }}</code>)</span>
+              <span class="hop-source">({{ texts().hopSourceFrom }} <code>{{ sourceTypeOf(i) || '?' }}</code>)</span>
             }
           </span>
           <span class="hop-actions">
             @if (canMoveUp(i)) {
               <button kendoButton fillMode="flat" size="small" [svgIcon]="arrowUpIcon"
                 data-hop-action="up"
-                [attr.aria-label]="'Move hop ' + (i + 1) + ' up'" [title]="'Move hop ' + (i + 1) + ' up'"
+                [attr.aria-label]="fill(texts().moveUp, { n: i + 1 })" [title]="fill(texts().moveUp, { n: i + 1 })"
                 (click)="moveHop(i, -1)"></button>
             }
             @if (canMoveDown(i)) {
               <button kendoButton fillMode="flat" size="small" [svgIcon]="arrowDownIcon"
                 data-hop-action="down"
-                [attr.aria-label]="'Move hop ' + (i + 1) + ' down'" [title]="'Move hop ' + (i + 1) + ' down'"
+                [attr.aria-label]="fill(texts().moveDown, { n: i + 1 })" [title]="fill(texts().moveDown, { n: i + 1 })"
                 (click)="moveHop(i, 1)"></button>
             }
             <button kendoButton fillMode="flat" size="small" [svgIcon]="trashIcon" class="hop-remove"
               data-hop-action="remove"
-              [attr.aria-label]="'Remove hop ' + (i + 1)" [title]="'Remove hop ' + (i + 1)"
+              [attr.aria-label]="fill(texts().removeHop, { n: i + 1 })" [title]="fill(texts().removeHop, { n: i + 1 })"
               (click)="removeHop(i)"></button>
           </span>
         </div>
 
         <div class="hop-field">
-          <label class="field-label" [attr.for]="'hop-assoc-' + i">Association</label>
+          <label class="field-label" [attr.for]="'hop-assoc-' + i">{{ texts().association }}</label>
           @if (hasAssociationList(i)) {
             <kendo-dropdownlist
               [id]="'hop-assoc-' + i"
@@ -57,7 +56,7 @@
               valueField="key"
               [valuePrimitive]="true"
               [value]="row.associationKey || null"
-              [defaultItem]="{ key: '', label: 'Select an association…' }"
+              [defaultItem]="defaultAssociationItem()"
               [class.k-invalid]="isRoleInvalid(i)"
               (valueChange)="onAssociationChanged(i, $event)">
               <ng-template kendoDropDownListValueTemplate let-item>
@@ -73,14 +72,14 @@
               <kendo-textbox
                 [id]="hasAssociationList(i) ? null : 'hop-assoc-' + i"
                 [value]="row.roleId"
-                placeholder="Association role (e.g. System/ParentChild)"
+                [placeholder]="texts().rolePlaceholder"
                 [class.k-invalid]="isRoleInvalid(i)"
                 (valueChange)="onRoleChanged(i, $event)">
               </kendo-textbox>
-              <select class="hop-direction" [attr.aria-label]="'Direction of hop ' + (i + 1)"
+              <select class="hop-direction" [attr.aria-label]="fill(texts().directionOf, { n: i + 1 })"
                 [ngModel]="row.direction" (ngModelChange)="onDirectionChanged(i, $event)">
-                <option value="in">Inbound</option>
-                <option value="out">Outbound</option>
+                <option value="in">{{ texts().directionInbound }}</option>
+                <option value="out">{{ texts().directionOutbound }}</option>
               </select>
             </div>
           }
@@ -90,16 +89,16 @@
         </div>
 
         <div class="hop-field">
-          <label class="field-label">Target type</label>
+          <label class="field-label">{{ texts().targetType }}</label>
           @if (isLockedHop(i)) {
             <span class="hop-target-fixed" data-test="locked-target">
-              <code>{{ lockedTargetCkTypeId }}</code> (fixed: this selector's CK type)
+              <code>{{ lockedTargetCkTypeId }}</code> {{ texts().fixedTarget }}
             </span>
           } @else {
           <mm-ck-type-selector-input
             [ngModel]="row.targetItem"
             [derivedFromRtCkTypeId]="baseTargetOf(i)"
-            [placeholder]="'Target CK type…'"
+            [placeholder]="texts().targetPlaceholder"
             [class.k-invalid]="isTargetInvalid(i)"
             (ckTypeSelected)="onTargetSelected(i, $event)"
             (ckTypeCleared)="onTargetCleared(i)">
@@ -116,13 +115,13 @@
 
   <div class="scope-footer">
     <button kendoButton fillMode="flat" [svgIcon]="plusIcon" [disabled]="!canAddHop"
-      data-test="add-hop" (click)="addHop()">Add hop</button>
+      data-test="add-hop" (click)="addHop()">{{ texts().addHop }}</button>
     @if (!canAddHop) {
-      <span class="field-hint">At most {{ maxHops }} hops.</span>
+      <span class="field-hint">{{ fill(texts().atMostHops, { max: maxHops }) }}</span>
     }
   </div>
 
   @if (rows.length > 0) {
-    <span class="scope-path" data-test="scope-path">Path: {{ pathLabel }}</span>
+    <span class="scope-path" data-test="scope-path">{{ fill(texts().path, { path: pathLabel }) }}</span>
   }
 </div>
