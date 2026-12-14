@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -13,11 +13,50 @@ import { firstValueFrom } from 'rxjs';
 import {
   RuntimeEntityItem,
   RuntimeEntitySelectDataSource,
-  RuntimeEntityDialogDataSource
+  RuntimeEntityDialogDataSource,
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
 } from '../../utils/runtime-entity-data-sources';
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { EntitySelectorConfig } from '../../models/meshboard.models';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the entity card configuration dialog: keys `MM.OCTO_MESHBOARD.ENTITY_CARD_CONFIG.<member>`. */
+export const ENTITY_CARD_CONFIG_I18N_AREA = 'ENTITY_CARD_CONFIG';
+/** English defaults of the entity card configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_CARD_CONFIG_MESSAGES = {
+  entitySource: 'Entity source',
+  fixedEntity: 'Fixed entity',
+  entitySelector: 'Entity selector',
+  entitySelectorNone: 'Entity selector (none configured)',
+  variable: 'Variable',
+  bindingModeHint: 'Choose a fixed entity, follow a board-level entity selector, or bind the type and rtId to MeshBoard variables (e.g.',
+  runtimeEntities: 'Runtime Entities',
+  runtimeEntitiesPlaceholder: 'Select Runtime Entities...',
+  runtimeEntitiesDialogTitle: 'Select Runtime Entities',
+  runtimeEntitiesHint: 'Select the type of entities to choose from.',
+  entity: 'Entity',
+  entityPlaceholder: 'Search for an entity...',
+  entityDialogTitle: 'Select Entity',
+  entityDisabledPlaceholder: 'First select Runtime Entities...',
+  entityHint: 'Select the specific entity to display in this widget.',
+  selectedEntity: 'Selected Entity',
+  previewType: 'Type:',
+  previewRtId: 'RT-ID:',
+  previewName: 'Name:',
+  bindToSelector: 'Bind to entity selector',
+  selectOption: '— Select —',
+  selectorHint: 'The card follows the asset picked in this selector at board level — its rtId and CK type are resolved from the current selection.',
+  ckTypeVariable: 'CK Type variable',
+  ckTypeVariableHint: 'CK type id, or a variable like',
+  rtIdVariable: 'rtId variable',
+  rtIdVariableHint: 'Runtime id, or a variable like',
+  hideEmptyAttributes: 'Hide empty attributes',
+  hideEmptyAttributesHint: 'When enabled, attributes without a value (null, empty string, empty array/object) are not shown in the card.',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /** How the entity card resolves which entity to display. */
 export type EntityCardBindingMode = 'fixed' | 'selector' | 'variable';
@@ -62,54 +101,53 @@ export interface EntityCardConfigResult {
         <mm-loading-overlay [loading]="isLoadingInitial" />
 
         <div class="form-field">
-          <label>Entity source</label>
+          <label>{{ texts().entitySource }}</label>
           <ul class="k-radio-list">
             <li class="k-radio-item">
               <input type="radio" kendoRadioButton name="bindingMode" value="fixed"
                 [(ngModel)]="bindingMode" />
-              <span class="radio-label">Fixed entity</span>
+              <span class="radio-label">{{ texts().fixedEntity }}</span>
             </li>
             <li class="k-radio-item">
               <input type="radio" kendoRadioButton name="bindingMode" value="selector"
                 [(ngModel)]="bindingMode" [disabled]="availableSelectors.length === 0" />
-              <span class="radio-label">Entity selector{{ availableSelectors.length === 0 ? ' (none configured)' : '' }}</span>
+              <span class="radio-label">{{ availableSelectors.length === 0 ? texts().entitySelectorNone : texts().entitySelector }}</span>
             </li>
             <li class="k-radio-item">
               <input type="radio" kendoRadioButton name="bindingMode" value="variable"
                 [(ngModel)]="bindingMode" />
-              <span class="radio-label">Variable</span>
+              <span class="radio-label">{{ texts().variable }}</span>
             </li>
           </ul>
           <p class="field-hint">
-            Choose a fixed entity, follow a board-level entity selector, or bind the
-            type and rtId to MeshBoard variables (e.g. <code>$mp_rtCkTypeId</code> / <code>$mp_rtId</code>).
+            {{ texts().bindingModeHint }} <code>$mp_rtCkTypeId</code> / <code>$mp_rtId</code>).
           </p>
         </div>
 
         @if (bindingMode === 'fixed') {
           <div class="form-field">
-            <label>Runtime Entities</label>
+            <label>{{ texts().runtimeEntities }}</label>
             <mm-ck-type-selector-input
               #ckTypeSelector
-              placeholder="Select Runtime Entities..."
+              [placeholder]="texts().runtimeEntitiesPlaceholder"
               [minSearchLength]="2"
-              dialogTitle="Select Runtime Entities"
+              [dialogTitle]="texts().runtimeEntitiesDialogTitle"
               [ngModel]="selectedCkType"
               (ckTypeSelected)="onCkTypeSelected($event)"
               (ckTypeCleared)="onCkTypeCleared()">
             </mm-ck-type-selector-input>
-            <p class="field-hint">Select the type of entities to choose from.</p>
+            <p class="field-hint">{{ texts().runtimeEntitiesHint }}</p>
           </div>
 
           <div class="form-field" [class.disabled]="!selectedCkType">
-            <label>Entity</label>
+            <label>{{ texts().entity }}</label>
             @if (selectedCkType && entityDataSource) {
               <mm-entity-select-input
                 #entitySelector
                 [dataSource]="entityDataSource"
                 [dialogDataSource]="entityDialogDataSource"
-                placeholder="Search for an entity..."
-                dialogTitle="Select Entity"
+                [placeholder]="texts().entityPlaceholder"
+                [dialogTitle]="texts().entityDialogTitle"
                 [minSearchLength]="1"
                 [ngModel]="selectedEntity"
                 (entitySelected)="onEntitySelected($event)"
@@ -118,20 +156,20 @@ export interface EntityCardConfigResult {
             } @else {
               <kendo-textbox
                 [disabled]="true"
-                placeholder="First select Runtime Entities...">
+                [placeholder]="texts().entityDisabledPlaceholder">
               </kendo-textbox>
             }
-            <p class="field-hint">Select the specific entity to display in this widget.</p>
+            <p class="field-hint">{{ texts().entityHint }}</p>
           </div>
 
           @if (selectedEntity) {
             <div class="selection-preview">
-              <h4>Selected Entity</h4>
+              <h4>{{ texts().selectedEntity }}</h4>
               <div class="preview-content">
-                <p><strong>Type:</strong> {{ selectedCkType?.rtCkTypeId }}</p>
-                <p><strong>RT-ID:</strong> {{ selectedEntity.rtId }}</p>
+                <p><strong>{{ texts().previewType }}</strong> {{ selectedCkType?.rtCkTypeId }}</p>
+                <p><strong>{{ texts().previewRtId }}</strong> {{ selectedEntity.rtId }}</p>
                 @if (selectedEntity.rtWellKnownName) {
-                  <p><strong>Name:</strong> {{ selectedEntity.rtWellKnownName }}</p>
+                  <p><strong>{{ texts().previewName }}</strong> {{ selectedEntity.rtWellKnownName }}</p>
                 }
               </div>
             </div>
@@ -140,32 +178,30 @@ export interface EntityCardConfigResult {
 
         @if (bindingMode === 'selector') {
           <div class="form-field">
-            <label>Bind to entity selector</label>
+            <label>{{ texts().bindToSelector }}</label>
             <kendo-dropdownlist
               [data]="availableSelectors"
               textField="label"
               valueField="id"
               [valuePrimitive]="true"
-              [defaultItem]="{ id: '', label: '— Select —' }"
+              [defaultItem]="selectorDefaultItem()"
               [(ngModel)]="entitySelectorId">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
-            <p class="field-hint">
-              The card follows the asset picked in this selector at board level —
-              its rtId and CK type are resolved from the current selection.
-            </p>
+            <p class="field-hint">{{ texts().selectorHint }}</p>
           </div>
         }
 
         @if (bindingMode === 'variable') {
           <div class="form-field">
-            <label>CK Type variable</label>
+            <label>{{ texts().ckTypeVariable }}</label>
             <kendo-textbox [(ngModel)]="variableCkTypeId" placeholder="$mp_rtCkTypeId"></kendo-textbox>
-            <p class="field-hint">CK type id, or a variable like <code>$mp_rtCkTypeId</code>.</p>
+            <p class="field-hint">{{ texts().ckTypeVariableHint }} <code>$mp_rtCkTypeId</code>.</p>
           </div>
           <div class="form-field">
-            <label>rtId variable</label>
+            <label>{{ texts().rtIdVariable }}</label>
             <kendo-textbox [(ngModel)]="variableRtId" placeholder="$mp_rtId"></kendo-textbox>
-            <p class="field-hint">Runtime id, or a variable like <code>$mp_rtId</code>.</p>
+            <p class="field-hint">{{ texts().rtIdVariableHint }} <code>$mp_rtId</code>.</p>
           </div>
         }
 
@@ -175,20 +211,20 @@ export interface EntityCardConfigResult {
               type="checkbox"
               kendoCheckBox
               [(ngModel)]="hideEmptyAttributes" />
-            <span>Hide empty attributes</span>
+            <span>{{ texts().hideEmptyAttributes }}</span>
           </label>
-          <p class="field-hint">When enabled, attributes without a value (null, empty string, empty array/object) are not shown in the card.</p>
+          <p class="field-hint">{{ texts().hideEmptyAttributesHint }}</p>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -299,6 +335,18 @@ export class EntityCardConfigDialogComponent implements OnInit {
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
   private readonly stateService = inject(MeshBoardStateService);
   private readonly windowRef = inject(WindowRef);
+
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_CARD_CONFIG_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
+  /** Empty entry of the selector dropdown; its label follows a language switch. */
+  protected readonly selectorDefaultItem: Signal<{ id: string; label: string }>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_CARD_CONFIG_I18N_AREA, DEFAULT_ENTITY_CARD_CONFIG_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
+    this.selectorDefaultItem = computed(() => ({ id: '', label: this.texts().selectOption }));
+  }
 
   @ViewChild('ckTypeSelector') ckTypeSelectorInput?: CkTypeSelectorInputComponent;
   @ViewChild('entitySelector') entitySelectorInput?: EntitySelectInputComponent;
@@ -440,7 +488,8 @@ export class EntityCardConfigDialogComponent implements OnInit {
     );
     this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
       this.getEntitiesByCkTypeGQL,
-      ckType.rtCkTypeId
+      ckType.rtCkTypeId,
+      () => this.columnTexts()
     );
   }
 

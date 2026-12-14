@@ -326,13 +326,6 @@
     "workItem": "AB#6207"
   },
   {
-    "path": "src/frontend-libraries/projects/meshmakers/octo-meshboard/src/lib/widgets/status-list-widget/status-list-config-dialog.component.ts",
-    "pattern": "^(?:Environment/ComplianceRecord)$",
-    "maxCount": 1,
-    "reason": "UI hint or JSDoc example uses a domain CK id; replace with neutral wording or a System example.",
-    "workItem": "AB#6207"
-  },
-  {
     "path": "src/frontend-libraries/projects/meshmakers/octo-meshboard/src/lib/widgets/table-widget/table-widget.component.spec.ts",
     "pattern": "^(?:Shop/Invoice)$",
     "maxCount": 2,

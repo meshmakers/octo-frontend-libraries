@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, signal, computed, Signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -22,7 +22,7 @@ import { MeshBoardVariableService } from '../../services/meshboard-variable.serv
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { declaredFormulaVariableNames, findVariableCycles, FormulaValidationResult, validateFormulaField } from '../../utils/meshboard-formula';
 import { FormulaFieldComponent } from '../../components/formula-field/formula-field.component';
-import { RuntimeEntityItem, PersistentQueryItem, QueryColumnItem, CategoryValueItem, RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource } from '../../utils/runtime-entity-data-sources';
+import { RuntimeEntityItem, PersistentQueryItem, QueryColumnItem, CategoryValueItem, RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES, RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA } from '../../utils/runtime-entity-data-sources';
 import { QueryFamily, queryFamily } from '../../utils/query-family';
 import { QuerySelectorComponent } from '../../components/query-selector/query-selector.component';
 import { SdTimeFilterToggleComponent } from '../../components/sd-time-filter-toggle/sd-time-filter-toggle.component';
@@ -32,6 +32,8 @@ import { EntitySelectorScopePickerComponent } from '../../components/entity-sele
 import { matchesAttributePath } from '../../utils/widget-data-utils';
 import { KPI_MAX_DECIMAL_PLACES, normalizeKpiDecimalPlaces } from '../../utils/kpi-decimal-places';
 import { columnProbeWindow } from '../../utils/column-probe-window';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 
 /**
  * Data source type for KPI. `'formula'` computes the value from a formula over
@@ -81,6 +83,89 @@ export interface KpiConfigResult extends WidgetConfigResult {
   filters?: FieldFilterDto[];
 }
 
+/** Translation area of the KPI configuration dialog: keys `MM.OCTO_MESHBOARD.KPI_CONFIG.<member>`. */
+export const KPI_CONFIG_I18N_AREA = 'KPI_CONFIG';
+/** English defaults of the KPI configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_KPI_CONFIG_MESSAGES = {
+  dataSource: 'Data Source',
+  runtimeEntity: 'Runtime Entity',
+  query: 'Query',
+  static: 'Static',
+  formula: 'Formula',
+  runtimeEntities: 'Runtime Entities',
+  selectRuntimeEntitiesPlaceholder: 'Select Runtime Entities...',
+  selectRuntimeEntitiesTitle: 'Select Runtime Entities',
+  runtimeEntitiesHint: 'Select the type of Runtime Entities for the data source.',
+  mode: 'Mode',
+  countEntities: 'Count Entities',
+  singleEntityValue: 'Single Entity Value',
+  countModeHint: 'Display the count of all entities of the selected type.',
+  singleModeHint: 'Display a specific attribute value from a single entity.',
+  entity: 'Entity',
+  searchEntityPlaceholder: 'Search for an entity...',
+  selectEntityTitle: 'Select Entity',
+  firstSelectRuntimeEntities: 'First select Runtime Entities...',
+  valueAttribute: 'Value Attribute',
+  searchAttributePlaceholder: 'Search or select an attribute...',
+  loadingAttributes: 'Loading attributes...',
+  valueAttributeHint: 'The attribute path to display as the KPI value.',
+  labelAttribute: 'Label Attribute (optional)',
+  labelAttributeHint: 'Optional attribute to use as a dynamic label.',
+  selectQueryPlaceholder: 'Select a Query...',
+  queryHint: 'Select a query to provide data for this KPI.',
+  queryMode: 'Query Mode',
+  simpleCountHint: 'Shows the total count of query results.',
+  aggregationHint: 'Shows the aggregated value from the query.',
+  groupedAggregationHint: 'Shows the value for a specific category.',
+  valueField: 'Value Field',
+  selectValueFieldPlaceholder: 'Select value field...',
+  loadingColumns: 'Loading columns...',
+  aggregatedValueFieldHint: 'The column containing the aggregated value.',
+  categoryField: 'Category Field',
+  selectCategoryFieldPlaceholder: 'Select category field...',
+  categoryFieldHint: 'The grouping column (e.g., legalEntityType).',
+  categoryValue: 'Category Value',
+  selectCategoryValuePlaceholder: 'Select category value...',
+  loadingValues: 'Loading values...',
+  firstSelectCategoryField: 'First select a category field...',
+  categoryValueHint: 'The specific category to display (e.g., LegalPerson).',
+  numericValueFieldHint: 'The column containing the numeric value.',
+  value: 'Value',
+  staticValuePlaceholder: 'e.g., Fixed text or a variable reference',
+  staticValueHintBefore: 'Enter a static value or reference a MeshBoard variable using',
+  staticValueHintAfter: 'syntax.',
+  outputVariable: 'Output Variable',
+  outputVariablePlaceholder: 'e.g., consumption',
+  outputVariableHint: 'Optional. Publishes the displayed raw value as MeshBoard variable for formulas, texts and filters of other widgets.',
+  displayOptions: 'Display Options',
+  prefix: 'Prefix',
+  prefixPlaceholder: 'e.g., $, EUR...',
+  suffix: 'Suffix',
+  suffixPlaceholder: 'e.g., %, units...',
+  trend: 'Trend',
+  trendNone: 'None',
+  trendUp: 'Up (positive)',
+  trendDown: 'Down (negative)',
+  trendNeutral: 'Neutral',
+  comparisonText: 'Comparison Text',
+  comparisonTextPlaceholder: 'e.g. +3,1% vs. last week',
+  comparisonTextHint: 'Displayed below the value in the trend color. Supports {syntax}',
+  decimalPlaces: 'Decimal Places',
+  automatic: 'Automatic',
+  decimalPlacesHint: 'Fixed number of decimal places for numeric values (0-3). Leave empty for automatic (two for a fractional value, none for a whole number).',
+  filters: 'Filters',
+  filtersHint: 'Define filters to narrow down the data.',
+  queryModeSimpleCount: 'Total Count (Simple Query)',
+  queryModeAggregation: 'Aggregation Value',
+  queryModeGroupedAggregation: 'Grouped Aggregation',
+  invalidVariableName: 'Use letters, digits and underscores only; the name must not start with a digit.',
+  variableExists: 'A MeshBoard variable named "{name}" already exists.',
+  variablePublishedByWidget: 'Widget "{title}" already publishes "{name}".',
+  circularReference: 'Circular reference: the formula depends on this widget\'s own output.',
+  cancel: 'Cancel',
+  save: 'Save',
+};
+
 interface TrendOption {
   value: 'up' | 'down' | 'neutral' | undefined;
   label: string;
@@ -117,35 +202,35 @@ interface TrendOption {
 
         <!-- Data Source Type Selection -->
         <div class="form-field">
-          <label>Data Source</label>
+          <label>{{ texts().dataSource }}</label>
           <div class="mode-toggle">
             <button
               kendoButton
               [fillMode]="dataSourceType === 'runtimeEntity' ? 'solid' : 'outline'"
               [themeColor]="dataSourceType === 'runtimeEntity' ? 'primary' : 'base'"
               (click)="onDataSourceTypeChange('runtimeEntity')">
-              Runtime Entity
+              {{ texts().runtimeEntity }}
             </button>
             <button
               kendoButton
               [fillMode]="dataSourceType === 'persistentQuery' ? 'solid' : 'outline'"
               [themeColor]="dataSourceType === 'persistentQuery' ? 'primary' : 'base'"
               (click)="onDataSourceTypeChange('persistentQuery')">
-              Query
+              {{ texts().query }}
             </button>
             <button
               kendoButton
               [fillMode]="dataSourceType === 'static' ? 'solid' : 'outline'"
               [themeColor]="dataSourceType === 'static' ? 'primary' : 'base'"
               (click)="onDataSourceTypeChange('static')">
-              Static
+              {{ texts().static }}
             </button>
             <button
               kendoButton
               [fillMode]="dataSourceType === 'formula' ? 'solid' : 'outline'"
               [themeColor]="dataSourceType === 'formula' ? 'primary' : 'base'"
               (click)="onDataSourceTypeChange('formula')">
-              Formula
+              {{ texts().formula }}
             </button>
           </div>
         </div>
@@ -156,54 +241,54 @@ interface TrendOption {
         @if (dataSourceType === 'runtimeEntity') {
           <!-- Runtime Entities Selection -->
           <div class="form-field">
-            <label>Runtime Entities</label>
+            <label>{{ texts().runtimeEntities }}</label>
             <mm-ck-type-selector-input
               #ckTypeSelector
-              placeholder="Select Runtime Entities..."
+              [placeholder]="texts().selectRuntimeEntitiesPlaceholder"
               [minSearchLength]="2"
-              dialogTitle="Select Runtime Entities"
+              [dialogTitle]="texts().selectRuntimeEntitiesTitle"
               [ngModel]="selectedCkType"
               (ckTypeSelected)="onCkTypeSelected($event)"
               (ckTypeCleared)="onCkTypeCleared()">
             </mm-ck-type-selector-input>
-            <p class="field-hint">Select the type of Runtime Entities for the data source.</p>
+            <p class="field-hint">{{ texts().runtimeEntitiesHint }}</p>
           </div>
 
           <!-- Mode Selection (Count vs Single Entity) -->
           <div class="form-field">
-            <label>Mode</label>
+            <label>{{ texts().mode }}</label>
             <div class="mode-toggle">
               <button
                 kendoButton
                 [fillMode]="isCountMode ? 'solid' : 'outline'"
                 [themeColor]="isCountMode ? 'primary' : 'base'"
                 (click)="setCountMode(true)">
-                Count Entities
+                {{ texts().countEntities }}
               </button>
               <button
                 kendoButton
                 [fillMode]="!isCountMode ? 'solid' : 'outline'"
                 [themeColor]="!isCountMode ? 'primary' : 'base'"
                 (click)="setCountMode(false)">
-                Single Entity Value
+                {{ texts().singleEntityValue }}
               </button>
             </div>
             <p class="field-hint">
-              {{ isCountMode ? 'Display the count of all entities of the selected type.' : 'Display a specific attribute value from a single entity.' }}
+              {{ isCountMode ? texts().countModeHint : texts().singleModeHint }}
             </p>
           </div>
 
           <!-- Entity Selection (only for single entity mode) -->
           @if (!isCountMode) {
             <div class="form-field" [class.disabled]="!selectedCkType">
-              <label>Entity</label>
+              <label>{{ texts().entity }}</label>
               @if (selectedCkType && entityDataSource) {
                 <mm-entity-select-input
                   #entitySelector
                   [dataSource]="entityDataSource"
                   [dialogDataSource]="entityDialogDataSource"
-                  placeholder="Search for an entity..."
-                  dialogTitle="Select Entity"
+                  [placeholder]="texts().searchEntityPlaceholder"
+                  [dialogTitle]="texts().selectEntityTitle"
                   [minSearchLength]="1"
                   [ngModel]="selectedEntity"
                   (entitySelected)="onEntitySelected($event)"
@@ -212,14 +297,14 @@ interface TrendOption {
               } @else {
                 <kendo-textbox
                   [disabled]="true"
-                  placeholder="First select Runtime Entities...">
+                  [placeholder]="texts().firstSelectRuntimeEntities">
                 </kendo-textbox>
               }
             </div>
 
             <!-- Value Attribute -->
             <div class="form-field" [class.disabled]="!selectedCkType">
-              <label>Value Attribute</label>
+              <label>{{ texts().valueAttribute }}</label>
               @if (selectedCkType && !isLoadingAttributes()) {
                 <kendo-combobox
                   [data]="filteredValueAttributes()"
@@ -229,7 +314,7 @@ interface TrendOption {
                   [(ngModel)]="form.valueAttribute"
                   [filterable]="true"
                   (filterChange)="onValueAttributeFilter($event)"
-                  placeholder="Search or select an attribute...">
+                  [placeholder]="texts().searchAttributePlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="attribute-item">
                       <span class="attribute-path">{{ dataItem.attributePath }}</span>
@@ -238,16 +323,16 @@ interface TrendOption {
                   </ng-template>
                 </kendo-combobox>
               } @else if (isLoadingAttributes()) {
-                <kendo-textbox [disabled]="true" placeholder="Loading attributes..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingAttributes"></kendo-textbox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="First select Runtime Entities..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().firstSelectRuntimeEntities"></kendo-textbox>
               }
-              <p class="field-hint">The attribute path to display as the KPI value.</p>
+              <p class="field-hint">{{ texts().valueAttributeHint }}</p>
             </div>
 
             <!-- Label Attribute -->
             <div class="form-field" [class.disabled]="!selectedCkType">
-              <label>Label Attribute (optional)</label>
+              <label>{{ texts().labelAttribute }}</label>
               @if (selectedCkType && !isLoadingAttributes()) {
                 <kendo-combobox
                   [data]="filteredLabelAttributes()"
@@ -257,7 +342,7 @@ interface TrendOption {
                   [(ngModel)]="form.labelAttribute"
                   [filterable]="true"
                   (filterChange)="onLabelAttributeFilter($event)"
-                  placeholder="Search or select an attribute...">
+                  [placeholder]="texts().searchAttributePlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="attribute-item">
                       <span class="attribute-path">{{ dataItem.attributePath }}</span>
@@ -266,11 +351,11 @@ interface TrendOption {
                   </ng-template>
                 </kendo-combobox>
               } @else if (isLoadingAttributes()) {
-                <kendo-textbox [disabled]="true" placeholder="Loading attributes..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingAttributes"></kendo-textbox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="First select Runtime Entities..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().firstSelectRuntimeEntities"></kendo-textbox>
               }
-              <p class="field-hint">Optional attribute to use as a dynamic label.</p>
+              <p class="field-hint">{{ texts().labelAttributeHint }}</p>
             </div>
           }
         }
@@ -281,13 +366,13 @@ interface TrendOption {
         @if (dataSourceType === 'persistentQuery') {
           <!-- Query Selection -->
           <div class="form-field">
-            <label>Query <span class="required">*</span></label>
+            <label>{{ texts().query }} <span class="required">*</span></label>
             <mm-query-selector
               #querySelector
               [(ngModel)]="selectedPersistentQuery"
               (querySelected)="onQuerySelected($event)"
-              placeholder="Select a Query..."
-              hint="Select a query to provide data for this KPI.">
+              [placeholder]="texts().selectQueryPlaceholder"
+              [hint]="texts().queryHint">
             </mm-query-selector>
           </div>
 
@@ -314,20 +399,21 @@ interface TrendOption {
 
           <!-- Query Mode Selection -->
           <div class="form-field">
-            <label>Query Mode</label>
+            <label>{{ texts().queryMode }}</label>
             <kendo-dropdownlist
-              [data]="queryModeOptions"
+              [data]="queryModeOptions()"
               textField="label"
               valueField="value"
               [valuePrimitive]="true"
               [(ngModel)]="queryMode"
               (valueChange)="onQueryModeChange($event)">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
             <p class="field-hint">
               @switch (queryMode) {
-                @case ('simpleCount') { Shows the total count of query results. }
-                @case ('aggregation') { Shows the aggregated value from the query. }
-                @case ('groupedAggregation') { Shows the value for a specific category. }
+                @case ('simpleCount') { {{ texts().simpleCountHint }} }
+                @case ('aggregation') { {{ texts().aggregationHint }} }
+                @case ('groupedAggregation') { {{ texts().groupedAggregationHint }} }
               }
             </p>
           </div>
@@ -335,7 +421,7 @@ interface TrendOption {
           <!-- Aggregation: Value Field Selection -->
           @if (queryMode === 'aggregation' && selectedPersistentQuery) {
             <div class="form-field">
-              <label>Value Field <span class="required">*</span></label>
+              <label>{{ texts().valueField }} <span class="required">*</span></label>
               @if (!isLoadingQueryColumns) {
                 <kendo-combobox
                   [data]="queryColumns"
@@ -343,7 +429,7 @@ interface TrendOption {
                   [valueField]="'attributePath'"
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryValueField"
-                  placeholder="Select value field...">
+                  [placeholder]="texts().selectValueFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -352,16 +438,16 @@ interface TrendOption {
                   </ng-template>
                 </kendo-combobox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="Loading columns..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingColumns"></kendo-textbox>
               }
-              <p class="field-hint">The column containing the aggregated value.</p>
+              <p class="field-hint">{{ texts().aggregatedValueFieldHint }}</p>
             </div>
           }
 
           <!-- Grouped Aggregation: Category and Value Field Selection -->
           @if (queryMode === 'groupedAggregation' && selectedPersistentQuery) {
             <div class="form-field">
-              <label>Category Field <span class="required">*</span></label>
+              <label>{{ texts().categoryField }} <span class="required">*</span></label>
               @if (!isLoadingQueryColumns) {
                 <kendo-combobox
                   [data]="queryColumns"
@@ -370,7 +456,7 @@ interface TrendOption {
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryCategoryField"
                   (valueChange)="onCategoryFieldChange($event)"
-                  placeholder="Select category field...">
+                  [placeholder]="texts().selectCategoryFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -379,13 +465,13 @@ interface TrendOption {
                   </ng-template>
                 </kendo-combobox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="Loading columns..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingColumns"></kendo-textbox>
               }
-              <p class="field-hint">The grouping column (e.g., legalEntityType).</p>
+              <p class="field-hint">{{ texts().categoryFieldHint }}</p>
             </div>
 
             <div class="form-field" [class.disabled]="!form.queryCategoryField">
-              <label>Category Value <span class="required">*</span></label>
+              <label>{{ texts().categoryValue }} <span class="required">*</span></label>
               @if (!isLoadingCategoryValues && form.queryCategoryField) {
                 <kendo-combobox
                   [data]="categoryValues"
@@ -393,18 +479,18 @@ interface TrendOption {
                   [valueField]="'value'"
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryCategoryValue"
-                  placeholder="Select category value...">
+                  [placeholder]="texts().selectCategoryValuePlaceholder">
                 </kendo-combobox>
               } @else if (isLoadingCategoryValues) {
-                <kendo-textbox [disabled]="true" placeholder="Loading values..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingValues"></kendo-textbox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="First select a category field..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().firstSelectCategoryField"></kendo-textbox>
               }
-              <p class="field-hint">The specific category to display (e.g., LegalPerson).</p>
+              <p class="field-hint">{{ texts().categoryValueHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Value Field <span class="required">*</span></label>
+              <label>{{ texts().valueField }} <span class="required">*</span></label>
               @if (!isLoadingQueryColumns) {
                 <kendo-combobox
                   [data]="queryColumns"
@@ -412,7 +498,7 @@ interface TrendOption {
                   [valueField]="'attributePath'"
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryValueField"
-                  placeholder="Select value field...">
+                  [placeholder]="texts().selectValueFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -421,9 +507,9 @@ interface TrendOption {
                   </ng-template>
                 </kendo-combobox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="Loading columns..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingColumns"></kendo-textbox>
               }
-              <p class="field-hint">The column containing the numeric value.</p>
+              <p class="field-hint">{{ texts().numericValueFieldHint }}</p>
             </div>
           }
         }
@@ -433,12 +519,12 @@ interface TrendOption {
         <!-- ============================================================ -->
         @if (dataSourceType === 'static') {
           <div class="form-field">
-            <label>Value <span class="required">*</span></label>
+            <label>{{ texts().value }} <span class="required">*</span></label>
             <kendo-textbox
               [(ngModel)]="form.staticValue"
-              placeholder="e.g., Fixed text or a variable reference">
+              [placeholder]="texts().staticValuePlaceholder">
             </kendo-textbox>
-            <p class="field-hint">Enter a static value or reference a MeshBoard variable using <code>{{variableSyntaxHint}}</code> syntax.</p>
+            <p class="field-hint">{{ texts().staticValueHintBefore }} <code>{{variableSyntaxHint}}</code> {{ texts().staticValueHintAfter }}</p>
           </div>
         }
 
@@ -455,12 +541,12 @@ interface TrendOption {
 
         <!-- Output Variable -->
         <div class="form-field">
-          <label>Output Variable</label>
-          <kendo-textbox [(ngModel)]="form.outputVariableName" placeholder="e.g., consumption"></kendo-textbox>
+          <label>{{ texts().outputVariable }}</label>
+          <kendo-textbox [(ngModel)]="form.outputVariableName" [placeholder]="texts().outputVariablePlaceholder"></kendo-textbox>
           @if (outputVariableError) {
             <p class="field-error">{{ outputVariableError }}</p>
           } @else {
-            <p class="field-hint">Optional. Publishes the displayed raw value as MeshBoard variable for formulas, texts and filters of other widgets.</p>
+            <p class="field-hint">{{ texts().outputVariableHint }}</p>
           }
           @if (cycleError) {
             <p class="field-error">{{ cycleError }}</p>
@@ -469,42 +555,43 @@ interface TrendOption {
 
         <!-- Display Options -->
         <div class="form-section">
-          <h4>Display Options</h4>
+          <h4>{{ texts().displayOptions }}</h4>
 
           <div class="form-row">
             <div class="form-field flex-1">
-              <label>Prefix</label>
+              <label>{{ texts().prefix }}</label>
               <kendo-textbox
                 [(ngModel)]="form.prefix"
-                placeholder="e.g., $, EUR...">
+                [placeholder]="texts().prefixPlaceholder">
               </kendo-textbox>
             </div>
             <div class="form-field flex-1">
-              <label>Suffix</label>
+              <label>{{ texts().suffix }}</label>
               <kendo-textbox
                 [(ngModel)]="form.suffix"
-                placeholder="e.g., %, units...">
+                [placeholder]="texts().suffixPlaceholder">
               </kendo-textbox>
             </div>
           </div>
 
           <div class="form-field">
-            <label>Trend</label>
+            <label>{{ texts().trend }}</label>
             <kendo-dropdownlist
-              [data]="trendOptions"
+              [data]="trendOptions()"
               textField="label"
               valueField="value"
               [valuePrimitive]="true"
               [(ngModel)]="form.trend">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
           </div>
           <div class="form-field">
-            <label>Comparison Text</label>
-            <kendo-textbox [(ngModel)]="form.comparisonText" placeholder="e.g. +3,1% vs. last week"></kendo-textbox>
-            <p class="section-hint">Displayed below the value in the trend color. Supports {{ variableSyntaxHint }}</p>
+            <label>{{ texts().comparisonText }}</label>
+            <kendo-textbox [(ngModel)]="form.comparisonText" [placeholder]="texts().comparisonTextPlaceholder"></kendo-textbox>
+            <p class="section-hint">{{ comparisonTextHint() }}</p>
           </div>
           <div class="form-field">
-            <label>Decimal Places</label>
+            <label>{{ texts().decimalPlaces }}</label>
             <kendo-numerictextbox
               [(ngModel)]="form.decimalPlaces"
               [min]="0"
@@ -512,17 +599,17 @@ interface TrendOption {
               [step]="1"
               [decimals]="0"
               format="n0"
-              placeholder="Automatic">
+              [placeholder]="texts().automatic">
             </kendo-numerictextbox>
-            <p class="section-hint">Fixed number of decimal places for numeric values (0-3). Leave empty for automatic (two for a fractional value, none for a whole number).</p>
+            <p class="section-hint">{{ texts().decimalPlacesHint }}</p>
           </div>
         </div>
 
         <!-- Filters Section -->
         @if (dataSourceType === 'runtimeEntity' ? selectedCkType?.rtCkTypeId : selectedPersistentQuery?.queryCkTypeId) {
           <div class="form-section">
-            <h4>Filters</h4>
-            <p class="section-hint">Define filters to narrow down the data.</p>
+            <h4>{{ texts().filters }}</h4>
+            <p class="section-hint">{{ texts().filtersHint }}</p>
             <mm-field-filter-editor
               [ckTypeId]="(dataSourceType === 'runtimeEntity' ? selectedCkType?.rtCkTypeId : selectedPersistentQuery?.queryCkTypeId) ?? undefined"
               [filters]="filters"
@@ -535,13 +622,13 @@ interface TrendOption {
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -715,6 +802,16 @@ export class KpiConfigDialogComponent implements OnInit {
   private readonly expressionEvaluator = inject(ExpressionEvaluatorService);
   private readonly windowRef = inject(WindowRef);
 
+  /** Texts in the host's language (English without a host translation). */
+  protected readonly texts: Signal<typeof DEFAULT_KPI_CONFIG_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
+
+  constructor() {
+    // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
+    this.texts = injectMeshBoardTexts(KPI_CONFIG_I18N_AREA, DEFAULT_KPI_CONFIG_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
+  }
+
   @ViewChild('ckTypeSelector') ckTypeSelectorInput?: CkTypeSelectorInputComponent;
   @ViewChild('entitySelector') entitySelectorInput?: EntitySelectInputComponent;
   @ViewChild('querySelector') querySelector?: QuerySelectorComponent;
@@ -870,15 +967,15 @@ export class KpiConfigDialogComponent implements OnInit {
     const name = this.form.outputVariableName.trim();
     if (!name) return null;
     if (!this.variableService.isValidVariableName(name)) {
-      return 'Use letters, digits and underscores only; the name must not start with a digit.';
+      return this.texts().invalidVariableName;
     }
     if ((this.meshBoardStateService.meshBoardConfig().variables ?? []).some(v => v.name === name)) {
-      return `A MeshBoard variable named "${name}" already exists.`;
+      return formatMeshBoardMessage(this.texts().variableExists, { name });
     }
     const otherProducer = this.meshBoardStateService.widgets().find(w =>
       w.id !== this.initialWidgetId && w.type === 'kpi' && (w as KpiWidgetConfig).outputVariableName?.trim() === name);
     if (otherProducer) {
-      return `Widget "${otherProducer.title}" already publishes "${name}".`;
+      return formatMeshBoardMessage(this.texts().variablePublishedByWidget, { title: otherProducer.title, name });
     }
     return null;
   }
@@ -900,7 +997,7 @@ export class KpiConfigDialogComponent implements OnInit {
       : [...widgets, pending];
     const configuredNames = (this.meshBoardStateService.meshBoardConfig().variables ?? []).map(v => v.name);
     return findVariableCycles(pendingWidgets, configuredNames).has(widgetId)
-      ? 'Circular reference: the formula depends on this widget\'s own output.'
+      ? this.texts().circularReference
       : null;
   }
 
@@ -910,18 +1007,23 @@ export class KpiConfigDialogComponent implements OnInit {
     return KPI_MAX_DECIMAL_PLACES;
   }
 
-  trendOptions: TrendOption[] = [
-    { value: undefined, label: 'None' },
-    { value: 'up', label: 'Up (positive)' },
-    { value: 'down', label: 'Down (negative)' },
-    { value: 'neutral', label: 'Neutral' }
-  ];
+  /** Hint below the comparison text, with the variable syntax filled in. */
+  protected comparisonTextHint(): string {
+    return formatMeshBoardMessage(this.texts().comparisonTextHint, { syntax: this.variableSyntaxHint });
+  }
 
-  queryModeOptions = [
-    { value: 'simpleCount' as KpiQueryMode, label: 'Total Count (Simple Query)' },
-    { value: 'aggregation' as KpiQueryMode, label: 'Aggregation Value' },
-    { value: 'groupedAggregation' as KpiQueryMode, label: 'Grouped Aggregation' }
-  ];
+  readonly trendOptions = computed<TrendOption[]>(() => [
+    { value: undefined, label: this.texts().trendNone },
+    { value: 'up', label: this.texts().trendUp },
+    { value: 'down', label: this.texts().trendDown },
+    { value: 'neutral', label: this.texts().trendNeutral }
+  ]);
+
+  readonly queryModeOptions = computed(() => [
+    { value: 'simpleCount' as KpiQueryMode, label: this.texts().queryModeSimpleCount },
+    { value: 'aggregation' as KpiQueryMode, label: this.texts().queryModeAggregation },
+    { value: 'groupedAggregation' as KpiQueryMode, label: this.texts().queryModeGroupedAggregation }
+  ]);
 
   get isValid(): boolean {
     if (this.outputVariableError) return false;
@@ -1090,7 +1192,8 @@ export class KpiConfigDialogComponent implements OnInit {
     );
     this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
       this.getEntitiesByCkTypeGQL,
-      ckType.rtCkTypeId
+      ckType.rtCkTypeId,
+      () => this.columnTexts()
     );
 
     // Load available attributes for this CK type (fullName is required for the GraphQL query)

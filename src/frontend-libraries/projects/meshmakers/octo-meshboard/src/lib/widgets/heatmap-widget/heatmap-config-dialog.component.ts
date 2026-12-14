@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, computed, Signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -21,6 +21,81 @@ import { QuerySelectorComponent } from '../../components/query-selector/query-se
 import { SdTimeFilterToggleComponent } from '../../components/sd-time-filter-toggle/sd-time-filter-toggle.component';
 import { EntitySelectorScopePickerComponent } from '../../components/entity-selector-scope-picker/entity-selector-scope-picker.component';
 import { columnProbeWindow } from '../../utils/column-probe-window';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the heatmap configuration dialog: keys `MM.OCTO_MESHBOARD.HEATMAP_CONFIG.<member>`. */
+export const HEATMAP_CONFIG_I18N_AREA = 'HEATMAP_CONFIG';
+/** English defaults of the heatmap configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_HEATMAP_CONFIG_MESSAGES = {
+  dataSource: 'Data Source',
+  queryLabel: 'Query',
+  selectQueryPlaceholder: 'Select a Query...',
+  fieldMapping: 'Field Mapping',
+  selectDateTimeFieldPlaceholder: 'Select date/time field...',
+  aggregation: 'Aggregation',
+  filters: 'Filters',
+  filtersHint: 'Define filters to narrow down the data.',
+  showLegend: 'Show Legend',
+  legendPosition: 'Legend Position',
+  legendTop: 'Top',
+  legendBottom: 'Bottom',
+  legendLeft: 'Left',
+  legendRight: 'Right',
+  cancel: 'Cancel',
+  save: 'Save',
+  queryHint: 'Select a query containing datetime data for the heatmap.',
+  ownTimeWindow: 'Own time window (instead of the board time filter)',
+  last: 'Last',
+  unit: 'Unit',
+  timeWindowHint: 'The widget always shows this rolling window (e.g. the last 30 days) and ignores the board time filter. The window is shown in the widget.',
+  dateTimeField: 'Date/Time Field',
+  dateTimeFieldHint: 'The datetime field used to group data into day/hour buckets.',
+  dateTimeEndField: 'Date/Time End Field',
+  selectEndFieldPlaceholder: 'Select end field (optional)...',
+  dateTimeEndFieldHint: 'Optional: end-of-interval field (e.g. timeRange.to). When set, sub-hour intervals are auto-detected.',
+  timestampIsBucketEnd: 'Date marks the end of a bucket (rollup archives)',
+  bucketWidthMinutes: 'Bucket width (minutes)',
+  bucketWidthHint: 'Each row is moved back by this width to its bucket start before it is put into an hour, so the bucket ending at 09:00 counts for 08:00.',
+  valueField: 'Value Field',
+  selectValueFieldOptionalPlaceholder: 'Select value field (optional)...',
+  valueFieldHint: 'Numeric field to aggregate. Leave empty for count aggregation.',
+  aggregationHint: 'How to aggregate values within each time slot.',
+  weightField: 'Weight Field',
+  selectWeightFieldPlaceholder: 'Select weight (count) field...',
+  weightFieldHint: 'Cell = sum of the value field / sum of this field, e.g. value_sum / value_count of a rollup. A cell without rows stays empty.',
+  displayOptions: 'Display Options',
+  colorMode: 'Color Mode',
+  colorModeHint: 'Gradient colors relative to the data\'s min/max. Threshold colors each cell against an expected count: equal = green, below (incl. empty) = amber, above = red.',
+  colorScheme: 'Color Scheme',
+  targetValue: 'Target Value',
+  targetValuePlaceholder: 'Auto (number of scoped sources)',
+  targetValueHint: 'Expected value per cell. Leave empty to auto-derive it from the number of asset-scoped sources (e.g. the EnergyMeasurements under the picked MeteringPoint), which requires a "Scope to entity selector" binding above.',
+  decimalPlaces: 'Decimal Places',
+  decimalPlacesHint: 'Number of decimal places for displayed values (0-6).',
+  compactNumbers: 'Compact Numbers (SI: 32k, 1.5M, 3G)',
+  valueScale: 'Value Scale',
+  valueScaleHint: 'If values are already in thousands (k), select ×1000 so 13.000 displays as 13M.',
+  aggregationCount: 'Count (number of rows)',
+  aggregationSum: 'Sum (total of values)',
+  aggregationAvg: 'Average (mean of values)',
+  aggregationWeightedAvg: 'Weighted mean (sum of values / sum of weights)',
+  unitHours: 'Hours',
+  unitDays: 'Days',
+  unitWeeks: 'Weeks',
+  unitMonths: 'Months',
+  colorModeGradient: 'Gradient',
+  colorModeThreshold: 'Threshold',
+  schemeGreen: 'Green',
+  schemeRedGreen: 'Red-Green',
+  schemeBlue: 'Blue',
+  schemeHeat: 'Heat',
+  multiplierAsIs: 'As-is (×1)',
+  multiplierThousands: 'Values are in k (×1000)',
+  multiplierMillions: 'Values are in M (×1000000)',
+  weightedMeanNeedsFields: 'Weighted mean needs a value field and a weight field.',
+  enterBucketWidth: 'Enter the bucket width in whole minutes.',
+  enterTimeWindow: 'Enter the time window as a whole number greater than 0.',
+};
 
 /**
  * Configuration result from the Heatmap dialog
@@ -78,16 +153,16 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
 
         <!-- Data Source Section -->
         <div class="config-section">
-          <h3 class="section-title">Data Source</h3>
+          <h3 class="section-title">{{ texts().dataSource }}</h3>
 
           <div class="form-field">
-            <label>Query <span class="required">*</span></label>
+            <label>{{ texts().queryLabel }} <span class="required">*</span></label>
             <mm-query-selector
               #querySelector
               [(ngModel)]="selectedPersistentQuery"
               (querySelected)="onQuerySelected($event)"
-              placeholder="Select a Query..."
-              hint="Select a query containing datetime data for the heatmap.">
+              [placeholder]="texts().selectQueryPlaceholder"
+              [hint]="texts().queryHint">
             </mm-query-selector>
           </div>
 
@@ -95,13 +170,13 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.useTimeWindow" kendoCheckBox />
-                Own time window (instead of the board time filter)
+                {{ texts().ownTimeWindow }}
               </label>
             </div>
             @if (form.useTimeWindow) {
               <div class="form-row">
                 <div class="form-field">
-                  <label>Last <span class="required">*</span></label>
+                  <label>{{ texts().last }} <span class="required">*</span></label>
                   <kendo-numerictextbox
                     [(ngModel)]="form.timeWindowValue"
                     [min]="1"
@@ -111,17 +186,18 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                   </kendo-numerictextbox>
                 </div>
                 <div class="form-field">
-                  <label>Unit</label>
+                  <label>{{ texts().unit }}</label>
                   <kendo-dropdownlist
-                    [data]="timeWindowUnitOptions"
+                    [data]="timeWindowUnitOptions()"
                     [textField]="'label'"
                     [valueField]="'value'"
                     [valuePrimitive]="true"
                     [(ngModel)]="form.timeWindowUnit">
+                    <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                   </kendo-dropdownlist>
                 </div>
               </div>
-              <p class="field-hint">The widget always shows this rolling window (e.g. the last 30 days) and ignores the board time filter. The window is shown in the widget.</p>
+              <p class="field-hint">{{ texts().timeWindowHint }}</p>
             }
           }
 
@@ -142,17 +218,17 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
         <!-- Field Mapping Section -->
         @if (selectedPersistentQuery && queryColumns.length > 0) {
           <div class="config-section">
-            <h3 class="section-title">Field Mapping</h3>
+            <h3 class="section-title">{{ texts().fieldMapping }}</h3>
 
             <div class="form-field">
-              <label>Date/Time Field <span class="required">*</span></label>
+              <label>{{ texts().dateTimeField }} <span class="required">*</span></label>
               <kendo-combobox
                 [data]="dateTimeColumns"
                 [textField]="'attributePath'"
                 [valueField]="'attributePath'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.dateField"
-                placeholder="Select date/time field...">
+                [placeholder]="texts().selectDateTimeFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -160,11 +236,11 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">The datetime field used to group data into day/hour buckets.</p>
+              <p class="field-hint">{{ texts().dateTimeFieldHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Date/Time End Field</label>
+              <label>{{ texts().dateTimeEndField }}</label>
               <kendo-combobox
                 [data]="dateTimeColumns"
                 [textField]="'attributePath'"
@@ -172,7 +248,7 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                 [valuePrimitive]="true"
                 [(ngModel)]="form.dateEndField"
                 [clearButton]="true"
-                placeholder="Select end field (optional)...">
+                [placeholder]="texts().selectEndFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -180,19 +256,19 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Optional: end-of-interval field (e.g. timeRange.to). When set, sub-hour intervals are auto-detected.</p>
+              <p class="field-hint">{{ texts().dateTimeEndFieldHint }}</p>
             </div>
 
             @if (!form.dateEndField) {
               <div class="form-field checkbox-field">
                 <label>
                   <input type="checkbox" [(ngModel)]="form.timestampIsBucketEnd" kendoCheckBox />
-                  Date marks the end of a bucket (rollup archives)
+                  {{ texts().timestampIsBucketEnd }}
                 </label>
               </div>
               @if (form.timestampIsBucketEnd) {
                 <div class="form-field">
-                  <label>Bucket width (minutes) <span class="required">*</span></label>
+                  <label>{{ texts().bucketWidthMinutes }} <span class="required">*</span></label>
                   <kendo-numerictextbox
                     [(ngModel)]="form.bucketWidthMinutes"
                     [min]="1"
@@ -200,13 +276,13 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                     [decimals]="0"
                     format="n0">
                   </kendo-numerictextbox>
-                  <p class="field-hint">Each row is moved back by this width to its bucket start before it is put into an hour, so the bucket ending at 09:00 counts for 08:00.</p>
+                  <p class="field-hint">{{ texts().bucketWidthHint }}</p>
                 </div>
               }
             }
 
             <div class="form-field">
-              <label>Value Field</label>
+              <label>{{ texts().valueField }}</label>
               <kendo-combobox
                 [data]="numericColumns"
                 [textField]="'attributePath'"
@@ -214,7 +290,7 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                 [valuePrimitive]="true"
                 [(ngModel)]="form.valueField"
                 [clearButton]="true"
-                placeholder="Select value field (optional)...">
+                [placeholder]="texts().selectValueFieldOptionalPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -222,24 +298,25 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Numeric field to aggregate. Leave empty for count aggregation.</p>
+              <p class="field-hint">{{ texts().valueFieldHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Aggregation</label>
+              <label>{{ texts().aggregation }}</label>
               <kendo-dropdownlist
-                [data]="aggregationOptions"
+                [data]="aggregationOptions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.aggregation">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
-              <p class="field-hint">How to aggregate values within each time slot.</p>
+              <p class="field-hint">{{ texts().aggregationHint }}</p>
             </div>
 
             @if (form.aggregation === 'weightedAvg') {
               <div class="form-field">
-                <label>Weight Field <span class="required">*</span></label>
+                <label>{{ texts().weightField }} <span class="required">*</span></label>
                 <kendo-combobox
                   [data]="numericColumns"
                   [textField]="'attributePath'"
@@ -247,7 +324,7 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                   [valuePrimitive]="true"
                   [(ngModel)]="form.weightField"
                   [clearButton]="true"
-                  placeholder="Select weight (count) field...">
+                  [placeholder]="texts().selectWeightFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -255,7 +332,7 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                     </div>
                   </ng-template>
                 </kendo-combobox>
-                <p class="field-hint">Cell = sum of the value field / sum of this field, e.g. value_sum / value_count of a rollup. A cell without rows stays empty.</p>
+                <p class="field-hint">{{ texts().weightFieldHint }}</p>
               </div>
             }
           </div>
@@ -264,8 +341,8 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
         <!-- Filters Section -->
         @if (selectedPersistentQuery?.queryCkTypeId) {
           <div class="config-section">
-            <h3 class="section-title">Filters</h3>
-            <p class="section-hint">Define filters to narrow down the data.</p>
+            <h3 class="section-title">{{ texts().filters }}</h3>
+            <p class="section-hint">{{ texts().filtersHint }}</p>
             <mm-field-filter-editor
               [ckTypeId]="selectedPersistentQuery?.queryCkTypeId ?? undefined"
               [filters]="filters"
@@ -278,12 +355,12 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
 
         <!-- Display Options Section -->
         <div class="config-section">
-          <h3 class="section-title">Display Options</h3>
+          <h3 class="section-title">{{ texts().displayOptions }}</h3>
 
           <div class="form-field">
-            <label>Color Mode</label>
+            <label>{{ texts().colorMode }}</label>
             <div class="color-scheme-grid">
-              @for (mode of colorModeOptions; track mode.value) {
+              @for (mode of colorModeOptions(); track mode.value) {
                 <label class="radio-label">
                   <input type="radio"
                          name="colorMode"
@@ -294,17 +371,14 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
                 </label>
               }
             </div>
-            <p class="field-hint">
-              Gradient colors relative to the data's min/max. Threshold colors each cell
-              against an expected count: equal = green, below (incl. empty) = amber, above = red.
-            </p>
+            <p class="field-hint">{{ texts().colorModeHint }}</p>
           </div>
 
           @if (form.colorMode === 'gradient') {
             <div class="form-field">
-              <label>Color Scheme</label>
+              <label>{{ texts().colorScheme }}</label>
               <div class="color-scheme-grid">
-                @for (scheme of colorSchemeOptions; track scheme.value) {
+                @for (scheme of colorSchemeOptions(); track scheme.value) {
                   <label class="radio-label">
                     <input type="radio"
                            name="colorScheme"
@@ -321,25 +395,21 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
             </div>
           } @else {
             <div class="form-field">
-              <label>Target Value</label>
+              <label>{{ texts().targetValue }}</label>
               <kendo-numerictextbox
                 [(ngModel)]="form.thresholdTarget"
                 [min]="0"
                 [step]="1"
                 [decimals]="0"
                 format="n0"
-                placeholder="Auto (number of scoped sources)">
+                [placeholder]="texts().targetValuePlaceholder">
               </kendo-numerictextbox>
-              <p class="field-hint">
-                Expected value per cell. Leave empty to auto-derive it from the number of
-                asset-scoped sources (e.g. the EnergyMeasurements under the picked MeteringPoint),
-                which requires a "Scope to entity selector" binding above.
-              </p>
+              <p class="field-hint">{{ texts().targetValueHint }}</p>
             </div>
           }
 
           <div class="form-field">
-            <label>Decimal Places</label>
+            <label>{{ texts().decimalPlaces }}</label>
             <kendo-numerictextbox
               [(ngModel)]="form.decimalPlaces"
               [min]="0"
@@ -348,29 +418,30 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
               [decimals]="0"
               format="n0">
             </kendo-numerictextbox>
-            <p class="field-hint">Number of decimal places for displayed values (0-6).</p>
+            <p class="field-hint">{{ texts().decimalPlacesHint }}</p>
           </div>
 
           <div class="form-row">
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.compactNumbers" kendoCheckBox />
-                Compact Numbers (SI: 32k, 1.5M, 3G)
+                {{ texts().compactNumbers }}
               </label>
             </div>
           </div>
 
           @if (form.compactNumbers) {
             <div class="form-field">
-              <label>Value Scale</label>
+              <label>{{ texts().valueScale }}</label>
               <kendo-dropdownlist
-                [data]="valueMultiplierOptions"
+                [data]="valueMultiplierOptions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.valueMultiplier">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
-              <p class="field-hint">If values are already in thousands (k), select ×1000 so 13.000 displays as 13M.</p>
+              <p class="field-hint">{{ texts().valueScaleHint }}</p>
             </div>
           }
 
@@ -378,20 +449,21 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.showLegend" kendoCheckBox />
-                Show Legend
+                {{ texts().showLegend }}
               </label>
             </div>
           </div>
 
           @if (form.showLegend) {
             <div class="form-field">
-              <label>Legend Position</label>
+              <label>{{ texts().legendPosition }}</label>
               <kendo-dropdownlist
-                [data]="legendPositions"
+                [data]="legendPositions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.legendPosition">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
             </div>
           }
@@ -403,13 +475,13 @@ export interface HeatmapConfigResult extends WidgetConfigResult {
       }
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -554,6 +626,14 @@ export class HeatmapConfigDialogComponent implements OnInit {
   private readonly stateService = inject(MeshBoardStateService);
   private readonly windowRef = inject(WindowRef);
 
+  /** Texts in the host's language (English without a host translation). */
+  protected readonly texts: Signal<typeof DEFAULT_HEATMAP_CONFIG_MESSAGES>;
+
+  constructor() {
+    // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
+    this.texts = injectMeshBoardTexts(HEATMAP_CONFIG_I18N_AREA, DEFAULT_HEATMAP_CONFIG_MESSAGES);
+  }
+
   @ViewChild('querySelector') querySelector?: QuerySelectorComponent;
 
   // Initial values for editing
@@ -597,49 +677,64 @@ export class HeatmapConfigDialogComponent implements OnInit {
   filterVariables: FilterVariable[] = [];
 
   // Aggregation options
-  aggregationOptions = [
-    { value: 'count', label: 'Count (number of rows)' },
-    { value: 'sum', label: 'Sum (total of values)' },
-    { value: 'avg', label: 'Average (mean of values)' },
-    { value: 'weightedAvg', label: 'Weighted mean (sum of values / sum of weights)' }
-  ];
+  readonly aggregationOptions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'count', label: t.aggregationCount },
+      { value: 'sum', label: t.aggregationSum },
+      { value: 'avg', label: t.aggregationAvg },
+      { value: 'weightedAvg', label: t.aggregationWeightedAvg }
+    ];
+  });
 
   // Own time window units (AB#7956)
-  timeWindowUnitOptions: { value: RelativeTimeUnit; label: string }[] = [
-    { value: 'hours', label: 'Hours' },
-    { value: 'days', label: 'Days' },
-    { value: 'weeks', label: 'Weeks' },
-    { value: 'months', label: 'Months' }
-  ];
+  readonly timeWindowUnitOptions = computed<{ value: RelativeTimeUnit; label: string }[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'hours', label: t.unitHours },
+      { value: 'days', label: t.unitDays },
+      { value: 'weeks', label: t.unitWeeks },
+      { value: 'months', label: t.unitMonths }
+    ];
+  });
 
   // Color mode options
-  colorModeOptions = [
-    { value: 'gradient' as HeatmapColorMode, label: 'Gradient' },
-    { value: 'threshold' as HeatmapColorMode, label: 'Threshold' }
-  ];
+  readonly colorModeOptions = computed(() => [
+    { value: 'gradient' as HeatmapColorMode, label: this.texts().colorModeGradient },
+    { value: 'threshold' as HeatmapColorMode, label: this.texts().colorModeThreshold }
+  ]);
 
   // Color scheme options
-  colorSchemeOptions = [
-    { value: 'green' as HeatmapColorScheme, label: 'Green', previewColor: '#66bb6a' },
-    { value: 'redGreen' as HeatmapColorScheme, label: 'Red-Green', previewColor: '#aed581' },
-    { value: 'blue' as HeatmapColorScheme, label: 'Blue', previewColor: '#42a5f5' },
-    { value: 'heat' as HeatmapColorScheme, label: 'Heat', previewColor: '#ff9800' }
-  ];
+  readonly colorSchemeOptions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'green' as HeatmapColorScheme, label: t.schemeGreen, previewColor: '#66bb6a' },
+      { value: 'redGreen' as HeatmapColorScheme, label: t.schemeRedGreen, previewColor: '#aed581' },
+      { value: 'blue' as HeatmapColorScheme, label: t.schemeBlue, previewColor: '#42a5f5' },
+      { value: 'heat' as HeatmapColorScheme, label: t.schemeHeat, previewColor: '#ff9800' }
+    ];
+  });
 
   // Value multiplier options
-  valueMultiplierOptions = [
-    { value: 1, label: 'As-is (×1)' },
-    { value: 1000, label: 'Values are in k (×1000)' },
-    { value: 1000000, label: 'Values are in M (×1000000)' }
-  ];
+  readonly valueMultiplierOptions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 1, label: t.multiplierAsIs },
+      { value: 1000, label: t.multiplierThousands },
+      { value: 1000000, label: t.multiplierMillions }
+    ];
+  });
 
   // Legend position options
-  legendPositions = [
-    { value: 'top', label: 'Top' },
-    { value: 'bottom', label: 'Bottom' },
-    { value: 'left', label: 'Left' },
-    { value: 'right', label: 'Right' }
-  ];
+  readonly legendPositions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'top', label: t.legendTop },
+      { value: 'bottom', label: t.legendBottom },
+      { value: 'left', label: t.legendLeft },
+      { value: 'right', label: t.legendRight }
+    ];
+  });
 
   // Form
   form = {
@@ -670,13 +765,13 @@ export class HeatmapConfigDialogComponent implements OnInit {
   /** Why the AB#7956 options block saving, or `null`. */
   get optionsError(): string | null {
     if (this.form.aggregation === 'weightedAvg' && (!this.form.valueField || !this.form.weightField)) {
-      return 'Weighted mean needs a value field and a weight field.';
+      return this.texts().weightedMeanNeedsFields;
     }
     if (this.form.timestampIsBucketEnd && !this.form.dateEndField && !isPositiveInteger(this.form.bucketWidthMinutes)) {
-      return 'Enter the bucket width in whole minutes.';
+      return this.texts().enterBucketWidth;
     }
     if (this.form.useTimeWindow && this.selectedQueryFamily !== 'runtime' && !isPositiveInteger(this.form.timeWindowValue)) {
-      return 'Enter the time window as a whole number greater than 0.';
+      return this.texts().enterTimeWindow;
     }
     return null;
   }

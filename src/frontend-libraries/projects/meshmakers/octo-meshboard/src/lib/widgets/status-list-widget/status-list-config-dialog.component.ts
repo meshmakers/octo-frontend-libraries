@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -6,6 +6,30 @@ import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
 import { ItemLocalizedTexts, localizedItemTexts } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the status list configuration dialog: keys `MM.OCTO_MESHBOARD.STATUS_LIST_CONFIG.<member>`. */
+export const STATUS_LIST_CONFIG_I18N_AREA = 'STATUS_LIST_CONFIG';
+/** English defaults of the status list configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_STATUS_LIST_CONFIG_MESSAGES = {
+  entityType: 'Entity Type',
+  entityTypePlaceholder: 'e.g. System.Communication/Adapter',
+  entityTypeHint: 'Full CK type ID',
+  labelField: 'Label Field',
+  labelFieldPlaceholder: 'e.g. name',
+  labelFieldHint: 'Attribute name for the item label',
+  statusField: 'Status Field',
+  statusFieldPlaceholder: 'e.g. complianceStatus',
+  statusFieldHint: 'Attribute name for the status value (enum)',
+  statusColorsSection: 'Status Colors',
+  statusColorsHint: 'Map status values to badge colors and labels.',
+  statusValuePlaceholder: 'Status value',
+  badgeLabelPlaceholder: 'Badge label',
+  remove: 'Remove',
+  addStatusColor: '+ Add Status Color',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 export interface StatusListConfigResult extends WidgetConfigResult {
   ckTypeId: string;
@@ -22,41 +46,41 @@ export interface StatusListConfigResult extends WidgetConfigResult {
     <div class="config-container">
       <div class="config-form">
         <div class="form-field">
-          <label>Entity Type <span class="required">*</span></label>
-          <kendo-textbox [(ngModel)]="form.ckTypeId" placeholder="e.g. Environment/ComplianceRecord"></kendo-textbox>
-          <p class="field-hint">Full CK type ID</p>
+          <label>{{ texts().entityType }} <span class="required">*</span></label>
+          <kendo-textbox [(ngModel)]="form.ckTypeId" [placeholder]="texts().entityTypePlaceholder"></kendo-textbox>
+          <p class="field-hint">{{ texts().entityTypeHint }}</p>
         </div>
 
         <div class="form-field">
-          <label>Label Field <span class="required">*</span></label>
-          <kendo-textbox [(ngModel)]="form.labelField" placeholder="e.g. name"></kendo-textbox>
-          <p class="field-hint">Attribute name for the item label</p>
+          <label>{{ texts().labelField }} <span class="required">*</span></label>
+          <kendo-textbox [(ngModel)]="form.labelField" [placeholder]="texts().labelFieldPlaceholder"></kendo-textbox>
+          <p class="field-hint">{{ texts().labelFieldHint }}</p>
         </div>
 
         <div class="form-field">
-          <label>Status Field <span class="required">*</span></label>
-          <kendo-textbox [(ngModel)]="form.statusField" placeholder="e.g. complianceStatus"></kendo-textbox>
-          <p class="field-hint">Attribute name for the status value (enum)</p>
+          <label>{{ texts().statusField }} <span class="required">*</span></label>
+          <kendo-textbox [(ngModel)]="form.statusField" [placeholder]="texts().statusFieldPlaceholder"></kendo-textbox>
+          <p class="field-hint">{{ texts().statusFieldHint }}</p>
         </div>
 
         <div class="form-section">
-          <h4>Status Colors</h4>
-          <p class="field-hint">Map status values to badge colors and labels.</p>
+          <h4>{{ texts().statusColorsSection }}</h4>
+          <p class="field-hint">{{ texts().statusColorsHint }}</p>
           @for (entry of statusColorEntries; track $index) {
             <div class="color-row">
-              <kendo-textbox [(ngModel)]="entry.key" placeholder="Status value" style="width: 120px;"></kendo-textbox>
+              <kendo-textbox [(ngModel)]="entry.key" [placeholder]="texts().statusValuePlaceholder" style="width: 120px;"></kendo-textbox>
               <kendo-textbox [(ngModel)]="entry.color" placeholder="#10b981" style="width: 100px;"></kendo-textbox>
-              <kendo-textbox [(ngModel)]="entry.label" placeholder="Badge label" style="flex: 1;"></kendo-textbox>
-              <button kendoButton fillMode="flat" (click)="removeStatusColor($index)">Remove</button>
+              <kendo-textbox [(ngModel)]="entry.label" [placeholder]="texts().badgeLabelPlaceholder" style="flex: 1;"></kendo-textbox>
+              <button kendoButton fillMode="flat" (click)="removeStatusColor($index)">{{ texts().remove }}</button>
             </div>
           }
-          <button kendoButton fillMode="flat" (click)="addStatusColor()">+ Add Status Color</button>
+          <button kendoButton fillMode="flat" (click)="addStatusColor()">{{ texts().addStatusColor }}</button>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
-        <button kendoButton themeColor="primary" [disabled]="!isValid" (click)="onSave()">Save</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
+        <button kendoButton themeColor="primary" [disabled]="!isValid" (click)="onSave()">{{ texts().save }}</button>
       </div>
     </div>
   `,
@@ -76,6 +100,13 @@ export interface StatusListConfigResult extends WidgetConfigResult {
 })
 export class StatusListConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
+
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_STATUS_LIST_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(STATUS_LIST_CONFIG_I18N_AREA, DEFAULT_STATUS_LIST_CONFIG_MESSAGES);
+  }
 
   @Input() initialCkTypeId?: string;
   @Input() initialLabelField?: string;

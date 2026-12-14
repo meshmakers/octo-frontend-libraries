@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, signal, computed, Signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -16,7 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { GaugeType, GaugeRange, KpiQueryMode, WidgetFilterConfig, EntitySelectorConfig, MeshBoardVariable } from '../../models/meshboard.models';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
-import { RuntimeEntityItem, PersistentQueryItem, QueryColumnItem, CategoryValueItem, RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource } from '../../utils/runtime-entity-data-sources';
+import { RuntimeEntityItem, PersistentQueryItem, QueryColumnItem, CategoryValueItem, RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES, RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA } from '../../utils/runtime-entity-data-sources';
 import { QueryFamily, queryFamily } from '../../utils/query-family';
 import { QuerySelectorComponent } from '../../components/query-selector/query-selector.component';
 import { SdTimeFilterToggleComponent } from '../../components/sd-time-filter-toggle/sd-time-filter-toggle.component';
@@ -26,6 +26,8 @@ import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { declaredFormulaVariableNames, FormulaValidationResult, validateFormulaField } from '../../utils/meshboard-formula';
 import { FormulaFieldComponent } from '../../components/formula-field/formula-field.component';
 import { columnProbeWindow } from '../../utils/column-probe-window';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 
 /**
  * Data source type for Gauge. `'formula'` computes the value from a formula over MeshBoard
@@ -69,6 +71,79 @@ export interface GaugeConfigResult extends WidgetConfigResult {
   filters?: FieldFilterDto[];
 }
 
+/** Translation area of the gauge configuration dialog: keys `MM.OCTO_MESHBOARD.GAUGE_CONFIG.<member>`. */
+export const GAUGE_CONFIG_I18N_AREA = 'GAUGE_CONFIG';
+/** English defaults of the gauge configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_GAUGE_CONFIG_MESSAGES = {
+  dataSource: 'Data Source',
+  runtimeEntity: 'Runtime Entity',
+  query: 'Query',
+  formula: 'Formula',
+  runtimeEntities: 'Runtime Entities',
+  selectRuntimeEntitiesPlaceholder: 'Select Runtime Entities...',
+  selectRuntimeEntitiesTitle: 'Select Runtime Entities',
+  runtimeEntitiesHint: 'Select the type of Runtime Entities for the data source.',
+  entity: 'Entity',
+  searchEntityPlaceholder: 'Search for an entity...',
+  selectEntityTitle: 'Select Entity',
+  firstSelectRuntimeEntities: 'First select Runtime Entities...',
+  valueAttribute: 'Value Attribute',
+  searchAttributePlaceholder: 'Search or select an attribute...',
+  loadingAttributes: 'Loading attributes...',
+  selectQueryPlaceholder: 'Select a Query...',
+  queryMode: 'Query Mode',
+  simpleCountHint: 'Shows the total count of query results.',
+  aggregationHint: 'Shows the aggregated value from the query.',
+  groupedAggregationHint: 'Shows the value for a specific category.',
+  valueField: 'Value Field',
+  selectValueFieldPlaceholder: 'Select value field...',
+  loadingColumns: 'Loading columns...',
+  categoryField: 'Category Field',
+  selectCategoryFieldPlaceholder: 'Select category field...',
+  categoryValue: 'Category Value',
+  selectCategoryValuePlaceholder: 'Select category value...',
+  loadingValues: 'Loading values...',
+  firstSelectCategoryField: 'First select a category field...',
+  displayOptions: 'Display Options',
+  prefix: 'Prefix',
+  prefixPlaceholder: 'e.g., $, EUR...',
+  suffix: 'Suffix',
+  suffixPlaceholder: 'e.g., %, units...',
+  labelAttribute: 'Label Attribute (optional)',
+  labelAttributeHint: 'Optional attribute to use as a dynamic label.',
+  filters: 'Filters',
+  filtersHint: 'Define filters to narrow down the data.',
+  queryModeSimpleCount: 'Total Count (Simple Query)',
+  queryModeAggregation: 'Aggregation Value',
+  queryModeGroupedAggregation: 'Grouped Aggregation',
+  cancel: 'Cancel',
+  save: 'Save',
+  formulaPlaceholder: 'e.g., {example}',
+  gaugeValueAttributeHint: 'The numeric attribute to display on the gauge.',
+  queryHint: 'Select a query to provide data for this gauge.',
+  gaugeType: 'Gauge Type',
+  scaleSettings: 'Scale Settings',
+  minimum: 'Minimum',
+  maximum: 'Maximum',
+  reverseScale: 'Reverse Scale',
+  showValueLabel: 'Show Value Label',
+  colorRanges: 'Color Ranges (optional)',
+  colorRangesHint: 'Define color zones for different value ranges.',
+  rangeFrom: 'From',
+  rangeTo: 'To',
+  removeRange: 'Remove range',
+  removeRangeNumbered: 'Remove range {number}',
+  addRange: 'Add Range',
+  gaugeTypeArc: 'Arc Gauge',
+  gaugeTypeArcDescription: 'Semi-circular gauge with center label',
+  gaugeTypeCircular: 'Circular Gauge',
+  gaugeTypeCircularDescription: 'Full circle gauge with center label',
+  gaugeTypeRadial: 'Radial Gauge',
+  gaugeTypeRadialDescription: 'Classic speedometer style with pointer',
+  gaugeTypeLinear: 'Linear Gauge',
+  gaugeTypeLinearDescription: 'Vertical bar gauge with pointer',
+};
+
 interface GaugeTypeOption {
   value: GaugeType;
   label: string;
@@ -105,28 +180,28 @@ interface GaugeTypeOption {
 
         <!-- Data Source Type Selection -->
         <div class="form-field">
-          <label>Data Source</label>
+          <label>{{ texts().dataSource }}</label>
           <div class="mode-toggle">
             <button
               kendoButton
               [fillMode]="dataSourceType === 'runtimeEntity' ? 'solid' : 'outline'"
               [themeColor]="dataSourceType === 'runtimeEntity' ? 'primary' : 'base'"
               (click)="onDataSourceTypeChange('runtimeEntity')">
-              Runtime Entity
+              {{ texts().runtimeEntity }}
             </button>
             <button
               kendoButton
               [fillMode]="dataSourceType === 'persistentQuery' ? 'solid' : 'outline'"
               [themeColor]="dataSourceType === 'persistentQuery' ? 'primary' : 'base'"
               (click)="onDataSourceTypeChange('persistentQuery')">
-              Query
+              {{ texts().query }}
             </button>
             <button
               kendoButton
               [fillMode]="dataSourceType === 'formula' ? 'solid' : 'outline'"
               [themeColor]="dataSourceType === 'formula' ? 'primary' : 'base'"
               (click)="onDataSourceTypeChange('formula')">
-              Formula
+              {{ texts().formula }}
             </button>
           </div>
         </div>
@@ -141,7 +216,7 @@ interface GaugeTypeOption {
             [declaredNames]="declaredVariableNames"
             [numericOnly]="true"
             [clampHint]="true"
-            placeholder="e.g., max(0, min(100, (1 - \${import} / \${consumption}) * 100))">
+            [placeholder]="formulaPlaceholder()">
           </mm-meshboard-formula-field>
         }
 
@@ -151,29 +226,29 @@ interface GaugeTypeOption {
         @if (dataSourceType === 'runtimeEntity') {
           <!-- Runtime Entities Selection -->
           <div class="form-field">
-            <label>Runtime Entities</label>
+            <label>{{ texts().runtimeEntities }}</label>
             <mm-ck-type-selector-input
               #ckTypeSelector
-              placeholder="Select Runtime Entities..."
+              [placeholder]="texts().selectRuntimeEntitiesPlaceholder"
               [minSearchLength]="2"
-              dialogTitle="Select Runtime Entities"
+              [dialogTitle]="texts().selectRuntimeEntitiesTitle"
               [ngModel]="selectedCkType"
               (ckTypeSelected)="onCkTypeSelected($event)"
               (ckTypeCleared)="onCkTypeCleared()">
             </mm-ck-type-selector-input>
-            <p class="field-hint">Select the type of Runtime Entities for the data source.</p>
+            <p class="field-hint">{{ texts().runtimeEntitiesHint }}</p>
           </div>
 
           <!-- Entity Selection -->
           <div class="form-field" [class.disabled]="!selectedCkType">
-            <label>Entity</label>
+            <label>{{ texts().entity }}</label>
             @if (selectedCkType && entityDataSource) {
               <mm-entity-select-input
                 #entitySelector
                 [dataSource]="entityDataSource"
                 [dialogDataSource]="entityDialogDataSource"
-                placeholder="Search for an entity..."
-                dialogTitle="Select Entity"
+                [placeholder]="texts().searchEntityPlaceholder"
+                [dialogTitle]="texts().selectEntityTitle"
                 [minSearchLength]="1"
                 [ngModel]="selectedEntity"
                 (entitySelected)="onEntitySelected($event)"
@@ -182,14 +257,14 @@ interface GaugeTypeOption {
             } @else {
               <kendo-textbox
                 [disabled]="true"
-                placeholder="First select Runtime Entities...">
+                [placeholder]="texts().firstSelectRuntimeEntities">
               </kendo-textbox>
             }
           </div>
 
           <!-- Value Attribute (Runtime Entity) -->
           <div class="form-field" [class.disabled]="!selectedCkType">
-            <label>Value Attribute</label>
+            <label>{{ texts().valueAttribute }}</label>
             @if (selectedCkType && !isLoadingAttributes()) {
               <kendo-combobox
                 [data]="filteredValueAttributes()"
@@ -199,7 +274,7 @@ interface GaugeTypeOption {
                 [(ngModel)]="form.valueAttribute"
                 [filterable]="true"
                 (filterChange)="onValueAttributeFilter($event)"
-                placeholder="Search or select an attribute...">
+                [placeholder]="texts().searchAttributePlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="attribute-item">
                     <span class="attribute-path">{{ dataItem.attributePath }}</span>
@@ -208,11 +283,11 @@ interface GaugeTypeOption {
                 </ng-template>
               </kendo-combobox>
             } @else if (isLoadingAttributes()) {
-              <kendo-textbox [disabled]="true" placeholder="Loading attributes..."></kendo-textbox>
+              <kendo-textbox [disabled]="true" [placeholder]="texts().loadingAttributes"></kendo-textbox>
             } @else {
-              <kendo-textbox [disabled]="true" placeholder="First select Runtime Entities..."></kendo-textbox>
+              <kendo-textbox [disabled]="true" [placeholder]="texts().firstSelectRuntimeEntities"></kendo-textbox>
             }
-            <p class="field-hint">The numeric attribute to display on the gauge.</p>
+            <p class="field-hint">{{ texts().gaugeValueAttributeHint }}</p>
           </div>
         }
 
@@ -222,13 +297,13 @@ interface GaugeTypeOption {
         @if (dataSourceType === 'persistentQuery') {
           <!-- Query Selection -->
           <div class="form-field">
-            <label>Query <span class="required">*</span></label>
+            <label>{{ texts().query }} <span class="required">*</span></label>
             <mm-query-selector
               #querySelector
               [(ngModel)]="selectedPersistentQuery"
               (querySelected)="onQuerySelected($event)"
-              placeholder="Select a Query..."
-              hint="Select a query to provide data for this gauge.">
+              [placeholder]="texts().selectQueryPlaceholder"
+              [hint]="texts().queryHint">
             </mm-query-selector>
           </div>
 
@@ -246,20 +321,21 @@ interface GaugeTypeOption {
 
           <!-- Query Mode Selection -->
           <div class="form-field">
-            <label>Query Mode</label>
+            <label>{{ texts().queryMode }}</label>
             <kendo-dropdownlist
-              [data]="queryModeOptions"
+              [data]="queryModeOptions()"
               textField="label"
               valueField="value"
               [valuePrimitive]="true"
               [(ngModel)]="queryMode"
               (valueChange)="onQueryModeChange($event)">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
             <p class="field-hint">
               @switch (queryMode) {
-                @case ('simpleCount') { Shows the total count of query results. }
-                @case ('aggregation') { Shows the aggregated value from the query. }
-                @case ('groupedAggregation') { Shows the value for a specific category. }
+                @case ('simpleCount') { {{ texts().simpleCountHint }} }
+                @case ('aggregation') { {{ texts().aggregationHint }} }
+                @case ('groupedAggregation') { {{ texts().groupedAggregationHint }} }
               }
             </p>
           </div>
@@ -267,7 +343,7 @@ interface GaugeTypeOption {
           <!-- Aggregation: Value Field Selection -->
           @if (queryMode === 'aggregation' && selectedPersistentQuery) {
             <div class="form-field">
-              <label>Value Field <span class="required">*</span></label>
+              <label>{{ texts().valueField }} <span class="required">*</span></label>
               @if (!isLoadingQueryColumns) {
                 <kendo-combobox
                   [data]="queryColumns"
@@ -275,7 +351,7 @@ interface GaugeTypeOption {
                   [valueField]="'attributePath'"
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryValueField"
-                  placeholder="Select value field...">
+                  [placeholder]="texts().selectValueFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -284,7 +360,7 @@ interface GaugeTypeOption {
                   </ng-template>
                 </kendo-combobox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="Loading columns..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingColumns"></kendo-textbox>
               }
             </div>
           }
@@ -292,7 +368,7 @@ interface GaugeTypeOption {
           <!-- Grouped Aggregation: Category and Value Field Selection -->
           @if (queryMode === 'groupedAggregation' && selectedPersistentQuery) {
             <div class="form-field">
-              <label>Category Field <span class="required">*</span></label>
+              <label>{{ texts().categoryField }} <span class="required">*</span></label>
               @if (!isLoadingQueryColumns) {
                 <kendo-combobox
                   [data]="queryColumns"
@@ -301,7 +377,7 @@ interface GaugeTypeOption {
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryCategoryField"
                   (valueChange)="onCategoryFieldChange($event)"
-                  placeholder="Select category field...">
+                  [placeholder]="texts().selectCategoryFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -310,12 +386,12 @@ interface GaugeTypeOption {
                   </ng-template>
                 </kendo-combobox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="Loading columns..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingColumns"></kendo-textbox>
               }
             </div>
 
             <div class="form-field" [class.disabled]="!form.queryCategoryField">
-              <label>Category Value <span class="required">*</span></label>
+              <label>{{ texts().categoryValue }} <span class="required">*</span></label>
               @if (!isLoadingCategoryValues && form.queryCategoryField) {
                 <kendo-combobox
                   [data]="categoryValues"
@@ -323,17 +399,17 @@ interface GaugeTypeOption {
                   [valueField]="'value'"
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryCategoryValue"
-                  placeholder="Select category value...">
+                  [placeholder]="texts().selectCategoryValuePlaceholder">
                 </kendo-combobox>
               } @else if (isLoadingCategoryValues) {
-                <kendo-textbox [disabled]="true" placeholder="Loading values..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingValues"></kendo-textbox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="First select a category field..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().firstSelectCategoryField"></kendo-textbox>
               }
             </div>
 
             <div class="form-field">
-              <label>Value Field <span class="required">*</span></label>
+              <label>{{ texts().valueField }} <span class="required">*</span></label>
               @if (!isLoadingQueryColumns) {
                 <kendo-combobox
                   [data]="queryColumns"
@@ -341,7 +417,7 @@ interface GaugeTypeOption {
                   [valueField]="'attributePath'"
                   [valuePrimitive]="true"
                   [(ngModel)]="form.queryValueField"
-                  placeholder="Select value field...">
+                  [placeholder]="texts().selectValueFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -350,7 +426,7 @@ interface GaugeTypeOption {
                   </ng-template>
                 </kendo-combobox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="Loading columns..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingColumns"></kendo-textbox>
               }
             </div>
           }
@@ -358,13 +434,14 @@ interface GaugeTypeOption {
 
         <!-- Gauge Type Selection -->
         <div class="form-field">
-          <label>Gauge Type</label>
+          <label>{{ texts().gaugeType }}</label>
           <kendo-dropdownlist
-            [data]="gaugeTypeOptions"
+            [data]="gaugeTypeOptions()"
             textField="label"
             valueField="value"
             [valuePrimitive]="true"
             [(ngModel)]="form.gaugeType">
+            <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             <ng-template kendoDropDownListItemTemplate let-dataItem>
               <div class="gauge-type-item">
                 <span class="gauge-type-label">{{ dataItem.label }}</span>
@@ -376,11 +453,11 @@ interface GaugeTypeOption {
 
         <!-- Scale Settings -->
         <div class="form-section">
-          <h4>Scale Settings</h4>
+          <h4>{{ texts().scaleSettings }}</h4>
 
           <div class="form-row">
             <div class="form-field flex-1">
-              <label>Minimum</label>
+              <label>{{ texts().minimum }}</label>
               <kendo-numerictextbox
                 [(ngModel)]="form.min"
                 [decimals]="2"
@@ -389,7 +466,7 @@ interface GaugeTypeOption {
               </kendo-numerictextbox>
             </div>
             <div class="form-field flex-1">
-              <label>Maximum</label>
+              <label>{{ texts().maximum }}</label>
               <kendo-numerictextbox
                 [(ngModel)]="form.max"
                 [decimals]="2"
@@ -402,28 +479,28 @@ interface GaugeTypeOption {
           <div class="form-field">
             <label>
               <input type="checkbox" kendoCheckBox [(ngModel)]="form.reverse">
-              <span class="checkbox-label">Reverse Scale</span>
+              <span class="checkbox-label">{{ texts().reverseScale }}</span>
             </label>
           </div>
         </div>
 
         <!-- Display Options -->
         <div class="form-section">
-          <h4>Display Options</h4>
+          <h4>{{ texts().displayOptions }}</h4>
 
           <div class="form-row">
             <div class="form-field flex-1">
-              <label>Prefix</label>
+              <label>{{ texts().prefix }}</label>
               <kendo-textbox
                 [(ngModel)]="form.prefix"
-                placeholder="e.g., $, EUR...">
+                [placeholder]="texts().prefixPlaceholder">
               </kendo-textbox>
             </div>
             <div class="form-field flex-1">
-              <label>Suffix</label>
+              <label>{{ texts().suffix }}</label>
               <kendo-textbox
                 [(ngModel)]="form.suffix"
-                placeholder="e.g., %, units...">
+                [placeholder]="texts().suffixPlaceholder">
               </kendo-textbox>
             </div>
           </div>
@@ -431,14 +508,14 @@ interface GaugeTypeOption {
           <div class="form-field">
             <label>
               <input type="checkbox" kendoCheckBox [(ngModel)]="form.showLabel">
-              <span class="checkbox-label">Show Value Label</span>
+              <span class="checkbox-label">{{ texts().showValueLabel }}</span>
             </label>
           </div>
 
           <!-- Label Attribute (only for runtime entity) -->
           @if (dataSourceType === 'runtimeEntity') {
             <div class="form-field" [class.disabled]="!selectedCkType">
-              <label>Label Attribute (optional)</label>
+              <label>{{ texts().labelAttribute }}</label>
               @if (selectedCkType && !isLoadingAttributes()) {
                 <kendo-combobox
                   [data]="filteredLabelAttributes()"
@@ -448,7 +525,7 @@ interface GaugeTypeOption {
                   [(ngModel)]="form.labelAttribute"
                   [filterable]="true"
                   (filterChange)="onLabelAttributeFilter($event)"
-                  placeholder="Search or select an attribute...">
+                  [placeholder]="texts().searchAttributePlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="attribute-item">
                       <span class="attribute-path">{{ dataItem.attributePath }}</span>
@@ -457,11 +534,11 @@ interface GaugeTypeOption {
                   </ng-template>
                 </kendo-combobox>
               } @else if (isLoadingAttributes()) {
-                <kendo-textbox [disabled]="true" placeholder="Loading attributes..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingAttributes"></kendo-textbox>
               } @else {
-                <kendo-textbox [disabled]="true" placeholder="First select Runtime Entities..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().firstSelectRuntimeEntities"></kendo-textbox>
               }
-              <p class="field-hint">Optional attribute to use as a dynamic label.</p>
+              <p class="field-hint">{{ texts().labelAttributeHint }}</p>
             </div>
           }
         </div>
@@ -469,8 +546,8 @@ interface GaugeTypeOption {
         <!-- Filters Section -->
         @if (dataSourceType !== 'formula' && (dataSourceType === 'runtimeEntity' ? selectedCkType?.rtCkTypeId : selectedPersistentQuery?.queryCkTypeId)) {
           <div class="form-section">
-            <h4>Filters</h4>
-            <p class="section-hint">Define filters to narrow down the data.</p>
+            <h4>{{ texts().filters }}</h4>
+            <p class="section-hint">{{ texts().filtersHint }}</p>
             <mm-field-filter-editor
               [ckTypeId]="(dataSourceType === 'runtimeEntity' ? selectedCkType?.rtCkTypeId : selectedPersistentQuery?.queryCkTypeId) ?? undefined"
               [filters]="filters"
@@ -483,8 +560,8 @@ interface GaugeTypeOption {
 
         <!-- Color Ranges -->
         <div class="form-section">
-          <h4>Color Ranges (optional)</h4>
-          <p class="field-hint">Define color zones for different value ranges.</p>
+          <h4>{{ texts().colorRanges }}</h4>
+          <p class="field-hint">{{ texts().colorRangesHint }}</p>
 
           @for (range of form.ranges; track $index) {
             <div class="range-row">
@@ -492,7 +569,7 @@ interface GaugeTypeOption {
                 [(ngModel)]="range.from"
                 [decimals]="0"
                 [spinners]="false"
-                placeholder="From"
+                [placeholder]="texts().rangeFrom"
                 class="range-input">
               </kendo-numerictextbox>
               <span class="range-separator">-</span>
@@ -500,7 +577,7 @@ interface GaugeTypeOption {
                 [(ngModel)]="range.to"
                 [decimals]="0"
                 [spinners]="false"
-                placeholder="To"
+                [placeholder]="texts().rangeTo"
                 class="range-input">
               </kendo-numerictextbox>
               <input
@@ -508,25 +585,25 @@ interface GaugeTypeOption {
                 [(ngModel)]="range.color"
                 class="color-picker">
               <button kendoButton [fillMode]="'flat'" themeColor="error" [svgIcon]="deleteIcon"
-                      title="Remove range" [attr.aria-label]="'Remove range ' + ($index + 1)"
+                      [title]="texts().removeRange" [attr.aria-label]="removeRangeLabel($index)"
                       (click)="removeRange($index)"></button>
             </div>
           }
 
           <button kendoButton [fillMode]="'outline'" (click)="addRange()">
-            Add Range
+            {{ texts().addRange }}
           </button>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -731,6 +808,16 @@ export class GaugeConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
   private readonly expressionEvaluator = inject(ExpressionEvaluatorService);
 
+  /** Texts in the host's language (English without a host translation). */
+  protected readonly texts: Signal<typeof DEFAULT_GAUGE_CONFIG_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
+
+  constructor() {
+    // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
+    this.texts = injectMeshBoardTexts(GAUGE_CONFIG_I18N_AREA, DEFAULT_GAUGE_CONFIG_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
+  }
+
   @ViewChild('ckTypeSelector') ckTypeSelectorInput?: CkTypeSelectorInputComponent;
   @ViewChild('entitySelector') entitySelectorInput?: EntitySelectInputComponent;
   @ViewChild('querySelector') querySelector?: QuerySelectorComponent;
@@ -878,18 +965,32 @@ export class GaugeConfigDialogComponent implements OnInit {
     return this.formulaValidationCache.result;
   }
 
-  gaugeTypeOptions: GaugeTypeOption[] = [
-    { value: 'arc', label: 'Arc Gauge', description: 'Semi-circular gauge with center label' },
-    { value: 'circular', label: 'Circular Gauge', description: 'Full circle gauge with center label' },
-    { value: 'radial', label: 'Radial Gauge', description: 'Classic speedometer style with pointer' },
-    { value: 'linear', label: 'Linear Gauge', description: 'Vertical bar gauge with pointer' }
-  ];
+  /** Formula example shown in the placeholder (formula syntax, not translated). */
+  private readonly formulaExample = 'max(0, min(100, (1 - ${import} / ${consumption}) * 100))';
 
-  queryModeOptions = [
-    { value: 'simpleCount' as KpiQueryMode, label: 'Total Count (Simple Query)' },
-    { value: 'aggregation' as KpiQueryMode, label: 'Aggregation Value' },
-    { value: 'groupedAggregation' as KpiQueryMode, label: 'Grouped Aggregation' }
-  ];
+  protected formulaPlaceholder(): string {
+    return formatMeshBoardMessage(this.texts().formulaPlaceholder, { example: this.formulaExample });
+  }
+
+  protected removeRangeLabel(index: number): string {
+    return formatMeshBoardMessage(this.texts().removeRangeNumbered, { number: index + 1 });
+  }
+
+  readonly gaugeTypeOptions = computed<GaugeTypeOption[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'arc', label: t.gaugeTypeArc, description: t.gaugeTypeArcDescription },
+      { value: 'circular', label: t.gaugeTypeCircular, description: t.gaugeTypeCircularDescription },
+      { value: 'radial', label: t.gaugeTypeRadial, description: t.gaugeTypeRadialDescription },
+      { value: 'linear', label: t.gaugeTypeLinear, description: t.gaugeTypeLinearDescription }
+    ];
+  });
+
+  readonly queryModeOptions = computed(() => [
+    { value: 'simpleCount' as KpiQueryMode, label: this.texts().queryModeSimpleCount },
+    { value: 'aggregation' as KpiQueryMode, label: this.texts().queryModeAggregation },
+    { value: 'groupedAggregation' as KpiQueryMode, label: this.texts().queryModeGroupedAggregation }
+  ]);
 
   get isValid(): boolean {
     if (this.dataSourceType === 'formula') {
@@ -1040,7 +1141,8 @@ export class GaugeConfigDialogComponent implements OnInit {
     );
     this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
       this.getEntitiesByCkTypeGQL,
-      ckType.rtCkTypeId
+      ckType.rtCkTypeId,
+      () => this.columnTexts()
     );
 
     // Load available attributes for this CK type (fullName is required for the GraphQL query)

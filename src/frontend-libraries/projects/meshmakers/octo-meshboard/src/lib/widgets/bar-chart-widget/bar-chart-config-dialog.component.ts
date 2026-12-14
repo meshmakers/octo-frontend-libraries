@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, computed, Signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -40,11 +40,70 @@ import { LineChartSeriesEditorComponent } from '../line-chart-widget/line-chart-
 import { querySeriesErrors } from '../line-chart-widget/line-chart-multi-source';
 import { ValueLabelsEditorComponent } from '../../components/value-labels-editor/value-labels-editor.component';
 import { fromValueLabelRows, toValueLabelRows, ValueLabelRow } from '../../utils/chart-value-labels';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 
 /**
  * Series configuration mode
  */
 export type SeriesMode = 'static' | 'dynamic';
+
+/** Translation area of the bar chart configuration dialog: keys `MM.OCTO_MESHBOARD.BAR_CHART_CONFIG.<member>`. */
+export const BAR_CHART_CONFIG_I18N_AREA = 'BAR_CHART_CONFIG';
+/** English defaults of the bar chart configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_BAR_CHART_CONFIG_MESSAGES = {
+  dataSource: 'Data Source',
+  queryLabel: 'Query',
+  selectQueryPlaceholder: 'Select a Query...',
+  fieldMapping: 'Field Mapping',
+  seriesGroupField: 'Series Group Field',
+  seriesNames: 'Series Names',
+  series: 'Series',
+  filters: 'Filters',
+  filtersHint: 'Define filters to narrow down the data.',
+  chartOptions: 'Chart Options',
+  chartType: 'Chart Type',
+  showLegend: 'Show Legend',
+  legendPosition: 'Legend Position',
+  legendTop: 'Top',
+  legendBottom: 'Bottom',
+  legendLeft: 'Left',
+  legendRight: 'Right',
+  remove: 'Remove',
+  cancel: 'Cancel',
+  save: 'Save',
+  selectValueFieldPlaceholder: 'Select value field...',
+  categoryField: 'Category Field',
+  selectCategoryFieldPlaceholder: 'Select category field...',
+  valueField: 'Value Field',
+  queryHint: 'Select a grouped aggregation query for the chart data.',
+  categoryFieldHint: 'Field used for category labels (X-axis for column charts, Y-axis for bar charts).',
+  seriesMode: 'Series Mode',
+  staticSeriesHint: 'Select multiple numeric fields, each becomes a separate series.',
+  dynamicSeriesHint: 'Group rows by a field value to create dynamic series from your data.',
+  valueFieldsSeries: 'Value Fields (Series)',
+  selectValueFieldsPlaceholder: 'Select value fields...',
+  valueFieldsHint: 'Select one or more numeric fields. Each becomes a series in the chart.',
+  selectSeriesGroupFieldPlaceholder: 'Select series group field...',
+  seriesGroupFieldHint: 'Each unique value in this field becomes a separate series (e.g., \'Credit\', \'Debit\').',
+  valueFieldHint: 'The numeric field to display for each category/series combination.',
+  categoryNames: 'Category Names',
+  seriesHint: 'The primary query\'s series come first, then the series below in this order. Bars of all series are matched by category value (e.g. the same day); each query has its own category field and can follow its own entity selector.',
+  chartTypeColumn: 'Column',
+  chartTypeBar: 'Bar',
+  chartTypeStackedColumn: 'Stacked Column',
+  chartTypeStackedBar: 'Stacked Bar',
+  chartTypeColumn100: '100% Column',
+  chartTypeBar100: '100% Bar',
+  showDataLabels: 'Show Data Labels',
+  conditionalColors: 'Conditional Colors',
+  conditionalColorsHint: 'Color bars based on value thresholds (sorted ascending).',
+  valuesAtMost: 'Values ≤',
+  thresholdColorPlaceholder: 'Color (#10b981)',
+  defaultColor: 'Default color',
+  addThreshold: '+ Add Threshold',
+  seriesModeStatic: 'Static Series (multiple value fields)',
+  seriesModeDynamic: 'Dynamic Series (group by field)',
+};
 
 /**
  * Configuration result from the Bar Chart dialog
@@ -111,16 +170,16 @@ export interface BarChartConfigResult extends WidgetConfigResult {
 
         <!-- Data Source Section -->
         <div class="config-section">
-          <h3 class="section-title">Data Source</h3>
+          <h3 class="section-title">{{ texts().dataSource }}</h3>
 
           <div class="form-field">
-            <label>Query <span class="required">*</span></label>
+            <label>{{ texts().queryLabel }} <span class="required">*</span></label>
             <mm-query-selector
               #querySelector
               [(ngModel)]="selectedPersistentQuery"
               (querySelected)="onQuerySelected($event)"
-              placeholder="Select a Query..."
-              hint="Select a grouped aggregation query for the chart data.">
+              [placeholder]="texts().selectQueryPlaceholder"
+              [hint]="texts().queryHint">
             </mm-query-selector>
           </div>
 
@@ -145,17 +204,17 @@ export interface BarChartConfigResult extends WidgetConfigResult {
         <!-- Field Mapping Section -->
         @if (selectedPersistentQuery && queryColumns.length > 0) {
           <div class="config-section">
-            <h3 class="section-title">Field Mapping</h3>
+            <h3 class="section-title">{{ texts().fieldMapping }}</h3>
 
             <div class="form-field">
-              <label>Category Field <span class="required">*</span></label>
+              <label>{{ texts().categoryField }} <span class="required">*</span></label>
               <kendo-combobox
                 [data]="queryColumns"
                 [textField]="'attributePath'"
                 [valueField]="'attributePath'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.categoryField"
-                placeholder="Select category field...">
+                [placeholder]="texts().selectCategoryFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -163,23 +222,24 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Field used for category labels (X-axis for column charts, Y-axis for bar charts).</p>
+              <p class="field-hint">{{ texts().categoryFieldHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Series Mode</label>
+              <label>{{ texts().seriesMode }}</label>
               <kendo-dropdownlist
-                [data]="seriesModeOptions"
+                [data]="seriesModeOptions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="seriesMode">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
               <p class="field-hint">
                 @if (seriesMode === 'static') {
-                  Select multiple numeric fields, each becomes a separate series.
+                  {{ texts().staticSeriesHint }}
                 } @else {
-                  Group rows by a field value to create dynamic series from your data.
+                  {{ texts().dynamicSeriesHint }}
                 }
               </p>
             </div>
@@ -187,7 +247,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
             @if (seriesMode === 'static') {
               <!-- Static Series Mode: Multi-select for value fields -->
               <div class="form-field">
-                <label>Value Fields (Series) <span class="required">*</span></label>
+                <label>{{ texts().valueFieldsSeries }} <span class="required">*</span></label>
                 <kendo-multiselect
                   [data]="numericColumns"
                   [textField]="'attributePath'"
@@ -195,7 +255,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                   [valuePrimitive]="true"
                   [(ngModel)]="selectedSeriesFields"
                   (valueChange)="onSeriesFieldsChange($event)"
-                  placeholder="Select value fields...">
+                  [placeholder]="texts().selectValueFieldsPlaceholder">
                   <ng-template kendoMultiSelectItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -203,19 +263,19 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                     </div>
                   </ng-template>
                 </kendo-multiselect>
-                <p class="field-hint">Select one or more numeric fields. Each becomes a series in the chart.</p>
+                <p class="field-hint">{{ texts().valueFieldsHint }}</p>
               </div>
             } @else {
               <!-- Dynamic Series Mode: Series Group Field + Value Field -->
               <div class="form-field">
-                <label>Series Group Field <span class="required">*</span></label>
+                <label>{{ texts().seriesGroupField }} <span class="required">*</span></label>
                 <kendo-combobox
                   [data]="nonNumericColumns"
                   [textField]="'attributePath'"
                   [valueField]="'attributePath'"
                   [valuePrimitive]="true"
                   [(ngModel)]="seriesGroupField"
-                  placeholder="Select series group field...">
+                  [placeholder]="texts().selectSeriesGroupFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -223,18 +283,18 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                     </div>
                   </ng-template>
                 </kendo-combobox>
-                <p class="field-hint">Each unique value in this field becomes a separate series (e.g., 'Credit', 'Debit').</p>
+                <p class="field-hint">{{ texts().seriesGroupFieldHint }}</p>
               </div>
 
               <div class="form-field">
-                <label>Value Field <span class="required">*</span></label>
+                <label>{{ texts().valueField }} <span class="required">*</span></label>
                 <kendo-combobox
                   [data]="numericColumns"
                   [textField]="'attributePath'"
                   [valueField]="'attributePath'"
                   [valuePrimitive]="true"
                   [(ngModel)]="valueField"
-                  placeholder="Select value field...">
+                  [placeholder]="texts().selectValueFieldPlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -242,7 +302,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                     </div>
                   </ng-template>
                 </kendo-combobox>
-                <p class="field-hint">The numeric field to display for each category/series combination.</p>
+                <p class="field-hint">{{ texts().valueFieldHint }}</p>
               </div>
             }
           </div>
@@ -250,13 +310,13 @@ export interface BarChartConfigResult extends WidgetConfigResult {
 
         <!-- Category and series names (AB#7235) -->
         <div class="config-section" data-bar-category-labels>
-          <h3 class="section-title">Category Names</h3>
+          <h3 class="section-title">{{ texts().categoryNames }}</h3>
           <mm-value-labels-editor [(rows)]="categoryLabelRows" subject="category"></mm-value-labels-editor>
         </div>
 
         @if (seriesMode === 'dynamic') {
           <div class="config-section" data-bar-series-labels>
-            <h3 class="section-title">Series Names</h3>
+            <h3 class="section-title">{{ texts().seriesNames }}</h3>
             <mm-value-labels-editor [(rows)]="seriesLabelRows" subject="series"></mm-value-labels-editor>
           </div>
         }
@@ -264,8 +324,8 @@ export interface BarChartConfigResult extends WidgetConfigResult {
         <!-- Series Section (AB#7953): query and formula series matched per category -->
         @if (selectedQueryFamily === 'streamData') {
           <div class="config-section">
-            <h3 class="section-title">Series</h3>
-            <p class="section-hint">The primary query's series come first, then the series below in this order. Bars of all series are matched by category value (e.g. the same day); each query has its own category field and can follow its own entity selector.</p>
+            <h3 class="section-title">{{ texts().series }}</h3>
+            <p class="section-hint">{{ texts().seriesHint }}</p>
             <mm-line-chart-series-editor
               alignment="category"
               [series]="additionalSeries"
@@ -282,8 +342,8 @@ export interface BarChartConfigResult extends WidgetConfigResult {
         <!-- Filters Section -->
         @if (selectedPersistentQuery?.queryCkTypeId) {
           <div class="config-section">
-            <h3 class="section-title">Filters</h3>
-            <p class="section-hint">Define filters to narrow down the data.</p>
+            <h3 class="section-title">{{ texts().filters }}</h3>
+            <p class="section-hint">{{ texts().filtersHint }}</p>
             <mm-field-filter-editor
               [ckTypeId]="selectedPersistentQuery?.queryCkTypeId ?? undefined"
               [filters]="filters"
@@ -296,10 +356,10 @@ export interface BarChartConfigResult extends WidgetConfigResult {
 
         <!-- Chart Options Section -->
         <div class="config-section">
-          <h3 class="section-title">Chart Options</h3>
+          <h3 class="section-title">{{ texts().chartOptions }}</h3>
 
           <div class="form-field">
-            <label>Chart Type</label>
+            <label>{{ texts().chartType }}</label>
             <div class="chart-type-grid">
               <label class="radio-label">
                 <input type="radio"
@@ -307,7 +367,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                        value="column"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Column</span>
+                <span>{{ texts().chartTypeColumn }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -315,7 +375,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                        value="bar"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Bar</span>
+                <span>{{ texts().chartTypeBar }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -323,7 +383,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                        value="stackedColumn"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Stacked Column</span>
+                <span>{{ texts().chartTypeStackedColumn }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -331,7 +391,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                        value="stackedBar"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Stacked Bar</span>
+                <span>{{ texts().chartTypeStackedBar }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -339,7 +399,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                        value="stackedColumn100"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>100% Column</span>
+                <span>{{ texts().chartTypeColumn100 }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -347,7 +407,7 @@ export interface BarChartConfigResult extends WidgetConfigResult {
                        value="stackedBar100"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>100% Bar</span>
+                <span>{{ texts().chartTypeBar100 }}</span>
               </label>
             </div>
           </div>
@@ -356,59 +416,60 @@ export interface BarChartConfigResult extends WidgetConfigResult {
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.showLegend" kendoCheckBox />
-                Show Legend
+                {{ texts().showLegend }}
               </label>
             </div>
 
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.showDataLabels" kendoCheckBox />
-                Show Data Labels
+                {{ texts().showDataLabels }}
               </label>
             </div>
           </div>
 
           @if (form.showLegend) {
             <div class="form-field">
-              <label>Legend Position</label>
+              <label>{{ texts().legendPosition }}</label>
               <kendo-dropdownlist
-                [data]="legendPositions"
+                [data]="legendPositions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.legendPosition">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
             </div>
           }
         </div>
 
         <div class="form-section">
-          <h4>Conditional Colors</h4>
-          <p class="section-hint">Color bars based on value thresholds (sorted ascending).</p>
+          <h4>{{ texts().conditionalColors }}</h4>
+          <p class="section-hint">{{ texts().conditionalColorsHint }}</p>
           @for (threshold of form.colorThresholds; track $index) {
             <div class="threshold-row">
-              <label>Values &le;</label>
+              <label>{{ texts().valuesAtMost }}</label>
               <kendo-numerictextbox [(ngModel)]="threshold.value" [format]="'n0'" [spinners]="false" style="width: 100px;"></kendo-numerictextbox>
-              <kendo-textbox [(ngModel)]="threshold.color" [placeholder]="'Color (#10b981)'" style="width: 120px;"></kendo-textbox>
-              <button kendoButton fillMode="flat" (click)="removeColorThreshold($index)">Remove</button>
+              <kendo-textbox [(ngModel)]="threshold.color" [placeholder]="texts().thresholdColorPlaceholder" style="width: 120px;"></kendo-textbox>
+              <button kendoButton fillMode="flat" (click)="removeColorThreshold($index)">{{ texts().remove }}</button>
             </div>
           }
           <div class="threshold-row">
-            <label>Default color</label>
+            <label>{{ texts().defaultColor }}</label>
             <kendo-textbox [(ngModel)]="form.defaultBarColor" [placeholder]="'#ef4444'" style="width: 120px;"></kendo-textbox>
           </div>
-          <button kendoButton fillMode="flat" (click)="addColorThreshold()">+ Add Threshold</button>
+          <button kendoButton fillMode="flat" (click)="addColorThreshold()">{{ texts().addThreshold }}</button>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -554,6 +615,14 @@ export class BarChartConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
   private readonly expressionEvaluator = inject(ExpressionEvaluatorService);
 
+  /** Texts in the host's language (English without a host translation). */
+  protected readonly texts: Signal<typeof DEFAULT_BAR_CHART_CONFIG_MESSAGES>;
+
+  constructor() {
+    // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
+    this.texts = injectMeshBoardTexts(BAR_CHART_CONFIG_I18N_AREA, DEFAULT_BAR_CHART_CONFIG_MESSAGES);
+  }
+
   @ViewChild('querySelector') querySelector?: QuerySelectorComponent;
 
   // Initial values for editing
@@ -633,18 +702,21 @@ export class BarChartConfigDialogComponent implements OnInit {
   nonNumericColumns: QueryColumnItem[] = [];
 
   // Series mode options
-  seriesModeOptions = [
-    { value: 'static', label: 'Static Series (multiple value fields)' },
-    { value: 'dynamic', label: 'Dynamic Series (group by field)' }
-  ];
+  readonly seriesModeOptions = computed(() => [
+    { value: 'static', label: this.texts().seriesModeStatic },
+    { value: 'dynamic', label: this.texts().seriesModeDynamic }
+  ]);
 
   // Legend position options
-  legendPositions = [
-    { value: 'top', label: 'Top' },
-    { value: 'bottom', label: 'Bottom' },
-    { value: 'left', label: 'Left' },
-    { value: 'right', label: 'Right' }
-  ];
+  readonly legendPositions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'top', label: t.legendTop },
+      { value: 'bottom', label: t.legendBottom },
+      { value: 'left', label: t.legendLeft },
+      { value: 'right', label: t.legendRight }
+    ];
+  });
 
   // Form
   form = {

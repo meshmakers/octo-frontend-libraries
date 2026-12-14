@@ -6,6 +6,8 @@ import {
   EventEmitter,
   Input,
   Output,
+  Signal,
+  computed,
   inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -29,6 +31,8 @@ import { SdTimeFilterToggleComponent } from '../../components/sd-time-filter-tog
 import { queryFamily } from '../../utils/query-family';
 import { DiagramPropertyMapping } from './process-widget-config.model';
 import {
+  DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES,
+  PROCESS_BINDING_EDITOR_I18N_AREA,
   ProcessBindingDraft,
   ProcessBindingSource,
   bindingDisplayName,
@@ -39,6 +43,56 @@ import {
   missingSelectorMessage,
   uniqueBindingName
 } from './process-binding-editor';
+import { DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES, PROCESS_WIDGET_BINDINGS_I18N_AREA } from './process-widget-bindings';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import {
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
+} from '../../utils/runtime-entity-data-sources';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the Process Widget binding cards: keys `MM.OCTO_MESHBOARD.PROCESS_BINDING_CARDS.<member>`. */
+export const PROCESS_BINDING_CARDS_I18N_AREA = 'PROCESS_BINDING_CARDS';
+/** English defaults of the Process Widget binding cards texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_BINDING_CARDS_MESSAGES = {
+  emptyState: 'No data binding yet. The diagram shows its static values.',
+  addBinding: 'Add binding',
+  dataBindingsAria: 'Data bindings',
+  bindingAria: 'Binding {name}',
+  selectorNotOnBoard: 'Selector not on this board',
+  selectorMeta: 'selector: {selector}',
+  duplicate: 'Duplicate',
+  duplicateBindingAria: 'Duplicate binding {name}',
+  delete: 'Delete',
+  deleteBindingAria: 'Delete binding {name}',
+  deleteConfirm: 'Delete binding "{name}"?',
+  deleteConfirmMappings: 'The mappings of {properties} will be cleared.',
+  cancel: 'Cancel',
+  bindingName: 'Binding name',
+  bindingNamePlaceholder: 'e.g. pv',
+  source: 'Source',
+  sourcePersistentQuery: 'Persistent query',
+  sourceRuntimeEntity: 'Runtime entity',
+  sourcePersistentQueryStreamData: 'Persistent query · stream data',
+  sourcePersistentQueryRuntime: 'Persistent query · runtime',
+  ckType: 'CK type',
+  ckTypePlaceholder: 'Select a CK type...',
+  ckTypeDialogTitle: 'Select CK Type',
+  entity: 'Entity',
+  entityPlaceholder: 'Search for an entity...',
+  entityDialogTitle: 'Select Entity',
+  entityNeedsCkType: 'First select a CK type...',
+  entityHint: 'With an entity selector the entity may stay empty: the selector\'s current entity is loaded.',
+  persistentQuery: 'Persistent query',
+  persistentQueryPlaceholder: 'Select a persistent query...',
+  followsSelector: 'Follows entity selector',
+  followsSelectorHint: 'The selector\'s current entities scope this binding. "None" = the query\'s own scope.',
+  selectorNone: '— None —',
+  selectorMissing: '{selector} (not on this board)',
+  selectorFollower: '{label} (follower of {leader})',
+  filtersOptional: 'Filters (optional)',
+  noName: '(no name)',
+};
 
 /** Persistent query as listed by the dialog. */
 export interface ProcessBindingQueryItem {
@@ -107,18 +161,18 @@ export interface ProcessBindingRename {
     <div class="binding-cards">
       @if (drafts.length === 0) {
         <div class="empty-state" data-binding-empty>
-          <p>No data binding yet. The diagram shows its static values.</p>
+          <p>{{ texts().emptyState }}</p>
           <button kendoButton type="button" themeColor="primary" [svgIcon]="plusIcon"
-                  data-binding-action="add" (click)="add()">Add binding</button>
+                  data-binding-action="add" (click)="add()">{{ texts().addBinding }}</button>
         </div>
       } @else {
-        <div class="card-list" role="list" aria-label="Data bindings">
+        <div class="card-list" role="list" [attr.aria-label]="texts().dataBindingsAria">
           @for (draft of drafts; track draft.uid; let i = $index) {
             <div class="binding-card" role="listitem" [class.collapsed]="!draft.expanded"
                  [class.invalid]="!!cardError(draft)" [attr.data-binding-card]="i">
               <div class="card-header" tabindex="0" role="button"
                    [attr.aria-expanded]="draft.expanded"
-                   [attr.aria-label]="'Binding ' + headerName(draft)"
+                   [attr.aria-label]="format(texts().bindingAria, { name: headerName(draft) })"
                    [attr.data-binding-header]="i"
                    (click)="toggle(draft)"
                    (keydown)="onHeaderKeydown($event, draft)">
@@ -126,37 +180,37 @@ export interface ProcessBindingRename {
                 <span class="name">{{ headerName(draft) }}</span>
                 <span class="tag">{{ sourceLabel(draft) }}</span>
                 @if (missingSelector(draft)) {
-                  <span class="tag warn" data-binding-warning>Selector not on this board</span>
+                  <span class="tag warn" data-binding-warning>{{ texts().selectorNotOnBoard }}</span>
                 }
                 @if (draft.entitySelectorId) {
-                  <span class="meta">selector: {{ draft.entitySelectorId }}</span>
+                  <span class="meta">{{ format(texts().selectorMeta, { selector: draft.entitySelectorId }) }}</span>
                 }
                 <span class="header-actions">
                   <button kendoButton type="button" fillMode="flat" size="small" [svgIcon]="duplicateIcon"
-                          data-binding-action="duplicate" title="Duplicate"
-                          [attr.aria-label]="'Duplicate binding ' + headerName(draft)"
+                          data-binding-action="duplicate" [title]="texts().duplicate"
+                          [attr.aria-label]="format(texts().duplicateBindingAria, { name: headerName(draft) })"
                           (click)="$event.stopPropagation(); duplicate(draft)"></button>
                   <button kendoButton type="button" fillMode="flat" size="small" themeColor="error" [svgIcon]="deleteIcon"
-                          data-binding-action="delete" title="Delete"
-                          [attr.aria-label]="'Delete binding ' + headerName(draft)"
+                          data-binding-action="delete" [title]="texts().delete"
+                          [attr.aria-label]="format(texts().deleteBindingAria, { name: headerName(draft) })"
                           (click)="$event.stopPropagation(); requestDelete(draft)"></button>
                 </span>
               </div>
 
               @if (confirmUid === draft.uid) {
-                <div class="delete-confirm" role="alertdialog" [attr.aria-label]="'Delete binding ' + headerName(draft)"
+                <div class="delete-confirm" role="alertdialog" [attr.aria-label]="format(texts().deleteBindingAria, { name: headerName(draft) })"
                      data-binding-confirm>
                   <span>
-                    Delete binding "{{ headerName(draft) }}"?
+                    {{ format(texts().deleteConfirm, { name: headerName(draft) }) }}
                     @if (affectedProperties(draft).length > 0) {
-                      The mappings of {{ affectedProperties(draft).join(', ') }} will be cleared.
+                      {{ format(texts().deleteConfirmMappings, { properties: affectedProperties(draft).join(', ') }) }}
                     }
                   </span>
                   <span class="confirm-actions">
                     <button kendoButton type="button" fillMode="flat" data-binding-action="cancel-delete"
-                            (click)="cancelDelete(draft)">Cancel</button>
+                            (click)="cancelDelete(draft)">{{ texts().cancel }}</button>
                     <button kendoButton type="button" themeColor="error" data-binding-action="confirm-delete"
-                            (click)="confirmDelete(draft)">Delete</button>
+                            (click)="confirmDelete(draft)">{{ texts().delete }}</button>
                   </span>
                 </div>
               }
@@ -165,63 +219,65 @@ export interface ProcessBindingRename {
                 <div class="card-body">
                   <div class="grid2">
                     <div class="form-field">
-                      <label [for]="'binding-name-' + draft.uid">Binding name <span class="required">*</span></label>
+                      <label [for]="'binding-name-' + draft.uid">{{ texts().bindingName }} <span class="required">*</span></label>
                       <kendo-textbox [id]="'binding-name-' + draft.uid" [attr.data-binding-name]="i"
                                      [ngModel]="draft.name" (ngModelChange)="onNameChange(draft, $event)"
-                                     placeholder="e.g. pv"></kendo-textbox>
+                                     [placeholder]="texts().bindingNamePlaceholder"></kendo-textbox>
                       @if (nameError(draft); as error) {
                         <p class="field-error" role="alert">{{ error }}</p>
                       }
                     </div>
                     <div class="form-field">
-                      <label [for]="'binding-source-' + draft.uid">Source</label>
+                      <label [for]="'binding-source-' + draft.uid">{{ texts().source }}</label>
                       <kendo-dropdownlist [id]="'binding-source-' + draft.uid" [attr.data-binding-source]="i"
-                                          [data]="sourceOptions" textField="label" valueField="value"
+                                          [data]="sourceOptions()" textField="label" valueField="value"
                                           [valuePrimitive]="true" [ngModel]="draft.mode"
-                                          (valueChange)="onSourceChange(draft, $event)"></kendo-dropdownlist>
+                                          (valueChange)="onSourceChange(draft, $event)">
+                        <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
+                      </kendo-dropdownlist>
                     </div>
                   </div>
 
                   @if (draft.mode === 'runtimeEntity') {
                     <div class="form-field">
-                      <label>CK type <span class="required">*</span></label>
+                      <label>{{ texts().ckType }} <span class="required">*</span></label>
                       <mm-ck-type-selector-input
-                        placeholder="Select a CK type..."
+                        [placeholder]="texts().ckTypePlaceholder"
                         [minSearchLength]="2"
-                        dialogTitle="Select CK Type"
+                        [dialogTitle]="texts().ckTypeDialogTitle"
                         [ngModel]="ui(draft).ckType"
                         (ckTypeSelected)="onCkTypeSelected(draft, $event)"
                         (ckTypeCleared)="onCkTypeCleared(draft)">
                       </mm-ck-type-selector-input>
                     </div>
                     <div class="form-field">
-                      <label>Entity @if (!draft.entitySelectorId) { <span class="required">*</span> }</label>
+                      <label>{{ texts().entity }} @if (!draft.entitySelectorId) { <span class="required">*</span> }</label>
                       @if (ui(draft).entityDataSource) {
                         <mm-entity-select-input
                           [dataSource]="ui(draft).entityDataSource!"
                           [dialogDataSource]="ui(draft).entityDialogDataSource"
-                          placeholder="Search for an entity..."
-                          dialogTitle="Select Entity"
+                          [placeholder]="texts().entityPlaceholder"
+                          [dialogTitle]="texts().entityDialogTitle"
                           [minSearchLength]="1"
                           [ngModel]="ui(draft).entity"
                           (entitySelected)="onEntitySelected(draft, $event)"
                           (entityCleared)="onEntityCleared(draft)">
                         </mm-entity-select-input>
                       } @else {
-                        <kendo-textbox [disabled]="true" placeholder="First select a CK type..."></kendo-textbox>
+                        <kendo-textbox [disabled]="true" [placeholder]="texts().entityNeedsCkType"></kendo-textbox>
                       }
-                      <p class="field-hint">With an entity selector the entity may stay empty: the selector's current entity is loaded.</p>
+                      <p class="field-hint">{{ texts().entityHint }}</p>
                     </div>
                   } @else {
                     <div class="form-field">
-                      <label [for]="'binding-query-' + draft.uid">Persistent query <span class="required">*</span></label>
+                      <label [for]="'binding-query-' + draft.uid">{{ texts().persistentQuery }} <span class="required">*</span></label>
                       <kendo-combobox [id]="'binding-query-' + draft.uid" [attr.data-binding-query]="i"
                                       [data]="persistentQueries" textField="name" valueField="rtId"
                                       [valuePrimitive]="false" [filterable]="true" [loading]="isLoadingQueries"
                                       [ngModel]="ui(draft).query"
                                       (filterChange)="queryFilterChange.emit($event)"
                                       (valueChange)="onQuerySelected(draft, $event)"
-                                      placeholder="Select a persistent query...">
+                                      [placeholder]="texts().persistentQueryPlaceholder">
                         <ng-template kendoComboBoxItemTemplate let-dataItem>
                           <div class="query-item">
                             <span class="query-name">{{ dataItem.name }}</span>
@@ -239,12 +295,14 @@ export interface ProcessBindingRename {
                   }
 
                   <div class="form-field">
-                    <label [for]="'binding-selector-' + draft.uid">Follows entity selector</label>
+                    <label [for]="'binding-selector-' + draft.uid">{{ texts().followsSelector }}</label>
                     <kendo-dropdownlist [id]="'binding-selector-' + draft.uid" [attr.data-binding-selector]="i"
                                         [data]="selectorOptions(draft)" textField="label" valueField="value"
                                         [valuePrimitive]="true" [ngModel]="draft.entitySelectorId ?? null"
-                                        (valueChange)="onSelectorChange(draft, $event)"></kendo-dropdownlist>
-                    <p class="field-hint">The selector's current entities scope this binding. "None" = the query's own scope.</p>
+                                        (valueChange)="onSelectorChange(draft, $event)">
+                      <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
+                    </kendo-dropdownlist>
+                    <p class="field-hint">{{ texts().followsSelectorHint }}</p>
                     @if (missingSelector(draft)) {
                       <p class="field-error" role="alert">{{ missingSelectorText(draft) }}</p>
                     }
@@ -252,7 +310,7 @@ export interface ProcessBindingRename {
 
                   @if (filterCkTypeId(draft); as ckTypeId) {
                     <div class="form-field">
-                      <label>Filters (optional)</label>
+                      <label>{{ texts().filtersOptional }}</label>
                       <mm-field-filter-editor
                         [ckTypeId]="ckTypeId"
                         [filters]="ui(draft).filterItems"
@@ -272,7 +330,7 @@ export interface ProcessBindingRename {
           }
         </div>
         <button kendoButton type="button" fillMode="outline" [svgIcon]="plusIcon"
-                data-binding-action="add" (click)="add()">Add binding</button>
+                data-binding-action="add" (click)="add()">{{ texts().addBinding }}</button>
       }
     </div>
   `,
@@ -365,6 +423,19 @@ export class ProcessBindingCardsComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly cdr = inject(ChangeDetectorRef);
 
+  /** Texts of the cards and of the binding helpers in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_PROCESS_BINDING_CARDS_MESSAGES>;
+  private readonly editorTexts: Signal<typeof DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES>;
+  private readonly bindingTexts: Signal<typeof DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(PROCESS_BINDING_CARDS_I18N_AREA, DEFAULT_PROCESS_BINDING_CARDS_MESSAGES);
+    this.editorTexts = injectMeshBoardTexts(PROCESS_BINDING_EDITOR_I18N_AREA, DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES);
+    this.bindingTexts = injectMeshBoardTexts(PROCESS_WIDGET_BINDINGS_I18N_AREA, DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
+  }
+
   /** The dialog's cards; edited in place. */
   @Input() drafts: ProcessBindingDraft[] = [];
   /** Entity selectors of the board. */
@@ -396,33 +467,40 @@ export class ProcessBindingCardsComponent {
   get duplicateIcon(): typeof MM_ACTION_ICONS.duplicate { return MM_ACTION_ICONS.duplicate; }
   get deleteIcon(): typeof MM_ACTION_ICONS.delete { return MM_ACTION_ICONS.delete; }
 
-  readonly sourceOptions: { value: ProcessBindingSource; label: string }[] = [
-    { value: 'persistentQuery', label: 'Persistent query' },
-    { value: 'runtimeEntity', label: 'Runtime entity' }
-  ];
+  /** Source options; the labels follow the language. */
+  readonly sourceOptions = computed<{ value: ProcessBindingSource; label: string }[]>(() => [
+    { value: 'persistentQuery', label: this.texts().sourcePersistentQuery },
+    { value: 'runtimeEntity', label: this.texts().sourceRuntimeEntity }
+  ]);
 
   // ===========================================================================
   // Rendering helpers
   // ===========================================================================
 
+  /** Fills the `{name}` placeholders of a text (template helper). */
+  protected format(text: string, values: Record<string, string | number>): string {
+    return formatMeshBoardMessage(text, values);
+  }
+
   headerName(draft: ProcessBindingDraft): string {
-    return draft.name.trim() ? bindingDisplayName(draft.name.trim()) : '(no name)';
+    return draft.name.trim() ? bindingDisplayName(draft.name.trim(), this.editorTexts()) : this.texts().noName;
   }
 
   sourceLabel(draft: ProcessBindingDraft): string {
+    const t = this.texts();
     if (draft.mode === 'runtimeEntity') {
-      return 'Runtime entity';
+      return t.sourceRuntimeEntity;
     }
     const family = draft.queryFamily;
-    return family === 'streamData' ? 'Persistent query · stream data' : family === 'runtime' ? 'Persistent query · runtime' : 'Persistent query';
+    return family === 'streamData' ? t.sourcePersistentQueryStreamData : family === 'runtime' ? t.sourcePersistentQueryRuntime : t.sourcePersistentQuery;
   }
 
   nameError(draft: ProcessBindingDraft): string | undefined {
-    return bindingNameError(this.drafts, draft);
+    return bindingNameError(this.drafts, draft, this.editorTexts());
   }
 
   configError(draft: ProcessBindingDraft): string | undefined {
-    return bindingDraftConfigError(draft);
+    return bindingDraftConfigError(draft, this.bindingTexts());
   }
 
   missingSelector(draft: ProcessBindingDraft): boolean {
@@ -430,7 +508,7 @@ export class ProcessBindingCardsComponent {
   }
 
   missingSelectorText(draft: ProcessBindingDraft): string {
-    return missingSelectorMessage(draft);
+    return missingSelectorMessage(draft, this.editorTexts());
   }
 
   cardError(draft: ProcessBindingDraft): string | undefined {
@@ -439,11 +517,11 @@ export class ProcessBindingCardsComponent {
 
   selectorOptions(draft: ProcessBindingDraft): SelectorOption[] {
     const options: SelectorOption[] = [
-      { label: '— None —', value: null },
+      { label: this.texts().selectorNone, value: null },
       ...this.selectors.map(s => ({ label: this.selectorLabel(s), value: s.id }))
     ];
     if (this.missingSelector(draft)) {
-      options.push({ label: `${draft.entitySelectorId} (not on this board)`, value: draft.entitySelectorId! });
+      options.push({ label: formatMeshBoardMessage(this.texts().selectorMissing, { selector: draft.entitySelectorId! }), value: draft.entitySelectorId! });
     }
     return options;
   }
@@ -451,7 +529,7 @@ export class ProcessBindingCardsComponent {
   private selectorLabel(selector: EntitySelectorConfig): string {
     const label = selector.label || selector.id;
     const leader = selector.followsSelectorId ?? selector.scopeSource?.selectorId;
-    return leader ? `${label} (follower of ${leader})` : label;
+    return leader ? formatMeshBoardMessage(this.texts().selectorFollower, { label, leader }) : label;
   }
 
   filterCkTypeId(draft: ProcessBindingDraft): string | undefined {
@@ -507,7 +585,7 @@ export class ProcessBindingCardsComponent {
 
   private setEntityDataSources(state: CardUi, ckTypeId: string): void {
     state.entityDataSource = new RuntimeEntitySelectDataSource(this.getEntitiesByCkTypeGQL, ckTypeId);
-    state.entityDialogDataSource = new RuntimeEntityDialogDataSource(this.getEntitiesByCkTypeGQL, ckTypeId);
+    state.entityDialogDataSource = new RuntimeEntityDialogDataSource(this.getEntitiesByCkTypeGQL, ckTypeId, () => this.columnTexts());
   }
 
   private toFilterItems(filters: WidgetFilterConfig[] | undefined): FieldFilterItem[] {
