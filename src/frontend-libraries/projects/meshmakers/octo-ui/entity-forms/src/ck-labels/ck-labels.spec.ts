@@ -141,6 +141,15 @@ describe('CK labels (AB#6168)', () => {
       expect(cell('name', 'My adapter', { ckTypeId: ADAPTER })).toBeNull();
       expect(cell('deploymentState', '', { ckTypeId: ADAPTER })).toBeNull();
     });
+
+    it('leaves non-enum customer values unchanged when the attribute name matches a System enum (pie, AB#6082)', () => {
+      // A pie request carries neither CK type nor value type.
+      expect(cell('deploymentState', 'OK')).toBeNull();
+      expect(cell('deploymentState', 'SCADA_LINK')).toBeNull();
+      expect(cell('deploymentState', 'NOT_A_STATE', { ckTypeId: ADAPTER })).toBeNull();
+      expect(createCkValueLabelResolver(english)({ kind: 'pieCategory', attribute: 'deploymentState', value: 'OK', defaultText: 'OK' }))
+        .toBeNull();
+    });
   });
 
   describe('entity forms', () => {

@@ -556,7 +556,10 @@ The chain for one label (`createCkLabels(t, source)`, `injectCkLabels()`):
 3. The humanized identifier (`humanizeCkIdentifier`, the entity forms' `humanize`): customer and
    unknown CK models, names the map does not hold, and the English text of every entry
    (`en.json` holds exactly the humanized name, so English output is unchanged). Never the raw
-   constant, never an error; a throwing display-name source is ignored.
+   constant, never an error; a throwing display-name source is ignored. The value resolver of
+   MeshBoard tables and charts (`createCkValueLabelResolver`) humanizes only values of an `ENUM`
+   column; a value without that value type (pie categories) gets an exact System enum label or keeps
+   its text, so customer values such as `OK` are never rewritten.
 
 Everything reads the language signal, so `computed`s and templates relabel on a switch.
 

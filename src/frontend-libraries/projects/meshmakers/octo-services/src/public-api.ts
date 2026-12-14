@@ -81,6 +81,7 @@ export * from './lib/graphQL/getCkMethodOperations';
 
 // Configuration (Interface and Token for app-specific implementations)
 export * from './lib/services/configuration.service';
+export * from './lib/services/tus-upload-error';
 export * from './lib/shared/addInConfiguration';
 
 // Business services

@@ -29,7 +29,8 @@ starts a new empty "Unreleased" section.
   (`*_MESSAGE_KEYS`) a host fills with `liveMessages` / `messagesFromTranslate`; these packages cannot use
   `MM_TRANSLATE` (octo-services must not import shared-ui at runtime, AB#9650; shared-services and shared-auth build
   before shared-ui). Server messages are shown as sent inside a translated frame. Without the tokens the texts stay
-  English. octo-ui: tenant switcher, branding, entity id info, runtime entity variable dialog (column headers follow a
+  English. A failed tus upload (`TusUploadService`, `BotService`) now rejects with `TusUploadError` (code
+  `TUS_UPLOAD_FAILED`, original tus text in `tusMessage`); hosts match the code, not the translated message. octo-ui: tenant switcher, branding, entity id info, runtime entity variable dialog (column headers follow a
   live switch) and tree navigation settings (`messages` is now a partial table) translate through `MM_TRANSLATE`.
   `npm run i18n:check` gains a locale check: hard-coded `'en-US'`, `toLocale*String()` and `Intl.*Format` without a
   locale are counted per area with a ratchet baseline (0 in the libraries above).

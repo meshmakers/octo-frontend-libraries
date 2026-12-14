@@ -231,7 +231,10 @@ export type CkValueLabelResolver = (request: CkValueLabelRequest) => string | nu
 /**
  * {@link CkValueLabelResolver} over {@link CkLabels}: an enum value of a System CK attribute shows
  * its translated label; any other value of an `ENUM` column (customer CK, unknown type) its
- * humanized name instead of the raw constant. Values of non-enum columns are left alone (`null`).
+ * humanized name instead of the raw constant. A value without the `ENUM` value type (MeshBoard pie
+ * categories, persistent queries) gets only an exact label of the System enum found for its
+ * attribute and is otherwise left alone (`null`), so customer values such as `OK` keep their text in
+ * every language.
  */
 export function createCkValueLabelResolver(labels: CkLabels): CkValueLabelResolver {
   return (request) => {
@@ -251,7 +254,7 @@ export function createCkValueLabelResolver(labels: CkLabels): CkValueLabelResolv
     if (translated) {
       return translated;
     }
-    return /^[A-Z][A-Z0-9_]*$/.test(value) ? humanizeCkIdentifier(value) : null;
+    return isEnum && /^[A-Z][A-Z0-9_]*$/.test(value) ? humanizeCkIdentifier(value) : null;
   };
 }
 

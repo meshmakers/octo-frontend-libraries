@@ -1,3 +1,4 @@
+import { TusUploadError } from './tus-upload-error';
 import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {firstValueFrom, map} from 'rxjs';
@@ -292,7 +293,7 @@ export class BotService {
           resolve(tusFileId);
         },
         onError: (error: Error | DetailedError) => {
-          reject(new Error(this.t('uploadFailed', {message: error.message})));
+          reject(new TusUploadError(this.t('uploadFailed', {message: error.message}), error.message));
         }
       });
 
