@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -10,6 +10,44 @@ import { SummaryCardTile, PersistentQueryCellSource, EntitySelectorConfig } from
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { PersistentQueryCellEditorComponent } from '../../components/persistent-query-cell-editor/persistent-query-cell-editor.component';
 import { ItemLocalizedTexts, localizedItemTexts } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the summary card configuration dialog: keys `MM.OCTO_MESHBOARD.SUMMARY_CARD_CONFIG.<member>`. */
+export const SUMMARY_CARD_CONFIG_I18N_AREA = 'SUMMARY_CARD_CONFIG';
+/** English defaults of the summary card configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_SUMMARY_CARD_CONFIG_MESSAGES = {
+  gridColumns: 'Grid Columns',
+  tilesSection: 'Tiles',
+  tileTitle: 'Tile {number}',
+  remove: 'Remove',
+  labelPlaceholder: 'Label',
+  prefixPlaceholder: 'Prefix',
+  suffixPlaceholder: 'Suffix',
+  colorDefault: 'default',
+  colorPrimary: 'primary',
+  colorSuccess: 'success',
+  colorWarning: 'warning',
+  colorError: 'error',
+  sizeNormal: 'normal',
+  sizeFull: 'full',
+  sourceEntity: 'entity',
+  sourceAggregation: 'aggregation',
+  sourcePersistentQuery: 'persistentQuery',
+  ckTypeIdPlaceholder: 'CK Type ID',
+  runtimeIdPlaceholder: 'Runtime ID',
+  attributePlaceholder: 'Attribute',
+  aggAttributePlaceholder: 'Attribute (for sum/avg)',
+  addTile: '+ Add Tile',
+  cancel: 'Cancel',
+  save: 'Save',
+};
+
+/** A dropdown entry with a translated label and a stable value. */
+interface SummaryCardOption<T extends string = string> {
+  text: string;
+  value: T;
+}
 
 export interface SummaryCardConfigResult extends WidgetConfigResult {
   columns: number;
@@ -43,39 +81,45 @@ interface EditableTile {
     <div class="config-container">
       <div class="config-form">
         <div class="form-field">
-          <label>Grid Columns</label>
+          <label>{{ texts().gridColumns }}</label>
           <kendo-numerictextbox [(ngModel)]="form.columns" [min]="1" [max]="6" [format]="'n0'" [spinners]="true"></kendo-numerictextbox>
         </div>
 
-        <h4>Tiles</h4>
+        <h4>{{ texts().tilesSection }}</h4>
         @for (tile of form.tiles; track $index) {
           <div class="tile-config">
             <div class="tile-header">
-              <strong>Tile {{ $index + 1 }}</strong>
-              <button kendoButton fillMode="flat" (click)="removeTile($index)">Remove</button>
+              <strong>{{ tileTitle($index + 1) }}</strong>
+              <button kendoButton fillMode="flat" (click)="removeTile($index)">{{ texts().remove }}</button>
             </div>
             <div class="tile-row">
-              <kendo-textbox [(ngModel)]="tile.label" placeholder="Label" style="flex: 1;"></kendo-textbox>
-              <kendo-textbox [(ngModel)]="tile.prefix" placeholder="Prefix" style="width: 60px;"></kendo-textbox>
-              <kendo-textbox [(ngModel)]="tile.suffix" placeholder="Suffix" style="width: 80px;"></kendo-textbox>
+              <kendo-textbox [(ngModel)]="tile.label" [placeholder]="texts().labelPlaceholder" style="flex: 1;"></kendo-textbox>
+              <kendo-textbox [(ngModel)]="tile.prefix" [placeholder]="texts().prefixPlaceholder" style="width: 60px;"></kendo-textbox>
+              <kendo-textbox [(ngModel)]="tile.suffix" [placeholder]="texts().suffixPlaceholder" style="width: 80px;"></kendo-textbox>
             </div>
             <div class="tile-row">
-              <kendo-dropdownlist [data]="colorOptions" [valuePrimitive]="true" [(ngModel)]="tile.color" style="width: 110px;"></kendo-dropdownlist>
-              <kendo-dropdownlist [data]="sizeOptions" [valuePrimitive]="true" [(ngModel)]="tile.size" style="width: 110px;"></kendo-dropdownlist>
-              <kendo-dropdownlist [data]="sourceTypeOptions" [valuePrimitive]="true" [(ngModel)]="tile.sourceType" style="width: 120px;"></kendo-dropdownlist>
+              <kendo-dropdownlist [data]="colorOptions()" textField="text" valueField="value" [valuePrimitive]="true" [(ngModel)]="tile.color" style="width: 110px;">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.text }}</ng-template>
+              </kendo-dropdownlist>
+              <kendo-dropdownlist [data]="sizeOptions()" textField="text" valueField="value" [valuePrimitive]="true" [(ngModel)]="tile.size" style="width: 110px;">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.text }}</ng-template>
+              </kendo-dropdownlist>
+              <kendo-dropdownlist [data]="sourceTypeOptions()" textField="text" valueField="value" [valuePrimitive]="true" [(ngModel)]="tile.sourceType" style="width: 120px;">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.text }}</ng-template>
+              </kendo-dropdownlist>
             </div>
             @if (tile.sourceType === 'entity') {
               <div class="tile-row">
-                <kendo-textbox [(ngModel)]="tile.ckTypeId" placeholder="CK Type ID" style="flex: 1;"></kendo-textbox>
-                <kendo-textbox [(ngModel)]="tile.rtId" placeholder="Runtime ID" style="flex: 1;"></kendo-textbox>
-                <kendo-textbox [(ngModel)]="tile.attributePath" placeholder="Attribute" style="width: 120px;"></kendo-textbox>
+                <kendo-textbox [(ngModel)]="tile.ckTypeId" [placeholder]="texts().ckTypeIdPlaceholder" style="flex: 1;"></kendo-textbox>
+                <kendo-textbox [(ngModel)]="tile.rtId" [placeholder]="texts().runtimeIdPlaceholder" style="flex: 1;"></kendo-textbox>
+                <kendo-textbox [(ngModel)]="tile.attributePath" [placeholder]="texts().attributePlaceholder" style="width: 120px;"></kendo-textbox>
               </div>
             }
             @if (tile.sourceType === 'aggregation') {
               <div class="tile-row">
-                <kendo-textbox [(ngModel)]="tile.ckTypeId" placeholder="CK Type ID" style="flex: 1;"></kendo-textbox>
+                <kendo-textbox [(ngModel)]="tile.ckTypeId" [placeholder]="texts().ckTypeIdPlaceholder" style="flex: 1;"></kendo-textbox>
                 <kendo-dropdownlist [data]="aggregationOptions" [valuePrimitive]="true" [(ngModel)]="tile.aggregation" style="width: 100px;"></kendo-dropdownlist>
-                <kendo-textbox [(ngModel)]="tile.aggAttribute" placeholder="Attribute (for sum/avg)" style="flex: 1;"></kendo-textbox>
+                <kendo-textbox [(ngModel)]="tile.aggAttribute" [placeholder]="texts().aggAttributePlaceholder" style="flex: 1;"></kendo-textbox>
               </div>
             }
             @if (tile.sourceType === 'persistentQuery') {
@@ -90,12 +134,12 @@ interface EditableTile {
             }
           </div>
         }
-        <button kendoButton fillMode="flat" (click)="addTile()">+ Add Tile</button>
+        <button kendoButton fillMode="flat" (click)="addTile()">{{ texts().addTile }}</button>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
-        <button kendoButton themeColor="primary" [disabled]="!isValid" (click)="onSave()">Save</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
+        <button kendoButton themeColor="primary" [disabled]="!isValid" (click)="onSave()">{{ texts().save }}</button>
       </div>
     </div>
   `,
@@ -116,6 +160,49 @@ export class SummaryCardConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
   private readonly stateService = inject(MeshBoardStateService);
 
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_SUMMARY_CARD_CONFIG_MESSAGES>;
+  /** Tile color options; labels follow a language switch, values stay. */
+  readonly colorOptions: Signal<SummaryCardOption[]>;
+  /** Tile size options; labels follow a language switch, values stay. */
+  readonly sizeOptions: Signal<SummaryCardOption[]>;
+  /** Tile source options; labels follow a language switch, values stay. */
+  readonly sourceTypeOptions: Signal<SummaryCardOption<TileSourceType>[]>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(SUMMARY_CARD_CONFIG_I18N_AREA, DEFAULT_SUMMARY_CARD_CONFIG_MESSAGES);
+    this.colorOptions = computed<SummaryCardOption[]>(() => {
+      const t = this.texts();
+      return [
+        { text: t.colorDefault, value: 'default' },
+        { text: t.colorPrimary, value: 'primary' },
+        { text: t.colorSuccess, value: 'success' },
+        { text: t.colorWarning, value: 'warning' },
+        { text: t.colorError, value: 'error' }
+      ];
+    });
+    this.sizeOptions = computed<SummaryCardOption[]>(() => {
+      const t = this.texts();
+      return [
+        { text: t.sizeNormal, value: 'normal' },
+        { text: t.sizeFull, value: 'full' }
+      ];
+    });
+    this.sourceTypeOptions = computed<SummaryCardOption<TileSourceType>[]>(() => {
+      const t = this.texts();
+      return [
+        { text: t.sourceEntity, value: 'entity' },
+        { text: t.sourceAggregation, value: 'aggregation' },
+        { text: t.sourcePersistentQuery, value: 'persistentQuery' }
+      ];
+    });
+  }
+
+  /** Heading of the tile with the given 1-based number. */
+  protected tileTitle(number: number): string {
+    return formatMeshBoardMessage(this.texts().tileTitle, { number });
+  }
+
   @Input() initialColumns?: number;
   @Input() initialTiles?: SummaryCardTile[];
 
@@ -126,9 +213,6 @@ export class SummaryCardConfigDialogComponent implements OnInit {
     tiles: [] as EditableTile[]
   };
 
-  colorOptions = ['default', 'primary', 'success', 'warning', 'error'];
-  sizeOptions = ['normal', 'full'];
-  sourceTypeOptions: TileSourceType[] = ['entity', 'aggregation', 'persistentQuery'];
   aggregationOptions = ['count', 'sum', 'avg', 'min', 'max'];
 
   get isValid(): boolean {

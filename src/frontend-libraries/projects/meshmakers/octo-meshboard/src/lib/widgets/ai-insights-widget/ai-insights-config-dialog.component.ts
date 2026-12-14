@@ -1,10 +1,26 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { LabelModule } from '@progress/kendo-angular-label';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the AI insights configuration dialog: keys `MM.OCTO_MESHBOARD.AI_INSIGHTS_CONFIG.<member>`. */
+export const AI_INSIGHTS_CONFIG_I18N_AREA = 'AI_INSIGHTS_CONFIG';
+/** English defaults of the AI insights configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_AI_INSIGHTS_CONFIG_MESSAGES = {
+  apiKey: 'Anthropic API Key (optional for demo)',
+  apiKeyHint: 'Without API key, simulated insights are shown.',
+  model: 'Model',
+  domainContext: 'Domain Context',
+  domainContextPlaceholder: 'e.g. energy management',
+  refreshInterval: 'Refresh Interval (seconds, 0=off)',
+  maxInsights: 'Max Insights',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 export interface AiInsightsConfigResult {
   ckTypeId: string;
@@ -23,36 +39,36 @@ export interface AiInsightsConfigResult {
   template: `
     <div class="config-form">
       <div class="form-group">
-        <kendo-label text="Anthropic API Key (optional for demo)">
+        <kendo-label [text]="texts().apiKey">
           <kendo-textbox [(ngModel)]="apiKey" type="password" placeholder="sk-ant-..."></kendo-textbox>
         </kendo-label>
-        <span class="hint">Without API key, simulated insights are shown.</span>
+        <span class="hint">{{ texts().apiKeyHint }}</span>
       </div>
       <div class="form-group">
-        <kendo-label text="Model">
+        <kendo-label [text]="texts().model">
           <kendo-textbox [(ngModel)]="model"></kendo-textbox>
         </kendo-label>
       </div>
       <div class="form-group">
-        <kendo-label text="Domain Context">
-          <kendo-textbox [(ngModel)]="domainContext" placeholder="e.g. energy management"></kendo-textbox>
+        <kendo-label [text]="texts().domainContext">
+          <kendo-textbox [(ngModel)]="domainContext" [placeholder]="texts().domainContextPlaceholder"></kendo-textbox>
         </kendo-label>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <kendo-label text="Refresh Interval (seconds, 0=off)">
+          <kendo-label [text]="texts().refreshInterval">
             <kendo-numerictextbox [(ngModel)]="refreshInterval" [min]="0" [step]="10" [format]="'n0'"></kendo-numerictextbox>
           </kendo-label>
         </div>
         <div class="form-group">
-          <kendo-label text="Max Insights">
+          <kendo-label [text]="texts().maxInsights">
             <kendo-numerictextbox [(ngModel)]="maxInsights" [min]="1" [max]="8" [format]="'n0'"></kendo-numerictextbox>
           </kendo-label>
         </div>
       </div>
       <div class="mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
-        <button kendoButton themeColor="primary" (click)="onSave()">Save</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
+        <button kendoButton themeColor="primary" (click)="onSave()">{{ texts().save }}</button>
       </div>
     </div>
   `,
@@ -66,6 +82,13 @@ export interface AiInsightsConfigResult {
 })
 export class AiInsightsConfigDialogComponent {
   private readonly windowRef = inject(WindowRef);
+
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_AI_INSIGHTS_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(AI_INSIGHTS_CONFIG_I18N_AREA, DEFAULT_AI_INSIGHTS_CONFIG_MESSAGES);
+  }
 
   apiKey = '';
   model = 'claude-sonnet-4-20250514';

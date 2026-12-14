@@ -1,5 +1,5 @@
 {
-  "total": 1445,
+  "total": 924,
   "areas": {
     "octo-ai-console/agent-assistant": 16,
     "octo-ai-console/components": 36,
@@ -10,7 +10,7 @@
     "octo-meshboard/registrations": 0,
     "octo-meshboard/services": 0,
     "octo-meshboard/utils": 0,
-    "octo-meshboard/widgets": 521,
+    "octo-meshboard/widgets": 0,
     "octo-process-diagrams/admin": 60,
     "octo-process-diagrams/designer": 381,
     "octo-process-diagrams/pages": 35,

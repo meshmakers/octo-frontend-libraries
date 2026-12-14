@@ -1,7 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WindowRef } from '@progress/kendo-angular-dialog';
 import { AttributeSelectorService, CkModelService, CkTypeSelectorService } from '@meshmakers/octo-services';
-import { KpiConfigDialogComponent } from './kpi-config-dialog.component';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
+import { DEFAULT_KPI_CONFIG_MESSAGES, KpiConfigDialogComponent } from './kpi-config-dialog.component';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardPersistenceService } from '../../services/meshboard-persistence.service';
 import { MeshBoardGridService } from '../../services/meshboard-grid.service';
@@ -267,5 +270,97 @@ describe('KpiConfigDialogComponent — formula and output variable (AB#5364)', (
       const probe = queryExecutor.fetchStreamDataColumns.mock.calls[0][1] as { from: Date; to: Date };
       expect(probe.to.getTime() - probe.from.getTime()).toBe(24 * 60 * 60 * 1000);
     });
+  });
+});
+
+describe('KpiConfigDialogComponent — language', () => {
+  type Texts = typeof DEFAULT_KPI_CONFIG_MESSAGES;
+  const language = signal('en');
+
+  function setup(translated: boolean): KpiConfigDialogComponent {
+    TestBed.configureTestingModule({
+      imports: [KpiConfigDialogComponent],
+      providers: [
+        MeshBoardStateService,
+        ...(translated ? [
+          { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+          { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) }
+        ] : []),
+        { provide: MeshBoardPersistenceService, useValue: {} },
+        { provide: MeshBoardGridService, useValue: { resolveOverlaps: vi.fn().mockReturnValue([]) } },
+        { provide: CkModelService, useValue: {} },
+        { provide: CkTypeSelectorService, useValue: {} },
+        { provide: AttributeSelectorService, useValue: {} },
+        { provide: QueryExecutorService, useValue: {} },
+        { provide: GetEntitiesByCkTypeDtoGQL, useValue: {} },
+        { provide: GetRuntimeQueryColumnsDtoGQL, useValue: {} },
+        { provide: WindowRef, useValue: { close: vi.fn() } }
+      ]
+    });
+    TestBed.overrideComponent(KpiConfigDialogComponent, { set: { template: '', imports: [] } });
+    TestBed.inject(MeshBoardStateService).setConfig({
+      id: 'board', name: 'Board', columns: 6, rowHeight: 200, gap: 16, widgets: [], variables: []
+    });
+    return TestBed.createComponent(KpiConfigDialogComponent).componentInstance;
+  }
+
+  const textsOf = (c: KpiConfigDialogComponent): Texts => (c as unknown as { texts: () => Texts }).texts();
+
+  beforeEach(() => language.set('en'));
+
+  it('keeps the English defaults on a host without translation', async () => {
+    const component = setup(false);
+    Object.assign(component, { initialWidgetId: 'self', initialDataSourceType: 'static', initialOutputVariableName: '1abc' });
+    await component.ngOnInit();
+
+    expect(textsOf(component)).toEqual(DEFAULT_KPI_CONFIG_MESSAGES);
+    expect(component.trendOptions().map(o => o.label)).toEqual(['None', 'Up (positive)', 'Down (negative)', 'Neutral']);
+    expect(component.outputVariableError).toBe(DEFAULT_KPI_CONFIG_MESSAGES.invalidVariableName);
+  });
+
+  it('shows German texts and relabels on a language switch while the unsaved configuration survives', async () => {
+    const component = setup(true);
+    Object.assign(component, { initialWidgetId: 'self', initialDataSourceType: 'static', initialStaticValue: '42' });
+    await component.ngOnInit();
+
+    expect(textsOf(component).save).toBe('Save');
+    expect(component.queryModeOptions()[0].label).toBe('Total Count (Simple Query)');
+
+    // Unsaved edits, then the host switches to German.
+    component.form.prefix = 'EUR ';
+    component.form.trend = 'down';
+    component.form.outputVariableName = '1abc';
+    language.set('de');
+
+    expect(textsOf(component).save).toBe('Speichern');
+    expect(textsOf(component).cancel).toBe('Abbrechen');
+    expect(textsOf(component).dataSource).toBe('Datenquelle');
+    expect(component.trendOptions().map(o => o.label)).toEqual(['Keiner', 'Steigend (positiv)', 'Fallend (negativ)', 'Neutral']);
+    expect(component.trendOptions().map(o => o.value)).toEqual([undefined, 'up', 'down', 'neutral']);
+    expect(component.queryModeOptions().map(o => o.value)).toEqual(['simpleCount', 'aggregation', 'groupedAggregation']);
+    expect(component.queryModeOptions()[0].label).toBe('Gesamtanzahl (einfache Abfrage)');
+    expect(component.outputVariableError).toContain('Ziffer');
+    expect(component.form.prefix).toBe('EUR ');
+    expect(component.form.trend).toBe('down');
+    expect(component.form.staticValue).toBe('42');
+
+    // Back to English: labels follow, the edits are still there.
+    language.set('en');
+    expect(textsOf(component).save).toBe('Save');
+    expect(component.form.prefix).toBe('EUR ');
+  });
+
+  it('fills placeholders of German validation messages', async () => {
+    const component = setup(true);
+    Object.assign(component, { initialWidgetId: 'self', initialDataSourceType: 'static' });
+    await component.ngOnInit();
+    TestBed.inject(MeshBoardStateService).setConfig({
+      id: 'board', name: 'Board', columns: 6, rowHeight: 200, gap: 16, widgets: [],
+      variables: [{ name: 'a', type: 'number', source: 'static', value: '1' }]
+    });
+    component.form.outputVariableName = 'a';
+    language.set('de');
+
+    expect(component.outputVariableError).toBe('Eine MeshBoard-Variable namens „a“ existiert bereits.');
   });
 });

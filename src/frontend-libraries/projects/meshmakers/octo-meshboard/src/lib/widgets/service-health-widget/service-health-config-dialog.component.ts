@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -7,6 +7,32 @@ import { InputsModule } from '@progress/kendo-angular-inputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
 import { ServiceCallDataSource } from '../../models/meshboard.models';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the service health configuration dialog: keys `MM.OCTO_MESHBOARD.SERVICE_HEALTH_CONFIG.<member>`. */
+export const SERVICE_HEALTH_CONFIG_I18N_AREA = 'SERVICE_HEALTH_CONFIG';
+/** English defaults of the service health configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_SERVICE_HEALTH_CONFIG_MESSAGES = {
+  serviceType: 'Service Type',
+  serviceTypeHint: 'Select the service to monitor.',
+  serviceIdentity: 'Identity Service',
+  serviceAssetRepository: 'Asset Repository',
+  serviceBot: 'Bot Service',
+  serviceCommunicationController: 'Communication Controller',
+  serviceMeshAdapter: 'Mesh Adapter',
+  serviceCustom: 'Custom Endpoint',
+  customEndpoint: 'Custom Endpoint',
+  customEndpointHint: 'The base URL for the health check (must end with /).',
+  displayOptionsSection: 'Display Options',
+  yes: 'Yes',
+  no: 'No',
+  showPulse: 'Show pulse animation when healthy',
+  navigateOnClick: 'Navigate on click',
+  detailRoute: 'Detail Route',
+  detailRouteHint: 'The route to navigate to when clicked.',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 export interface ServiceHealthConfigResult extends WidgetConfigResult {
   ckTypeId: string;
@@ -38,73 +64,74 @@ interface ServiceTypeOption {
       <div class="config-form">
         <!-- Service Type Selection -->
         <div class="form-field">
-          <label>Service Type <span class="required">*</span></label>
+          <label>{{ texts().serviceType }} <span class="required">*</span></label>
           <kendo-dropdownlist
-            [data]="serviceTypeOptions"
+            [data]="serviceTypeOptions()"
             textField="label"
             valueField="value"
             [valuePrimitive]="true"
             [(ngModel)]="form.serviceType"
             (valueChange)="onServiceTypeChange($event)">
+            <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
           </kendo-dropdownlist>
-          <p class="field-hint">Select the service to monitor.</p>
+          <p class="field-hint">{{ texts().serviceTypeHint }}</p>
         </div>
 
         <!-- Custom Endpoint (only for custom service) -->
         @if (form.serviceType === 'custom') {
           <div class="form-field">
-            <label>Custom Endpoint <span class="required">*</span></label>
+            <label>{{ texts().customEndpoint }} <span class="required">*</span></label>
             <kendo-textbox
               [(ngModel)]="form.customEndpoint"
               placeholder="https://example.com/api/">
             </kendo-textbox>
-            <p class="field-hint">The base URL for the health check (must end with /).</p>
+            <p class="field-hint">{{ texts().customEndpointHint }}</p>
           </div>
         }
 
         <!-- Display Options -->
         <div class="form-section">
-          <h4>Display Options</h4>
+          <h4>{{ texts().displayOptionsSection }}</h4>
 
           <div class="form-field">
             <kendo-switch
               [(ngModel)]="form.showPulse"
-              [onLabel]="'Yes'"
-              [offLabel]="'No'">
+              [onLabel]="texts().yes"
+              [offLabel]="texts().no">
             </kendo-switch>
-            <label class="switch-label">Show pulse animation when healthy</label>
+            <label class="switch-label">{{ texts().showPulse }}</label>
           </div>
 
           <div class="form-field">
             <kendo-switch
               [(ngModel)]="form.navigateOnClick"
-              [onLabel]="'Yes'"
-              [offLabel]="'No'">
+              [onLabel]="texts().yes"
+              [offLabel]="texts().no">
             </kendo-switch>
-            <label class="switch-label">Navigate on click</label>
+            <label class="switch-label">{{ texts().navigateOnClick }}</label>
           </div>
 
           @if (form.navigateOnClick) {
             <div class="form-field">
-              <label>Detail Route</label>
+              <label>{{ texts().detailRoute }}</label>
               <kendo-textbox
                 [(ngModel)]="form.detailRoute"
                 placeholder="/health/identity">
               </kendo-textbox>
-              <p class="field-hint">The route to navigate to when clicked.</p>
+              <p class="field-hint">{{ texts().detailRouteHint }}</p>
             </div>
           }
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -167,20 +194,32 @@ interface ServiceTypeOption {
 export class ServiceHealthConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
 
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_SERVICE_HEALTH_CONFIG_MESSAGES>;
+  /** Service options; labels follow a language switch. */
+  readonly serviceTypeOptions: Signal<ServiceTypeOption[]>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(SERVICE_HEALTH_CONFIG_I18N_AREA, DEFAULT_SERVICE_HEALTH_CONFIG_MESSAGES);
+    this.serviceTypeOptions = computed<ServiceTypeOption[]>(() => {
+      const t = this.texts();
+      return [
+        { value: 'identity', label: t.serviceIdentity },
+        { value: 'asset-repository', label: t.serviceAssetRepository },
+        { value: 'bot', label: t.serviceBot },
+        { value: 'communication-controller', label: t.serviceCommunicationController },
+        { value: 'mesh-adapter', label: t.serviceMeshAdapter },
+        { value: 'custom', label: t.serviceCustom }
+      ];
+    });
+  }
+
   @Input() initialServiceType?: ServiceCallDataSource['serviceType'];
   @Input() initialCustomEndpoint?: string;
   @Input() initialShowPulse?: boolean;
   @Input() initialNavigateOnClick?: boolean;
   @Input() initialDetailRoute?: string;
 
-  serviceTypeOptions: ServiceTypeOption[] = [
-    { value: 'identity', label: 'Identity Service' },
-    { value: 'asset-repository', label: 'Asset Repository' },
-    { value: 'bot', label: 'Bot Service' },
-    { value: 'communication-controller', label: 'Communication Controller' },
-    { value: 'mesh-adapter', label: 'Mesh Adapter' },
-    { value: 'custom', label: 'Custom Endpoint' }
-  ];
 
   form = {
     serviceType: 'identity' as ServiceCallDataSource['serviceType'],

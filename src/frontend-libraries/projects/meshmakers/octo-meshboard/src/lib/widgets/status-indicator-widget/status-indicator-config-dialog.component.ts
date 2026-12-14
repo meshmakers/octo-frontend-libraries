@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -7,6 +7,35 @@ import { InputsModule } from '@progress/kendo-angular-inputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
 import { ServiceCallDataSource } from '../../models/meshboard.models';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the status indicator configuration dialog: keys `MM.OCTO_MESHBOARD.STATUS_INDICATOR_CONFIG.<member>`. */
+export const STATUS_INDICATOR_CONFIG_I18N_AREA = 'STATUS_INDICATOR_CONFIG';
+/** English defaults of the status indicator configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_STATUS_INDICATOR_CONFIG_MESSAGES = {
+  checkType: 'Check Type',
+  checkTypeHint: 'Select what to check for status.',
+  callTypeModelAvailable: 'Model Available',
+  callTypeHealthCheck: 'Health Check',
+  modelName: 'Model Name',
+  modelNamePlaceholder: 'e.g., System.Communication',
+  modelNameHint: 'The Construction Kit model to check for availability.',
+  serviceType: 'Service Type',
+  serviceTypeHint: 'Select the service to check.',
+  serviceIdentity: 'Identity Service',
+  serviceAssetRepository: 'Asset Repository',
+  serviceBot: 'Bot Service',
+  serviceCommunicationController: 'Communication Controller',
+  serviceMeshAdapter: 'Mesh Adapter',
+  labelsSection: 'Labels',
+  trueLabel: 'True Label',
+  falseLabel: 'False Label',
+  colorsSection: 'Colors',
+  trueColor: 'True Color',
+  falseColor: 'False Color',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 export interface StatusIndicatorConfigResult extends WidgetConfigResult {
   ckTypeId: string;
@@ -45,59 +74,61 @@ interface ServiceTypeOption {
       <div class="config-form">
         <!-- Check Type Selection -->
         <div class="form-field">
-          <label>Check Type <span class="required">*</span></label>
+          <label>{{ texts().checkType }} <span class="required">*</span></label>
           <kendo-dropdownlist
-            [data]="callTypeOptions"
+            [data]="callTypeOptions()"
             textField="label"
             valueField="value"
             [valuePrimitive]="true"
             [(ngModel)]="form.callType"
             (valueChange)="onCallTypeChange($event)">
+            <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
           </kendo-dropdownlist>
-          <p class="field-hint">Select what to check for status.</p>
+          <p class="field-hint">{{ texts().checkTypeHint }}</p>
         </div>
 
         <!-- Model Name (for modelAvailable) -->
         @if (form.callType === 'modelAvailable') {
           <div class="form-field">
-            <label>Model Name <span class="required">*</span></label>
+            <label>{{ texts().modelName }} <span class="required">*</span></label>
             <kendo-textbox
               [(ngModel)]="form.modelName"
-              placeholder="e.g., System.Communication">
+              [placeholder]="texts().modelNamePlaceholder">
             </kendo-textbox>
-            <p class="field-hint">The Construction Kit model to check for availability.</p>
+            <p class="field-hint">{{ texts().modelNameHint }}</p>
           </div>
         }
 
         <!-- Service Type (for healthCheck) -->
         @if (form.callType === 'healthCheck') {
           <div class="form-field">
-            <label>Service Type <span class="required">*</span></label>
+            <label>{{ texts().serviceType }} <span class="required">*</span></label>
             <kendo-dropdownlist
-              [data]="serviceTypeOptions"
+              [data]="serviceTypeOptions()"
               textField="label"
               valueField="value"
               [valuePrimitive]="true"
               [(ngModel)]="form.serviceType">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
-            <p class="field-hint">Select the service to check.</p>
+            <p class="field-hint">{{ texts().serviceTypeHint }}</p>
           </div>
         }
 
         <!-- Display Options -->
         <div class="form-section">
-          <h4>Labels</h4>
+          <h4>{{ texts().labelsSection }}</h4>
 
           <div class="form-row">
             <div class="form-field flex-1">
-              <label>True Label</label>
+              <label>{{ texts().trueLabel }}</label>
               <kendo-textbox
                 [(ngModel)]="form.trueLabel"
                 placeholder="ENABLED">
               </kendo-textbox>
             </div>
             <div class="form-field flex-1">
-              <label>False Label</label>
+              <label>{{ texts().falseLabel }}</label>
               <kendo-textbox
                 [(ngModel)]="form.falseLabel"
                 placeholder="DISABLED">
@@ -107,11 +138,11 @@ interface ServiceTypeOption {
         </div>
 
         <div class="form-section">
-          <h4>Colors</h4>
+          <h4>{{ texts().colorsSection }}</h4>
 
           <div class="form-row">
             <div class="form-field flex-1">
-              <label>True Color</label>
+              <label>{{ texts().trueColor }}</label>
               <kendo-colorpicker
                 [(ngModel)]="form.trueColor"
                 [format]="'hex'"
@@ -119,7 +150,7 @@ interface ServiceTypeOption {
               </kendo-colorpicker>
             </div>
             <div class="form-field flex-1">
-              <label>False Color</label>
+              <label>{{ texts().falseColor }}</label>
               <kendo-colorpicker
                 [(ngModel)]="form.falseColor"
                 [format]="'hex'"
@@ -131,13 +162,13 @@ interface ServiceTypeOption {
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -204,6 +235,34 @@ interface ServiceTypeOption {
 export class StatusIndicatorConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
 
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_STATUS_INDICATOR_CONFIG_MESSAGES>;
+  /** Check type options; labels follow a language switch. */
+  readonly callTypeOptions: Signal<CallTypeOption[]>;
+  /** Service options; labels follow a language switch. */
+  readonly serviceTypeOptions: Signal<ServiceTypeOption[]>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(STATUS_INDICATOR_CONFIG_I18N_AREA, DEFAULT_STATUS_INDICATOR_CONFIG_MESSAGES);
+    this.callTypeOptions = computed<CallTypeOption[]>(() => {
+      const t = this.texts();
+      return [
+        { value: 'modelAvailable', label: t.callTypeModelAvailable },
+        { value: 'healthCheck', label: t.callTypeHealthCheck }
+      ];
+    });
+    this.serviceTypeOptions = computed<ServiceTypeOption[]>(() => {
+      const t = this.texts();
+      return [
+        { value: 'identity', label: t.serviceIdentity },
+        { value: 'asset-repository', label: t.serviceAssetRepository },
+        { value: 'bot', label: t.serviceBot },
+        { value: 'communication-controller', label: t.serviceCommunicationController },
+        { value: 'mesh-adapter', label: t.serviceMeshAdapter }
+      ];
+    });
+  }
+
   @Input() initialCallType?: ServiceCallDataSource['callType'];
   @Input() initialModelName?: string;
   @Input() initialServiceType?: ServiceCallDataSource['serviceType'];
@@ -212,18 +271,6 @@ export class StatusIndicatorConfigDialogComponent implements OnInit {
   @Input() initialTrueColor?: string;
   @Input() initialFalseColor?: string;
 
-  callTypeOptions: CallTypeOption[] = [
-    { value: 'modelAvailable', label: 'Model Available' },
-    { value: 'healthCheck', label: 'Health Check' }
-  ];
-
-  serviceTypeOptions: ServiceTypeOption[] = [
-    { value: 'identity', label: 'Identity Service' },
-    { value: 'asset-repository', label: 'Asset Repository' },
-    { value: 'bot', label: 'Bot Service' },
-    { value: 'communication-controller', label: 'Communication Controller' },
-    { value: 'mesh-adapter', label: 'Mesh Adapter' }
-  ];
 
   form = {
     callType: 'modelAvailable' as ServiceCallDataSource['callType'],

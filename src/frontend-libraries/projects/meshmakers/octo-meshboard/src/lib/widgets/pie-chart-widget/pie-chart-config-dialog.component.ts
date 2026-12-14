@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, AfterViewInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, AfterViewInit, inject, ViewChild, ChangeDetectionStrategy, Signal, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -26,6 +26,72 @@ import { LoadingOverlayComponent } from '../../components/loading-overlay/loadin
 import { columnProbeWindow } from '../../utils/column-probe-window';
 import { ValueLabelsEditorComponent } from '../../components/value-labels-editor/value-labels-editor.component';
 import { fromValueLabelRows, toValueLabelRows, ValueLabelRow } from '../../utils/chart-value-labels';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the pie chart configuration dialog: keys `MM.OCTO_MESHBOARD.PIE_CHART_CONFIG.<member>`. */
+export const PIE_CHART_CONFIG_I18N_AREA = 'PIE_CHART_CONFIG';
+/** English defaults of the pie chart configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_PIE_CHART_CONFIG_MESSAGES = {
+  dataSourceSection: 'Data Source',
+  dataSourceType: 'Data Source Type',
+  dataSourceQuery: 'Query',
+  dataSourceCkQuery: 'Construction Kit Query',
+  query: 'Query',
+  queryPlaceholder: 'Select a Query...',
+  queryHint: 'Select a grouped aggregation query for the chart data.',
+  queryTarget: 'Query Target',
+  queryTargetHint: 'What to query from the Construction Kit.',
+  targetModels: 'Models',
+  targetTypes: 'Types',
+  targetAttributes: 'Attributes',
+  targetAssociationRoles: 'Association Roles',
+  targetEnums: 'Enums',
+  targetRecords: 'Records',
+  groupBy: 'Group By',
+  groupByHint: 'Field to group results by for chart segments.',
+  groupByModelState: 'Model State',
+  groupByIsAbstract: 'Is Abstract',
+  fieldMappingSection: 'Field Mapping',
+  categoryField: 'Category Field',
+  categoryFieldPlaceholder: 'Select category field...',
+  categoryFieldHint: 'Field used for category labels (e.g., legalEntityType).',
+  valueField: 'Value Field',
+  valueFieldPlaceholder: 'Select value field...',
+  valueFieldHint: 'Field used for numeric values (e.g., count, sum).',
+  filtersSection: 'Filters',
+  categoryNamesSection: 'Category Names',
+  chartOptionsSection: 'Chart Options',
+  chartType: 'Chart Type',
+  chartTypePie: 'Pie',
+  chartTypeDonut: 'Donut',
+  displayMode: 'Display Mode',
+  displayModeLegend: 'Legend',
+  displayModeLabels: 'Labels',
+  legendPosition: 'Legend Position',
+  positionTop: 'Top',
+  positionBottom: 'Bottom',
+  positionLeft: 'Left',
+  positionRight: 'Right',
+  labelPosition: 'Label Position',
+  labelPositionDefault: 'Default',
+  labelPositionOutside: 'Outside (with connector lines)',
+  labelPositionInside: 'Inside',
+  labelPositionNone: 'None',
+  hideLabelsBelow: 'Hide labels of slices below (%)',
+  hideLabelsBelowHint: 'Small neighbouring slices no longer overlap; 0 labels every slice.',
+  categoryColors: 'Category Colours',
+  categoryColorsHint: 'Raw category value or label → hex colour, CSS variable (--brand-paid) or status (success, warning, error, info). Others use the theme palette.',
+  categoryPlaceholder: 'Category (e.g. PAID)',
+  categoryAria: 'Category',
+  colorPlaceholder: '#2fb37a or --token',
+  colorAria: 'Colour',
+  pickColor: 'Pick colour',
+  removeCategoryColor: 'Remove category colour',
+  remove: 'Remove',
+  addCategoryColor: 'Add category colour',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /**
  * Configuration result from the Pie Chart dialog
@@ -91,30 +157,31 @@ export interface PieChartConfigResult extends WidgetConfigResult {
 
         <!-- Data Source Type Section -->
         <div class="config-section">
-          <h3 class="section-title">Data Source</h3>
+          <h3 class="section-title">{{ texts().dataSourceSection }}</h3>
 
           <div class="form-field">
-            <label>Data Source Type <span class="required">*</span></label>
+            <label>{{ texts().dataSourceType }} <span class="required">*</span></label>
             <kendo-dropdownlist
-              [data]="dataSourceTypes"
+              [data]="dataSourceTypes()"
               [textField]="'label'"
               [valueField]="'value'"
               [valuePrimitive]="true"
               [(ngModel)]="form.dataSourceType"
               (valueChange)="onDataSourceTypeChange($event)">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
           </div>
 
           <!-- Query Options -->
           @if (form.dataSourceType === 'persistentQuery') {
             <div class="form-field">
-              <label>Query <span class="required">*</span></label>
+              <label>{{ texts().query }} <span class="required">*</span></label>
               <mm-query-selector
                 #querySelector
                 [(ngModel)]="selectedPersistentQuery"
                 (querySelected)="onQuerySelected($event)"
-                placeholder="Select a Query..."
-                hint="Select a grouped aggregation query for the chart data.">
+                [placeholder]="texts().queryPlaceholder"
+                [hint]="texts().queryHint">
               </mm-query-selector>
             </div>
 
@@ -140,28 +207,30 @@ export interface PieChartConfigResult extends WidgetConfigResult {
           <!-- Construction Kit Query Options -->
           @if (form.dataSourceType === 'constructionKitQuery') {
             <div class="form-field">
-              <label>Query Target <span class="required">*</span></label>
+              <label>{{ texts().queryTarget }} <span class="required">*</span></label>
               <kendo-dropdownlist
-                [data]="ckQueryTargets"
+                [data]="ckQueryTargets()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.ckQueryTarget"
                 (valueChange)="onCkQueryTargetChange($event)">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
-              <p class="field-hint">What to query from the Construction Kit.</p>
+              <p class="field-hint">{{ texts().queryTargetHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Group By <span class="required">*</span></label>
+              <label>{{ texts().groupBy }} <span class="required">*</span></label>
               <kendo-dropdownlist
-                [data]="ckGroupByOptions"
+                [data]="ckGroupByOptions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.ckGroupBy">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
-              <p class="field-hint">Field to group results by for chart segments.</p>
+              <p class="field-hint">{{ texts().groupByHint }}</p>
             </div>
           }
         </div>
@@ -169,17 +238,17 @@ export interface PieChartConfigResult extends WidgetConfigResult {
         <!-- Field Mapping Section (only for persistent queries) -->
         @if (form.dataSourceType === 'persistentQuery' && selectedPersistentQuery && queryColumns.length > 0) {
           <div class="config-section">
-            <h3 class="section-title">Field Mapping</h3>
+            <h3 class="section-title">{{ texts().fieldMappingSection }}</h3>
 
             <div class="form-field">
-              <label>Category Field <span class="required">*</span></label>
+              <label>{{ texts().categoryField }} <span class="required">*</span></label>
               <kendo-combobox
                 [data]="queryColumns"
                 [textField]="'attributePath'"
                 [valueField]="'attributePath'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.categoryField"
-                placeholder="Select category field...">
+                [placeholder]="texts().categoryFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -187,18 +256,18 @@ export interface PieChartConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Field used for category labels (e.g., legalEntityType).</p>
+              <p class="field-hint">{{ texts().categoryFieldHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Value Field <span class="required">*</span></label>
+              <label>{{ texts().valueField }} <span class="required">*</span></label>
               <kendo-combobox
                 [data]="queryColumns"
                 [textField]="'attributePath'"
                 [valueField]="'attributePath'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.valueField"
-                placeholder="Select value field...">
+                [placeholder]="texts().valueFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -206,7 +275,7 @@ export interface PieChartConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Field used for numeric values (e.g., count, sum).</p>
+              <p class="field-hint">{{ texts().valueFieldHint }}</p>
             </div>
           </div>
         }
@@ -214,7 +283,7 @@ export interface PieChartConfigResult extends WidgetConfigResult {
         <!-- Filters Section (only for persistent queries with a CK type) -->
         @if (form.dataSourceType === 'persistentQuery' && selectedPersistentQuery?.queryCkTypeId) {
           <div class="config-section">
-            <h3 class="section-title">Filters</h3>
+            <h3 class="section-title">{{ texts().filtersSection }}</h3>
             <mm-field-filter-editor
               [ckTypeId]="selectedPersistentQuery?.queryCkTypeId ?? undefined"
               [filters]="filters"
@@ -227,16 +296,16 @@ export interface PieChartConfigResult extends WidgetConfigResult {
 
         <!-- Category Names Section (AB#7235) -->
         <div class="config-section" data-pie-category-labels>
-          <h3 class="section-title">Category Names</h3>
+          <h3 class="section-title">{{ texts().categoryNamesSection }}</h3>
           <mm-value-labels-editor [(rows)]="categoryLabelRows" subject="category"></mm-value-labels-editor>
         </div>
 
         <!-- Chart Options Section -->
         <div class="config-section">
-          <h3 class="section-title">Chart Options</h3>
+          <h3 class="section-title">{{ texts().chartOptionsSection }}</h3>
 
           <div class="form-field">
-            <label>Chart Type</label>
+            <label>{{ texts().chartType }}</label>
             <div class="radio-group">
               <label class="radio-label">
                 <input type="radio"
@@ -244,7 +313,7 @@ export interface PieChartConfigResult extends WidgetConfigResult {
                        value="pie"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Pie</span>
+                <span>{{ texts().chartTypePie }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -252,13 +321,13 @@ export interface PieChartConfigResult extends WidgetConfigResult {
                        value="donut"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Donut</span>
+                <span>{{ texts().chartTypeDonut }}</span>
               </label>
             </div>
           </div>
 
           <div class="form-field">
-            <label>Display Mode</label>
+            <label>{{ texts().displayMode }}</label>
             <div class="radio-group">
               <label class="radio-label">
                 <input type="radio"
@@ -266,7 +335,7 @@ export interface PieChartConfigResult extends WidgetConfigResult {
                        value="legend"
                        [(ngModel)]="form.displayMode"
                        kendoRadioButton />
-                <span>Legend</span>
+                <span>{{ texts().displayModeLegend }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -274,39 +343,41 @@ export interface PieChartConfigResult extends WidgetConfigResult {
                        value="labels"
                        [(ngModel)]="form.displayMode"
                        kendoRadioButton />
-                <span>Labels</span>
+                <span>{{ texts().displayModeLabels }}</span>
               </label>
             </div>
           </div>
 
           @if (form.displayMode === 'legend') {
             <div class="form-field">
-              <label>Legend Position</label>
+              <label>{{ texts().legendPosition }}</label>
               <kendo-dropdownlist
-                [data]="legendPositions"
+                [data]="legendPositions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.legendPosition">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
             </div>
           }
 
           @if (form.displayMode === 'labels') {
             <div class="form-field">
-              <label for="pie-label-position">Label Position</label>
+              <label for="pie-label-position">{{ texts().labelPosition }}</label>
               <kendo-dropdownlist
                 id="pie-label-position"
                 data-pie-label-position
-                [data]="labelPositions"
+                [data]="labelPositions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.labelPosition">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
             </div>
             <div class="form-field">
-              <label for="pie-hide-labels-below">Hide labels of slices below (%)</label>
+              <label for="pie-hide-labels-below">{{ texts().hideLabelsBelow }}</label>
               <kendo-numerictextbox
                 id="pie-hide-labels-below"
                 data-pie-hide-labels-below
@@ -316,34 +387,34 @@ export interface PieChartConfigResult extends WidgetConfigResult {
                 [format]="'n1'"
                 [(ngModel)]="form.hideLabelsBelowPercent">
               </kendo-numerictextbox>
-              <span class="section-hint">Small neighbouring slices no longer overlap; 0 labels every slice.</span>
+              <span class="section-hint">{{ texts().hideLabelsBelowHint }}</span>
             </div>
           }
 
           <div class="form-field" data-pie-category-colors>
-            <label>Category Colours</label>
-            <span class="section-hint">Raw category value or label → hex colour, CSS variable (--brand-paid) or status (success, warning, error, info). Others use the theme palette.</span>
+            <label>{{ texts().categoryColors }}</label>
+            <span class="section-hint">{{ texts().categoryColorsHint }}</span>
             @for (entry of categoryColorRows; track entry.id) {
               <div class="category-color-row">
-                <kendo-textbox [(ngModel)]="entry.category" placeholder="Category (e.g. PAID)" [attr.aria-label]="'Category'"></kendo-textbox>
-                <kendo-textbox [(ngModel)]="entry.color" placeholder="#2fb37a or --token" [attr.aria-label]="'Colour'"></kendo-textbox>
-                <input type="color" class="category-color-swatch" [value]="swatchValue(entry.color)" (input)="entry.color = $any($event.target).value" [attr.aria-label]="'Pick colour'" />
-                <button kendoButton fillMode="flat" type="button" [svgIcon]="removeIcon" (click)="removeCategoryColor(entry.id)" [attr.aria-label]="'Remove category colour'" title="Remove"></button>
+                <kendo-textbox [(ngModel)]="entry.category" [placeholder]="texts().categoryPlaceholder" [attr.aria-label]="texts().categoryAria"></kendo-textbox>
+                <kendo-textbox [(ngModel)]="entry.color" [placeholder]="texts().colorPlaceholder" [attr.aria-label]="texts().colorAria"></kendo-textbox>
+                <input type="color" class="category-color-swatch" [value]="swatchValue(entry.color)" (input)="entry.color = $any($event.target).value" [attr.aria-label]="texts().pickColor" />
+                <button kendoButton fillMode="flat" type="button" [svgIcon]="removeIcon" (click)="removeCategoryColor(entry.id)" [attr.aria-label]="texts().removeCategoryColor" [title]="texts().remove"></button>
               </div>
             }
-            <button kendoButton fillMode="flat" type="button" [svgIcon]="addIcon" (click)="addCategoryColor()" data-pie-add-category-color>Add category colour</button>
+            <button kendoButton fillMode="flat" type="button" [svgIcon]="addIcon" (click)="addCategoryColor()" data-pie-add-category-color>{{ texts().addCategoryColor }}</button>
           </div>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -468,6 +539,13 @@ export class PieChartConfigDialogComponent implements OnInit, AfterViewInit {
   private readonly stateService = inject(MeshBoardStateService);
   private readonly windowRef = inject(WindowRef);
 
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_PIE_CHART_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(PIE_CHART_CONFIG_I18N_AREA, DEFAULT_PIE_CHART_CONFIG_MESSAGES);
+  }
+
   @ViewChild('querySelector') querySelector?: QuerySelectorComponent;
 
   // Initial values for editing
@@ -502,12 +580,15 @@ export class PieChartConfigDialogComponent implements OnInit, AfterViewInit {
   /** Rows of the category name editor (AB#7235). */
   categoryLabelRows: ValueLabelRow[] = [];
 
-  labelPositions: { value: PieChartLabelPosition | undefined; label: string }[] = [
-    { value: undefined, label: 'Default' },
-    { value: 'outside', label: 'Outside (with connector lines)' },
-    { value: 'inside', label: 'Inside' },
-    { value: 'none', label: 'None' }
-  ];
+  readonly labelPositions = computed<{ value: PieChartLabelPosition | undefined; label: string }[]>(() => {
+    const t = this.texts();
+    return [
+      { value: undefined, label: t.labelPositionDefault },
+      { value: 'outside', label: t.labelPositionOutside },
+      { value: 'inside', label: t.labelPositionInside },
+      { value: 'none', label: t.labelPositionNone }
+    ];
+  });
 
   protected readonly searchIcon = searchIcon;
   protected readonly chartPieIcon = chartPieIcon;
@@ -517,23 +598,31 @@ export class PieChartConfigDialogComponent implements OnInit, AfterViewInit {
   isLoadingColumns = false;
 
   // Data source types
-  dataSourceTypes = [
-    { value: 'persistentQuery', label: 'Query' },
-    { value: 'constructionKitQuery', label: 'Construction Kit Query' }
-  ];
+  readonly dataSourceTypes = computed(() => [
+    { value: 'persistentQuery', label: this.texts().dataSourceQuery },
+    { value: 'constructionKitQuery', label: this.texts().dataSourceCkQuery }
+  ]);
 
   // CK Query targets
-  ckQueryTargets = [
-    { value: 'models', label: 'Models' },
-    { value: 'types', label: 'Types' },
-    { value: 'attributes', label: 'Attributes' },
-    { value: 'associationRoles', label: 'Association Roles' },
-    { value: 'enums', label: 'Enums' },
-    { value: 'records', label: 'Records' }
-  ];
+  readonly ckQueryTargets = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'models', label: t.targetModels },
+      { value: 'types', label: t.targetTypes },
+      { value: 'attributes', label: t.targetAttributes },
+      { value: 'associationRoles', label: t.targetAssociationRoles },
+      { value: 'enums', label: t.targetEnums },
+      { value: 'records', label: t.targetRecords }
+    ];
+  });
 
-  // CK Group By options (depends on selected query target)
-  ckGroupByOptions: { value: string; label: string }[] = [];
+  /** Values of the CK Group By options (depend on the selected query target); labels follow the language. */
+  private readonly ckGroupByValues = signal<('modelState' | 'isAbstract')[]>([]);
+  readonly ckGroupByOptions = computed(() => {
+    const t = this.texts();
+    const labels = { modelState: t.groupByModelState, isAbstract: t.groupByIsAbstract };
+    return this.ckGroupByValues().map(value => ({ value, label: labels[value] }));
+  });
 
   // Query selection state
   selectedPersistentQuery: PersistentQueryItem | null = null;
@@ -548,12 +637,15 @@ export class PieChartConfigDialogComponent implements OnInit, AfterViewInit {
   filterVariables: FilterVariable[] = [];
 
   // Legend position options
-  legendPositions = [
-    { value: 'top', label: 'Top' },
-    { value: 'bottom', label: 'Bottom' },
-    { value: 'left', label: 'Left' },
-    { value: 'right', label: 'Right' }
-  ];
+  readonly legendPositions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'top', label: t.positionTop },
+      { value: 'bottom', label: t.positionBottom },
+      { value: 'left', label: t.positionLeft },
+      { value: 'right', label: t.positionRight }
+    ];
+  });
 
   // Form
   form = {
@@ -674,19 +766,15 @@ export class PieChartConfigDialogComponent implements OnInit, AfterViewInit {
     // Set group by options based on query target
     switch (target) {
       case 'models':
-        this.ckGroupByOptions = [
-          { value: 'modelState', label: 'Model State' }
-        ];
+        this.ckGroupByValues.set(['modelState']);
         this.form.ckGroupBy = 'modelState';
         break;
       case 'types':
-        this.ckGroupByOptions = [
-          { value: 'isAbstract', label: 'Is Abstract' }
-        ];
+        this.ckGroupByValues.set(['isAbstract']);
         this.form.ckGroupBy = 'isAbstract';
         break;
       default:
-        this.ckGroupByOptions = [];
+        this.ckGroupByValues.set([]);
         this.form.ckGroupBy = '';
         break;
     }
