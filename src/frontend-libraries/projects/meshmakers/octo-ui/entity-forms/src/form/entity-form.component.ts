@@ -68,7 +68,7 @@ import {
   DEFAULT_ENTITY_FORMS_MESSAGES,
   EntityFormsMessages,
   formatEntityFormsMessage,
-  mergeEntityFormsMessages,
+  injectEntityFormsMessages,
 } from '../entity-forms.messages';
 import {
   CkAttributeInfo,
@@ -174,7 +174,7 @@ export class EntityFormComponent {
   readonly records = input<Record<string, CkRecordInfo>>({});
   /**
    * Translates field labels, help texts, section titles, enum option texts and record columns
-   * (AB#5623). Wins over `ENTITY_FORM_LABEL_RESOLVER`; absent = the definition / CK texts.
+   * (AB#5623). Wins over `ENTITY_FORM_LABEL_RESOLVER`; absent = the token (by default the seeded-form translation).
    */
   readonly labelResolver = input<EntityFormLabelResolver | null | undefined>(undefined);
   /**
@@ -232,14 +232,15 @@ export class EntityFormComponent {
   protected readonly noDisplayAttributeInfo: readonly CkAttributeInfo[] = [];
 
   // --- State ---
-  protected readonly resolvedMessages = computed(() => mergeEntityFormsMessages(this.messages()));
+  private readonly resolveMessages = injectEntityFormsMessages();
+  protected readonly resolvedMessages = computed(() => this.resolveMessages(this.messages()));
   /** The effective label resolver (input, else the injected one, else none). */
   private readonly effectiveLabelResolver = computed(() => this.labelResolver() ?? this.injectedLabelResolver ?? null);
   /**
    * The model as rendered: every text passed through the label resolver (AB#5623). Keys are
    * unchanged, so the controls built from {@link model} match it.
    */
-  protected readonly view = computed(() => localizeEntityForm(this.model(), this.effectiveLabelResolver()));
+  protected readonly view = computed(() => localizeEntityForm(this.model(), this.effectiveLabelResolver(), this.resolvedMessages()));
   protected readonly form = signal<FormGroup<Record<string, FormControl<unknown>>>>(new FormGroup({}));
   /** Bumped on every form event so OnPush children re-evaluate errors. */
   protected readonly revision = signal(0);

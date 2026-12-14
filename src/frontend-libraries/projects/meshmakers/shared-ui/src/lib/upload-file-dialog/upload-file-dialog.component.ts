@@ -11,6 +11,7 @@ import {SVGIconComponent} from '@progress/kendo-angular-icons';
 import {deleteIcon, upload} from '../svg-icons';
 import {FileUploadResult} from '../models/confirmation';
 import { MmDialogActionsDirective } from '../dialog-actions/dialog-actions.directive';
+import { DEFAULT_UPLOAD_FILE_DIALOG_MESSAGES, UploadFileDialogMessages } from './upload-file-dialog.messages';
 
 @Component({
   selector: 'mm-upload-file-dialog',
@@ -32,6 +33,13 @@ export class UploadFileDialogComponent extends DialogContentBase {
   @Input() message = '';
   @Input() mimeTypes: string | null = null;
   @Input() fileExtensions: string | null = null;
+  /** Button and notification texts; members left out keep the English defaults. */
+  @Input() messages: Partial<UploadFileDialogMessages> | null | undefined;
+
+  /** The effective texts: {@link messages} over the English defaults. */
+  protected get texts(): UploadFileDialogMessages {
+    return { ...DEFAULT_UPLOAD_FILE_DIALOG_MESSAGES, ...definedMessages(this.messages) };
+  }
 
   protected fileName = signal('');
   protected fileSize = signal(0);
@@ -93,7 +101,7 @@ export class UploadFileDialogComponent extends DialogContentBase {
       this.uploadError = true;
 
       this.notificationService.show({
-        content: 'File type not supported!',
+        content: this.texts.fileTypeNotSupported,
         hideAfter: 600,
         position: {horizontal: 'right', vertical: 'top'},
         animation: {type: 'fade', duration: 400},
@@ -124,4 +132,15 @@ export class UploadFileDialogComponent extends DialogContentBase {
 
   protected get upload(): typeof upload { return upload; }
   protected get deleteIcon(): typeof deleteIcon { return deleteIcon; }
+}
+
+/** The members of a partial messages object that carry a text; an empty or `undefined` member keeps the default. */
+function definedMessages<T extends object>(messages: Partial<T> | null | undefined): Partial<T> {
+  const result: Partial<T> = {};
+  for (const [key, value] of Object.entries(messages ?? {})) {
+    if (typeof value === 'string' && value.length > 0) {
+      (result as Record<string, string>)[key] = value;
+    }
+  }
+  return result;
 }

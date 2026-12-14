@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { WindowCloseResult, WindowRef, WindowService } from '@progress/kendo-angular-dialog';
 import { WindowStateService } from '@meshmakers/shared-ui';
 import { firstValueFrom } from 'rxjs';
+import { formatOctoUiText, injectOctoUiTexts } from '../../../texts/octo-ui-texts';
+import { DEFAULT_MAPPING_DIALOGS_MESSAGES, MAPPING_DIALOGS_I18N_AREA } from './mapping-dialogs.messages';
 import {
   BulkMappingDialogComponent,
   BulkMappingDialogData,
@@ -16,6 +18,7 @@ const DEFAULT_SIZE = { width: 700, height: 640 };
 export class BulkMappingDialogService {
   private readonly windowService = inject(WindowService);
   private readonly windowStateService = inject(WindowStateService);
+  private readonly texts = injectOctoUiTexts(MAPPING_DIALOGS_I18N_AREA, DEFAULT_MAPPING_DIALOGS_MESSAGES);
 
   /**
    * Opens the bulk mapping editor for the given source entities and returns
@@ -26,7 +29,7 @@ export class BulkMappingDialogService {
     const size = this.windowStateService.resolveWindowSize(DIALOG_KEY, DEFAULT_SIZE);
 
     const windowRef: WindowRef = this.windowService.open({
-      title: data.title ?? `Map ${data.sources.length} sources`,
+      title: data.title ?? formatOctoUiText(this.texts().bulkTitle, { count: data.sources.length }),
       content: BulkMappingDialogComponent,
       width: size.width,
       height: size.height,

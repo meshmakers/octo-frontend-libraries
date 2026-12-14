@@ -75,6 +75,7 @@ export class RequiredAssociationService {
     );
     const type = result.data?.constructionKit?.types?.items?.[0];
     if (!type) {
+      // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
       throw new Error(`The CK type ${rtCkTypeId} was not found.`);
     }
     const roles: RequiredAssociationRole[] = [];
@@ -154,6 +155,7 @@ export class RequiredAssociationService {
     );
     const type = result.data?.constructionKit?.types?.items?.[0];
     if (!type) {
+      // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
       throw new Error(`The CK type ${rtCkTypeId} was not found.`);
     }
     const origins = new Set<string>();

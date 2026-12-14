@@ -49,6 +49,12 @@ export interface EntityFormRoutesOptions {
    */
   title?: string;
   /**
+   * Translation key of the list heading, resolved through the host's `MM_TRANSLATE` in the active
+   * language and again after a language switch; `title` is the fallback while the key has no
+   * translation. Route data key `entityListTitleKey`.
+   */
+  titleKey?: string;
+  /**
    * Adds a "Type" column (short CK type name of each row) to the list — for lists over a base type
    * with derived types. Route data key `entityListTypeColumn`.
    */
@@ -128,6 +134,7 @@ export function entityFormRoutes(opts: EntityFormRoutesOptions = {}): Routes {
     entityBreadcrumbLabel = '{{entityName}}',
     svgIcon,
     title,
+    titleKey,
     showTypeColumn,
     defaultSort,
     actionBarPosition,
@@ -148,6 +155,7 @@ export function entityFormRoutes(opts: EntityFormRoutesOptions = {}): Routes {
     ...(canWrite !== undefined && { canWrite }),
     ...(messages !== undefined && { messages }),
     ...(title !== undefined && { entityListTitle: title }),
+    ...(titleKey !== undefined && { entityListTitleKey: titleKey }),
     ...(showTypeColumn !== undefined && { entityListTypeColumn: showTypeColumn }),
     ...(defaultSort !== undefined && { entityListDefaultSort: defaultSort }),
     ...(actionBarPosition !== undefined && { entityPageActionBarPosition: actionBarPosition }),

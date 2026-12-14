@@ -17,4 +17,6 @@ export * from './services/mapping-coverage-config.service';
 export type { DataPointMappingItem, ExpressionValidatorFn, ExpressionValidationResult } from './components/data-mapping/data-mapping-list.component';
 export { DataMappingOverviewComponent } from './components/data-mapping-overview/data-mapping-overview.component';
 export type { DataPointMappingOverviewItem, MappingOverviewSummary, ValidationMessage } from './components/data-mapping-overview/data-mapping-overview.models';
+export { DATA_MAPPING_OVERVIEW_I18N_AREA, DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES } from './components/data-mapping-overview/data-mapping-overview.messages';
+export type { DataMappingOverviewMessages } from './components/data-mapping-overview/data-mapping-overview.messages';
 export * from './components/mapping-coverage-tree';

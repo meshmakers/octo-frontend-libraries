@@ -101,6 +101,7 @@ export interface DataPointMappingItem {
                 @if (mapping._expressionValid === false) {
                   <div class="expression-feedback expression-error">{{ mapping._expressionError }}</div>
                 } @else if (mapping._expressionValid === true && mapping._expressionPreview) {
+                  <!-- i18n-raw-ok: sample evaluation of the mXparser variable -->
                   <div class="expression-feedback expression-success">value=42 → {{ mapping._expressionPreview }}</div>
                 }
               }
@@ -113,7 +114,7 @@ export interface DataPointMappingItem {
                     <span class="entity-name">{{ mapping.targetName || mapping.targetRtId }}</span>
                     @if (mapping.targetRtId) {
                       <button kendoButton fillMode="flat" size="small" [svgIcon]="linkIcon"
-                        title="Navigate to entity" aria-label="Navigate to entity"
+                        [title]="messages?.navigateToEntity ?? 'Navigate to entity'" [attr.aria-label]="messages?.navigateToEntity ?? 'Navigate to entity'"
                         (click)="navigateToTarget.emit(mapping)"></button>
                     }
                   </div>

@@ -1,10 +1,11 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { KENDO_LABEL } from '@progress/kendo-angular-label';
 import { KENDO_BUTTONS } from '@progress/kendo-angular-buttons';
 import { arrowRotateCcwIcon, SVGIcon } from '@progress/kendo-svg-icons';
 import { Attribute } from '../../models/attribute';
+import { injectRuntimeBrowserMessages } from '../../runtime-browser.model';
 
 /**
  * Wraps a single form control with label, optional UNDO button, and error message.
@@ -36,8 +37,8 @@ import { Attribute } from '../../models/attribute';
               (click)="handleUndo()"
               type="button"
               class="undo-button"
-              title="Undo change"
-              aria-label="Undo change"
+              [title]="undoText()"
+              [attr.aria-label]="undoText()"
             ></button>
           }
         </div>
@@ -56,6 +57,10 @@ import { Attribute } from '../../models/attribute';
   styleUrls: ['./attribute-field.component.scss'],
 })
 export class AttributeFieldComponent {
+  private readonly resolveMessages = injectRuntimeBrowserMessages();
+  /** Tooltip of the undo button in the host's language (follows a language switch). */
+  protected readonly undoText = computed(() => this.resolveMessages().undoChange ?? '');
+
   // ─── Required inputs (from parent attributes-group) ───────────────────────────────
   attribute = input.required<Attribute>();
   control = input.required<AbstractControl>();

@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { WindowService, WindowRef, WindowCloseResult } from '@progress/kendo-angular-dialog';
 import { firstValueFrom } from 'rxjs';
-import { WindowStateService } from '@meshmakers/shared-ui';
+import { WindowStateService, injectMmT } from '@meshmakers/shared-ui';
+import { octoUiTextKey } from '../texts/octo-ui-texts';
+import { ATTRIBUTE_SELECTOR_I18N_AREA, DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES } from '../attribute-selector-dialog/attribute-selector-dialog.messages';
 import {
   AttributeSortSelectorDialogComponent,
   AttributeSortSelectorDialogData,
@@ -19,6 +21,7 @@ export interface AttributeSortSelectorResult {
 export class AttributeSortSelectorDialogService {
   private readonly windowService = inject(WindowService);
   private readonly windowStateService = inject(WindowStateService);
+  private readonly t = injectMmT();
 
   /**
    * Opens the attribute sort selector dialog
@@ -57,7 +60,7 @@ export class AttributeSortSelectorDialogService {
       minWidth: 1050,
       minHeight: 700,
       resizable: true,
-      title: dialogTitle || 'Select Attributes with Sort Order'
+      title: dialogTitle || this.t(octoUiTextKey(ATTRIBUTE_SELECTOR_I18N_AREA, 'sortDialogTitle'), null, DEFAULT_ATTRIBUTE_SELECTOR_MESSAGES.sortDialogTitle)
     });
 
     this.windowStateService.applyModalBehavior('attribute-sort-selector', windowRef);

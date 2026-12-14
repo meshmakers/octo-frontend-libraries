@@ -1,7 +1,6 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RuntimeBrowserComponent } from './runtime-browser.component';
 import {
-  DEFAULT_RUNTIME_BROWSER_MESSAGES,
   RuntimeBrowserMessages,
 } from './runtime-browser.model';
 import { RUNTIME_BROWSER_MESSAGES } from './runtime-browser.tokens';
@@ -32,7 +31,10 @@ export class RuntimeBrowserPageComponent {
     optional: true,
   });
 
-  protected readonly messages: RuntimeBrowserMessages = this.injectedMessages
-    ? this.injectedMessages
-    : DEFAULT_RUNTIME_BROWSER_MESSAGES;
+  /**
+   * Only the route's overrides: `mm-runtime-browser` resolves the rest from the host's translation
+   * (`MM_TRANSLATE`) and the English defaults. Passing the full English defaults here would
+   * hide the translation.
+   */
+  protected readonly messages: Partial<RuntimeBrowserMessages> = this.injectedMessages ?? {};
 }

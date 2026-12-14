@@ -31,6 +31,7 @@ src/lib/
 ├── octo-loader/                  # Animated loading indicator
 ├── page/                         # mm-page layout (header slot + content, no footer)
 ├── property-grid/                # Property grid component
+├── texts/                        # injectOctoUiTexts: component texts via MM_TRANSLATE (README "Translations")
 └── tenant-switcher/              # Tenant switching badge with popup
     ├── components/               # Grid and value display components
     ├── models/                   # TypeScript interfaces and enums

@@ -155,9 +155,9 @@ const PERSPECTIVE_ROOT_ID_PREFIX = 'perspective-root:';
  * behaviour (roots = all Basic/Tree entities) and is synthesized rather than
  * stored, so a zero-config tenant still has exactly one perspective.
  */
-const BUILT_IN_SPATIAL_PERSPECTIVE: PerspectiveDefinition = {
+export const BUILT_IN_SPATIAL_PERSPECTIVE: PerspectiveDefinition = {
   key: SPATIAL_PERSPECTIVE_KEY,
-  displayName: 'Spatial',
+  displayName: 'Spatial', // i18n-raw-ok: shown under RuntimeBrowserMessages.spatialPerspective
   rootMode: 'Spatial',
   sortIndex: 0,
 };

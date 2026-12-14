@@ -114,5 +114,29 @@ describe('FileUploadService', () => {
       resultSubject.complete();
       await resultPromise;
     });
+
+    it('should pass the messages of the call to the component', async () => {
+      service.defaultMessages = { upload: 'Default' };
+      const resultPromise = service.showUploadDialog('Title', 'Message', null, null, { cancel: 'Abbrechen', upload: 'Hochladen' });
+
+      const component = dialogRefMock.content.instance as unknown as { messages: unknown };
+      expect(component.messages).toEqual({ cancel: 'Abbrechen', upload: 'Hochladen' });
+
+      resultSubject.next({});
+      resultSubject.complete();
+      await resultPromise;
+    });
+
+    it('should fall back to defaultMessages when the call passes none', async () => {
+      service.defaultMessages = { upload: 'Hochladen' };
+      const resultPromise = service.showUploadDialog('Title', 'Message');
+
+      const component = dialogRefMock.content.instance as unknown as { messages: unknown };
+      expect(component.messages).toEqual({ upload: 'Hochladen' });
+
+      resultSubject.next({});
+      resultSubject.complete();
+      await resultPromise;
+    });
   });
 });

@@ -27,7 +27,7 @@ import {
 import {
   EntityFormsMessages,
   formatEntityFormsMessage,
-  mergeEntityFormsMessages,
+  injectEntityFormsMessages,
 } from '../entity-forms.messages';
 import { CkAttributeInfo, EntityListSortDescriptor, ResolvedEntityForm, ResolvedListColumn } from '../models/entity-form.models';
 import { ENTITY_FORM_LABEL_RESOLVER, EntityFormLabelResolver, localizeEntityFormTitle, localizeEntityListColumns } from '../core/entity-form-labels';
@@ -340,7 +340,8 @@ export class EntityListComponent {
 
   private readonly dataSource = viewChild(EntityListDataSourceDirective);
 
-  protected readonly msgs = computed(() => mergeEntityFormsMessages(this.messages()));
+  private readonly resolveMessages = injectEntityFormsMessages();
+  protected readonly msgs = computed(() => this.resolveMessages(this.messages()));
 
   protected readonly listViewMessages = computed(() => ({
     searchPlaceholder: this.msgs().searchPlaceholder,
@@ -354,7 +355,7 @@ export class EntityListComponent {
     const labels: EntityListCellLabels = { yes: m.toggleOn, no: m.toggleOff, notConfigured: m.notConfigured };
     const model = this.model();
     const secrets = new Set(model.secretFields.map((f) => f.toLowerCase()));
-    const columns = localizeEntityListColumns(model, this.labelResolver() ?? this.injectedLabelResolver)
+    const columns = localizeEntityListColumns(model, this.labelResolver() ?? this.injectedLabelResolver, m)
       .map((c) => toEntityListColumn(c, labels, secrets.has(c.field.toLowerCase()) ? undefined : this.unsetPlaceholders, { booleanDisplay: this.booleanDisplay() }));
     if (this.showTypeColumn() && !columns.some((c) => c.field === 'ckTypeId')) {
       const titles = this.typeTitles();

@@ -148,7 +148,7 @@ export class EntityFormService {
     return this.cached(`resolve::${rtCkTypeId}`, async () => {
       const [type, forms] = await Promise.all([this.getCkType(rtCkTypeId), this.getForms()]);
       if (!type) {
-        throw new Error(`EntityFormService: CK type '${rtCkTypeId}' not found.`);
+        throw new Error(`EntityFormService: CK type '${rtCkTypeId}' not found.`); // i18n-raw-ok: developer error
       }
       const records = await this.getRecordsFor(type);
       const resolved = resolveEntityForm(type, forms, { records });

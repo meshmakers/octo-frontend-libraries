@@ -529,6 +529,7 @@ export class TreeNavigationConfigService {
         result.data?.runtime?.systemUITreeNavigationConfigurations?.create?.[0]
           ?.rtId;
       if (!created) {
+        // i18n-raw-ok: developer-facing exception (logged, never shown as UI text)
         throw new Error('createTreeNavigationConfiguration returned no entity');
       }
       savedRtId = created;

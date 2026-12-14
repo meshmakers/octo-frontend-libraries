@@ -4,7 +4,7 @@ import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { EntitySelectInputComponent } from '@meshmakers/shared-ui';
 import { EntityFormGetReferenceOptionsDtoGQL } from '../../graphQL/getEntityFormReferenceOptions';
 import { EntityFormGetReferenceOptionsWithAttributesDtoGQL } from '../../graphQL/getEntityFormReferenceOptionsWithAttributes';
-import { EntityFormsMessages, formatEntityFormsMessage, mergeEntityFormsMessages } from '../../entity-forms.messages';
+import { EntityFormsMessages, formatEntityFormsMessage, injectEntityFormsMessages } from '../../entity-forms.messages';
 import { EntityReferenceDataSource, EntityReferenceItem } from './entity-reference-data-source';
 import type { CkAttributeInfo } from '../../models/entity-form.models';
 
@@ -110,7 +110,8 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
   readonly readOnly = input(false);
   readonly messages = input<Partial<EntityFormsMessages>>({});
 
-  protected readonly msg = computed(() => mergeEntityFormsMessages(this.messages()));
+  private readonly resolveMessages = injectEntityFormsMessages();
+  protected readonly msg = computed(() => this.resolveMessages(this.messages()));
   protected readonly value = signal<EntityFormReferenceValue[]>([]);
   private readonly disabledByForm = signal(false);
   protected readonly isDisabled = computed(() => this.readOnly() || this.disabledByForm());

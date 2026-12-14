@@ -25,11 +25,11 @@ const KNOWN_TERMS: readonly KnownTerm[] = [
   { words: ['finapi'], text: 'finAPI', kind: 'brand' },
   { words: ['we', 'clapp'], text: 'weclapp', kind: 'brand' },
   { words: ['weclapp'], text: 'weclapp', kind: 'brand' },
-  { words: ['open', 'ai'], text: 'OpenAI', kind: 'brand' },
-  { words: ['openai'], text: 'OpenAI', kind: 'brand' },
-  { words: ['mongo', 'db'], text: 'MongoDB', kind: 'brand' },
-  { words: ['crate', 'db'], text: 'CrateDB', kind: 'brand' },
-  { words: ['opc', 'ua'], text: 'OPC UA', kind: 'acronym' },
+  { words: ['open', 'ai'], text: 'OpenAI', kind: 'brand' }, // i18n-raw-ok: product name
+  { words: ['openai'], text: 'OpenAI', kind: 'brand' }, // i18n-raw-ok: product name
+  { words: ['mongo', 'db'], text: 'MongoDB', kind: 'brand' }, // i18n-raw-ok: product name
+  { words: ['crate', 'db'], text: 'CrateDB', kind: 'brand' }, // i18n-raw-ok: product name
+  { words: ['opc', 'ua'], text: 'OPC UA', kind: 'acronym' }, // i18n-raw-ok: product name
   ...['ai', 'api', 'ck', 'csv', 'eda', 'ftp', 'http', 'https', 'id', 'imap', 'json', 'llm', 'mcp', 'mqtt', 'ocr', 'opc',
     'pdf', 'rest', 'sap', 'sftp', 'smtp', 'sql', 'ssh', 'tls', 'ui', 'uri', 'url', 'xml']
     .map((a): KnownTerm => ({ words: [a], text: a.toUpperCase(), kind: 'acronym' })),

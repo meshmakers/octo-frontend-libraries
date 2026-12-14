@@ -102,7 +102,7 @@ export class RtEntityFormDataAdapter implements EntityFormDataAdapter {
       return { applied: true, rtId };
     }
     if (!context.rtId) {
-      throw new Error('RtEntityFormDataAdapter: save in edit mode needs context.rtId.');
+      throw new Error('RtEntityFormDataAdapter: save in edit mode needs context.rtId.'); // i18n-raw-ok: developer error
     }
     await this.dataService.update(context.rtId, ckTypeId, changeSet);
     return { applied: true, rtId: context.rtId };
