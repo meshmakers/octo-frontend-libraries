@@ -10,6 +10,13 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui: the cron builder description follows a new `config` at once (AB#6082).** `mm-cron-builder`'s
+  `config` was a plain `@Input()` read inside a `computed()`, so a host that bound a new config (another `locale`
+  after a language switch) kept the old description ("Every minute" in a German UI). `config` is now a signal
+  input; the description, the offered tabs and the next executions follow every newly bound object. Templates
+  keep `[config]="..."`; code that assigned `component.config = ...` directly sets the input with
+  `componentRef.setInput('config', ...)` instead, and reads it as `config()`.
+
 - **shared-ui/assistant: `transcriptMarkdown` renders headings, lists and tables (AB#11004).** Headings render shifted
   below the page's own (`#` as `h4`, `##` as `h5`, deeper as `h6`), ordered and unordered lists (nested, a numeric
   `start`; a task box stays the text `[ ]`/`[x]`, never an `input`) and tables (header and body cells, no `align`).
