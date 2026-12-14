@@ -26,6 +26,7 @@ import {
   DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
   RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
 } from '../../utils/runtime-entity-data-sources';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
 /** Translation area of the associations configuration dialog: keys `MM.OCTO_MESHBOARD.ASSOCIATIONS_CONFIG.<member>`. */
 export const ASSOCIATIONS_CONFIG_I18N_AREA = 'ASSOCIATIONS_CONFIG';
@@ -145,6 +146,8 @@ export interface AssociationsConfigResult {
               [dialogDataSource]="entityDialogDataSource"
               [placeholder]="texts().entityPlaceholder"
               [dialogTitle]="texts().entityDialogTitle"
+              [messages]="entitySelectTexts.input()"
+              [dialogMessages]="entitySelectTexts.dialog()"
               [minSearchLength]="1"
               [ngModel]="selectedEntity"
               (entitySelected)="onEntitySelected($event)"
@@ -372,6 +375,8 @@ export interface AssociationsConfigResult {
   `]
 })
 export class AssociationsConfigDialogComponent implements OnInit {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly getCkTypeAssociationRolesGQL = inject(GetCkTypeAssociationRolesDtoGQL);
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);

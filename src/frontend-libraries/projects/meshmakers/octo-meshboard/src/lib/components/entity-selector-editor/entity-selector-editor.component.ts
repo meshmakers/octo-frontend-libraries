@@ -72,6 +72,7 @@ import {
   selectorName,
   selectorsDependingOn
 } from './entity-selector-scope-source-editor';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
 /** Translation area of the entity selector editor: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_EDITOR.<member>`. */
 export const ENTITY_SELECTOR_EDITOR_I18N_AREA = 'ENTITY_SELECTOR_EDITOR';
@@ -185,6 +186,8 @@ export const DEFAULT_ENTITY_SELECTOR_EDITOR_MESSAGES = {
   styleUrl: './entity-selector-editor.component.scss'
 })
 export class EntitySelectorEditorComponent {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly attributeSelectorService = inject(AttributeSelectorDialogService);
   private readonly variableService = inject(MeshBoardVariableService);
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);

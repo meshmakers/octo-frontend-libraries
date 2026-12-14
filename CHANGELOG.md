@@ -11,8 +11,12 @@ starts a new empty "Unreleased" section.
 ## Unreleased
 
 - **octo-meshboard: the whole MeshBoard UI follows the host language (AB#6166, AB#7096).** Viewer, widgets, cockpit
-  widgets, edit mode, board dialogs, widget configuration dialogs, editor components and widget type names read their
-  texts from `i18n/<lang>.json` (`MM.OCTO_MESHBOARD.<AREA>.*`, English and German) through `MM_TRANSLATE`; a host
+  widgets, edit mode, board dialogs, widget configuration dialogs, editor components (formula field, variables, query
+  and entity selectors, series and value label editors) and widget type names read their texts from
+  `i18n/<lang>.json` (`MM.OCTO_MESHBOARD.<AREA>.*`, English and German) through `MM_TRANSLATE`; MeshBoard also
+  passes translated texts to the shared-ui entity search input and its search dialog (search box, buttons, pager),
+  which have no translations of their own. Hints that name an example are whole sentences with a placeholder
+  (`{variable}`), so each language places it where its grammar needs it; a host
   without the hook keeps English, host tokens and `messages` inputs still win. Texts relabel on a language switch
   without reading data again (the line and bar charts keep their earlier reload on a `MESHBOARD_LANGUAGE` change),
   and open dialogs keep their unsaved configuration. Gauge, heatmap and entity-association numbers and dates follow

@@ -1,4 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 import { MeshBoardVariable } from '../../models/meshboard.models';
 import { NON_FINITE_FORMULA_REASON } from '../../utils/meshboard-formula';
 import { FormulaFieldComponent } from './formula-field.component';
@@ -159,5 +162,79 @@ describe('FormulaFieldComponent (AB#7950)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(input.getAttribute('aria-invalid')).not.toBe('true');
+  });
+});
+
+/** The formula mode of KPI and gauge (AB#6082): every text of the field follows the host language. */
+describe('FormulaFieldComponent — language', () => {
+  const language = signal('en');
+  let fixture: ComponentFixture<FormulaFieldComponent>;
+
+  const variables: MeshBoardVariable[] = [
+    { name: 'a', type: 'number', source: 'static', value: '5000' },
+    { name: 'consumption', type: 'number', source: 'widget', value: '10', widgetId: 'w' }
+  ];
+
+  function text(): string {
+    return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  }
+
+  function insertTitle(): string {
+    return (fixture.nativeElement as HTMLElement).querySelector('.variable-list button')?.getAttribute('title') ?? '';
+  }
+
+  beforeEach(() => {
+    language.set('en');
+    TestBed.configureTestingModule({
+      imports: [FormulaFieldComponent],
+      providers: [
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) }
+      ]
+    });
+    fixture = TestBed.createComponent(FormulaFieldComponent);
+    fixture.componentRef.setInput('variables', variables);
+    fixture.componentRef.setInput('clampHint', true);
+  });
+
+  it('shows label, hint, preview, insert tooltip and widget source in German and switches back', () => {
+    fixture.componentRef.setInput('formula', '${a} / 1000');
+    language.set('de');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Formel');
+    expect(text()).toContain('Verweisen Sie auf Variablen mit ${variableName}.');
+    expect(text()).toContain('Unterstützt: + - * / % ^, Klammern,');
+    expect(text()).toContain('Zahlen verwenden einen Punkt als Dezimaltrennzeichen.');
+    expect(text()).toContain('Halten Sie den Wert mit max(0, min(100, …)) auf der Skala.');
+    expect(text()).toContain('Vorschau: 5');
+    expect(text()).toContain('Verfügbare Variablen');
+    expect(text()).toContain('consumption(Widget)');
+    expect(insertTitle()).toBe('a einfügen (aktueller Wert: 5000)');
+    expect((fixture.nativeElement as HTMLElement).querySelector('input')?.getAttribute('placeholder')).toBe('z. B. (${a} - ${b}) / 1000');
+
+    language.set('en');
+    fixture.detectChanges();
+    expect(text()).toContain('Reference variables with ${variableName}.');
+    expect(text()).toContain('Preview: 5');
+    expect(text()).toContain('Available Variables');
+    expect(insertTitle()).toBe('Insert a (current value: 5000)');
+  });
+
+  it('shows the validation message in German after a switch', () => {
+    fixture.componentRef.setInput('formula', '${a} + ${missing}');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.field-error')?.textContent?.trim()).toBe('Unknown variable: missing');
+
+    language.set('de');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.field-error')?.textContent?.trim()).toBe('Unbekannte Variable: missing');
+  });
+
+  it('says how to get variables in German when there are none', () => {
+    fixture.componentRef.setInput('variables', []);
+    language.set('de');
+    fixture.detectChanges();
+    expect(text()).toContain('Keine Variablen definiert.');
   });
 });

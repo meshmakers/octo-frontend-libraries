@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import { DEFAULT_ENTITY_SELECT_DIALOG_MESSAGES, DEFAULT_ENTITY_SELECT_INPUT_MESSAGES, MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
 import EN from '../../../i18n/en.json';
 import DE from '../../../i18n/de.json';
 // AREAS-IMPORTS:begin (generated)
@@ -87,6 +87,7 @@ import { DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES, SUMMARY_CARD_WIDGET_I18N_AREA } f
 import { DEFAULT_TABLE_CONFIG_MESSAGES, TABLE_CONFIG_I18N_AREA } from '../widgets/table-widget/table-config-dialog.component';
 import { DEFAULT_WIDGET_GROUP_CONFIG_MESSAGES, WIDGET_GROUP_CONFIG_I18N_AREA } from '../widgets/widget-group/widget-group-config-dialog.component';
 import { DEFAULT_WIDGET_GROUP_MESSAGES, WIDGET_GROUP_I18N_AREA } from '../widgets/widget-group/widget-group.component';
+import { ENTITY_SELECT_DIALOG_I18N_AREA, ENTITY_SELECT_INPUT_I18N_AREA } from './entity-select-texts';
 // AREAS-IMPORTS:end
 import { injectMeshBoardTexts, meshBoardCountText, meshBoardTextKey } from './meshboard-texts';
 
@@ -115,6 +116,8 @@ const AREAS: [string, object][] = [
   [ENTITY_CARD_CONFIG_I18N_AREA, DEFAULT_ENTITY_CARD_CONFIG_MESSAGES],
   [ENTITY_CARD_WIDGET_I18N_AREA, DEFAULT_ENTITY_CARD_WIDGET_MESSAGES],
   [ENTITY_DETAIL_DIALOG_I18N_AREA, DEFAULT_ENTITY_DETAIL_DIALOG_MESSAGES],
+  [ENTITY_SELECT_DIALOG_I18N_AREA, DEFAULT_ENTITY_SELECT_DIALOG_MESSAGES],
+  [ENTITY_SELECT_INPUT_I18N_AREA, DEFAULT_ENTITY_SELECT_INPUT_MESSAGES],
   [ENTITY_SELECTOR_EDITOR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_EDITOR_MESSAGES],
   [ENTITY_SELECTOR_FILTER_I18N_AREA, DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES],
   [ENTITY_SELECTOR_FOLLOW_I18N_AREA, DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES],

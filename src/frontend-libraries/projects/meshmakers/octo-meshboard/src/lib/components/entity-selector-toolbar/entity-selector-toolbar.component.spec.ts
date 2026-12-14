@@ -106,6 +106,19 @@ describe('EntitySelectorToolbarComponent — picker filter (AB#7724)', () => {
     expect(toolbar.getDialogTitle(FILTERED_SYSTEMS)).toBe('Select System (filtered)');
   });
 
+  it('gives the picker the entity select texts with its own texts on top, same object per state (AB#6082)', () => {
+    const toolbar = create([FILTERED_SYSTEMS, SITE], [region]).componentInstance;
+
+    const site = toolbar.inputMessages(SITE);
+    expect(site.advancedSearchLabel).toBe('Advanced Search...');
+    expect(site.minCharactersHint).toBe('Type at least {0} characters to search...');
+    expect(toolbar.inputMessages(SITE)).toBe(site);
+    const filtered = toolbar.inputMessages(FILTERED_SYSTEMS);
+    expect(filtered.noEntitiesFound).toBe('No System found. This board only lists System that match its filter.');
+    expect(filtered.advancedSearchLabel).toBe('Advanced Search...');
+    expect(toolbar.entitySelectTexts.dialog().cancelButton).toBe('Cancel');
+  });
+
   it('names a filter variable that has no value yet in the empty-list text', () => {
     const toolbar = create([FILTERED_SYSTEMS], []).componentInstance;
 

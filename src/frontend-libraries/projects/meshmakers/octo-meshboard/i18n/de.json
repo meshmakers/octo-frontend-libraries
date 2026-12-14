@@ -1378,7 +1378,7 @@
         "entitySelector": "Entitätsauswahl",
         "entitySelectorNone": "Entitätsauswahl (keine konfiguriert)",
         "variable": "Variable",
-        "bindingModeHint": "Wählen Sie eine feste Entität, folgen Sie einer Entitätsauswahl des Boards oder binden Sie Typ und rtId an MeshBoard-Variablen (z. B.",
+        "bindingModeHint": "Wählen Sie eine feste Entität, folgen Sie einer Entitätsauswahl des Boards oder binden Sie Typ und rtId an MeshBoard-Variablen (z. B. {ckTypeVariable} / {rtIdVariable}).",
         "runtimeEntities": "Laufzeit-Entitäten",
         "runtimeEntitiesPlaceholder": "Laufzeit-Entitäten auswählen...",
         "runtimeEntitiesDialogTitle": "Laufzeit-Entitäten auswählen",
@@ -1396,9 +1396,9 @@
         "selectOption": "— Auswählen —",
         "selectorHint": "Die Karte folgt dem Asset, das in dieser Auswahl auf Board-Ebene gewählt ist – ihre rtId und ihr CK-Typ werden aus der aktuellen Auswahl ermittelt.",
         "ckTypeVariable": "CK-Typ-Variable",
-        "ckTypeVariableHint": "CK-Typ-ID oder eine Variable wie",
+        "ckTypeVariableHint": "CK-Typ-ID oder eine Variable wie {variable}.",
         "rtIdVariable": "rtId-Variable",
-        "rtIdVariableHint": "Runtime-ID oder eine Variable wie",
+        "rtIdVariableHint": "Runtime-ID oder eine Variable wie {variable}.",
         "hideEmptyAttributes": "Leere Attribute ausblenden",
         "hideEmptyAttributesHint": "Wenn aktiviert, werden Attribute ohne Wert (null, leere Zeichenkette, leeres Array/Objekt) in der Karte nicht angezeigt.",
         "cancel": "Abbrechen",
@@ -1850,6 +1850,28 @@
         "columnName": "Name",
         "columnDescription": "Beschreibung",
         "columnCkType": "CK-Typ"
+      },
+      "ENTITY_SELECT_INPUT": {
+        "placeholder": "Entität auswählen...",
+        "advancedSearchLabel": "Erweiterte Suche...",
+        "dialogTitle": "Entität auswählen",
+        "noEntitiesFound": "Keine Entitäten für „{0}“ gefunden",
+        "minCharactersHint": "Geben Sie mindestens {0} Zeichen ein, um zu suchen...",
+        "selectedSuffix": "ausgewählt"
+      },
+      "ENTITY_SELECT_DIALOG": {
+        "searchPlaceholder": "Suchen...",
+        "cancelButton": "Abbrechen",
+        "confirmButton": "OK",
+        "selectedSuffix": "ausgewählt",
+        "pagerItemsPerPage": "Einträge pro Seite",
+        "pagerOf": "von",
+        "pagerItems": "Einträgen",
+        "pagerPage": "Seite",
+        "pagerFirstPage": "Zur ersten Seite",
+        "pagerLastPage": "Zur letzten Seite",
+        "pagerPreviousPage": "Zur vorherigen Seite",
+        "pagerNextPage": "Zur nächsten Seite"
       }
     }
   }

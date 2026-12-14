@@ -13,6 +13,7 @@ import {
   PersistentQueryDialogDataSource
 } from './persistent-query-data-sources';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
 /** Translation area of the query selector: keys `MM.OCTO_MESHBOARD.QUERY_SELECTOR.<member>`. */
 export const QUERY_SELECTOR_I18N_AREA = 'QUERY_SELECTOR';
@@ -60,6 +61,8 @@ export const DEFAULT_QUERY_SELECTOR_MESSAGES = {
         [disabled]="disabled"
         [minSearchLength]="1"
         [dialogTitle]="texts().dialogTitle"
+        [messages]="entitySelectTexts.input()"
+        [dialogMessages]="entitySelectTexts.dialog()"
         [advancedSearchLabel]="texts().browse"
         (entitySelected)="onEntitySelected($event)"
         (entityCleared)="onEntityCleared()">
@@ -83,6 +86,8 @@ export const DEFAULT_QUERY_SELECTOR_MESSAGES = {
   `]
 })
 export class QuerySelectorComponent implements ControlValueAccessor, AfterViewInit, OnChanges {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly getSystemPersistentQueriesGQL = inject(GetSystemPersistentQueriesDtoGQL);
 
   @ViewChild('entitySelect') entitySelect!: EntitySelectInputComponent;

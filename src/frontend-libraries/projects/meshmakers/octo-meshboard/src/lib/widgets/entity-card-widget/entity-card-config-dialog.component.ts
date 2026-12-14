@@ -21,6 +21,12 @@ import { LoadingOverlayComponent } from '../../components/loading-overlay/loadin
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { EntitySelectorConfig } from '../../models/meshboard.models';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Variable names the entity card's variable binding suggests (filled into the hints). */
+const CK_TYPE_VARIABLE_EXAMPLE = '$mp_rtCkTypeId';
+const RT_ID_VARIABLE_EXAMPLE = '$mp_rtId';
 
 /** Translation area of the entity card configuration dialog: keys `MM.OCTO_MESHBOARD.ENTITY_CARD_CONFIG.<member>`. */
 export const ENTITY_CARD_CONFIG_I18N_AREA = 'ENTITY_CARD_CONFIG';
@@ -31,7 +37,7 @@ export const DEFAULT_ENTITY_CARD_CONFIG_MESSAGES = {
   entitySelector: 'Entity selector',
   entitySelectorNone: 'Entity selector (none configured)',
   variable: 'Variable',
-  bindingModeHint: 'Choose a fixed entity, follow a board-level entity selector, or bind the type and rtId to MeshBoard variables (e.g.',
+  bindingModeHint: 'Choose a fixed entity, follow a board-level entity selector, or bind the type and rtId to MeshBoard variables (e.g. {ckTypeVariable} / {rtIdVariable}).',
   runtimeEntities: 'Runtime Entities',
   runtimeEntitiesPlaceholder: 'Select Runtime Entities...',
   runtimeEntitiesDialogTitle: 'Select Runtime Entities',
@@ -49,9 +55,9 @@ export const DEFAULT_ENTITY_CARD_CONFIG_MESSAGES = {
   selectOption: '— Select —',
   selectorHint: 'The card follows the asset picked in this selector at board level — its rtId and CK type are resolved from the current selection.',
   ckTypeVariable: 'CK Type variable',
-  ckTypeVariableHint: 'CK type id, or a variable like',
+  ckTypeVariableHint: 'CK type id, or a variable like {variable}.',
   rtIdVariable: 'rtId variable',
-  rtIdVariableHint: 'Runtime id, or a variable like',
+  rtIdVariableHint: 'Runtime id, or a variable like {variable}.',
   hideEmptyAttributes: 'Hide empty attributes',
   hideEmptyAttributesHint: 'When enabled, attributes without a value (null, empty string, empty array/object) are not shown in the card.',
   cancel: 'Cancel',
@@ -120,7 +126,7 @@ export interface EntityCardConfigResult {
             </li>
           </ul>
           <p class="field-hint">
-            {{ texts().bindingModeHint }} <code>$mp_rtCkTypeId</code> / <code>$mp_rtId</code>).
+            {{ hints().bindingMode }}
           </p>
         </div>
 
@@ -148,6 +154,8 @@ export interface EntityCardConfigResult {
                 [dialogDataSource]="entityDialogDataSource"
                 [placeholder]="texts().entityPlaceholder"
                 [dialogTitle]="texts().entityDialogTitle"
+                [messages]="entitySelectTexts.input()"
+                [dialogMessages]="entitySelectTexts.dialog()"
                 [minSearchLength]="1"
                 [ngModel]="selectedEntity"
                 (entitySelected)="onEntitySelected($event)"
@@ -196,12 +204,12 @@ export interface EntityCardConfigResult {
           <div class="form-field">
             <label>{{ texts().ckTypeVariable }}</label>
             <kendo-textbox [(ngModel)]="variableCkTypeId" placeholder="$mp_rtCkTypeId"></kendo-textbox>
-            <p class="field-hint">{{ texts().ckTypeVariableHint }} <code>$mp_rtCkTypeId</code>.</p>
+            <p class="field-hint">{{ hints().ckTypeVariable }}</p>
           </div>
           <div class="form-field">
             <label>{{ texts().rtIdVariable }}</label>
             <kendo-textbox [(ngModel)]="variableRtId" placeholder="$mp_rtId"></kendo-textbox>
-            <p class="field-hint">{{ texts().rtIdVariableHint }} <code>$mp_rtId</code>.</p>
+            <p class="field-hint">{{ hints().rtIdVariable }}</p>
           </div>
         }
 
@@ -341,11 +349,26 @@ export class EntityCardConfigDialogComponent implements OnInit {
   private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
   /** Empty entry of the selector dropdown; its label follows a language switch. */
   protected readonly selectorDefaultItem: Signal<{ id: string; label: string }>;
+  /** The binding hints as whole sentences (example variable names filled in); they follow a language switch. */
+  readonly hints: Signal<{ bindingMode: string; ckTypeVariable: string; rtIdVariable: string }>;
+  /** Texts of the entity search input and its dialog in the host language. */
+  readonly entitySelectTexts = injectEntitySelectTexts();
 
   constructor() {
     this.texts = injectMeshBoardTexts(ENTITY_CARD_CONFIG_I18N_AREA, DEFAULT_ENTITY_CARD_CONFIG_MESSAGES);
     this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
     this.selectorDefaultItem = computed(() => ({ id: '', label: this.texts().selectOption }));
+    this.hints = computed(() => {
+      const texts = this.texts();
+      return {
+        bindingMode: formatMeshBoardMessage(texts.bindingModeHint, {
+          ckTypeVariable: CK_TYPE_VARIABLE_EXAMPLE,
+          rtIdVariable: RT_ID_VARIABLE_EXAMPLE
+        }),
+        ckTypeVariable: formatMeshBoardMessage(texts.ckTypeVariableHint, { variable: CK_TYPE_VARIABLE_EXAMPLE }),
+        rtIdVariable: formatMeshBoardMessage(texts.rtIdVariableHint, { variable: RT_ID_VARIABLE_EXAMPLE })
+      };
+    });
   }
 
   @ViewChild('ckTypeSelector') ckTypeSelectorInput?: CkTypeSelectorInputComponent;

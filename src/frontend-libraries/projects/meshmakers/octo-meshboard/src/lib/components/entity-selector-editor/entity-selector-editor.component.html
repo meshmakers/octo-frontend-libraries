@@ -278,6 +278,8 @@
             [dialogDataSource]="defaultEntityDialogDataSource!"
             [placeholder]="texts().defaultEntityPlaceholder"
             [dialogTitle]="fill(texts().defaultEntityDialogTitle, { label: editLabel })"
+            [messages]="entitySelectTexts.input()"
+            [dialogMessages]="entitySelectTexts.dialog()"
             (entitySelected)="onDefaultEntitySelected($event)"
             (entityCleared)="onDefaultEntityCleared()">
           </mm-entity-select-input>

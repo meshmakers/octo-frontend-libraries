@@ -34,6 +34,7 @@ import { KPI_MAX_DECIMAL_PLACES, normalizeKpiDecimalPlaces } from '../../utils/k
 import { columnProbeWindow } from '../../utils/column-probe-window';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
 /**
  * Data source type for KPI. `'formula'` computes the value from a formula over
@@ -289,6 +290,8 @@ interface TrendOption {
                   [dialogDataSource]="entityDialogDataSource"
                   [placeholder]="texts().searchEntityPlaceholder"
                   [dialogTitle]="texts().selectEntityTitle"
+                  [messages]="entitySelectTexts.input()"
+                  [dialogMessages]="entitySelectTexts.dialog()"
                   [minSearchLength]="1"
                   [ngModel]="selectedEntity"
                   (entitySelected)="onEntitySelected($event)"
@@ -781,6 +784,8 @@ interface TrendOption {
   `]
 })
 export class KpiConfigDialogComponent implements OnInit {
+  /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
+  readonly entitySelectTexts = injectEntitySelectTexts();
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
   private readonly attributeSelectorService = inject(AttributeSelectorService);

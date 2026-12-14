@@ -1378,7 +1378,7 @@
         "entitySelector": "Entity selector",
         "entitySelectorNone": "Entity selector (none configured)",
         "variable": "Variable",
-        "bindingModeHint": "Choose a fixed entity, follow a board-level entity selector, or bind the type and rtId to MeshBoard variables (e.g.",
+        "bindingModeHint": "Choose a fixed entity, follow a board-level entity selector, or bind the type and rtId to MeshBoard variables (e.g. {ckTypeVariable} / {rtIdVariable}).",
         "runtimeEntities": "Runtime Entities",
         "runtimeEntitiesPlaceholder": "Select Runtime Entities...",
         "runtimeEntitiesDialogTitle": "Select Runtime Entities",
@@ -1396,9 +1396,9 @@
         "selectOption": "— Select —",
         "selectorHint": "The card follows the asset picked in this selector at board level — its rtId and CK type are resolved from the current selection.",
         "ckTypeVariable": "CK Type variable",
-        "ckTypeVariableHint": "CK type id, or a variable like",
+        "ckTypeVariableHint": "CK type id, or a variable like {variable}.",
         "rtIdVariable": "rtId variable",
-        "rtIdVariableHint": "Runtime id, or a variable like",
+        "rtIdVariableHint": "Runtime id, or a variable like {variable}.",
         "hideEmptyAttributes": "Hide empty attributes",
         "hideEmptyAttributesHint": "When enabled, attributes without a value (null, empty string, empty array/object) are not shown in the card.",
         "cancel": "Cancel",
@@ -1850,6 +1850,28 @@
         "columnName": "Name",
         "columnDescription": "Description",
         "columnCkType": "CK Type"
+      },
+      "ENTITY_SELECT_INPUT": {
+        "placeholder": "Select an entity...",
+        "advancedSearchLabel": "Advanced Search...",
+        "dialogTitle": "Select Entity",
+        "noEntitiesFound": "No entities found for \"{0}\"",
+        "minCharactersHint": "Type at least {0} characters to search...",
+        "selectedSuffix": "selected"
+      },
+      "ENTITY_SELECT_DIALOG": {
+        "searchPlaceholder": "Search...",
+        "cancelButton": "Cancel",
+        "confirmButton": "OK",
+        "selectedSuffix": "selected",
+        "pagerItemsPerPage": "items per page",
+        "pagerOf": "of",
+        "pagerItems": "items",
+        "pagerPage": "Page",
+        "pagerFirstPage": "Go to the first page",
+        "pagerLastPage": "Go to the last page",
+        "pagerPreviousPage": "Go to the previous page",
+        "pagerNextPage": "Go to the next page"
       }
     }
   }
