@@ -34,7 +34,7 @@ export type EntityFormSecretState = 'set' | 'notSet' | 'needsReEntry' | 'keyMiss
   },
   template: `
     <div class="mm-ef-field__label-row">
-      <label class="mm-ef-field__label">
+      <label class="mm-ef-field__label" [attr.title]="identifierTooltip()">
         {{ field().label }}
         @if (showRequired()) {
           <span class="mm-ef-field__required" aria-hidden="true">*</span>
@@ -128,6 +128,11 @@ export class EntityFormFieldComponent {
   }
 
   protected readonly showRequired = computed(() => this.required() && !this.readOnly());
+  /** The CK attribute name of an attribute field, shown as the label's tooltip next to its (translated) label (AB#6168). */
+  protected readonly identifierTooltip = computed(() => {
+    const field = this.field();
+    return field.kind === 'attribute' ? (field.attributeName ?? field.key) : null;
+  });
 
   /**
    * Badge text: visible to read-only users too (Q15). Set / not set / key missing use the shared

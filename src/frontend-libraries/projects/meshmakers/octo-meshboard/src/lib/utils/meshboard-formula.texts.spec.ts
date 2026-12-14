@@ -35,6 +35,36 @@ describe('meshboard-formula texts', () => {
       .toEqual({ status: 'error', error: 'Das Ergebnis ist keine Zahl' });
   });
 
+  it('shows a syntax error in the translated frame with the parser message only as detail', () => {
+    const parserMessage = evaluator.validate('a +').error as string;
+    expect(parserMessage).toBeTruthy();
+
+    const english = validateFormula('${a} +', ['a'], evaluator);
+    expect(english.detail).toBeTruthy();
+    expect(english.error).toBe(`Invalid formula (${english.detail})`);
+
+    const german = validateFormula('${a} +', ['a'], evaluator, de);
+    expect(german.error).toBe(`Ungültige Formel (${german.detail})`);
+    expect(german.error).not.toBe(german.detail);
+  });
+
+  it('falls back to "<frame> (<detail>)" for a table without the detail member', () => {
+    const { invalidFormulaDetail: _omit, ...older } = de;
+    const result = validateFormula('${a} +', ['a'], evaluator, older as typeof de);
+    expect(result.error).toBe(`${de.invalidFormula} (${result.detail})`);
+  });
+
+  it('shows an evaluation error of the parser in the translated frame', () => {
+    const variables = [{ name: 'a', value: '1' }] as never;
+    const result = evaluateFormula('${a} *', variables, evaluator, de);
+    expect(result.status).toBe('error');
+    const error = (result as { error: string }).error;
+    expect(error.startsWith('Auswertung fehlgeschlagen (')).toBe(true);
+    expect(error.endsWith(')')).toBe(true);
+    const english = evaluateFormula('${a} *', variables, evaluator);
+    expect((english as { error: string }).error.startsWith('Evaluation failed (')).toBe(true);
+  });
+
   it('names a circular reference between series in the language of the table', () => {
     const results = validateSeriesFormulas(
       [{ key: 'a', formula: '${b}' }, { key: 'b', formula: '${a}' }], ['a', 'b'], evaluator, de);

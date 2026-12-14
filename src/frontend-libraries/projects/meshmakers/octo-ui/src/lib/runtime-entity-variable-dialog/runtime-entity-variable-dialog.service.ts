@@ -3,7 +3,10 @@ import { WindowService, WindowCloseResult } from '@progress/kendo-angular-dialog
 import { firstValueFrom } from 'rxjs';
 import { WindowStateService } from '@meshmakers/shared-ui';
 import { RuntimeEntityVariableDialogComponent } from './runtime-entity-variable-dialog.component';
+import { injectOctoUiTexts } from '../texts/octo-ui-texts';
 import {
+  DEFAULT_RUNTIME_ENTITY_VARIABLE_DIALOG_MESSAGES,
+  RUNTIME_ENTITY_VARIABLE_DIALOG_I18N_AREA,
   RuntimeEntityVariableDialogData,
   RuntimeEntityVariableDialogResult
 } from './runtime-entity-variable-dialog.models';
@@ -19,6 +22,8 @@ export interface RuntimeEntityVariableResult {
 export class RuntimeEntityVariableDialogService {
   private readonly windowService = inject(WindowService);
   private readonly windowStateService = inject(WindowStateService);
+  private readonly texts = injectOctoUiTexts(
+    RUNTIME_ENTITY_VARIABLE_DIALOG_I18N_AREA, DEFAULT_RUNTIME_ENTITY_VARIABLE_DIALOG_MESSAGES);
 
   /**
    * Opens the runtime entity variable dialog.
@@ -37,7 +42,7 @@ export class RuntimeEntityVariableDialogService {
       minWidth: 650,
       minHeight: 500,
       resizable: true,
-      title: 'Runtime Entity Variables'
+      title: this.texts().windowTitle
     });
 
     this.windowStateService.applyModalBehavior('runtime-entity-variable', windowRef);

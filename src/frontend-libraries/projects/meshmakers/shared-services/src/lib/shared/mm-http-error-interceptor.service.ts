@@ -4,6 +4,7 @@ import { catchError, retry } from 'rxjs/operators';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { MessageService } from '../services/message.service';
 import { ApiErrorDto } from '../models/apiErrorDto';
+import { SHARED_SERVICES_MESSAGES, resolveSharedServicesMessages } from './shared-services-messages';
 
 /**
  * Optional callback invoked when a network connectivity error (HTTP status 0) is detected.
@@ -76,7 +77,7 @@ function isHttpErrorResponse(error: unknown): error is HttpErrorLike {
 /**
  * The readable text of an RFC 9457 problem body (`application/problem+json`), or `null` when the body
  * is no problem or carries no deliberate text. Identity refuses role changes this way (AB#7914):
- * `{ status: 403, title: 'You cannot grant additional roles to your own user.', code: 'self-grant' }`.
+ * `{ status: 403, title: 'You cannot grant additional roles to your own user.', code: 'self-grant' }`. i18n-raw-ok (example of a server text)
  *
  * - `title` counts only when the body carries the `code` extension: ASP.NET fills `title` of a
  *   default problem with the bare reason phrase ("Forbidden"), which says less than the generic text.
@@ -120,6 +121,8 @@ export class MmHttpErrorInterceptor implements HttpInterceptor {
 
   private readonly messageService = inject(MessageService);
   private readonly onConnectionLost = inject(ON_CONNECTION_LOST, { optional: true });
+  /** Host texts (`SHARED_SERVICES_MESSAGES`); read when a toast is shown, so it follows a language switch. */
+  private readonly messages = inject(SHARED_SERVICES_MESSAGES, { optional: true });
 
   /**
    * Whether the interceptor itself reports this error to the user — as a toast or through the
@@ -157,7 +160,7 @@ export class MmHttpErrorInterceptor implements HttpInterceptor {
             if (this.onConnectionLost) {
               this.onConnectionLost();
             } else {
-              this.messageService.showError('OctoMesh backend is not reachable. Please check if your network connection is working or contact your Administrator.');
+              this.messageService.showError(resolveSharedServicesMessages(this.messages).connectionLost);
             }
             break;
 
@@ -169,7 +172,7 @@ export class MmHttpErrorInterceptor implements HttpInterceptor {
             const deniedMessage = (error.error as { message?: unknown } | null)?.message;
             this.messageService.showError(typeof deniedMessage === 'string' && deniedMessage.length > 0
               ? deniedMessage
-              : 'Access denied. You do not have permission to access this tenant or resource.');
+              : resolveSharedServicesMessages(this.messages).accessDenied);
             break;
           }
 
@@ -199,7 +202,7 @@ export class MmHttpErrorInterceptor implements HttpInterceptor {
             // A 400 body is classified on its statusCode alone, so it may carry no message; fall back
             // to a generic headline rather than rendering "undefined" (the details still follow).
             this.messageService.showErrorWithDetails(
-              apiError.message || 'The request was rejected by the server.', details);
+              apiError.message || resolveSharedServicesMessages(this.messages).requestRejected, details);
             break;
           }
         }

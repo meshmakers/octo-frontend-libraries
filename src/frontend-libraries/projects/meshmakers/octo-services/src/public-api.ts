@@ -14,6 +14,7 @@ export * from './lib/shared/rtAssociationMetaData';
 export * from './lib/shared/levelMetaData';
 export * from './lib/shared/secret-safe-attributes';
 export * from './lib/shared/secret-state';
+export * from './lib/texts/octo-services-texts';
 export * from './lib/shared/octo-error-link';
 export * from './lib/shared/identity-method-error';
 export * from './lib/shared/ck-method-error';

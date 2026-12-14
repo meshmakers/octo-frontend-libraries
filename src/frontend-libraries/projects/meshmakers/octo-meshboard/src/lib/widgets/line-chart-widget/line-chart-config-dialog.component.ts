@@ -25,7 +25,7 @@ import { normalizeTimeShift } from '../../utils/time-shift';
 import { EntitySelectorScopePickerComponent } from '../../components/entity-selector-scope-picker/entity-selector-scope-picker.component';
 import { withStreamDataRowFields } from '../../utils/stream-data-row-fields';
 import { columnProbeWindow } from '../../utils/column-probe-window';
-import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { MeshBoardTextPart, injectMeshBoardTexts, meshBoardTextParts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 import { LineChartSeriesEditorComponent } from './line-chart-series-editor.component';
 import { distinctSeriesGroupValues, querySeriesErrors } from './line-chart-multi-source';
@@ -48,9 +48,8 @@ export const DEFAULT_LINE_CHART_CONFIG_MESSAGES = {
   resolutionAware: 'Resolution-aware archive selection',
   resolutionAwareHint: 'Picks the coarsest rollup that still yields the target point count for the visible time range, then downsamples against it. Each scoped source entity renders as its own line.',
   aggregation: 'Aggregation',
-  aggregationHintBefore: 'How the',
+  aggregationHint: 'How the {valueField} is reduced across buckets. Energy registers are additive → Sum. Never guessed.',
   aggregationHintValueField: 'Value Field',
-  aggregationHintAfter: 'is reduced across buckets. Energy registers are additive → Sum. Never guessed.',
   fieldMapping: 'Field Mapping',
   categoryFieldXAxis: 'Category Field (X-Axis)',
   selectDateTimeFieldPlaceholder: 'Select date/time field...',
@@ -226,7 +225,15 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                   [(ngModel)]="requiredAggregation">
                   <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                 </kendo-dropdownlist>
-                <p class="field-hint">{{ texts().aggregationHintBefore }} <strong>{{ texts().aggregationHintValueField }}</strong> {{ texts().aggregationHintAfter }}</p>
+                <p class="field-hint">
+                  @for (part of aggregationHintParts(); track $index) {
+                    @if (part.slot === 'valueField') {
+                      <strong>{{ texts().aggregationHintValueField }}</strong>
+                    } @else {
+                      <ng-container>{{ part.text }}</ng-container>
+                    }
+                  }
+                </p>
               </div>
             }
           }
@@ -639,10 +646,13 @@ export class LineChartConfigDialogComponent implements OnInit {
 
   /** Texts in the host's language (English without a host translation). */
   protected readonly texts: Signal<typeof DEFAULT_LINE_CHART_CONFIG_MESSAGES>;
+  /** The aggregation hint, split around `{valueField}` (rendered bold). */
+  protected readonly aggregationHintParts: Signal<MeshBoardTextPart[]>;
 
   constructor() {
     // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
     this.texts = injectMeshBoardTexts(LINE_CHART_CONFIG_I18N_AREA, DEFAULT_LINE_CHART_CONFIG_MESSAGES);
+    this.aggregationHintParts = computed(() => meshBoardTextParts(this.texts().aggregationHint, ['valueField']));
   }
 
   /** Fills the `{name}` placeholders of a text (template helper). */

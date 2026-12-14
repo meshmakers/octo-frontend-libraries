@@ -4,6 +4,7 @@ import {MM_OPTIONAL_REQUEST} from '@meshmakers/shared-services';
 import {firstValueFrom, of, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
 import {CONFIGURATION_SERVICE} from './configuration.service';
+import {injectOctoServicesT} from '../texts/octo-services-texts';
 import {
   AdapterMetricsResultDto,
   AdapterMetricsSampleDto,
@@ -128,6 +129,7 @@ function debugRequestContext(options?: PipelineDebugRequestOptions): HttpContext
 export class CommunicationService {
   private readonly httpClient = inject(HttpClient);
   private readonly configurationService = inject(CONFIGURATION_SERVICE);
+  private readonly t = injectOctoServicesT();
   private readonly tenantIdProvider: TenantIdProvider | null = inject(TENANT_ID_PROVIDER, {optional: true});
   /** The host's Apollo client (current tenant's GraphQL endpoint); `null` in apps without GraphQL - they use REST. */
   private readonly apollo: Apollo | null = inject(Apollo, {optional: true});
@@ -250,7 +252,7 @@ export class CommunicationService {
    */
   async enableCommunication(tenantId: string): Promise<void> {
     if (!this.communicationServicesUrl) {
-      throw new Error('Communication services URL is not configured');
+      throw new Error('Communication services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/communication/enable`;
     await firstValueFrom(
@@ -267,7 +269,7 @@ export class CommunicationService {
    */
   async disableCommunication(tenantId: string): Promise<void> {
     if (!this.communicationServicesUrl) {
-      throw new Error('Communication services URL is not configured');
+      throw new Error('Communication services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/communication/disable`;
     await firstValueFrom(
@@ -570,7 +572,7 @@ export class CommunicationService {
     request: MovePipelinesToAdapterRequestDto
   ): Promise<MovePipelinesToAdapterResponseDto> {
     if (!this.communicationServicesUrl) {
-      throw new Error('Communication services URL is not configured');
+      throw new Error('Communication services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/pipeline/move-to-adapter`;
     return await firstValueFrom(
@@ -587,7 +589,7 @@ export class CommunicationService {
    */
   async encryptValue(tenantId: string, plaintext: string): Promise<string> {
     if (!this.communicationServicesUrl) {
-      throw new Error('Communication services URL is not configured');
+      throw new Error('Communication services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/communication/encrypt-value`;
     const response = await firstValueFrom(
@@ -765,7 +767,7 @@ export class CommunicationService {
     adapterRtId: string
   ): Promise<RotateServiceAccountSecretResultDto> {
     if (!this.communicationServicesUrl) {
-      throw new Error('Communication services URL is not configured');
+      throw new Error('Communication services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/adapter/${adapterRtId}/serviceAccount/rotateSecret`;
     return this.runMethod(tenantId, 'rotateAdapterServiceAccountSecret', async () => {
@@ -773,7 +775,7 @@ export class CommunicationService {
         CommunicationAdapterRotateServiceAccountSecretDocumentDto, {rtId: adapterRtId});
       const result = data?.runtime?.systemCommunicationAdapters?.rotateServiceAccountSecret?.result;
       if (!result) {
-        throw new Error('The rotation answered without a result; check the adapter\'s service account before retrying.');
+        throw new Error(this.t('rotationWithoutResult'));
       }
       return {
         clientId: result.clientId,
@@ -805,7 +807,7 @@ export class CommunicationService {
     configurationRtId: string
   ): Promise<RotateServiceAccountSecretResultDto> {
     if (!this.communicationServicesUrl) {
-      throw new Error('Communication services URL is not configured');
+      throw new Error('Communication services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.communicationServicesUrl}${tenantId}/v1/serviceAccount/${configurationRtId}/rotateSecret`;
     return await firstValueFrom(
@@ -934,9 +936,9 @@ export class CommunicationService {
         this.httpClient.get<DeploymentResultDto>(uri, {params}).pipe(
           catchError((error: HttpErrorResponse) => {
             if (error.status === 404) {
-              return throwError(() => new Error('No pipeline status found'));
+              return throwError(() => new Error(this.t('pipelineStatusNotFound')));
             }
-            return throwError(() => new Error('An error occurred'));
+            return throwError(() => new Error(this.t('pipelineStatusFailed')));
           })
         )
       );

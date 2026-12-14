@@ -4,6 +4,7 @@ import {ProgressValue} from '../shared/progress-value';
 import {ProgressWindowService} from '../shared/progress-window.service';
 import {Subject} from 'rxjs';
 import {BotService} from './bot-service';
+import {injectOctoServicesT} from '../texts/octo-services-texts';
 
 @Injectable({
   providedIn: 'root'
@@ -12,10 +13,11 @@ export class JobManagementService {
   private readonly botService = inject(BotService);
   private readonly messageService = inject(MessageService);
   private readonly progressWindowService = inject(ProgressWindowService);
+  private readonly t = injectOctoServicesT();
 
 
   public async downloadJobResult(tenantId: string, jobId: string, fileName: string): Promise<void> {
-    this.messageService.showInformation('Operation completed. Download has been initialized.');
+    this.messageService.showInformation(this.t('downloadInitialized'));
 
 
     const blob = await this.botService.downloadJobResultBinary(tenantId, jobId);
@@ -59,7 +61,7 @@ export class JobManagementService {
       const jobDto = await this.botService.getJobStatus(jobId);
 
       if (jobDto == null) {
-        this.messageService.showError(`${operation}: Job not found`);
+        this.messageService.showError(this.t('jobNotFound', {operation}));
         break;
       }
 
@@ -69,7 +71,7 @@ export class JobManagementService {
         if (jobDto.status === 'Succeeded') {
           return true;
         } else {
-          const errorDetails = jobDto.errorMessage || jobDto.reason || 'Unknown error';
+          const errorDetails = jobDto.errorMessage || jobDto.reason || this.t('unknownError');
           this.messageService.showErrorWithDetails(
             formatErrorDetails ? formatErrorDetails(errorDetails) : errorDetails, operation);
         }
@@ -77,7 +79,7 @@ export class JobManagementService {
       }
 
       const progressValue = new ProgressValue();
-      progressValue.statusText = `Operation '${jobDto.status ?? '<unknown>'}'. Please wait...`;
+      progressValue.statusText = this.t('jobProgress', {status: jobDto.status ?? '<unknown>'});
       progressSubject.next(progressValue);
 
       await new Promise((resolve) => setTimeout(resolve, 1000));

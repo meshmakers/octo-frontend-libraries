@@ -33,6 +33,17 @@ export interface MeshBoardLabelRequest {
  * ```ts
  * { provide: MESHBOARD_LABEL_RESOLVER, useValue: (r) => r.attribute === 'paymentState' ? i18n.enumLabel('PaymentState', r.value) : null }
  * ```
+ *
+ * System CK enum values (AB#6168): `injectCkValueLabelResolver` of `@meshmakers/octo-ui/entity-forms`
+ * has this request shape and plugs in with one provider — German labels for the System CK models,
+ * the humanized name for other `ENUM` values:
+ *
+ * ```ts
+ * { provide: MESHBOARD_LABEL_RESOLVER, useFactory: injectCkValueLabelResolver }
+ * ```
+ *
+ * A pie slice whose name is a label of its raw value names the raw value (the original identifier)
+ * in the series tooltip.
  */
 export type MeshBoardLabelResolver = (request: MeshBoardLabelRequest) => string | null | undefined;
 

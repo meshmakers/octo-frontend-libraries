@@ -237,6 +237,8 @@ describe('EntitySelectorEditorComponent — dependent selector (AB#7917)', () =>
       expect(pathEditor?.querySelector('[data-test="locked-target"]')?.textContent).toContain('Test/Room');
       expect(el.querySelector('[data-test="scope-source-path-title"]')?.textContent?.replace(/\s+/g, ' '))
         .toContain('Path from Site (Test/Site) to Room (Test/Room)');
+      expect([...el.querySelectorAll('[data-test="scope-source-path-title"] code')].map(c => c.textContent))
+        .toEqual(['Test/Site', 'Test/Room']);
       expect(el.querySelector('[data-test="scope-source-hint"]')?.textContent?.replace(/\s+/g, ' '))
         .toContain('The Room picker lists only the Room reached from the Site the user picked.');
     });

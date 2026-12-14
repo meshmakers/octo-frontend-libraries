@@ -1,17 +1,17 @@
 <div class="tree-nav-settings">
   <header class="header">
-    <h2 class="title">{{ messages().title }}</h2>
-    <p class="description">{{ messages().description }}</p>
+    <h2 class="title">{{ texts().title }}</h2>
+    <p class="description">{{ texts().description }}</p>
   </header>
 
   @if (loading()) {
     <div class="state">…</div>
   } @else if (!typePresent()) {
-    <div class="hint not-installed">{{ messages().notInstalled }}</div>
+    <div class="hint not-installed">{{ texts().notInstalled }}</div>
   } @else {
     <div class="toolbar mm-toolbar-actions">
       <button kendoButton [svgIcon]="plusIcon" (click)="addRule()">
-        {{ messages().addRule }}
+        {{ texts().addRule }}
       </button>
       <button
         kendoButton
@@ -19,7 +19,7 @@
         fillMode="flat"
         (click)="export()"
       >
-        {{ messages().export }}
+        {{ texts().export }}
       </button>
       <button
         kendoButton
@@ -27,7 +27,7 @@
         fillMode="flat"
         (click)="fileInput.click()"
       >
-        {{ messages().import }}
+        {{ texts().import }}
       </button>
       <input
         #fileInput
@@ -43,8 +43,8 @@
         [svgIcon]="reloadIcon"
         fillMode="flat"
         data-action="reload"
-        [title]="messages().reload"
-        [attr.aria-label]="messages().reload"
+        [title]="texts().reload"
+        [attr.aria-label]="texts().reload"
         [disabled]="saving()"
         (click)="reload()"
       ></button>
@@ -55,25 +55,25 @@
         [disabled]="saving()"
         (click)="onSave()"
       >
-        {{ messages().save }}
+        {{ texts().save }}
       </button>
     </div>
 
     @if (rules.length === 0) {
-      <div class="empty">{{ messages().empty }}</div>
+      <div class="empty">{{ texts().empty }}</div>
     } @else {
       <div class="table-wrap">
         <table class="rules">
           <thead>
             <tr>
-              <th>{{ messages().columnSourceType }}</th>
-              <th>{{ messages().columnRole }}</th>
-              <th>{{ messages().columnDisplayName }}</th>
-              <th class="narrow">{{ messages().columnSortIndex }}</th>
-              <th class="narrow">{{ messages().columnVisible }}</th>
-              <th class="narrow">{{ messages().columnGrouped }}</th>
-              <th>{{ messages().columnIcon }}</th>
-              <th class="actions">{{ messages().columnActions }}</th>
+              <th>{{ texts().columnSourceType }}</th>
+              <th>{{ texts().columnRole }}</th>
+              <th>{{ texts().columnDisplayName }}</th>
+              <th class="narrow">{{ texts().columnSortIndex }}</th>
+              <th class="narrow">{{ texts().columnVisible }}</th>
+              <th class="narrow">{{ texts().columnGrouped }}</th>
+              <th>{{ texts().columnIcon }}</th>
+              <th class="actions">{{ texts().columnActions }}</th>
             </tr>
           </thead>
           <tbody>
@@ -85,7 +85,7 @@
                     [allowCustom]="true"
                     [filterable]="true"
                     [valuePrimitive]="true"
-                    [placeholder]="messages().sourceTypeHint"
+                    [placeholder]="texts().sourceTypeHint"
                     formControlName="sourceCkTypeId"
                     (open)="searchCkTypes('')"
                     (filterChange)="searchCkTypes($event)"
@@ -99,7 +99,7 @@
                     [allowCustom]="true"
                     [filterable]="true"
                     [valuePrimitive]="true"
-                    [placeholder]="messages().roleHint"
+                    [placeholder]="texts().roleHint"
                     formControlName="roleId"
                     (open)="loadRoleSuggestions(row)"
                   ></kendo-combobox>
@@ -137,7 +137,7 @@
                     kendoButton
                     fillMode="flat"
                     [svgIcon]="removeIcon"
-                    [title]="messages().removeRule" [attr.aria-label]="messages().removeRule"
+                    [title]="texts().removeRule" [attr.aria-label]="texts().removeRule"
                     (click)="removeRule($index)"
                   ></button>
                 </td>
@@ -149,33 +149,33 @@
     }
 
     <header class="header perspectives-header">
-      <h2 class="title">{{ messages().perspectivesTitle }}</h2>
-      <p class="description">{{ messages().perspectivesDescription }}</p>
+      <h2 class="title">{{ texts().perspectivesTitle }}</h2>
+      <p class="description">{{ texts().perspectivesDescription }}</p>
     </header>
 
     <div class="toolbar mm-toolbar-actions">
       <button kendoButton [svgIcon]="plusIcon" (click)="addPerspective()">
-        {{ messages().addPerspective }}
+        {{ texts().addPerspective }}
       </button>
     </div>
 
     @if (perspectiveRows.length === 0) {
-      <div class="empty">{{ messages().perspectivesEmpty }}</div>
+      <div class="empty">{{ texts().perspectivesEmpty }}</div>
     } @else {
       <div class="table-wrap">
         <table class="rules">
           <thead>
             <tr>
-              <th>{{ messages().columnKey }}</th>
-              <th>{{ messages().columnPerspectiveName }}</th>
-              <th class="narrow">{{ messages().columnRootMode }}</th>
-              <th>{{ messages().columnRootType }}</th>
-              <th>{{ messages().columnPrimaryRole }}</th>
-              <th class="narrow">{{ messages().columnPrimaryDirection }}</th>
-              <th>{{ messages().columnSecondaryRoles }}</th>
-              <th class="narrow">{{ messages().columnSortIndex }}</th>
-              <th>{{ messages().columnIcon }}</th>
-              <th class="actions">{{ messages().columnActions }}</th>
+              <th>{{ texts().columnKey }}</th>
+              <th>{{ texts().columnPerspectiveName }}</th>
+              <th class="narrow">{{ texts().columnRootMode }}</th>
+              <th>{{ texts().columnRootType }}</th>
+              <th>{{ texts().columnPrimaryRole }}</th>
+              <th class="narrow">{{ texts().columnPrimaryDirection }}</th>
+              <th>{{ texts().columnSecondaryRoles }}</th>
+              <th class="narrow">{{ texts().columnSortIndex }}</th>
+              <th>{{ texts().columnIcon }}</th>
+              <th class="actions">{{ texts().columnActions }}</th>
             </tr>
           </thead>
           <tbody>
@@ -228,7 +228,7 @@
                   <input
                     kendoTextBox
                     formControlName="secondaryRoleIds"
-                    [placeholder]="messages().secondaryRolesHint"
+                    [placeholder]="texts().secondaryRolesHint"
                   />
                 </td>
                 <td class="narrow">
@@ -245,7 +245,7 @@
                     kendoButton
                     fillMode="flat"
                     [svgIcon]="removeIcon"
-                    [title]="messages().removeRule" [attr.aria-label]="messages().removeRule"
+                    [title]="texts().removeRule" [attr.aria-label]="texts().removeRule"
                     (click)="removePerspective($index)"
                   ></button>
                 </td>

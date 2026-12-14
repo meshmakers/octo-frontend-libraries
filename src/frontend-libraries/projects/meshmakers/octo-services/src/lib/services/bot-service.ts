@@ -9,6 +9,7 @@ import {ImportStrategyDto} from '../shared/importStrategyDto';
 import {TimeWindowDto} from '../shared/timeWindowDto';
 import {CONFIGURATION_SERVICE} from './configuration.service';
 import {buildTusEndpoint} from './tus-upload.service';
+import {injectOctoServicesT} from '../texts/octo-services-texts';
 
 @Injectable({
   providedIn: 'root'
@@ -17,6 +18,7 @@ export class BotService {
   private readonly httpClient = inject(HttpClient);
   private readonly configurationService = inject(CONFIGURATION_SERVICE);
   private readonly authorizeService = inject(AuthorizeService);
+  private readonly t = injectOctoServicesT();
 
   /**
    * Builds the tenant-scoped jobs API base URL for an explicit tenant (AB#5060), following the same
@@ -136,6 +138,7 @@ export class BotService {
   public async downloadOperationArtifact(tenantId: string, downloadPath: string): Promise<Blob | null> {
     const match = /^([^/?#]+)\/v1\/jobs\/download\?id=([^&#/]+)$/.exec(downloadPath);
     if (!match || decodeURIComponent(match[1]) !== tenantId) {
+      // i18n-raw-ok: caller bug (developer-facing)
       throw new Error(`Unexpected download path '${downloadPath}'.`);
     }
     const baseUrl = this.jobsBaseUrlForTenant(tenantId);
@@ -282,14 +285,14 @@ export class BotService {
         onSuccess: () => {
           const uploadUrl = upload.url;
           if (!uploadUrl) {
-            reject(new Error('Upload succeeded but no URL returned'));
+            reject(new Error(this.t('uploadWithoutUrl')));
             return;
           }
           const tusFileId = uploadUrl.substring(uploadUrl.lastIndexOf('/') + 1);
           resolve(tusFileId);
         },
         onError: (error: Error | DetailedError) => {
-          reject(new Error(`Upload failed: ${error.message}`));
+          reject(new Error(this.t('uploadFailed', {message: error.message})));
         }
       });
 

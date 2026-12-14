@@ -1,0 +1,12 @@
+# System CK label map generator (AB#6168)
+
+Generates the `MM.OCTO_UI.CK_ATTR.*` / `MM.OCTO_UI.CK_ENUM.*` block of `projects/meshmakers/octo-ui/i18n/en.json` +
+`de.json` and `projects/meshmakers/octo-ui/entity-forms/src/ck-labels/ck-labels.generated.ts`.
+
+1. `node extract.mjs <monorepo root> > ck-extract.json` reads the System CK YAML (System, System.UI,
+   System.Communication, System.Identity, System.Reporting, System.Bot) read-only from the service repositories.
+2. Add German labels for new names to `de-attributes.mjs` (glossary terms first, `docs/i18n-glossary.md` of the Studio).
+3. `node generate.mjs ../../projects/meshmakers/octo-ui` rewrites the block (sorted keys, deterministic) and the
+   generated index. English values are the `humanize()` of the identifier, so English labels never change.
+
+Run it again when a System CK model gains attributes or enum values; `npm run i18n:check` then checks en/de parity.

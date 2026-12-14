@@ -65,6 +65,58 @@ export function meshBoardCountText(texts: object, base: string, count: number, v
     Object.prototype.hasOwnProperty.call(all, key) ? String(all[key]) : match);
 }
 
+/** One part of a sentence with embedded markup: plain text, or the slot of a placeholder the template renders. */
+export interface MeshBoardTextPart {
+  /** Plain text of the part (empty for a slot) */
+  text: string;
+  /** Name of the placeholder the template renders itself (code, link, strong), unset for plain text */
+  slot?: string;
+}
+
+/**
+ * Splits a whole translated sentence at the placeholders named in `slots`, so the template renders
+ * markup (`<code>`, a link, `<strong>`) for them without `innerHTML` and the word order stays the
+ * translator's. Every other `{name}` placeholder is filled from `values` (an unknown one stays as is).
+ *
+ * ```ts
+ * meshBoardTextParts('Go to the {link} page', ['link'])
+ * // three parts: the text before, the 'link' slot, the text after
+ * ```
+ * ```html
+ * @for (part of parts(); track $index) {
+ *   @if (part.slot === 'link') {<a routerLink="…">…</a>} @else {<ng-container>{{ part.text }}</ng-container>}
+ * }
+ * ```
+ */
+export function meshBoardTextParts(
+  text: string,
+  slots: readonly string[],
+  values: Readonly<Record<string, string | number>> = {}
+): MeshBoardTextPart[] {
+  const parts: MeshBoardTextPart[] = [];
+  let current = '';
+  let last = 0;
+  for (const match of text.matchAll(/\{(\w+)\}/g)) {
+    const key = match[1];
+    current += text.slice(last, match.index);
+    last = (match.index ?? 0) + match[0].length;
+    if (slots.includes(key)) {
+      if (current) {
+        parts.push({ text: current });
+      }
+      current = '';
+      parts.push({ text: '', slot: key });
+    } else {
+      current += Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match[0];
+    }
+  }
+  current += text.slice(last);
+  if (current) {
+    parts.push({ text: current });
+  }
+  return parts;
+}
+
 function withoutUndefined<T extends object>(value: Partial<T> | null | undefined): Partial<T> {
   if (!value) {
     return {};

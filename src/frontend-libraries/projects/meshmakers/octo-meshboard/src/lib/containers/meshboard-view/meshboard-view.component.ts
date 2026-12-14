@@ -37,7 +37,7 @@ import { compactTierForWidth, columnsForTier, placeWidgetsForTier, collapseEmpty
 import { buildUrlWithRtId, buildInitialUrlWithRtId } from '../../utils/url-sync';
 import { applyTimeFilterParams, applyQueryParams } from '../../utils/time-filter-url';
 import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/meshboard-messages';
-import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { MeshBoardTextPart, injectMeshBoardTexts, meshBoardTextParts } from '../../texts/meshboard-texts';
 import { injectMeshBoardLanguage, resolveLocalizedText } from '../../utils/meshboard-language';
 import { MESHBOARD_TEXT_RESOLVER, MeshBoardTextKind, resolveMeshBoardText } from '../../utils/meshboard-labels';
 import {
@@ -99,9 +99,8 @@ export const DEFAULT_MESHBOARD_VIEW_MESSAGES = {
   notFoundTitle: 'MeshBoard Not Found',
   notFoundMessage: 'MeshBoard \'{name}\' not found. Please create a MeshBoard with this Well-Known Name.',
   notFoundHowTo: 'To create a MeshBoard with a Well-Known Name:',
-  notFoundStepPageBefore: 'Go to the',
+  notFoundStepPage: 'Go to the {link} page',
   notFoundStepPageLink: 'MeshBoard',
-  notFoundStepPageAfter: 'page',
   notFoundStepSettings: 'Open Settings',
   notFoundStepWellKnownName: 'Set the "Well-Known Name" field',
   notFoundStepSave: 'Save the MeshBoard',
@@ -113,8 +112,7 @@ export const DEFAULT_MESHBOARD_VIEW_MESSAGES = {
   saveMeshBoard: 'Save MeshBoard',
   saving: 'Saving...',
   save: 'Save',
-  selectHintBefore: 'Please select',
-  selectHintAfter: 'to display dashboard data.',
+  selectHint: 'Please select {selectors} to display dashboard data.',
   variableResolutionErrors: 'Variable resolution errors:',
   bannerZone: 'Banner Zone',
   gridZone: 'Grid Zone',
@@ -423,6 +421,8 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   constructor() {
     this.messages = injectMeshBoardMessages();
     this.texts = injectMeshBoardTexts(MESHBOARD_VIEW_I18N_AREA, DEFAULT_MESHBOARD_VIEW_MESSAGES);
+    this.notFoundStepPageParts = computed(() => meshBoardTextParts(this.texts().notFoundStepPage, ['link']));
+    this.selectHintParts = computed(() => meshBoardTextParts(this.texts().selectHint, ['selectors']));
     this.language = injectMeshBoardLanguage();
 
     effect(() => {
@@ -1504,6 +1504,10 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   protected readonly messages: ReturnType<typeof injectMeshBoardMessages>;
   /** Texts of the view itself (toolbar, edit actions, notices). */
   protected readonly texts: Signal<typeof DEFAULT_MESHBOARD_VIEW_MESSAGES>;
+  /** "Go to the MeshBoard page", split around `{link}` (rendered as router link). */
+  protected readonly notFoundStepPageParts: Signal<MeshBoardTextPart[]>;
+  /** "Please select … to display dashboard data.", split around `{selectors}` (the bold selector names). */
+  protected readonly selectHintParts: Signal<MeshBoardTextPart[]>;
   private readonly injector = inject(Injector);
 
   /**

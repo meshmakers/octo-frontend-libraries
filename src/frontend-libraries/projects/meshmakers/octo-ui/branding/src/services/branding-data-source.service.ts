@@ -147,7 +147,7 @@ export class BrandingDataSource {
     const item =
       result.data?.runtime?.systemUIBrandings?.create?.[0];
     if (!item) {
-      throw new Error('createBranding returned no entity');
+      throw new Error('createBranding returned no entity'); // i18n-raw-ok: developer-facing
     }
     return item;
   }
@@ -165,7 +165,7 @@ export class BrandingDataSource {
     const item =
       result.data?.runtime?.systemUIBrandings?.update?.[0];
     if (!item) {
-      throw new Error('updateBranding returned no entity');
+      throw new Error('updateBranding returned no entity'); // i18n-raw-ok: developer-facing
     }
     return item;
   }
@@ -285,11 +285,11 @@ export class BrandingDataSource {
         if (typeof result === 'string') {
           resolve(result);
         } else {
-          reject(new Error('FileReader returned non-string result'));
+          reject(new Error('FileReader returned non-string result')); // i18n-raw-ok: developer-facing
         }
       };
       reader.onerror = (): void =>
-        reject(reader.error ?? new Error('FileReader failed'));
+        reject(reader.error ?? new Error('FileReader failed')); // i18n-raw-ok: developer-facing
       reader.readAsDataURL(blob);
     });
   }

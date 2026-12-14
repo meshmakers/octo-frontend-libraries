@@ -7,14 +7,17 @@ import { meshBoardCountText } from '../texts/meshboard-texts';
 export const MESHBOARD_FORMULA_I18N_AREA = 'MESHBOARD_FORMULA';
 /**
  * English defaults of the formula messages (mirrored in i18n/en.json). The formula syntax and the
- * messages of the expression parser stay English.
+ * messages of the expression parser stay English: a parser message is shown only as `{detail}`
+ * inside the translated frame (`invalidFormulaDetail`, `evaluationFailedDetail`).
  */
 export const DEFAULT_MESHBOARD_FORMULA_MESSAGES = {
   formulaEmpty: 'Formula is empty',
   invalidFormula: 'Invalid formula',
+  invalidFormulaDetail: 'Invalid formula ({detail})',
   unknownVariablesOne: 'Unknown variable: {names}',
   unknownVariablesOther: 'Unknown variables: {names}',
   evaluationFailed: 'Evaluation failed',
+  evaluationFailedDetail: 'Evaluation failed ({detail})',
   nonFinite: 'The formula result is not a finite number (e.g. division by zero).',
   notANumber: 'Result is not a number',
   previewPending: '- (a referenced variable has no value yet)',
@@ -49,8 +52,10 @@ export interface RewrittenFormula {
 
 export interface FormulaValidationResult {
   valid: boolean;
-  /** Syntax error or other reason the formula is invalid */
+  /** Reason the formula is invalid, in the caller's language (a syntax error: `invalidFormulaDetail`) */
   error?: string;
+  /** The expression parser's own (English) message of a syntax error; it is also part of `error` */
+  detail?: string;
   /** Referenced variables that do not exist (bare identifiers are reported as well) */
   unknownVariables: string[];
 }
@@ -120,7 +125,12 @@ export function validateFormula(
   const { expression, referencedNames } = rewriteFormula(formula);
   const syntax = evaluator.validate(expression);
   if (!syntax.valid) {
-    return { valid: false, error: syntax.error ?? texts.invalidFormula, unknownVariables: [] };
+    return {
+      valid: false,
+      error: formulaErrorText(texts.invalidFormula, texts.invalidFormulaDetail, syntax.error),
+      detail: syntax.error || undefined,
+      unknownVariables: []
+    };
   }
 
   const unknownVariables = referencedNames.filter(name => !availableNames.includes(name));
@@ -180,6 +190,18 @@ export function validateFormulaField(
   return validateFormula(formula, formulaKnownNames(variables, declaredNames), evaluator, texts);
 }
 
+/**
+ * A formula error in the caller's language: `plain` without a parser message, else `withDetail` with the
+ * parser's own message as `{detail}` (the expression parser speaks English only). A missing
+ * `withDetail` (a caller's text table without the member) falls back to `plain (detail)`.
+ */
+function formulaErrorText(plain: string, withDetail: string | undefined, detail: string | undefined): string {
+  if (!detail) {
+    return plain;
+  }
+  return withDetail ? formatMeshBoardMessage(withDetail, { detail }) : `${plain} (${detail})`;
+}
+
 /** Converts a variable's string value to the type expr-eval should see. */
 function toContextValue(value: string): number | string | boolean {
   const trimmed = value.trim();
@@ -222,7 +244,7 @@ export function evaluateFormula(
 
   const result = evaluator.evaluate(expression, context);
   if (!result.success) {
-    return { status: 'error', error: result.error ?? texts.evaluationFailed };
+    return { status: 'error', error: formulaErrorText(texts.evaluationFailed, texts.evaluationFailedDetail, result.error) };
   }
 
   const value = result.value;

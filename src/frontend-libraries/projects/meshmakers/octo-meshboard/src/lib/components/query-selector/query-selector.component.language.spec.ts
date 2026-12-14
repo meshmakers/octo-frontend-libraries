@@ -75,7 +75,7 @@ describe('QuerySelectorComponent — language', () => {
     fixture.detectChanges();
     const input = fixture.componentInstance.entitySelect;
     expect(input._messages.noEntitiesFound).toBe('Keine Entitäten für „{0}“ gefunden');
-    expect(input._messages.minCharactersHint).toContain('{0}');
+    expect(input._messages.minCharactersHint).toBe('Geben Sie mindestens 1 Zeichen ein, um zu suchen...');
     expect(input._messages.advancedSearchLabel).toBe('Erweiterte Suche...');
   });
 });

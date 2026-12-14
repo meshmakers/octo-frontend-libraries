@@ -349,6 +349,8 @@ of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
 | `MAPPING_COVERAGE_TREE` | `DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES` | mapping coverage tree (coverage and orphan tabs, validation, generation and backup bars, status and error texts) |
 | `MAPPING_DIALOGS` | `DEFAULT_MAPPING_DIALOGS_MESSAGES` | mapping edit and bulk mapping dialogs (+ services' window titles) |
 | `DATA_MAPPING_OVERVIEW` | `DEFAULT_DATA_MAPPING_OVERVIEW_MESSAGES` | data point mapping overview grid, detail panel and validation messages |
+| `TENANT_SWITCHER` | `DEFAULT_TENANT_SWITCHER_MESSAGES` | tenant switcher badge and popup |
+| `RUNTIME_ENTITY_VARIABLE_DIALOG` | `DEFAULT_RUNTIME_ENTITY_VARIABLE_DIALOG_MESSAGES` | runtime entity variable dialog, its window title and the column headers of its entity search dialog (passed to `RuntimeEntityDialogDataSource` as a function, so an open search dialog relabels on a switch) |
 
 Hints that show technical names as `<code>` keep them out of the translation as `{placeholders}`;
 `octoUiTextSegments(text, values)` splits the text so the template renders the values as code.
@@ -358,6 +360,14 @@ the English default; existing `messages` inputs keep working. The CK value type 
 filters and boolean literals stay untranslated. `PropertyConverterService` translates the names and
 descriptions of system properties when it converts an entity (a language switch shows on the next
 conversion); everything else follows a switch at once. Spec: `src/lib/texts/octo-ui-texts.spec.ts`.
+
+**Tree navigation settings** (entry point `tree-navigation-settings`): `MM.OCTO_UI.TREE_NAVIGATION_SETTINGS.<member>`
+for every member of `TreeNavigationSettingsMessages` (`treeNavigationSettingsMessageKey()`,
+`injectTreeNavigationSettingsMessages()`). The `messages` input now takes a partial table: a member set there wins,
+the rest follows the host language. Spec: `tree-navigation-settings.i18n.spec.ts`.
+
+**Not translated on purpose** (marked `i18n-raw-ok`): the technical identifier names of `mm-entity-id-info`
+(`RtId`, `CkTypeId`, ...), developer-facing errors of the branding data source and the GraphQL data source.
 
 **Seeded entity forms.** `MM.OCTO_UI.ENTITY_FORM_LABELS.<form key>.<kind>[.<key>]` holds the texts of
 the entity forms platform-services seeds (26 forms); the default `ENTITY_FORM_LABEL_RESOLVER`

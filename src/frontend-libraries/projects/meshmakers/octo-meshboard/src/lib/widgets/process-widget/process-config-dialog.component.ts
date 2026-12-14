@@ -66,7 +66,7 @@ import { LoadingOverlayComponent } from '../../components/loading-overlay/loadin
 import { WidgetFilterConfig, EntitySelectorConfig } from '../../models/meshboard.models';
 import { QueryFamily } from '../../utils/query-family';
 import { firstValueFrom } from 'rxjs';
-import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { MeshBoardTextPart, injectMeshBoardTexts, meshBoardTextParts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 
 /** Translation area of the Process Widget configuration dialog: keys `MM.OCTO_MESHBOARD.PROCESS_CONFIG.<member>`. */
@@ -101,7 +101,7 @@ export const DEFAULT_PROCESS_CONFIG_MESSAGES = {
   expressionOfAria: 'Expression of {property}',
   attributePlaceholder: 'Attribute...',
   columnPlaceholder: 'Column...',
-  expressionRawValue: '= raw value. Examples:',
+  expressionRawValue: '{value} = raw value. Examples: {example1}, {example2}.',
   expressionAggregateNote: 'Sum, Average, Minimum and Maximum need a number property and a persistent-query binding; otherwise the first row is used.',
   connections: 'Connections',
   noConnections: 'This diagram has no flow lines with a direction binding. Only line, polyline and path shapes whose flow animation, visibility or colour is bound to a property in the Process Designer are listed; plain connections between elements have no direction to pick.',
@@ -376,8 +376,20 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                     }
                   </div>
                   <p class="field-hint expression-help">
-                    <!-- i18n-raw-ok: expression syntax examples -->
-                    <code>value</code> {{ texts().expressionRawValue }} <code>value / 100</code>, <code>abs(value)</code>.
+                    @for (part of expressionRawValueParts(); track $index) {
+                      @if (part.slot === 'value') {
+                        <!-- i18n-raw-ok: expression syntax example -->
+                        <code>value</code>
+                      } @else if (part.slot === 'example1') {
+                        <!-- i18n-raw-ok: expression syntax example -->
+                        <code>value / 100</code>
+                      } @else if (part.slot === 'example2') {
+                        <!-- i18n-raw-ok: expression syntax example -->
+                        <code>abs(value)</code>
+                      } @else {
+                        <ng-container>{{ part.text }}</ng-container>
+                      }
+                    }
                     {{ texts().expressionAggregateNote }}
                   </p>
 
@@ -800,6 +812,8 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   /** Texts of the dialog and of the binding helpers in the host language; they follow a language switch. */
   protected readonly texts: Signal<typeof DEFAULT_PROCESS_CONFIG_MESSAGES>;
+  /** The expression help sentence, split around the code examples `{value}`, `{example1}`, `{example2}`. */
+  protected readonly expressionRawValueParts: Signal<MeshBoardTextPart[]>;
   private readonly editorTexts: Signal<typeof DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES>;
   private readonly bindingTexts: Signal<typeof DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES>;
   private readonly diagramValidationTexts: Signal<typeof DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES>;
@@ -808,6 +822,8 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   constructor() {
     this.texts = injectMeshBoardTexts(PROCESS_CONFIG_I18N_AREA, DEFAULT_PROCESS_CONFIG_MESSAGES);
+    this.expressionRawValueParts = computed(() =>
+      meshBoardTextParts(this.texts().expressionRawValue, ['value', 'example1', 'example2']));
     this.editorTexts = injectMeshBoardTexts(PROCESS_BINDING_EDITOR_I18N_AREA, DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES);
     this.bindingTexts = injectMeshBoardTexts(PROCESS_WIDGET_BINDINGS_I18N_AREA, DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES);
     this.diagramValidationTexts = injectMeshBoardTexts(PROCESS_DIAGRAM_VALIDATION_I18N_AREA, DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES);

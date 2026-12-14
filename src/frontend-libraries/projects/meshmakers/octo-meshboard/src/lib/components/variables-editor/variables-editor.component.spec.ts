@@ -68,4 +68,31 @@ describe('VariablesEditorComponent — language', () => {
     expect(text()).toContain('Number');
     expect(fixture.componentInstance.variables.map(v => v.name)).toEqual(['plant', 'bad name']);
   });
+
+  it('renders the usage hint as one sentence with the syntax as code, in German word order and in English unchanged', async () => {
+    const language = signal('en');
+    TestBed.configureTestingModule({
+      imports: [VariablesEditorComponent],
+      providers: [
+        provideNoopAnimations(),
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+        { provide: MeshBoardVariableService, useValue: { isValidVariableName: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(VariablesEditorComponent);
+    fixture.componentInstance.variables = [];
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const hint = (): HTMLElement => (fixture.nativeElement as HTMLElement).querySelector('.usage-hint') as HTMLElement;
+    const text = (): string => hint().textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+    expect(text()).toBe('Usage: Reference variables in filter values as ${variableName}');
+    expect(hint().querySelector('code')?.textContent).toBe('${variableName}');
+
+    language.set('de');
+    fixture.detectChanges();
+    expect(text()).toBe('Verwendung: Verweisen Sie in Filterwerten mit ${variableName} auf Variablen.');
+    expect(hint().querySelector('code')?.textContent).toBe('${variableName}');
+  });
 });

@@ -12,6 +12,17 @@ import { PopupComponent } from '@progress/kendo-angular-popup';
 import { ButtonComponent } from '@progress/kendo-angular-buttons';
 import { SVGIconComponent } from '@progress/kendo-angular-icons';
 import { arrowRotateCwIcon } from '@progress/kendo-svg-icons';
+import { injectOctoUiTexts } from '../texts/octo-ui-texts';
+
+/** Text area of the tenant switcher (`MM.OCTO_UI.TENANT_SWITCHER.*`). */
+export const TENANT_SWITCHER_I18N_AREA = 'TENANT_SWITCHER';
+
+/** English defaults of the tenant switcher, mirrored in `i18n/en.json`. */
+export const DEFAULT_TENANT_SWITCHER_MESSAGES = {
+  noAccess: 'NO ACCESS',
+  switchTenant: 'Switch Tenant',
+  refreshTenants: 'Refresh tenant list',
+};
 
 @Component({
   selector: 'mm-tenant-switcher',
@@ -27,7 +38,7 @@ import { arrowRotateCwIcon } from '@progress/kendo-svg-icons';
         <span class="tenant-icon">{{ isDenied ? '\u26A0' : '\u25C6' }}</span>
         <span class="tenant-name">{{ currentTenantId }}</span>
         @if (isDenied) {
-          <span class="denied-label">NO ACCESS</span>
+          <span class="denied-label">{{ texts().noAccess }}</span>
         }
       </div>
 
@@ -36,10 +47,10 @@ import { arrowRotateCwIcon } from '@progress/kendo-svg-icons';
                      (anchorViewportLeave)="showPopup = false">
           <div class="tenant-popup">
             <div class="tenant-popup-header">
-              <span>Switch Tenant</span>
+              <span>{{ texts().switchTenant }}</span>
               <button kendoButton fillMode="flat" size="small" class="refresh-btn"
                       [disabled]="isRefreshing"
-                      title="Refresh tenant list" aria-label="Refresh tenant list"
+                      [title]="texts().refreshTenants" [attr.aria-label]="texts().refreshTenants"
                       (click)="onRefresh($event)">
                 <kendo-svgicon [icon]="refreshIcon" size="small"
                                [class.spinning]="isRefreshing"></kendo-svgicon>
@@ -210,6 +221,9 @@ export class TenantSwitcherComponent {
 
   @Output() tenantSelected = new EventEmitter<string>();
   @Output() refreshRequested = new EventEmitter<void>();
+
+  /** Texts in the host language (`MM_TRANSLATE` / `MM_LANGUAGE`), English by default. */
+  protected readonly texts = injectOctoUiTexts(TENANT_SWITCHER_I18N_AREA, DEFAULT_TENANT_SWITCHER_MESSAGES);
 
   protected readonly refreshIcon = arrowRotateCwIcon;
   protected isRefreshing = false;

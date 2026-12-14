@@ -517,6 +517,8 @@ value. A resolver that reads a signal re-labels the charts when it changes.
 value type is an enum (`valueType` matches `ENUM`) is offered too, with `value` = the number as
 string (`2` → `'2'`) and `valueType`; numbers of other columns are not. A column's `valueLabels`
 (below) wins over the resolver — such a column never calls it.
+**Raw value as tooltip (AB#6168):** a table cell whose resolved label differs from its raw value shows the raw
+value (e.g. `PAID` under "Bezahlt") as tooltip (`TableColumn.cellTitle` of `mm-list-view`); exports keep the label.
 
 **Column titles per language and value labels (AB#7655).** Board authors configure both in the
 board JSON/YAML (the table config dialog does not edit them):
@@ -1098,6 +1100,32 @@ translates every key.
   stays as entered. Keep such a table in step with the seed that creates the boards.
 - **Pure helpers** (validation, scope and formula messages) take an optional texts table as their last parameter and
   default to English; components pass the translated table.
+- **Formula errors in a translated frame.** The expression parser speaks English only. `validateFormula` and
+  `evaluateFormula` return a syntax or evaluation error as `invalidFormulaDetail` / `evaluationFailedDetail`
+  (`MESHBOARD_FORMULA`, e.g. "Ungültige Formel ({detail})"), with the parser's message as `{detail}`;
+  `FormulaValidationResult.detail` carries that message alone. Without a parser message the plain `invalidFormula` /
+  `evaluationFailed` text is used.
+- **Whole sentences with markup: `meshBoardTextParts`.** A sentence that renders a placeholder as markup (`<code>`, a
+  link, `<strong>`) is one message, never two keys around the markup. `meshBoardTextParts(text, slots, values?)`
+  (`texts/meshboard-texts.ts`) splits the translated sentence at the slot placeholders; the template renders plain
+  parts as text and each slot as its markup, so the translator decides the word order and no `innerHTML` is needed.
+  Other placeholders are filled from `values`. Examples: `VARIABLES_EDITOR.usageText`, `MESHBOARD_VIEW.selectHint`,
+  `KPI_CONFIG.staticValueHint`.
+- **Counted texts: `meshBoardCountText`.** A text with a number has the members `<base>One` and `<base>Other`
+  (`{count}` filled in). The "type at least …" hint of the entity search comes from `ENTITY_SEARCH`
+  (`minCharactersHintOne` / `minCharactersHintOther`): `injectEntitySelectTexts(minSearchLength)` counts it for the
+  `[minSearchLength]` the component binds (shared-ui's default 3 when none), so English says "1 character".
+- **AI insights default prompt follows the UI language.** When the widget has no prompt of its own (`systemPrompt`
+  unset or empty), `AiInsightsService` builds the default prompt from `AI_INSIGHTS_PROMPT` at request time, in the UI
+  language of that moment; the German prompt asks for a German answer, the English one for an English answer. The
+  domain context is used as entered, except an unset one or the English default "energy management", which becomes
+  the default domain in the UI language. A prompt the user entered is sent unchanged. The configuration dialog shows
+  the default prompt as the placeholder of its prompt field; saving with an empty field or the unchanged default
+  stores no prompt (`AiInsightsService.isDefaultSystemPrompt`), so the default keeps following the language.
+- **Widget type descriptions.** Every built-in widget type has its own `<type>Description` in `WIDGET_TYPES`; only a
+  host's own type without one shows `defaultDescription`. The summary card's aggregation options are labelled from
+  `SUMMARY_CARD_CONFIG.aggregation*` (English keeps the function names `count`, `sum`, `avg`, `min`, `max`; German
+  says Anzahl, Summe, Durchschnitt, Minimum, Maximum); the stored value stays the function name.
 
 Areas by part:
 

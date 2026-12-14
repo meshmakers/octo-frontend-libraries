@@ -939,7 +939,7 @@ export class AuthorizeService {
 
     const error = lastError instanceof Error
       ? lastError
-      : new Error('Failed to load OIDC discovery document');
+      : new Error('Failed to load OIDC discovery document'); // i18n-raw-ok: developer-facing, logged
     this._discoveryDocumentError.set(error);
     this._discoveryDocumentRetryAttempt.set(0);
     console.error(

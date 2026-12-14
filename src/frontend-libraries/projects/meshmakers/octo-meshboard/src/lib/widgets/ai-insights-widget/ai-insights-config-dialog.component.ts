@@ -6,6 +6,7 @@ import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { LabelModule } from '@progress/kendo-angular-label';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { AiInsightsService } from './ai-insights.service';
 
 /** Translation area of the AI insights configuration dialog: keys `MM.OCTO_MESHBOARD.AI_INSIGHTS_CONFIG.<member>`. */
 export const AI_INSIGHTS_CONFIG_I18N_AREA = 'AI_INSIGHTS_CONFIG';
@@ -16,6 +17,8 @@ export const DEFAULT_AI_INSIGHTS_CONFIG_MESSAGES = {
   model: 'Model',
   domainContext: 'Domain Context',
   domainContextPlaceholder: 'e.g. energy management',
+  systemPrompt: 'System Prompt',
+  systemPromptHint: 'Leave empty to use the default prompt in the current UI language.',
   refreshInterval: 'Refresh Interval (seconds, 0=off)',
   maxInsights: 'Max Insights',
   cancel: 'Cancel',
@@ -54,6 +57,12 @@ export interface AiInsightsConfigResult {
           <kendo-textbox [(ngModel)]="domainContext" [placeholder]="texts().domainContextPlaceholder"></kendo-textbox>
         </kendo-label>
       </div>
+      <div class="form-group">
+        <kendo-label [text]="texts().systemPrompt">
+          <kendo-textarea class="system-prompt" [(ngModel)]="systemPrompt" [rows]="6" resizable="vertical" [placeholder]="defaultPrompt"></kendo-textarea>
+        </kendo-label>
+        <span class="hint">{{ texts().systemPromptHint }}</span>
+      </div>
       <div class="form-row">
         <div class="form-group">
           <kendo-label [text]="texts().refreshInterval">
@@ -82,6 +91,7 @@ export interface AiInsightsConfigResult {
 })
 export class AiInsightsConfigDialogComponent {
   private readonly windowRef = inject(WindowRef);
+  private readonly aiService = inject(AiInsightsService);
 
   /** Dialog texts in the host language; they follow a language switch. */
   protected readonly texts: Signal<typeof DEFAULT_AI_INSIGHTS_CONFIG_MESSAGES>;
@@ -93,14 +103,24 @@ export class AiInsightsConfigDialogComponent {
   apiKey = '';
   model = 'claude-sonnet-4-20250514';
   domainContext = 'energy management';
+  /** The prompt the user entered; empty = the default prompt, resolved in the UI language at request time. */
+  systemPrompt = '';
   refreshInterval = 0;
   maxInsights = 4;
 
+  /** The default prompt in the current UI language (placeholder of the prompt field; follows a switch). */
+  get defaultPrompt(): string {
+    return this.aiService.defaultSystemPrompt({ domainContext: this.domainContext, maxInsights: this.maxInsights });
+  }
+
   onSave(): void {
+    const promptOptions = { domainContext: this.domainContext, maxInsights: this.maxInsights };
     const result: AiInsightsConfigResult = {
       ckTypeId: '',
       apiKey: this.apiKey || undefined,
       model: this.model,
+      // An empty field or the unchanged default is not stored, so the default keeps following the language.
+      systemPrompt: this.aiService.isDefaultSystemPrompt(this.systemPrompt, promptOptions) ? undefined : this.systemPrompt,
       domainContext: this.domainContext,
       refreshInterval: this.refreshInterval,
       maxInsights: this.maxInsights

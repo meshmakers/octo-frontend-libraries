@@ -43,8 +43,8 @@ import {
 } from '@progress/kendo-svg-icons';
 import { firstValueFrom } from 'rxjs';
 import {
-  DEFAULT_TREE_NAVIGATION_SETTINGS_MESSAGES,
   TreeNavigationSettingsMessages,
+  injectTreeNavigationSettingsMessages,
 } from './tree-navigation-settings.messages';
 
 /** Tri-state form value for the visibility/grouping dropdowns. */
@@ -76,9 +76,10 @@ const WILDCARD = '*';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class TreeNavigationSettingsComponent implements OnInit {
-  readonly messages = input<TreeNavigationSettingsMessages>(
-    DEFAULT_TREE_NAVIGATION_SETTINGS_MESSAGES,
-  );
+  /** Host overrides of single texts; unset members follow the host language (English by default). */
+  readonly messages = input<Partial<TreeNavigationSettingsMessages> | undefined>(undefined);
+  /** The texts in effect: `messages` over the host translation over the English defaults. */
+  protected readonly texts = injectTreeNavigationSettingsMessages(() => this.messages());
 
   private readonly fb = inject(FormBuilder);
   private readonly config = inject(TreeNavigationConfigService);
@@ -98,13 +99,13 @@ export class TreeNavigationSettingsComponent implements OnInit {
   protected readonly perspectiveRows = this.fb.array<FormGroup>([]);
 
   protected readonly rootModeOptions = computed(() => [
-    { text: this.messages().rootModeSpatial, value: 'Spatial' },
-    { text: this.messages().rootModeType, value: 'Type' },
+    { text: this.texts().rootModeSpatial, value: 'Spatial' },
+    { text: this.texts().rootModeType, value: 'Type' },
   ]);
 
   protected readonly directionOptions = computed(() => [
-    { text: this.messages().directionInbound, value: 'Inbound' },
-    { text: this.messages().directionOutbound, value: 'Outbound' },
+    { text: this.texts().directionInbound, value: 'Inbound' },
+    { text: this.texts().directionOutbound, value: 'Outbound' },
   ]);
 
   // Shared suggestion pools — only one combobox dropdown is open at a time, so a
@@ -122,14 +123,14 @@ export class TreeNavigationSettingsComponent implements OnInit {
   protected readonly importIcon = uploadIcon;
 
   protected readonly visibleOptions = computed(() => [
-    { text: this.messages().visibleAuto, value: 'auto' },
-    { text: this.messages().visibleShow, value: 'show' },
-    { text: this.messages().visibleHide, value: 'hide' },
+    { text: this.texts().visibleAuto, value: 'auto' },
+    { text: this.texts().visibleShow, value: 'show' },
+    { text: this.texts().visibleHide, value: 'hide' },
   ]);
   protected readonly groupedOptions = computed(() => [
-    { text: this.messages().groupedAuto, value: 'auto' },
-    { text: this.messages().groupedGroup, value: 'group' },
-    { text: this.messages().groupedFlatten, value: 'flatten' },
+    { text: this.texts().groupedAuto, value: 'auto' },
+    { text: this.texts().groupedGroup, value: 'group' },
+    { text: this.texts().groupedFlatten, value: 'flatten' },
   ]);
 
   async ngOnInit(): Promise<void> {
@@ -155,7 +156,7 @@ export class TreeNavigationSettingsComponent implements OnInit {
         '[TreeNavigationSettingsComponent] Failed to load config',
         error,
       );
-      this.messageService.showError(this.messages().loadError);
+      this.messageService.showError(this.texts().loadError);
     } finally {
       this.loading.set(false);
     }
@@ -194,7 +195,7 @@ export class TreeNavigationSettingsComponent implements OnInit {
         this.collectRoles(),
         this.collectPerspectives(),
       );
-      this.messageService.showInformation(this.messages().saveSuccess);
+      this.messageService.showInformation(this.texts().saveSuccess);
       this.rules.markAsPristine();
       this.perspectiveRows.markAsPristine();
     } catch (error) {
@@ -202,7 +203,7 @@ export class TreeNavigationSettingsComponent implements OnInit {
         '[TreeNavigationSettingsComponent] Failed to save config',
         error,
       );
-      this.messageService.showError(this.messages().saveError);
+      this.messageService.showError(this.texts().saveError);
     } finally {
       this.saving.set(false);
     }
@@ -246,12 +247,12 @@ export class TreeNavigationSettingsComponent implements OnInit {
    */
   protected async export(): Promise<void> {
     if (!this.rtId) {
-      this.messageService.showInformation(this.messages().exportNothing);
+      this.messageService.showInformation(this.texts().exportNothing);
       return;
     }
     const tenantId = this.getTenantId();
     if (!tenantId) {
-      this.messageService.showError(this.messages().exportError);
+      this.messageService.showError(this.texts().exportError);
       return;
     }
     try {
@@ -261,12 +262,12 @@ export class TreeNavigationSettingsComponent implements OnInit {
         TREE_NAVIGATION_CONFIG_CONSTANTS.CONFIG_CK_TYPE_ID,
       );
       if (!jobId) {
-        throw new Error('export job not started');
+        throw new Error('export job not started'); // i18n-raw-ok: internal, the user sees the translated error toast
       }
       const ok = await this.jobs.waitForJob(
         jobId,
-        this.messages().export,
-        this.messages().title,
+        this.texts().export,
+        this.texts().title,
       );
       if (ok) {
         await this.jobs.downloadJobResult(
@@ -277,7 +278,7 @@ export class TreeNavigationSettingsComponent implements OnInit {
       }
     } catch (error) {
       console.error('[TreeNavigationSettingsComponent] Export failed', error);
-      this.messageService.showError(this.messages().exportError);
+      this.messageService.showError(this.texts().exportError);
     }
   }
 
@@ -294,11 +295,11 @@ export class TreeNavigationSettingsComponent implements OnInit {
     }
     const tenantId = this.getTenantId();
     if (!tenantId) {
-      this.messageService.showError(this.messages().importError);
+      this.messageService.showError(this.texts().importError);
       return;
     }
     const strategy = await this.importStrategyDialog.showImportStrategyDialog(
-      this.messages().import,
+      this.texts().import,
     );
     if (strategy === null) {
       return;
@@ -310,20 +311,20 @@ export class TreeNavigationSettingsComponent implements OnInit {
         strategy as ImportStrategyDto,
       );
       if (!jobId) {
-        throw new Error('import job not started');
+        throw new Error('import job not started'); // i18n-raw-ok: internal, the user sees the translated error toast
       }
       const ok = await this.jobs.waitForJob(
         jobId,
-        this.messages().import,
+        this.texts().import,
         file.name,
       );
       if (ok) {
-        this.messageService.showInformation(this.messages().importSuccess);
+        this.messageService.showInformation(this.texts().importSuccess);
         await this.reload();
       }
     } catch (error) {
       console.error('[TreeNavigationSettingsComponent] Import failed', error);
-      this.messageService.showError(this.messages().importError);
+      this.messageService.showError(this.texts().importError);
     }
   }
 

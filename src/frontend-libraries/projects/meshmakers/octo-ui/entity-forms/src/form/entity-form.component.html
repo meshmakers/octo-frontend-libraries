@@ -113,7 +113,14 @@
                         valueField="key"
                         [valuePrimitive]="true"
                         [defaultItem]="enumDefaultItem()"
-                      ></kendo-dropdownlist>
+                      >
+                        <ng-template kendoDropDownListItemTemplate let-item>
+                          <span class="mm-ef-enum-option" [attr.title]="item.key === null ? null : (item.value ?? item.name)">{{ item.name }}</span>
+                        </ng-template>
+                        <ng-template kendoDropDownListValueTemplate let-item>
+                          <span class="mm-ef-enum-option" [attr.title]="item?.key === null || item?.key === undefined ? null : (item.value ?? item.name)">{{ item?.name }}</span>
+                        </ng-template>
+                      </kendo-dropdownlist>
                     }
                     @case ('datetime') {
                       <kendo-datetimepicker

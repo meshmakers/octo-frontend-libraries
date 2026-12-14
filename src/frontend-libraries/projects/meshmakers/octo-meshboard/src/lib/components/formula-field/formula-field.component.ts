@@ -63,11 +63,13 @@ let nextFormulaFieldId = 0;
 })
 export class FormulaValidityDirective implements Validator, OnChanges {
   readonly mmFormulaValidity = input<FormulaValidationResult | null>(null);
+  /** Field texts in the host's language: the fallback error follows a language switch. */
+  private readonly texts = injectMeshBoardTexts(FORMULA_FIELD_I18N_AREA, DEFAULT_FORMULA_FIELD_MESSAGES);
   private onValidatorChange?: () => void;
 
   validate(_control: AbstractControl): ValidationErrors | null {
     const result = this.mmFormulaValidity();
-    return result && !result.valid ? { formula: result.error ?? DEFAULT_FORMULA_FIELD_MESSAGES.invalidFormula } : null;
+    return result && !result.valid ? { formula: result.error ?? this.texts().invalidFormula } : null;
   }
 
   registerOnValidatorChange(fn: () => void): void {

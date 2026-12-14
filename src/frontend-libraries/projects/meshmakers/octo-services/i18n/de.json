@@ -1,0 +1,21 @@
+{
+  "MM": {
+    "OCTO_SERVICES": {
+      "SERVICES": {
+        "uploadFailed": "Upload fehlgeschlagen: {message}",
+        "uploadWithoutUrl": "Der Upload war erfolgreich, aber es wurde keine URL zurückgegeben.",
+        "restoreJobNotStarted": "Der Wiederherstellungs-Job konnte nicht gestartet werden.",
+        "pipelineStatusNotFound": "Kein Pipeline-Status gefunden.",
+        "pipelineStatusFailed": "Ein Fehler ist aufgetreten.",
+        "rotationWithoutResult": "Die Rotation hat kein Ergebnis geliefert; prüfen Sie das Dienstkonto des Adapters, bevor Sie es erneut versuchen.",
+        "downloadInitialized": "Vorgang abgeschlossen. Das Herunterladen wurde gestartet.",
+        "jobNotFound": "{operation}: Job nicht gefunden",
+        "jobProgress": "Vorgang '{status}'. Bitte warten...",
+        "unknownError": "Unbekannter Fehler"
+      },
+      "NOTIFICATIONS": {
+        "recipientNotCreated": "Der Empfänger wurde nicht angelegt."
+      }
+    }
+  }
+}

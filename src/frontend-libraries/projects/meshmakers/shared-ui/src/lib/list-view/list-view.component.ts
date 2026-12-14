@@ -1467,6 +1467,21 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
   }
 
   /**
+   * The `title` attribute of a grid cell or card-mode line (AB#6168): the column's `cellTitle` when it
+   * returns a non-empty string, else (grid cells only, `withTruncate`) the full text of a `truncate`
+   * column, else none (`null`). Evaluated on every render, so it follows a language switch like the cell text.
+   */
+  protected resolveCellTitle(element: Record<string, unknown>, column: TableColumn, withTruncate = true): string | null {
+    if (column.cellTitle) {
+      const title = column.cellTitle(element);
+      if (typeof title === 'string' && title !== '') {
+        return title;
+      }
+    }
+    return withTruncate && column.truncate ? this.getCellTitle(element, column) : null;
+  }
+
+  /**
    * Plain-text representation of the cell value used as the `title` attribute on truncated
    * cells so the full string is reachable via the browser's native tooltip on hover.
    * Honours `formatter` first, then falls back to a stringified raw value.

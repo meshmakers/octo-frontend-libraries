@@ -506,10 +506,12 @@ export class FilesClientService {
     // tenant-less path, or the host origin); fail with a clear client error instead of a misleading 404.
     const assetServices = this.configuration?.config?.assetServices;
     if (!assetServices) {
+      // i18n-raw-ok: host misconfiguration (developer-facing)
       throw new Error('FilesClientService: assetServices is not configured (CONFIGURATION_SERVICE)');
     }
     const tenant = await this.tenant(tenantId);
     if (!tenant) {
+      // i18n-raw-ok: host misconfiguration (developer-facing)
       throw new Error('FilesClientService: no tenant (pass tenantId or provide TENANT_ID_PROVIDER)');
     }
     const base = assetServices.endsWith('/') ? assetServices : `${assetServices}/`;

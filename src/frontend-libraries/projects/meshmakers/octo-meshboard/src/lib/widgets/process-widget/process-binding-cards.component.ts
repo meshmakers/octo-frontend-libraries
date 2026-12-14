@@ -423,7 +423,7 @@ export interface ProcessBindingRename {
 })
 export class ProcessBindingCardsComponent {
   /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
-  readonly entitySelectTexts = injectEntitySelectTexts();
+  readonly entitySelectTexts = injectEntitySelectTexts(1);
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly cdr = inject(ChangeDetectorRef);

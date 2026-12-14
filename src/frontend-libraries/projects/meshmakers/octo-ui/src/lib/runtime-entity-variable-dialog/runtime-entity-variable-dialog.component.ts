@@ -17,7 +17,10 @@ import {
 import { EntitySelectInputComponent } from '@meshmakers/shared-ui';
 import { CkTypeSelectorInputComponent } from '../ck-type-selector-input';
 import { AttributeSelectorDialogService } from '../attribute-selector-dialog';
+import { injectOctoUiTexts } from '../texts/octo-ui-texts';
 import {
+  DEFAULT_RUNTIME_ENTITY_VARIABLE_DIALOG_MESSAGES,
+  RUNTIME_ENTITY_VARIABLE_DIALOG_I18N_AREA,
   RuntimeEntityVariableDialogData,
   RuntimeEntityVariableDialogResult,
   RuntimeEntityVariableMapping
@@ -49,9 +52,9 @@ interface CkTypeSelectorItem {
   template: `
     <div class="dialog-content">
       <div class="form-row">
-        <label class="form-label">CK Type</label>
+        <label class="form-label">{{ texts().ckTypeLabel }}</label>
         <mm-ck-type-selector-input
-          [placeholder]="'Select CK Type...'"
+          [placeholder]="texts().ckTypePlaceholder"
           [minSearchLength]="2"
           (ckTypeSelected)="onCkTypeSelected($event)"
           (ckTypeCleared)="onCkTypeCleared()">
@@ -59,37 +62,37 @@ interface CkTypeSelectorItem {
       </div>
 
       <div class="form-row">
-        <label class="form-label">Entity</label>
+        <label class="form-label">{{ texts().entityLabel }}</label>
         <mm-entity-select-input
           [dataSource]="entityDataSource()!"
           [dialogDataSource]="entityDialogDataSource()!"
-          [placeholder]="'Select Entity...'"
+          [placeholder]="texts().entityPlaceholder"
           [disabled]="!selectedCkType()"
           [minSearchLength]="1"
-          dialogTitle="Select Entity"
+          [dialogTitle]="texts().entityDialogTitle"
           (entitySelected)="onEntitySelected($event)"
           (entityCleared)="onEntityCleared()">
         </mm-entity-select-input>
       </div>
 
       <div class="form-row">
-        <label class="form-label">Attributes</label>
+        <label class="form-label">{{ texts().attributesLabel }}</label>
         <button
           kendoButton
           (click)="openAttributeSelector()"
           [disabled]="!selectedCkType()"
           themeColor="primary"
           fillMode="outline">
-          Select Attributes...
+          {{ texts().selectAttributes }}
         </button>
       </div>
 
       @if (variableMappings().length > 0) {
         <div class="mappings-grid">
           <div class="grid-header">
-            <span class="col-name">Variable Name</span>
-            <span class="col-path">Attribute Path</span>
-            <span class="col-type">Type</span>
+            <span class="col-name">{{ texts().columnVariableName }}</span>
+            <span class="col-path">{{ texts().columnAttributePath }}</span>
+            <span class="col-type">{{ texts().columnType }}</span>
             <span class="col-actions"></span>
           </div>
           @for (mapping of variableMappings(); track mapping.attributePath; let i = $index) {
@@ -113,7 +116,7 @@ interface CkTypeSelectorItem {
                   [svgIcon]="trashIcon"
                   fillMode="flat"
                   themeColor="error"
-                  title="Remove" aria-label="Remove">
+                  [title]="texts().remove" [attr.aria-label]="texts().remove">
                 </button>
               </div>
             </div>
@@ -122,8 +125,8 @@ interface CkTypeSelectorItem {
       }
 
       <div class="mm-dialog-actions">
-        <button kendoButton (click)="onCancel()" fillMode="outline">Cancel</button>
-        <button kendoButton (click)="onOk()" themeColor="primary" [disabled]="!isValid()">OK</button>
+        <button kendoButton (click)="onCancel()" fillMode="outline">{{ texts().cancel }}</button>
+        <button kendoButton (click)="onOk()" themeColor="primary" [disabled]="!isValid()">{{ texts().ok }}</button>
       </div>
     </div>
   `,
@@ -212,6 +215,10 @@ export class RuntimeEntityVariableDialogComponent {
   protected readonly pencilIcon = pencilIcon;
   protected readonly trashIcon = trashIcon;
 
+  /** Texts in the host language (`MM_TRANSLATE` / `MM_LANGUAGE`), English by default. */
+  protected readonly texts = injectOctoUiTexts(
+    RUNTIME_ENTITY_VARIABLE_DIALOG_I18N_AREA, DEFAULT_RUNTIME_ENTITY_VARIABLE_DIALOG_MESSAGES);
+
   /** Data passed to the dialog (set by service) */
   data: RuntimeEntityVariableDialogData = {};
 
@@ -229,7 +236,12 @@ export class RuntimeEntityVariableDialogComponent {
   readonly entityDialogDataSource = computed(() => {
     const ckType = this.selectedCkType();
     if (!ckType) return null;
-    return new RuntimeEntityDialogDataSource(this.getEntitiesByCkTypeGQL, ckType.rtCkTypeId);
+    // Column headers as a function over the texts signal: the search dialog reads them on every
+    // render, so they follow a language switch while it is open.
+    return new RuntimeEntityDialogDataSource(this.getEntitiesByCkTypeGQL, ckType.rtCkTypeId, () => {
+      const t = this.texts();
+      return { name: t.entityColumnName, description: t.entityColumnDescription, rtId: t.entityColumnRtId, ckType: t.entityColumnCkType };
+    });
   });
 
   private readonly VALID_NAME_REGEX = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -262,7 +274,7 @@ export class RuntimeEntityVariableDialogComponent {
     const result = await this.attributeSelectorDialogService.openAttributeSelector(
       ckType.rtCkTypeId,
       existingPaths,
-      'Select Attributes'
+      this.texts().attributeSelectorTitle
     );
 
     if (result.confirmed && result.selectedAttributes.length > 0) {
@@ -283,9 +295,10 @@ export class RuntimeEntityVariableDialogComponent {
   }
 
   getNameError(name: string, index: number): string | null {
-    if (!name) return 'Name required';
-    if (!this.VALID_NAME_REGEX.test(name)) return 'Invalid name';
-    if (this.isDuplicateName(name, index)) return 'Duplicate';
+    const t = this.texts();
+    if (!name) return t.nameRequired;
+    if (!this.VALID_NAME_REGEX.test(name)) return t.nameInvalid;
+    if (this.isDuplicateName(name, index)) return t.nameDuplicate;
     return null;
   }
 

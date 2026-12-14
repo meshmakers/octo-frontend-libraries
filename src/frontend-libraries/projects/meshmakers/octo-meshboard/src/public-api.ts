@@ -202,8 +202,8 @@ export type { MeshBoardOptions, WidgetRegistration, TenantIdProvider } from './l
 // Host translations of the widget texts (AB#5622)
 export { MESHBOARD_MESSAGES, DEFAULT_MESHBOARD_MESSAGES, MESHBOARD_MESSAGES_I18N_AREA, resolveMeshBoardMessages } from './lib/utils/meshboard-messages';
 // Translation keys of the package (`i18n/<lang>.json`, `MM.OCTO_MESHBOARD.*`) through the shared-ui hook MM_TRANSLATE (AB#6166)
-export { MESHBOARD_I18N_PREFIX, meshBoardTextKey, translateMeshBoardTexts, injectMeshBoardTexts, meshBoardCountText } from './lib/texts/meshboard-texts';
-export type { MeshBoardTextTable } from './lib/texts/meshboard-texts';
+export { MESHBOARD_I18N_PREFIX, meshBoardTextKey, translateMeshBoardTexts, injectMeshBoardTexts, meshBoardCountText, meshBoardTextParts } from './lib/texts/meshboard-texts';
+export type { MeshBoardTextTable, MeshBoardTextPart } from './lib/texts/meshboard-texts';
 export type { MeshBoardMessages, MeshBoardMessagesSource } from './lib/utils/meshboard-messages';
 // Host translation of enum values in tables and chart categories (AB#5622)
 export { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel, MESHBOARD_TEXT_RESOLVER, resolveMeshBoardText } from './lib/utils/meshboard-labels';

@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import { AnyWidgetConfig, KpiWidgetConfig, GaugeWidgetConfig } from '../../models/meshboard.models';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 
 /** Translation area of the built-in AI insights: keys `MM.OCTO_MESHBOARD.AI_INSIGHTS.<member>`. */
 export const AI_INSIGHTS_I18N_AREA = 'AI_INSIGHTS';
@@ -18,6 +20,34 @@ export const DEFAULT_AI_INSIGHTS_MESSAGES = {
   unavailableTitle: 'Analysis not available',
   unavailableDescription: 'The AI analysis could not be run. Please check the API key in the widget settings.',
 };
+
+/**
+ * Translation area of the default AI prompt: keys `MM.OCTO_MESHBOARD.AI_INSIGHTS_PROMPT.<member>`.
+ * The default prompt is resolved at request time in the UI language and asks the AI to answer in it;
+ * a prompt the user entered (`systemPrompt` of the widget) is sent as entered.
+ */
+export const AI_INSIGHTS_PROMPT_I18N_AREA = 'AI_INSIGHTS_PROMPT';
+/** English defaults of the AI prompt (mirrored in i18n/en.json); `{domain}` and `{maxInsights}` are filled in. */
+export const DEFAULT_AI_INSIGHTS_PROMPT_MESSAGES = {
+  defaultDomainContext: 'energy management',
+  defaultSystemPrompt: 'You are an AI advisor for an industrial {domain} dashboard.\n' +
+    'Analyze the provided dashboard data and generate actionable insights.\n' +
+    'Respond ONLY with a JSON array of insight objects. Each object has:\n' +
+    '- "title": short headline (max 8 words, in English)\n' +
+    '- "description": actionable recommendation (1-2 sentences, in English)\n' +
+    '- "severity": one of "info", "warning", "success", "critical"\n' +
+    '\n' +
+    'Focus on energy efficiency, cost savings, anomalies, and optimization opportunities.\n' +
+    'Return at most {maxInsights} insights. No markdown, no explanation, only the JSON array.',
+};
+
+/** What the default prompt depends on besides the language. */
+export interface AiInsightPromptOptions {
+  /** Domain context of the widget; unset or the English default = the default domain in the UI language */
+  domainContext?: string;
+  /** Max insights to ask for (default 4) */
+  maxInsights?: number;
+}
 
 /** A member of {@link DEFAULT_AI_INSIGHTS_MESSAGES}. */
 export type AiInsightTextKey = Extract<keyof typeof DEFAULT_AI_INSIGHTS_MESSAGES, string>;
@@ -69,6 +99,31 @@ interface WidgetContextSummary {
 
 @Injectable({ providedIn: 'root' })
 export class AiInsightsService {
+  /** The prompt texts in the UI language; read at request time, so a language switch applies to the next request. */
+  private readonly promptTexts = injectMeshBoardTexts(AI_INSIGHTS_PROMPT_I18N_AREA, DEFAULT_AI_INSIGHTS_PROMPT_MESSAGES);
+
+  /**
+   * The default system prompt in the current UI language (the German prompt asks for a German answer).
+   * A domain context that is unset or still the English default is replaced by the default domain in
+   * that language; a domain the user entered is used as entered.
+   */
+  defaultSystemPrompt(options: AiInsightPromptOptions = {}): string {
+    const texts = this.promptTexts();
+    const domain = options.domainContext?.trim();
+    return formatMeshBoardMessage(texts.defaultSystemPrompt, {
+      domain: !domain || domain === DEFAULT_AI_INSIGHTS_PROMPT_MESSAGES.defaultDomainContext ? texts.defaultDomainContext : domain,
+      maxInsights: options.maxInsights ?? 4
+    });
+  }
+
+  /**
+   * True when `prompt` sets no prompt of its own: empty, or the default prompt of the current
+   * language (e.g. the default copied into the field unchanged). Such a prompt is not stored.
+   */
+  isDefaultSystemPrompt(prompt: string | null | undefined, options: AiInsightPromptOptions = {}): boolean {
+    const text = prompt?.trim();
+    return !text || text === this.defaultSystemPrompt(options).trim();
+  }
 
   async generateInsights(context: AiInsightContext): Promise<AiInsight[]> {
     if (context.apiKey) {
@@ -112,7 +167,7 @@ export class AiInsightsService {
   }
 
   private async callClaudeApi(context: AiInsightContext): Promise<AiInsight[]> {
-    const systemPrompt = context.systemPrompt ?? this.buildDefaultSystemPrompt(context);
+    const systemPrompt = context.systemPrompt?.trim() ? context.systemPrompt : this.defaultSystemPrompt(context);
     const userMessage = this.buildUserMessage(context);
 
     const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -138,19 +193,6 @@ export class AiInsightsService {
     const data = await response.json();
     const text = data.content?.[0]?.text ?? '';
     return this.parseInsightsFromResponse(text, context.maxInsights ?? 4);
-  }
-
-  private buildDefaultSystemPrompt(context: AiInsightContext): string {
-    const domain = context.domainContext ?? 'energy management';
-    return `You are an AI advisor for an industrial ${domain} dashboard.
-Analyze the provided dashboard data and generate actionable insights.
-Respond ONLY with a JSON array of insight objects. Each object has:
-- "title": short headline (max 8 words)
-- "description": actionable recommendation (1-2 sentences, German language)
-- "severity": one of "info", "warning", "success", "critical"
-
-Focus on energy efficiency, cost savings, anomalies, and optimization opportunities.
-Return at most ${context.maxInsights ?? 4} insights. No markdown, no explanation, only the JSON array.`;
   }
 
   private buildUserMessage(context: AiInsightContext): string {

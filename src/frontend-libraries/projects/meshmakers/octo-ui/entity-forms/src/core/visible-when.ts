@@ -47,7 +47,7 @@ export function isVisible(
   rule: VisibleWhenRule | undefined | null,
   values: Record<string, unknown>,
   secretPresence: Record<string, boolean> = {},
-  enumOptions?: { key: number; name: string }[],
+  enumOptions?: { key: number; name: string; value?: string }[],
 ): boolean {
   if (!rule) {
     return true;
@@ -63,8 +63,11 @@ export function isVisible(
     return String(value) === rule.value.toLowerCase();
   }
   if (enumOptions?.length) {
-    const target = enumOptions.find((o) => String(o.key) === rule.value || o.name.toLowerCase() === rule.value.toLowerCase());
-    const current = enumOptions.find((o) => o.key === Number(value) || (typeof value === 'string' && o.name.toLowerCase() === value.toLowerCase()));
+    // A relabelled option (AB#6168) also matches its CK value name.
+    const named = (o: { name: string; value?: string }, text: string): boolean =>
+      o.name.toLowerCase() === text.toLowerCase() || (!!o.value && o.value.toLowerCase() === text.toLowerCase());
+    const target = enumOptions.find((o) => String(o.key) === rule.value || named(o, rule.value));
+    const current = enumOptions.find((o) => o.key === Number(value) || (typeof value === 'string' && named(o, value)));
     if (target && current) {
       return target.key === current.key;
     }

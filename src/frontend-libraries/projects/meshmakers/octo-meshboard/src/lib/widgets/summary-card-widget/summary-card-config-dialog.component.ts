@@ -38,6 +38,11 @@ export const DEFAULT_SUMMARY_CARD_CONFIG_MESSAGES = {
   runtimeIdPlaceholder: 'Runtime ID',
   attributePlaceholder: 'Attribute',
   aggAttributePlaceholder: 'Attribute (for sum/avg)',
+  aggregationCount: 'count',
+  aggregationSum: 'sum',
+  aggregationAvg: 'avg',
+  aggregationMin: 'min',
+  aggregationMax: 'max',
   addTile: '+ Add Tile',
   cancel: 'Cancel',
   save: 'Save',
@@ -118,7 +123,9 @@ interface EditableTile {
             @if (tile.sourceType === 'aggregation') {
               <div class="tile-row">
                 <kendo-textbox [(ngModel)]="tile.ckTypeId" [placeholder]="texts().ckTypeIdPlaceholder" style="flex: 1;"></kendo-textbox>
-                <kendo-dropdownlist [data]="aggregationOptions" [valuePrimitive]="true" [(ngModel)]="tile.aggregation" style="width: 100px;"></kendo-dropdownlist>
+                <kendo-dropdownlist [data]="aggregationOptions()" textField="text" valueField="value" [valuePrimitive]="true" [(ngModel)]="tile.aggregation" style="width: 100px;">
+                  <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.text }}</ng-template>
+                </kendo-dropdownlist>
                 <kendo-textbox [(ngModel)]="tile.aggAttribute" [placeholder]="texts().aggAttributePlaceholder" style="flex: 1;"></kendo-textbox>
               </div>
             }
@@ -213,7 +220,17 @@ export class SummaryCardConfigDialogComponent implements OnInit {
     tiles: [] as EditableTile[]
   };
 
-  aggregationOptions = ['count', 'sum', 'avg', 'min', 'max'];
+  /** Aggregation options; labels follow a language switch, the stored values stay `count`, `sum`, … */
+  readonly aggregationOptions = computed<SummaryCardOption[]>(() => {
+    const t = this.texts();
+    return [
+      { text: t.aggregationCount, value: 'count' },
+      { text: t.aggregationSum, value: 'sum' },
+      { text: t.aggregationAvg, value: 'avg' },
+      { text: t.aggregationMin, value: 'min' },
+      { text: t.aggregationMax, value: 'max' }
+    ];
+  });
 
   get isValid(): boolean {
     return this.form.tiles.length > 0 && this.form.tiles.every(t => {

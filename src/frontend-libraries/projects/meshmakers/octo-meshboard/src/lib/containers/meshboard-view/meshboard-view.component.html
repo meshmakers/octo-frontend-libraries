@@ -24,7 +24,15 @@
         <p>{{ notFoundError() }}</p>
         <p>{{ texts().notFoundHowTo }}</p>
         <ol>
-          <li>{{ texts().notFoundStepPageBefore }} <a [routerLink]="meshBoardPageLink()">{{ texts().notFoundStepPageLink }}</a> {{ texts().notFoundStepPageAfter }}</li>
+          <li>
+            @for (part of notFoundStepPageParts(); track $index) {
+              @if (part.slot === 'link') {
+                <a [routerLink]="meshBoardPageLink()">{{ texts().notFoundStepPageLink }}</a>
+              } @else {
+                <ng-container>{{ part.text }}</ng-container>
+              }
+            }
+          </li>
           <li>{{ texts().notFoundStepSettings }}</li>
           <li>{{ texts().notFoundStepWellKnownName }}</li>
           <li>{{ texts().notFoundStepSave }}</li>
@@ -174,11 +182,15 @@
       <div class="entity-selector-hint">
         <kendo-svg-icon [icon]="infoCircleIcon" size="medium"></kendo-svg-icon>
         <span>
-          {{ texts().selectHintBefore }}
-          @for (selector of unselectedToolbarSelectors(); track selector.id; let last = $last) {
-            <strong>{{ selector.label }}</strong>@if (!last) {, }
+          @for (part of selectHintParts(); track $index) {
+            @if (part.slot === 'selectors') {
+              @for (selector of unselectedToolbarSelectors(); track selector.id; let last = $last) {
+                <strong>{{ selector.label }}</strong>@if (!last) {, }
+              }
+            } @else {
+              <ng-container>{{ part.text }}</ng-container>
+            }
           }
-          {{ texts().selectHintAfter }}
         </span>
       </div>
     }

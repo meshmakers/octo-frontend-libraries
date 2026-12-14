@@ -34,6 +34,7 @@ export {
 
 // Blocking screen for a token of another tenant than the route (AB#6731); register on /:tenantId/tenant-mismatch
 export { TenantMismatchComponent } from './lib/tenant-mismatch.component';
+export * from './lib/shared-auth-messages';
 
 // UI Components (Kendo) - available via '@meshmakers/shared-auth/login-ui'
 // import { LoginAppBarSectionComponent } from '@meshmakers/shared-auth/login-ui';

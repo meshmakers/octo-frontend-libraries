@@ -57,6 +57,7 @@ function shortHash(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
+
 /** A row's value for a column field, read like `mm-list-view` does (flat key first, then nested path). */
 function readCellValue(item: unknown, field: string): unknown {
   if (item === null || typeof item !== 'object') {
@@ -83,6 +84,8 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
     ...column,
     dataType: 'component',
     formatter: undefined,
+    // The marker brings its own tooltip; no raw-value cell title over it (AB#6168).
+    cellTitle: undefined,
     format: undefined,
     cellComponent: TableValueMarkerCellComponent,
     cellInputs: (row: unknown) => ({
@@ -268,25 +271,36 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
       if (!translate) {
         return { ...column, formatter: (value: unknown) => formatTableCellValue(value, mode, locale) };
       }
+      // String cells as before; numeric cells when the query reports an enum value type
+      // (numeric enum codes, AB#7655) or the column opted in via `labelFields` (AB#7728).
+      // The resolver gets the number as string. `null` = the cell is not offered to the resolver.
+      const resolveLabel = (value: unknown, text: string): string | null => {
+        const isOfferedNumber = typeof value === 'number' && Number.isFinite(value) && (optedIn || (!!valueType && /ENUM/i.test(valueType)));
+        if (!isOfferedNumber && (typeof value !== 'string' || value === '')) {
+          return null;
+        }
+        return resolveMeshBoardLabel(resolver, {
+          kind: 'tableCell',
+          ...(ckTypeId ? { ckTypeId } : {}),
+          attribute: column.field,
+          value: String(value),
+          ...(valueType ? { valueType } : {}),
+          defaultText: text
+        });
+      };
       return {
         ...column,
         formatter: (value: unknown) => {
           const text = formatTableCellValue(value, mode, locale);
-          // String cells as before; numeric cells when the query reports an enum value type
-          // (numeric enum codes, AB#7655) or the column opted in via `labelFields` (AB#7728).
-          // The resolver gets the number as string.
-          const isOfferedNumber = typeof value === 'number' && Number.isFinite(value) && (optedIn || (!!valueType && /ENUM/i.test(valueType)));
-          if (!isOfferedNumber && (typeof value !== 'string' || value === '')) {
-            return text;
-          }
-          return resolveMeshBoardLabel(resolver, {
-            kind: 'tableCell',
-            ...(ckTypeId ? { ckTypeId } : {}),
-            attribute: column.field,
-            value: String(value),
-            ...(valueType ? { valueType } : {}),
-            defaultText: text
-          });
+          return resolveLabel(value, text) ?? text;
+        },
+        // The original identifier as tooltip (AB#6168) when the resolver shows a label for it.
+        // Evaluated on render like the formatter, so it stays the raw value across a language switch.
+        cellTitle: (item: unknown) => {
+          const value = readCellValue(item, column.field);
+          const text = formatTableCellValue(value, mode, locale);
+          const label = resolveLabel(value, text);
+          return label !== null && label !== text && label !== String(value) ? String(value) : null;
         }
       };
     };

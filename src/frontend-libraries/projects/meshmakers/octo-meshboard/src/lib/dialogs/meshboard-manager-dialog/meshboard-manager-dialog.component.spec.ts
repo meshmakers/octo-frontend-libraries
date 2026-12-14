@@ -5,7 +5,9 @@ import { AssetRepoService, JobManagementService } from '@meshmakers/octo-service
 import { ConfirmationService, ImportStrategyDialogService } from '@meshmakers/shared-ui';
 import { expectIconButtonsAccessible } from '@meshmakers/shared-ui/testing';
 import { MeshBoardManagerDialogComponent } from './meshboard-manager-dialog.component';
+import { of } from 'rxjs';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
+import { MESHBOARD_TEXT_RESOLVER, MeshBoardTextRequest } from '../../utils/meshboard-labels';
 
 /** Row actions and delete confirmation of the MeshBoard manager (AB#5580). */
 describe('MeshBoardManagerDialogComponent — actions (AB#5580)', () => {
@@ -68,5 +70,64 @@ describe('MeshBoardManagerDialogComponent — actions (AB#5580)', () => {
     await vi.waitFor(() => expect(confirmation.showDangerConfirm).toHaveBeenCalled());
     await Promise.resolve();
     expect(stateService.deleteMeshBoard).not.toHaveBeenCalled();
+  });
+});
+
+/** The delete confirmation names the board as the list shows it (host text resolver, AB#6082). */
+describe('MeshBoardManagerDialogComponent — confirmation names the translated board', () => {
+  const resolver = (request: MeshBoardTextRequest): string | undefined =>
+    request.kind === 'boardName' && request.rtId === 'b1' ? 'Anlagenübersicht' : undefined;
+
+  async function create(confirmation: unknown, open: ReturnType<typeof vi.fn>): Promise<{ el: HTMLElement; deleteMeshBoard: ReturnType<typeof vi.fn> }> {
+    const deleteMeshBoard = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [MeshBoardManagerDialogComponent],
+      providers: [
+        { provide: DialogRef, useValue: { close: vi.fn() } },
+        { provide: DialogService, useValue: { open } },
+        {
+          provide: MeshBoardStateService, useValue: {
+            availableMeshBoards: signal([{ rtId: 'b1', name: 'Plant Overview', description: '' }]),
+            persistedMeshBoardId: signal<string | null>(null),
+            refreshMeshBoardList: vi.fn().mockResolvedValue(undefined),
+            deleteMeshBoard,
+          }
+        },
+        { provide: AssetRepoService, useValue: {} },
+        { provide: JobManagementService, useValue: {} },
+        { provide: ImportStrategyDialogService, useValue: {} },
+        { provide: ConfirmationService, useValue: confirmation },
+        { provide: MESHBOARD_TEXT_RESOLVER, useValue: resolver },
+      ],
+    });
+    // The component imports DialogModule, whose own DialogService would shadow a plain provider.
+    TestBed.overrideProvider(DialogService, { useValue: { open } });
+    const fixture = TestBed.createComponent(MeshBoardManagerDialogComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { el: fixture.nativeElement as HTMLElement, deleteMeshBoard };
+  }
+
+  it('uses the resolved name in the danger confirmation', async () => {
+    const confirmation = { showDangerConfirm: vi.fn().mockResolvedValue(true) };
+    const { el, deleteMeshBoard } = await create(confirmation, vi.fn());
+    (el.querySelector('button[aria-label="Delete MeshBoard Anlagenübersicht"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(deleteMeshBoard).toHaveBeenCalledWith('b1'));
+    expect(confirmation.showDangerConfirm).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Delete MeshBoard Anlagenübersicht?',
+      targetName: 'Anlagenübersicht',
+    }));
+  });
+
+  it('uses the resolved name in the fallback dialog of a host without ConfirmationService', async () => {
+    const open = vi.fn().mockReturnValue({ result: of({ text: 'Delete MeshBoard' }) });
+    const { el, deleteMeshBoard } = await create(null, open);
+    (el.querySelector('button[aria-label="Delete MeshBoard Anlagenübersicht"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(deleteMeshBoard).toHaveBeenCalledWith('b1'));
+    const options = open.mock.calls[0][0] as { title: string; content: string };
+    expect(options.title).toBe('Delete MeshBoard Anlagenübersicht?');
+    expect(options.content).toContain('Anlagenübersicht');
+    expect(options.content).not.toContain('Plant Overview');
   });
 });
