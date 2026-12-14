@@ -10,6 +10,13 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui/assistant: `transcriptMarkdown` renders headings, lists and tables (AB#11004).** Headings render shifted
+  below the page's own (`#` as `h4`, `##` as `h5`, deeper as `h6`), ordered and unordered lists (nested, a numeric
+  `start`; a task box stays the text `[ ]`/`[x]`, never an `input`) and tables (header and body cells, no `align`).
+  Links, images, raw HTML, quotes, rules and strike-through stay source text as before, also inside a heading, a list
+  item or a table cell; the only attributes are a code block's `language-*` class and a list's numeric `start`. Apps
+  that bind the pipe should style `h4`-`h6`, `ol`/`ul` and `table` inside the bound element.
+
 - **shared-ui: upload and import strategy dialogs take translatable texts (AB#6165).** The buttons and the
   "file type not supported" notification of `mm-upload-file-dialog` and the prompt, options, descriptions and
   buttons of `mm-import-strategy-dialog` were hard-coded English. New `UploadFileDialogMessages` /

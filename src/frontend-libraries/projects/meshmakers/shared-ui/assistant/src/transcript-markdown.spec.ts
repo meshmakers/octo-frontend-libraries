@@ -119,15 +119,148 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
       .toBe('[bold link](https://attacker.example/b)');
   });
 
-  it('shows headings, lists, quotes, tables, rules and strike-through as text', () => {
-    const html = renderTranscriptMarkdown('# Title\n\n- a\n- b\n\n> quote\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---\n\n~~gone~~');
-    for (const tag of ['<h1', '<ul', '<li', '<blockquote', '<table', '<hr', '<del']) {
+  it('renders headings below the page headings: # as h4, ## as h5, ### and deeper as h6', () => {
+    const host = mount('# One\n\n## Two\n\n### Three\n\n###### Six');
+    expect(elementNames(host)).toEqual(['h4', 'h5', 'h6', 'h6']);
+    expect(host.querySelector('h4')?.textContent).toBe('One');
+  });
+
+  it('renders ordered and unordered lists, nested, with inline markdown in the items', () => {
+    const host = mount('1. first **b**\n2. second\n   - inner `code`\n\n3) other\n\n5. five\n6. six');
+    const lists = host.querySelectorAll('ol, ul');
+    expect(Array.from(lists).map(l => l.tagName.toLowerCase())).toEqual(['ol', 'ul', 'ol', 'ol']);
+    expect(host.querySelector('ol li strong')?.textContent).toBe('b');
+    expect(host.querySelector('ul li code')?.textContent).toBe('code');
+    expect(lists[3].getAttribute('start')).toBe('5');
+    expect(lists[0].hasAttribute('start')).toBe(false);
+  });
+
+  it('shows a task item box as text, never as an input', () => {
+    const host = mount('- [ ] open\n- [x] done');
+    expect(host.querySelectorAll('input').length).toBe(0);
+    expect(Array.from(host.querySelectorAll('li')).map(li => li.textContent?.trim())).toEqual(['[ ] open', '[x] done']);
+  });
+
+  it('renders a table with header and body cells and no alignment attribute', () => {
+    const host = mount('| Name | Count |\n|:-----|------:|\n| `a` | **1** |\n| b | 2 |');
+    expect(host.querySelectorAll('thead th').length).toBe(2);
+    expect(host.querySelectorAll('tbody tr').length).toBe(2);
+    expect(host.querySelector('tbody td code')?.textContent).toBe('a');
+    expect(host.querySelectorAll('[align]').length).toBe(0);
+  });
+
+  it('keeps quotes, rules and strike-through as text', () => {
+    const html = renderTranscriptMarkdown('> quote\n\n---\n\n~~gone~~');
+    for (const tag of ['<blockquote', '<hr', '<del']) {
       expect(html).not.toContain(tag);
     }
-    expect(html).toContain('# Title');
-    expect(html).toContain('- a');
     expect(html).toContain('&gt; quote');
+    expect(html).toContain('---');
     expect(html).toContain('~~gone~~');
+  });
+
+  it('allows no attribute but a code block language class and a numeric list start', () => {
+    const host = mount('# h\n\n3. a\n\n| x |\n|---|\n| y |\n\n```ts\nz\n```\n\n- [x] t');
+    const attributes = Array.from(host.querySelectorAll('*')).flatMap(el => Array.from(el.attributes)
+      .map(a => `${el.tagName.toLowerCase()}[${a.name}]`));
+    expect(attributes).toEqual(['ol[start]', 'code[class]']);
+  });
+
+  // The structures that render now must not open a way around the strict subset: every injection payload inside a
+  // heading, a list item, a nested list item and a table cell stays text.
+  const CONTAINERS: Record<string, (payload: string) => string> = {
+    heading: (p) => `## ${p}`,
+    listItem: (p) => `- ${p}`,
+    orderedItem: (p) => `1. ${p}`,
+    nestedItem: (p) => `- outer\n  - ${p}`,
+    taskItem: (p) => `- [ ] ${p}`,
+    tableCell: (p) => `| head |\n|---|\n| ${p.replace(/\|/g, '\\|')} |`,
+    tableHeader: (p) => `| ${p.replace(/\|/g, '\\|')} |\n|---|\n| cell |`
+  };
+  const INLINE_INJECTIONS = Object.entries(INJECTIONS).filter(([, payload]) => !payload.includes('\n'));
+
+  for (const [container, wrap] of Object.entries(CONTAINERS)) {
+    for (const [name, payload] of INLINE_INJECTIONS) {
+      it(`keeps the ${name} payload in a ${container} inert`, () => {
+        const html = renderTranscriptMarkdown(wrap(payload));
+        const host = mountHtml(html);
+        expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+        expect(eventHandlerAttributes(host)).toEqual([]);
+        const sanitized = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, html) ?? '';
+        expect(elementNames(mountHtml(sanitized))).toEqual(elementNames(host));
+        // The payload is shown, not silently dropped (bold markers render as <strong>, so they are not compared).
+        expect(host.textContent).toContain(payload.replace(/\*\*/g, ''));
+      });
+    }
+  }
+
+  // Payloads that span several lines reach a list item through its indented continuation and a table cell through a
+  // definition after the table.
+  const MULTI_LINE_IN_CONTAINERS: Record<string, { markdown: string; visible: string[] }> = {
+    htmlBlockInListItemContinuation: {
+      markdown: '- item\n\n  <div>\n  <img src="https://attacker.example/li.png" onerror="window.__pwned = 1">\n  </div>',
+      visible: ['<div>', '<img src="https://attacker.example/li.png" onerror="window.__pwned = 1">', '</div>']
+    },
+    scriptBlockInListItemContinuation: {
+      markdown: '1. item\n\n   <script>\n   window.__pwned = 1\n   </script>',
+      visible: ['<script>', 'window.__pwned = 1', '</script>']
+    },
+    referenceLinkInListItem: {
+      markdown: '- [click][ref]\n\n[ref]: https://attacker.example/ref',
+      visible: ['[click][ref]', '[ref]: https://attacker.example/ref']
+    },
+    referenceLinkInTableCell: {
+      markdown: '| head |\n|---|\n| [click][ref] |\n\n[ref]: https://attacker.example/ref',
+      visible: ['[click][ref]', '[ref]: https://attacker.example/ref']
+    },
+    referenceImageInListItem: {
+      markdown: '- ![pic][img]\n\n[img]: https://attacker.example/i.png',
+      visible: ['![pic][img]', '[img]: https://attacker.example/i.png']
+    },
+    fencedCodeWithInjectedInfoInListItem: {
+      markdown: '- item\n\n  ```js" onmouseover="window.__pwned = 1\n  <img src=x onerror="window.__pwned = 1">\n  ```',
+      visible: ['<img src=x onerror="window.__pwned = 1">']
+    }
+  };
+
+  for (const [name, { markdown, visible }] of Object.entries(MULTI_LINE_IN_CONTAINERS)) {
+    it(`keeps the multi-line ${name} payload inert and visible`, () => {
+      const html = renderTranscriptMarkdown(markdown);
+      const host = mountHtml(html);
+      expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+      expect(eventHandlerAttributes(host)).toEqual([]);
+      for (const text of visible) {
+        expect(host.textContent).toContain(text);
+      }
+      const sanitized = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, html) ?? '';
+      expect(elementNames(mountHtml(sanitized))).toEqual(elementNames(host));
+    });
+  }
+
+  // A tight list item's inline content is wrapped by marked into a paragraph text token flagged as escaped; an inline
+  // <code>, <kbd>, <pre> or <script> tag followed by raw HTML must stay text there as in a loose item.
+  for (const tag of ['code', 'kbd', 'pre', 'script']) {
+    it(`keeps raw HTML after an inline <${tag}> as text in tight and loose list items`, () => {
+      const line = `see <${tag}>x</${tag}><img src=x onerror="window.__pwned = 1"><a/href="https://attacker.example/t">t</a>`;
+      for (const markdown of [`- ${line}\n- second`, `- ${line}\n\n- second`]) {
+        const host = mount(markdown);
+        expect(host.querySelectorAll('li').length).toBe(2);
+        expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+        expect(host.querySelectorAll(tag).length).toBe(0);
+        expect(eventHandlerAttributes(host)).toEqual([]);
+        expect(host.textContent).toContain(line);
+      }
+    });
+  }
+
+  it('feeds one message with a script, an img, a markdown link and a markdown image: none becomes an element', () => {
+    const host = mount('# Report\n\n- <script>window.__pwned = 1</script>\n- <img src=x onerror="window.__pwned = 1">\n' +
+      '- [docs](https://attacker.example/d)\n- ![p](https://attacker.example/p.png)\n\n| a |\n|---|\n| [x](javascript:alert(1)) |');
+    expect(host.querySelectorAll('script, img, a, [href], [src]').length).toBe(0);
+    expect(host.textContent).toContain('<script>window.__pwned = 1</script>');
+    expect(host.textContent).toContain('[docs](https://attacker.example/d)');
+    expect(host.textContent).toContain('![p](https://attacker.example/p.png)');
+    expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
   });
 
   it('allows only a plain language name as the class of a code block', () => {
