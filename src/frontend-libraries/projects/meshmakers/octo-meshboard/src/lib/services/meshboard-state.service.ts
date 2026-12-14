@@ -171,6 +171,7 @@ export class MeshBoardStateService {
     return {
       id: 'demo-meshboard',
       name: 'Demo MeshBoard',
+      // i18n-raw-ok: stored default data of the demo board, not UI text
       description: 'A demonstration of the MeshBoard widget system',
       columns: 6,
       rowHeight: 200,
@@ -303,6 +304,7 @@ export class MeshBoardStateService {
 
         return config.widgets;
       } else {
+        // i18n-raw-ok: console log
         console.error('MeshBoard not found:', rtId);
         return this._meshBoardConfig().widgets;
       }
@@ -634,6 +636,7 @@ export class MeshBoardStateService {
   async duplicateMeshBoard(sourceRtId: string): Promise<string> {
     const result = await this.persistenceService.getMeshBoardWithWidgets(sourceRtId);
     if (!result) {
+      // i18n-raw-ok: logged by the caller, never shown in the UI
       throw new Error(`MeshBoard not found: ${sourceRtId}`);
     }
 

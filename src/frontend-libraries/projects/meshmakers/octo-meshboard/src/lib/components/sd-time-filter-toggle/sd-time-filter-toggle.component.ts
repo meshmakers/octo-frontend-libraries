@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, Signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { QueryFamily } from '../../utils/query-family';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the time filter toggle: keys `MM.OCTO_MESHBOARD.SD_TIME_FILTER_TOGGLE.<member>`. */
+export const SD_TIME_FILTER_TOGGLE_I18N_AREA = 'SD_TIME_FILTER_TOGGLE';
+/** English defaults of the time filter toggle texts (mirrored in i18n/en.json). */
+export const DEFAULT_SD_TIME_FILTER_TOGGLE_MESSAGES = {
+  label: 'Ignore MeshBoard time filter',
+  hint: 'When enabled, this widget keeps the saved query\'s own time range and ignores the dashboard time filter.',
+};
 
 /**
  * Per-widget opt-out toggle for the MeshBoard time-filter → stream-data binding.
@@ -37,11 +46,10 @@ import { QueryFamily } from '../../utils/query-family';
             kendoCheckBox
             [ngModel]="ignoreTimeFilter"
             (ngModelChange)="onToggle($event)" />
-          Ignore MeshBoard time filter
+          {{ texts().label }}
         </label>
         <p class="field-hint">
-          When enabled, this widget keeps the saved query's own time range and
-          ignores the dashboard time filter.
+          {{ texts().hint }}
         </p>
       </div>
     }
@@ -62,6 +70,12 @@ import { QueryFamily } from '../../utils/query-family';
   `]
 })
 export class SdTimeFilterToggleComponent {
+  protected readonly texts: Signal<typeof DEFAULT_SD_TIME_FILTER_TOGGLE_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(SD_TIME_FILTER_TOGGLE_I18N_AREA, DEFAULT_SD_TIME_FILTER_TOGGLE_MESSAGES);
+  }
+
   /** Family of the currently selected query. Toggle is shown only for 'streamData'. */
   @Input() family?: QueryFamily | null;
 

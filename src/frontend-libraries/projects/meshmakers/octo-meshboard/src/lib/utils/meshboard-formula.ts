@@ -1,5 +1,29 @@
 import type { ExpressionContext, ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { AnyWidgetConfig, EntitySelectorConfig, KpiWidgetConfig, MeshBoardVariable } from '../models/meshboard.models';
+import { formatMeshBoardMessage } from './meshboard-messages';
+import { meshBoardCountText } from '../texts/meshboard-texts';
+
+/** Translation area of the formula messages: keys `MM.OCTO_MESHBOARD.MESHBOARD_FORMULA.<member>`. */
+export const MESHBOARD_FORMULA_I18N_AREA = 'MESHBOARD_FORMULA';
+/**
+ * English defaults of the formula messages (mirrored in i18n/en.json). The formula syntax and the
+ * messages of the expression parser stay English.
+ */
+export const DEFAULT_MESHBOARD_FORMULA_MESSAGES = {
+  formulaEmpty: 'Formula is empty',
+  invalidFormula: 'Invalid formula',
+  unknownVariablesOne: 'Unknown variable: {names}',
+  unknownVariablesOther: 'Unknown variables: {names}',
+  evaluationFailed: 'Evaluation failed',
+  nonFinite: 'The formula result is not a finite number (e.g. division by zero).',
+  notANumber: 'Result is not a number',
+  previewPending: '- (a referenced variable has no value yet)',
+  previewNonFinite: '- ({reason})',
+  circularReference: 'Circular reference between series: {keys}',
+};
+
+/** The formula messages (English defaults, or the host language from the caller). */
+export type MeshBoardFormulaTexts = typeof DEFAULT_MESHBOARD_FORMULA_MESSAGES;
 
 /**
  * Formula support for MeshBoard widgets (AB#5364).
@@ -46,10 +70,10 @@ export type FormulaEvaluationResult =
   | { status: 'error'; error: string };
 
 /** Tooltip reason shown with `-` for a non-finite formula result (AB#7950). */
-export const NON_FINITE_FORMULA_REASON = 'The formula result is not a finite number (e.g. division by zero).';
+export const NON_FINITE_FORMULA_REASON = DEFAULT_MESHBOARD_FORMULA_MESSAGES.nonFinite;
 
 /** Error of a formula whose result must be a number but is not (gauge). */
-export const NOT_A_NUMBER_FORMULA_ERROR = 'Result is not a number';
+export const NOT_A_NUMBER_FORMULA_ERROR = DEFAULT_MESHBOARD_FORMULA_MESSAGES.notANumber;
 
 const VARIABLE_REFERENCE = /\$\{([^}]+)\}|\$([a-zA-Z_]\w*)/g;
 const IDENTIFIER_PREFIX = '__v_';
@@ -86,16 +110,17 @@ export function rewriteFormula(formula: string): RewrittenFormula {
 export function validateFormula(
   formula: string,
   availableNames: readonly string[],
-  evaluator: FormulaEvaluator
+  evaluator: FormulaEvaluator,
+  texts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
 ): FormulaValidationResult {
   if (!formula?.trim()) {
-    return { valid: false, error: 'Formula is empty', unknownVariables: [] };
+    return { valid: false, error: texts.formulaEmpty, unknownVariables: [] };
   }
 
   const { expression, referencedNames } = rewriteFormula(formula);
   const syntax = evaluator.validate(expression);
   if (!syntax.valid) {
-    return { valid: false, error: syntax.error ?? 'Invalid formula', unknownVariables: [] };
+    return { valid: false, error: syntax.error ?? texts.invalidFormula, unknownVariables: [] };
   }
 
   const unknownVariables = referencedNames.filter(name => !availableNames.includes(name));
@@ -110,7 +135,7 @@ export function validateFormula(
   if (unknownVariables.length > 0) {
     return {
       valid: false,
-      error: `Unknown variable${unknownVariables.length > 1 ? 's' : ''}: ${unknownVariables.join(', ')}`,
+      error: meshBoardCountText(texts, 'unknownVariables', unknownVariables.length, { names: unknownVariables.join(', ') }),
       unknownVariables
     };
   }
@@ -149,9 +174,10 @@ export function validateFormulaField(
   formula: string,
   variables: readonly MeshBoardVariable[],
   declaredNames: readonly string[],
-  evaluator: FormulaEvaluator
+  evaluator: FormulaEvaluator,
+  texts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
 ): FormulaValidationResult {
-  return validateFormula(formula, formulaKnownNames(variables, declaredNames), evaluator);
+  return validateFormula(formula, formulaKnownNames(variables, declaredNames), evaluator, texts);
 }
 
 /** Converts a variable's string value to the type expr-eval should see. */
@@ -176,7 +202,8 @@ function toContextValue(value: string): number | string | boolean {
 export function evaluateFormula(
   formula: string | undefined,
   variables: readonly MeshBoardVariable[],
-  evaluator: FormulaEvaluator
+  evaluator: FormulaEvaluator,
+  texts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
 ): FormulaEvaluationResult {
   if (!formula?.trim()) {
     return { status: 'pending' };
@@ -195,19 +222,19 @@ export function evaluateFormula(
 
   const result = evaluator.evaluate(expression, context);
   if (!result.success) {
-    return { status: 'error', error: result.error ?? 'Evaluation failed' };
+    return { status: 'error', error: result.error ?? texts.evaluationFailed };
   }
 
   const value = result.value;
   if (typeof value === 'number') {
     return Number.isFinite(value)
       ? { status: 'ok', value }
-      : { status: 'nonFinite', reason: NON_FINITE_FORMULA_REASON };
+      : { status: 'nonFinite', reason: texts.nonFinite };
   }
   if (typeof value === 'string' || typeof value === 'boolean') {
     return { status: 'ok', value };
   }
-  return { status: 'error', error: NOT_A_NUMBER_FORMULA_ERROR };
+  return { status: 'error', error: texts.notANumber };
 }
 
 /**
@@ -215,9 +242,12 @@ export function evaluateFormula(
  * A string or boolean result becomes the error *Result is not a number*; every other
  * status passes through unchanged.
  */
-export function requireNumericFormulaResult(result: FormulaEvaluationResult): FormulaEvaluationResult {
+export function requireNumericFormulaResult(
+  result: FormulaEvaluationResult,
+  texts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
+): FormulaEvaluationResult {
   if (result.status === 'ok' && typeof result.value !== 'number') {
-    return { status: 'error', error: NOT_A_NUMBER_FORMULA_ERROR };
+    return { status: 'error', error: texts.notANumber };
   }
   return result;
 }
@@ -225,11 +255,14 @@ export function requireNumericFormulaResult(result: FormulaEvaluationResult): Fo
 /**
  * Preview text of the shared formula field for an evaluation result.
  */
-export function formulaPreviewText(result: FormulaEvaluationResult): string {
+export function formulaPreviewText(
+  result: FormulaEvaluationResult,
+  texts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
+): string {
   switch (result.status) {
     case 'ok': return String(result.value);
-    case 'pending': return '- (a referenced variable has no value yet)';
-    case 'nonFinite': return `- (${result.reason})`;
+    case 'pending': return texts.previewPending;
+    case 'nonFinite': return formatMeshBoardMessage(texts.previewNonFinite, { reason: result.reason });
     default: return result.error;
   }
 }

@@ -1,26 +1,41 @@
 import { Injectable } from '@angular/core';
+import { MmTranslate, injectMmT } from '../../i18n/mm-translate';
+import { CRON_BUILDER_I18N_PREFIX, CronHumanizerMessages, DEFAULT_CRON_BUILDER_MESSAGES } from '../cron-builder.messages';
 import cronstrue from 'cronstrue';
 import 'cronstrue/locales/de.js';
 import 'cronstrue/locales/en.js';
 
 /**
  * Service for converting cron expressions to human-readable text.
- * Supports multiple locales (EN, DE).
+ * Supports multiple locales (EN, DE). Its own texts ("No schedule configured", "Invalid cron
+ * expression") come from the host translation (`MM_TRANSLATE`, keys `MM.SHARED_UI.CRON_BUILDER.*`),
+ * else English; a caller's `messages` win.
  */
 @Injectable({
   providedIn: 'root'
 })
 export class CronHumanizerService {
+  private readonly t: MmTranslate;
+
+  constructor() {
+    try {
+      this.t = injectMmT();
+    } catch {
+      // Created with `new` outside an injection context: no host translation, English texts.
+      this.t = (_key, _params, fallback) => fallback ?? '';
+    }
+  }
 
   /**
    * Convert a cron expression to human-readable text
    * @param expression The cron expression (5 or 6 fields)
    * @param locale The locale for output ('en' | 'de')
+   * @param messages Optional texts for an empty or invalid expression (win over the host translation)
    * @returns Human-readable description or error message
    */
-  toHumanReadable(expression: string, locale = 'en'): string {
+  toHumanReadable(expression: string, locale = 'en', messages?: Partial<CronHumanizerMessages>): string {
     if (!expression || expression.trim() === '') {
-      return 'No schedule configured';
+      return this.message('noSchedule', messages);
     }
 
     try {
@@ -31,21 +46,21 @@ export class CronHumanizerService {
       });
     } catch {
       // Return a friendly error message
-      return 'Invalid cron expression';
+      return this.message('invalidExpression', messages);
     }
   }
 
   /**
    * Get a detailed description with additional context
    */
-  toDetailedDescription(expression: string, locale = 'en'): {
+  toDetailedDescription(expression: string, locale = 'en', messages?: Partial<CronHumanizerMessages>): {
     summary: string;
     frequency: string;
     timing: string;
   } {
-    const summary = this.toHumanReadable(expression, locale);
+    const summary = this.toHumanReadable(expression, locale, messages);
 
-    if (summary === 'Invalid cron expression' || summary === 'No schedule configured') {
+    if (summary === this.message('invalidExpression', messages) || summary === this.message('noSchedule', messages)) {
       return {
         summary,
         frequency: '-',
@@ -111,6 +126,10 @@ export class CronHumanizerService {
       { code: 'en', name: 'English' },
       { code: 'de', name: 'German' }
     ];
+  }
+
+  private message(member: keyof CronHumanizerMessages, messages?: Partial<CronHumanizerMessages>): string {
+    return messages?.[member] || this.t(`${CRON_BUILDER_I18N_PREFIX}.${member}`, null, DEFAULT_CRON_BUILDER_MESSAGES[member]);
   }
 
   private normalizeLocale(locale: string): string {

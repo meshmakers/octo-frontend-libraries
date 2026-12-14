@@ -1,13 +1,22 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { StatusListWidgetConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import { firstValueFrom } from 'rxjs';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
 import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the status list widget: keys `MM.OCTO_MESHBOARD.STATUS_LIST_WIDGET.<member>`. */
+export const STATUS_LIST_WIDGET_I18N_AREA = 'STATUS_LIST_WIDGET';
+/** English defaults of the status list widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_STATUS_LIST_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+  noItems: 'No items found',
+};
 
 interface StatusListItem {
   label: string;
@@ -37,7 +46,7 @@ interface StatusListItem {
             </div>
           }
           @if (!isLoading() && items().length === 0) {
-            <div class="empty-message">No items found</div>
+            <div class="empty-message">{{ texts().noItems }}</div>
           }
         </div>
       }
@@ -110,11 +119,13 @@ interface StatusListItem {
   `]
 })
 export class StatusListWidgetComponent implements DashboardWidget<StatusListWidgetConfig, StatusListItem[]>, OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_STATUS_LIST_WIDGET_MESSAGES>;
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly secretSafeNames = inject(SecretSafeAttributeNamesService);
   private readonly widgetText: WidgetTextResolver;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(STATUS_LIST_WIDGET_I18N_AREA, DEFAULT_STATUS_LIST_WIDGET_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
   }
 
@@ -129,11 +140,11 @@ export class StatusListWidgetComponent implements DashboardWidget<StatusListWidg
   }
 
   private readonly _isLoading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_STATUS_LIST_WIDGET_MESSAGES, string>>>(null);
   private readonly _items = signal<StatusListItem[]>([]);
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly data = this._items.asReadonly();
   readonly items = this._items.asReadonly();
 
@@ -196,7 +207,7 @@ export class StatusListWidgetComponent implements DashboardWidget<StatusListWidg
 
       this._items.set(items);
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : 'Failed to load data');
+      this._error.set(err instanceof Error ? err.message : { text: 'loadFailed' });
     } finally {
       this._isLoading.set(false);
     }

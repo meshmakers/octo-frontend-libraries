@@ -1,11 +1,11 @@
-import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, inject, signal, computed, effect, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, inject, signal, computed, effect, untracked, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { KpiWidgetConfig, RuntimeEntityData, PersistentQueryDataSource, WidgetFilterConfig } from '../../models/meshboard.models';
 import { DashboardDataService } from '../../services/meshboard-data.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { QueryExecutionResult, QueryExecutorService, StreamDataExecutionArgs } from '../../services/query-executor.service';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
@@ -14,12 +14,28 @@ import { catchError, of, firstValueFrom } from 'rxjs';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { applyValueMultiplier, findCellForField, formatWidgetNumber, getNumberFormat, matchesAttributePath, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { injectMeshBoardLanguage, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
-import { evaluateFormula, findVariableCycles, FormulaEvaluationResult } from '../../utils/meshboard-formula';
+import {
+  DEFAULT_MESHBOARD_FORMULA_MESSAGES,
+  evaluateFormula,
+  findVariableCycles,
+  FormulaEvaluationResult,
+  MESHBOARD_FORMULA_I18N_AREA
+} from '../../utils/meshboard-formula';
 import { normalizeKpiDecimalPlaces } from '../../utils/kpi-decimal-places';
 import { QueryFamily } from '../../utils/query-family';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { hasTimeShiftCaption } from '../../components/time-shift-caption/time-shift-caption.component';
 import { injectMeshBoardMessages } from '../../utils/meshboard-messages';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the KPI widget: keys `MM.OCTO_MESHBOARD.KPI_WIDGET.<member>`. */
+export const KPI_WIDGET_I18N_AREA = 'KPI_WIDGET';
+/** English defaults of the KPI widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_KPI_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+  countLoadFailed: 'Failed to load count',
+  circularVariableReference: 'Circular variable reference',
+};
 
 /** Change of the current period against the shifted value (AB#9245), as shown under the value. */
 export interface KpiChange {
@@ -66,7 +82,7 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
   // Widget state signals
   private readonly _isLoading = signal(false);
   private readonly _data = signal<RuntimeEntityData | null>(null);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_KPI_WIDGET_MESSAGES, string>>>(null);
 
   /** Value of the query over the unshifted board window; `undefined` while not queried (AB#9245). */
   private readonly _currentValue = signal<number | string | null | undefined>(undefined);
@@ -74,7 +90,7 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly data = this._data.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.widgetTexts()));
 
   /**
    * Signal mirror of the `config` input, so computeds re-run when the config
@@ -89,6 +105,10 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
   private readonly widgetText: WidgetTextResolver;
+  /** Texts of the widget itself (load errors, formula cycle) in the host language. */
+  protected readonly widgetTexts: Signal<typeof DEFAULT_KPI_WIDGET_MESSAGES>;
+  /** Formula messages in the host language. */
+  private readonly formulaTexts: Signal<typeof DEFAULT_MESHBOARD_FORMULA_MESSAGES>;
 
   /** Prefix in the host language (`prefixes`, else `prefix`); '' = none. */
   readonly prefix = computed(() => this.localized('prefixes', this.currentConfig()?.prefix, this.currentConfig()?.prefixes));
@@ -105,6 +125,8 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
   }
 
   constructor() {
+    this.widgetTexts = injectMeshBoardTexts(KPI_WIDGET_I18N_AREA, DEFAULT_KPI_WIDGET_MESSAGES);
+    this.formulaTexts = injectMeshBoardTexts(MESHBOARD_FORMULA_I18N_AREA, DEFAULT_MESHBOARD_FORMULA_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
     this.hostLanguage = injectMeshBoardLanguage();
     // Publishes the raw value as runtime MeshBoard variable (AB#5364).
@@ -164,9 +186,9 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
     if (config?.valueMode !== 'formula') return null;
     const configuredNames = (this.stateService.meshBoardConfig().variables ?? []).map(v => v.name);
     if (findVariableCycles(this.stateService.widgets(), configuredNames).has(config.id)) {
-      return { status: 'error', error: 'Circular variable reference' };
+      return { status: 'error', error: this.widgetTexts().circularVariableReference };
     }
-    return evaluateFormula(config.formula, this.stateService.getVariables(), this.expressionEvaluator);
+    return evaluateFormula(config.formula, this.stateService.getVariables(), this.expressionEvaluator, this.formulaTexts());
   });
 
   /** Error message of the formula (syntax, evaluation or circular reference). */
@@ -485,7 +507,7 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
           catchError(err => {
             if (generation === this.loadGeneration) {
               console.error('Error loading KPI data:', err);
-              this._error.set('Failed to load data');
+              this._error.set({ text: 'loadFailed' });
             }
             return of(null);
           })
@@ -532,7 +554,7 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
     } catch (err) {
       if (generation !== this.loadGeneration) return;
       console.error('Error loading count data:', err);
-      this._error.set('Failed to load count');
+      this._error.set({ text: 'countLoadFailed' });
       this._isLoading.set(false);
     }
   }
@@ -627,7 +649,7 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
     } catch (err) {
       if (generation !== this.loadGeneration) return;
       console.error('Error loading KPI query data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._isLoading.set(false);
     }
   }

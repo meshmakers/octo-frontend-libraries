@@ -1,15 +1,23 @@
-import { Component, Input, Output, EventEmitter, inject, OnChanges, OnDestroy, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, OnChanges, OnDestroy, SimpleChanges, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BehaviorSubject, type Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import type { FieldFilterDto } from '@meshmakers/octo-services';
 import { KENDO_LABELS } from '@progress/kendo-angular-label';
 import { EntitySelectInputComponent, EntitySelectInputMessages } from '@meshmakers/shared-ui';
-import { RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource, RuntimeEntityItem } from '../../utils/runtime-entity-data-sources';
+import {
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA,
+  RuntimeEntitySelectDataSource,
+  RuntimeEntityDialogDataSource,
+  RuntimeEntityItem
+} from '../../utils/runtime-entity-data-sources';
 import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import { EntitySelectorConfig, MeshBoardVariable } from '../../models/meshboard.models';
 import { showsInToolbar } from '../../utils/entity-selector-follow';
 import {
+  DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES,
+  ENTITY_SELECTOR_FILTER_I18N_AREA,
   filteredDialogTitle,
   filteredNoEntitiesMessage,
   pickerFieldFilters,
@@ -18,6 +26,8 @@ import {
   withPickerFilters
 } from '../../utils/entity-selector-filter';
 import {
+  DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES,
+  ENTITY_SELECTOR_PICKER_SCOPE_I18N_AREA,
   deferredPickerQuery,
   leaderDisplayName,
   pickerScopeEmptyMessage,
@@ -29,6 +39,16 @@ import {
 import type { EntitySelectorScopeState } from '../../utils/stream-data-scope';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { QueryExecutorService } from '../../services/query-executor.service';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the entity selector toolbar: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_TOOLBAR.<member>`. */
+export const ENTITY_SELECTOR_TOOLBAR_I18N_AREA = 'ENTITY_SELECTOR_TOOLBAR';
+/** English defaults of the entity selector toolbar texts (mirrored in i18n/en.json). `{label}` is the selector's label. */
+export const DEFAULT_ENTITY_SELECTOR_TOOLBAR_MESSAGES = {
+  placeholder: 'Select {label}...',
+  dialogTitle: 'Select {label}',
+};
 
 /**
  * Event emitted when an entity is selected in a selector.
@@ -87,12 +107,28 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
   // Map of selector ID -> data sources for template
   protected selectorDataSources = new Map<string, RuntimeEntitySelectDataSource>();
   protected selectorDialogDataSources = new Map<string, RuntimeEntityDialogDataSource>();
-  // Picker texts of filtered or dependent selectors (absent ⇒ the input's defaults)
+  // Picker texts of filtered or dependent selectors, built on demand per language (reset on every update)
   protected selectorMessages = new Map<string, Partial<EntitySelectInputMessages>>();
+  // The texts the cached picker texts were built with; a language switch rebuilds them
+  private selectorMessagesTexts: unknown = null;
+  private selectorMessagesScopeTexts: unknown = null;
   // Selectors whose picker carries a filter (AB#7724): their dialog title says so
   private filteredSelectorIds = new Set<string>();
   // Latest picker state per selector; a pending dependent picker's fetch waits on it (AB#7915)
   private readonly settledPickers$ = new BehaviorSubject<Map<string, { view: PickerScopeView; filters: FieldFilterDto[] | undefined }>>(new Map());
+
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_SELECTOR_TOOLBAR_MESSAGES>;
+  private readonly filterTexts: Signal<typeof DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES>;
+  private readonly scopeTexts: Signal<typeof DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
+  protected readonly fill = formatMeshBoardMessage;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_SELECTOR_TOOLBAR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_TOOLBAR_MESSAGES);
+    this.filterTexts = injectMeshBoardTexts(ENTITY_SELECTOR_FILTER_I18N_AREA, DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES);
+    this.scopeTexts = injectMeshBoardTexts(ENTITY_SELECTOR_PICKER_SCOPE_I18N_AREA, DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['entitySelectors'] || changes['variables'] || changes['pickerScopes']) {
@@ -106,12 +142,28 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
 
   /** Texts of the selector's picker: a filtered picker explains its empty list (AB#7724). */
   getMessages(selector: EntitySelectorConfig): Partial<EntitySelectInputMessages> {
-    return this.selectorMessages.get(selector.id) ?? NO_MESSAGES;
+    const filterTexts = this.filterTexts();
+    const scopeTexts = this.scopeTexts();
+    if (this.selectorMessagesTexts !== filterTexts || this.selectorMessagesScopeTexts !== scopeTexts) {
+      // Language switch: rebuild the cached texts (same object per selector until then).
+      this.selectorMessages = new Map();
+      this.selectorMessagesTexts = filterTexts;
+      this.selectorMessagesScopeTexts = scopeTexts;
+    }
+    let messages = this.selectorMessages.get(selector.id);
+    if (!messages) {
+      const picker = this.settledPickers$.value.get(selector.id);
+      messages = (picker && this.pickerMessages(selector, picker.view, picker.filters)) || NO_MESSAGES;
+      this.selectorMessages.set(selector.id, messages);
+    }
+    return messages;
   }
 
   /** Title of the selector's search dialog; marks a filtered picker (AB#7724). */
   getDialogTitle(selector: EntitySelectorConfig): string {
-    return this.filteredSelectorIds.has(selector.id) ? filteredDialogTitle(selector.label) : 'Select ' + selector.label;
+    return this.filteredSelectorIds.has(selector.id)
+      ? filteredDialogTitle(selector.label, this.filterTexts())
+      : formatMeshBoardMessage(this.texts().dialogTitle, { label: selector.label });
   }
 
   /**
@@ -177,17 +229,13 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
       if (!this.dataSourceCache.has(key) || !this.dialogDataSourceCache.has(key)) {
         const gql = this.pickerQuery(selector.id, view, filters);
         this.dataSourceCache.set(key, new RuntimeEntitySelectDataSource(gql, selector.ckTypeId));
-        this.dialogDataSourceCache.set(key, new RuntimeEntityDialogDataSource(gql, selector.ckTypeId));
+        this.dialogDataSourceCache.set(key, new RuntimeEntityDialogDataSource(gql, selector.ckTypeId, () => this.columnTexts()));
       }
 
       this.selectorDataSources.set(selector.id, this.dataSourceCache.get(key)!);
       this.selectorDialogDataSources.set(selector.id, this.dialogDataSourceCache.get(key)!);
       if (filters) {
         this.filteredSelectorIds.add(selector.id);
-      }
-      const messages = this.pickerMessages(selector, view, filters);
-      if (messages) {
-        this.selectorMessages.set(selector.id, messages);
       }
     }
     for (const key of [...this.dataSourceCache.keys()]) {
@@ -239,17 +287,19 @@ export class EntitySelectorToolbarComponent implements OnChanges, OnDestroy {
     view: PickerScopeView,
     filters: FieldFilterDto[] | undefined
   ): Partial<EntitySelectInputMessages> | null {
+    const filterTexts = this.filterTexts();
+    const scopeTexts = this.scopeTexts();
     if (view.kind === 'empty' || view.kind === 'failed') {
       const leaderName = leaderDisplayName(this.entitySelectors, selector);
       const text = view.kind === 'failed'
-        ? pickerScopeFailedMessage(selector.label, leaderName)
+        ? pickerScopeFailedMessage(selector.label, leaderName, scopeTexts)
         : filters
-          ? `${pickerScopeEmptyMessage(selector.label, leaderName)} ${pickerFilterSentence(selector.label)}`
-          : pickerScopeEmptyMessage(selector.label, leaderName);
+          ? `${pickerScopeEmptyMessage(selector.label, leaderName, scopeTexts)} ${pickerFilterSentence(selector.label, filterTexts)}`
+          : pickerScopeEmptyMessage(selector.label, leaderName, scopeTexts);
       return { noEntitiesFound: text, minCharactersHint: text };
     }
     if (filters) {
-      return { noEntitiesFound: filteredNoEntitiesMessage(selector.label, unresolvedFilterVariables(filters)) };
+      return { noEntitiesFound: filteredNoEntitiesMessage(selector.label, unresolvedFilterVariables(filters), filterTexts) };
     }
     return null;
   }

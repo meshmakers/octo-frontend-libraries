@@ -11,6 +11,7 @@
     <!-- Header (like UML class name) -->
     @if (config.showHeader !== false) {
       <div class="entity-header">
+        <!-- i18n-raw-ok: UML stereotype marks around the CK type name -->
         <span class="entity-stereotype">&laquo;{{ entityTypeName() }}&raquo;</span>
         <span class="entity-name">{{ displayName() }}</span>
       </div>
@@ -36,7 +37,7 @@
 
     <!-- Metadata Footer -->
     <div class="entity-footer">
-      <span class="entity-id" title="Runtime ID">{{ data()!.rtId }}</span>
+      <span class="entity-id" [title]="texts().runtimeId">{{ data()!.rtId }}</span>
     </div>
   } @else {
     <div class="entity-empty">

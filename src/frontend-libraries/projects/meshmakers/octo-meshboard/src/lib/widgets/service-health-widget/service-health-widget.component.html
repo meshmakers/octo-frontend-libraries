@@ -19,7 +19,7 @@
       <div class="health-status">{{ statusLabel }}</div>
       @if (lastChecked()) {
         <div class="last-checked">
-          Last checked: {{ lastChecked() | date:'HH:mm:ss' }}
+          {{ texts().lastChecked }} {{ lastChecked() | date:'HH:mm:ss' }}
         </div>
       }
     </div>

@@ -1,8 +1,16 @@
-import { Injectable, Type, inject, Injector, EnvironmentInjector, ApplicationRef } from '@angular/core';
+import { Injectable, Type, inject, Injector, EnvironmentInjector, ApplicationRef, Signal, effect } from '@angular/core';
 import { Observable, Subject, firstValueFrom } from 'rxjs';
 import { WindowService, WindowRef, WindowCloseResult } from '@progress/kendo-angular-dialog';
 import { WindowStateService } from '@meshmakers/shared-ui';
 import { AnyWidgetConfig, WidgetType, WidgetZone, RuntimeEntityDataSource, DataSourceType } from '../models/meshboard.models';
+import { injectMeshBoardTexts } from '../texts/meshboard-texts';
+import {
+  DEFAULT_WIDGET_TYPES_MESSAGES,
+  WIDGET_TYPES_I18N_AREA,
+  WidgetTypeTexts,
+  widgetConfigDialogTitle,
+  widgetTypeLabel
+} from '../registrations/widget-type-texts';
 
 /**
  * Base interface for all widget config dialog results.
@@ -149,6 +157,12 @@ export interface WidgetRegistration<
   /** Title for the config dialog window */
   configDialogTitle?: string;
 
+  /**
+   * Display-only inputs of the config dialog built from the widget type texts of the current language
+   * (e.g. a hint). Set when the dialog opens and again when the language changes; never form state.
+   */
+  getDialogTexts?: (texts: WidgetTypeTexts) => Record<string, unknown>;
+
   /** Function to apply config result to widget config */
   applyConfigResult?: ConfigResultApplier<TWidget, TResult>;
 
@@ -213,6 +227,12 @@ export class WidgetRegistryService {
   private readonly appRef = inject(ApplicationRef);
   private readonly windowService = inject(WindowService);
   private readonly windowStateService = inject(WindowStateService);
+  /** Widget type names and dialog titles in the host's language. */
+  private readonly typeTexts: Signal<WidgetTypeTexts>;
+
+  constructor() {
+    this.typeTexts = injectMeshBoardTexts(WIDGET_TYPES_I18N_AREA, DEFAULT_WIDGET_TYPES_MESSAGES);
+  }
 
   private static scrollbarStylesInjected = false;
 
@@ -237,6 +257,15 @@ export class WidgetRegistryService {
       type: reg.type,
       label: reg.label
     }));
+  }
+
+  /**
+   * The name of a widget type in the host's language: built-in types are translated, a host's own
+   * registration keeps its label. Reads a signal, so a template or `computed()` follows a language switch.
+   */
+  getWidgetLabel(type: WidgetType): string {
+    const registration = this.registry.get(type);
+    return registration ? widgetTypeLabel(this.typeTexts(), registration.type, registration.label) : type;
   }
 
   /**
@@ -283,6 +312,7 @@ export class WidgetRegistryService {
   createWidget(type: WidgetType, baseConfig: BaseWidgetConfig): AnyWidgetConfig {
     const registration = this.registry.get(type);
     if (!registration) {
+      // i18n-raw-ok: developer error, never shown in the UI
       throw new Error(`Unknown widget type: ${type}`);
     }
     return registration.createDefaultConfig(baseConfig);
@@ -297,6 +327,7 @@ export class WidgetRegistryService {
   serializeWidget(widget: AnyWidgetConfig): WidgetPersistenceData {
     const registration = this.registry.get(widget.type);
     if (!registration) {
+      // i18n-raw-ok: developer error, never shown in the UI
       throw new Error(`Unknown widget type: ${widget.type}`);
     }
     return registration.toPersistedConfig(widget);
@@ -311,9 +342,11 @@ export class WidgetRegistryService {
     const registration = this.registry.get(type);
     if (!registration) {
       // Fallback for unknown types - return a basic KPI widget
+      // i18n-raw-ok: console log
       console.warn(`Unknown widget type: ${type}, falling back to KPI`);
       const kpiRegistration = this.registry.get('kpi');
       if (!kpiRegistration) {
+        // i18n-raw-ok: developer error, never shown in the UI
         throw new Error('KPI widget registration not found for fallback');
       }
       const baseConfig = this.buildBaseConfig(data);
@@ -413,7 +446,7 @@ export class WidgetRegistryService {
       }
 
       const registeredSize = registration.configDialogSize ?? { width: 700, height: 600, minWidth: 550, minHeight: 450 };
-      const dialogTitle = registration.configDialogTitle ?? `${registration.label} Configuration`;
+      const dialogTitle = widgetConfigDialogTitle(this.typeTexts(), registration);
 
       // Calculate responsive width: ~1/3 of viewport, clamped to min constraint
       const responsiveWidth = Math.max(registeredSize.minWidth, Math.round(window.innerWidth / 3));
@@ -459,6 +492,17 @@ export class WidgetRegistryService {
         });
       }
 
+      // Title and display-only dialog texts follow a language switch while the window is open.
+      const relabel = effect(() => {
+        const texts = this.typeTexts();
+        windowRef.window?.setInput('title', widgetConfigDialogTitle(texts, registration));
+        if (registration.getDialogTexts && windowRef.content) {
+          Object.entries(registration.getDialogTexts(texts)).forEach(([key, value]) => {
+            windowRef.content.setInput(key, value);
+          });
+        }
+      }, { injector: this.injector });
+
       const subscription = windowRef.result.subscribe({
         next: (result) => {
           if (result instanceof WindowCloseResult) {
@@ -476,7 +520,10 @@ export class WidgetRegistryService {
         }
       });
 
-      return () => subscription.unsubscribe();
+      return () => {
+        relabel.destroy();
+        subscription.unsubscribe();
+      };
     });
   }
 

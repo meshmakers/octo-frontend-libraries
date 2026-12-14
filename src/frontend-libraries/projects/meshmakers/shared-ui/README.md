@@ -215,6 +215,12 @@ only then does it write the expression the selected tab generates.
 (`'en'` | `'de'`) after a language switch, re-describes the schedule and re-filters the tabs at once, without
 touching the value. Mutating the bound object in place is not seen; bind a new object.
 
+Validation errors follow the builder's texts (`messages` input or the host translation under
+`MM.SHARED_UI.CRON_BUILDER`): a known error of the cron parser (a value or a range outside the field's range,
+invalid characters) gets its own text (`valueOutOfRange`, `rangeOutOfRange`, `invalidCharacters`), any other parser
+error shows `invalidExpression`. The parser's own English message stays in `CronValidationResult.detail` and is the
+tooltip of the error line.
+
 ### TimeRangePickerComponent (`mm-time-range-picker`)
 
 Flexible time range selector with Year, Quarter, Month, Relative, and Custom modes. Outputs both `Date` objects and ISO 8601 strings.

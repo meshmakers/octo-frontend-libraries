@@ -65,7 +65,7 @@
           @if (displayMode() === 'expandable' && isGroupExpanded(group)) {
             <div class="target-list">
               @if (isLoadingTargets(group)) {
-                <div class="target-loading">Loading attributes...</div>
+                <div class="target-loading">{{ texts().loadingAttributes }}</div>
               }
               @for (target of getTargetEntities(group); track target.rtId) {
                 <div class="target-entry">
@@ -94,7 +94,7 @@
     <!-- Summary Footer -->
     <div class="associations-summary">
       <kendo-svg-icon [icon]="linkIcon" size="small"></kendo-svg-icon>
-      <span>{{ totalAssociations() }} relationship(s)</span>
+      <span>{{ relationshipsText() }}</span>
     </div>
   } @else {
     <mm-widget-not-configured></mm-widget-not-configured>

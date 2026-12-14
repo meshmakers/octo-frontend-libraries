@@ -150,7 +150,7 @@
         "abstract": "Abstrakt",
         "final": "Final",
         "base": "Basis",
-        "runtimeEntities": "Runtime-Entitäten",
+        "runtimeEntities": "Laufzeit-Entitäten",
         "runtimeId": "Runtime-ID",
         "typeId": "Typ-ID",
         "entityIdentifier": "Entitätskennung",

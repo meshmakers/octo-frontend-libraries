@@ -4,6 +4,7 @@
  */
 export class QueuedTaskCancelledError extends Error {
   constructor() {
+    // i18n-raw-ok: internal cancellation marker, never shown (superseded loads are dropped)
     super('Queued request cancelled by a newer load');
     this.name = 'QueuedTaskCancelledError';
   }
@@ -28,6 +29,7 @@ export class ConcurrencyLimiter {
 
   constructor(readonly limit: number) {
     if (!Number.isInteger(limit) || limit < 1) {
+      // i18n-raw-ok: developer error for a wrong constructor argument
       throw new Error(`ConcurrencyLimiter: limit must be a positive integer, got ${limit}`);
     }
   }

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LazyMarkdownComponent } from '../../components/lazy-markdown/lazy-markdown.component';
 import { MarkdownWidgetConfig } from '../../models/meshboard.models';
@@ -7,6 +7,14 @@ import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { DashboardWidget } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the markdown widget: keys `MM.OCTO_MESHBOARD.MARKDOWN_WIDGET.<member>`. */
+export const MARKDOWN_WIDGET_I18N_AREA = 'MARKDOWN_WIDGET';
+/** English defaults of the markdown widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_MARKDOWN_WIDGET_MESSAGES = {
+  notConfigured: 'No markdown content configured.',
+};
 
 @Component({
   selector: 'mm-markdown-widget',
@@ -17,6 +25,7 @@ import { WidgetNotConfiguredComponent } from '../../components/widget-not-config
   styleUrl: './markdown-widget.component.scss'
 })
 export class MarkdownWidgetComponent implements DashboardWidget<MarkdownWidgetConfig, string>, OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_MARKDOWN_WIDGET_MESSAGES>;
   private readonly stateService = inject(MeshBoardStateService);
   private readonly variableService = inject(MeshBoardVariableService);
 
@@ -43,6 +52,7 @@ export class MarkdownWidgetComponent implements DashboardWidget<MarkdownWidgetCo
   private readonly widgetText: WidgetTextResolver;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(MARKDOWN_WIDGET_I18N_AREA, DEFAULT_MARKDOWN_WIDGET_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
   }
 

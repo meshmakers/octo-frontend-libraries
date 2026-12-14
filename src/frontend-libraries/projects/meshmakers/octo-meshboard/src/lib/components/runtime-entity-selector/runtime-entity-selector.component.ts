@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, inject, ViewChild, forwardRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, ViewChild, forwardRef, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CkTypeSelectorInputComponent } from '@meshmakers/octo-ui';
@@ -8,8 +8,25 @@ import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import {
   RuntimeEntityItem,
   RuntimeEntitySelectDataSource,
-  RuntimeEntityDialogDataSource
+  RuntimeEntityDialogDataSource,
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
 } from '../../utils/runtime-entity-data-sources';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the runtime entity selector: keys `MM.OCTO_MESHBOARD.RUNTIME_ENTITY_SELECTOR.<member>`. */
+export const RUNTIME_ENTITY_SELECTOR_I18N_AREA = 'RUNTIME_ENTITY_SELECTOR';
+/** English defaults of the runtime entity selector texts (mirrored in i18n/en.json); the inputs override them. */
+export const DEFAULT_RUNTIME_ENTITY_SELECTOR_MESSAGES = {
+  ckTypeLabel: 'Runtime Entities',
+  ckTypePlaceholder: 'Select Runtime Entities...',
+  ckTypeDialogTitle: 'Select Runtime Entities',
+  ckTypeHint: 'Select the type of entities to choose from.',
+  entityLabel: 'Entity',
+  entityPlaceholder: 'Search for an entity...',
+  entityDialogTitle: 'Select Entity',
+  entityHint: 'Select the specific entity.',
+};
 
 /**
  * Value object for the runtime entity selector
@@ -55,32 +72,32 @@ export interface RuntimeEntitySelectorValue {
     <div class="runtime-entity-selector">
       <!-- CK Type Selection -->
       <div class="form-field">
-        <label>{{ ckTypeLabel }} @if (ckTypeRequired) { <span class="required">*</span> }</label>
+        <label>{{ ckTypeLabel ?? texts().ckTypeLabel }} @if (ckTypeRequired) { <span class="required">*</span> }</label>
         <mm-ck-type-selector-input
           #ckTypeSelector
-          [placeholder]="ckTypePlaceholder"
+          [placeholder]="ckTypePlaceholder ?? texts().ckTypePlaceholder"
           [minSearchLength]="2"
-          [dialogTitle]="ckTypeDialogTitle"
+          [dialogTitle]="ckTypeDialogTitle ?? texts().ckTypeDialogTitle"
           [ngModel]="selectedCkType"
           (ckTypeSelected)="onCkTypeSelected($event)"
           (ckTypeCleared)="onCkTypeCleared()">
         </mm-ck-type-selector-input>
-        @if (ckTypeHint) {
-          <p class="field-hint">{{ ckTypeHint }}</p>
+        @if (ckTypeHint ?? texts().ckTypeHint; as hint) {
+          <p class="field-hint">{{ hint }}</p>
         }
       </div>
 
       <!-- Entity Selection (only shown when CK Type is selected) -->
       @if (showEntitySelector) {
         <div class="form-field" [class.disabled]="!selectedCkType">
-          <label>{{ entityLabel }} @if (entityRequired) { <span class="required">*</span> }</label>
+          <label>{{ entityLabel ?? texts().entityLabel }} @if (entityRequired) { <span class="required">*</span> }</label>
           @if (selectedCkType && entityDataSource) {
             <mm-entity-select-input
               #entitySelector
               [dataSource]="entityDataSource"
               [dialogDataSource]="entityDialogDataSource"
-              [placeholder]="entityPlaceholder"
-              [dialogTitle]="entityDialogTitle"
+              [placeholder]="entityPlaceholder ?? texts().entityPlaceholder"
+              [dialogTitle]="entityDialogTitle ?? texts().entityDialogTitle"
               [minSearchLength]="1"
               [ngModel]="selectedEntity"
               (entitySelected)="onEntitySelected($event)"
@@ -89,11 +106,11 @@ export interface RuntimeEntitySelectorValue {
           } @else {
             <input
               kendoTextBox
-              [placeholder]="entityPlaceholder"
+              [placeholder]="entityPlaceholder ?? texts().entityPlaceholder"
               disabled />
           }
-          @if (entityHint) {
-            <p class="field-hint">{{ entityHint }}</p>
+          @if (entityHint ?? texts().entityHint; as hint) {
+            <p class="field-hint">{{ hint }}</p>
           }
         </div>
       }
@@ -139,18 +156,20 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
   @ViewChild('ckTypeSelector') ckTypeSelector!: CkTypeSelectorInputComponent;
   @ViewChild('entitySelector') entitySelector?: EntitySelectInputComponent;
 
-  // CK Type configuration
-  @Input() ckTypeLabel = 'Runtime Entities';
-  @Input() ckTypePlaceholder = 'Select Runtime Entities...';
-  @Input() ckTypeDialogTitle = 'Select Runtime Entities';
-  @Input() ckTypeHint = 'Select the type of entities to choose from.';
+  protected readonly texts: Signal<typeof DEFAULT_RUNTIME_ENTITY_SELECTOR_MESSAGES>;
+
+  // CK Type configuration (unset texts = the defaults in the host's language; '' hides a hint)
+  @Input() ckTypeLabel?: string;
+  @Input() ckTypePlaceholder?: string;
+  @Input() ckTypeDialogTitle?: string;
+  @Input() ckTypeHint?: string;
   @Input() ckTypeRequired = false;
 
   // Entity configuration
-  @Input() entityLabel = 'Entity';
-  @Input() entityPlaceholder = 'Search for an entity...';
-  @Input() entityDialogTitle = 'Select Entity';
-  @Input() entityHint = 'Select the specific entity.';
+  @Input() entityLabel?: string;
+  @Input() entityPlaceholder?: string;
+  @Input() entityDialogTitle?: string;
+  @Input() entityHint?: string;
   @Input() entityRequired = false;
 
   /** Whether to show the entity selector (set to false if only CK Type selection is needed) */
@@ -178,10 +197,16 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
   selectedEntity: RuntimeEntityItem | null = null;
   entityDataSource?: RuntimeEntitySelectDataSource;
   entityDialogDataSource?: RuntimeEntityDialogDataSource;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
 
   // ControlValueAccessor (initialized as noop, set by registerOnChange/registerOnTouched)
   private onChange: (value: RuntimeEntitySelectorValue | null) => void = () => { /* noop */ };
   private onTouched: () => void = () => { /* noop */ };
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(RUNTIME_ENTITY_SELECTOR_I18N_AREA, DEFAULT_RUNTIME_ENTITY_SELECTOR_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
+  }
 
   /**
    * Called when a CK Type is selected
@@ -197,7 +222,8 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
     );
     this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
       this.getEntitiesByCkTypeGQL,
-      ckType.rtCkTypeId
+      ckType.rtCkTypeId,
+      () => this.columnTexts()
     );
 
     this.ckTypeSelected.emit(ckType);
@@ -252,7 +278,8 @@ export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
       );
       this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
         this.getEntitiesByCkTypeGQL,
-        ckType.rtCkTypeId
+        ckType.rtCkTypeId,
+        () => this.columnTexts()
       );
 
       // Set the CK Type in the selector

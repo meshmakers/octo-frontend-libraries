@@ -1,7 +1,7 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, effect, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, effect, untracked, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BarChartWidgetConfig, BarChartSeries, ChartValueLabels, BarChartSeriesDefinition, BarChartType, LineChartQuerySeries, PersistentQueryDataSource, SeriesDashType, WidgetFilterConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { ChartsModule } from '@progress/kendo-angular-charts';
@@ -18,8 +18,11 @@ import { isIsoDateTime, formatInstant } from '../../utils/meshboard-datetime';
 import { injectChartTheme } from '../../utils/chart-theme';
 import { configuredValueLabel, resolveChartValueLabels, seriesLabelsByRawValue } from '../../utils/chart-value-labels';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import {
   composeChartSeries,
+  DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES,
+  LINE_CHART_SERIES_HINTS_I18N_AREA,
   isCompleteFormulaSeries,
   isCompleteQuerySeries,
   isSourceHintShown,
@@ -88,6 +91,15 @@ const CHART_TYPE_MAPPING: Record<BarChartType, KendoChartConfig> = {
   stackedBar: { type: 'bar', stack: true },
   stackedColumn100: { type: 'column', stack: '100%' },
   stackedBar100: { type: 'bar', stack: '100%' }
+};
+
+/** Translation area of the bar chart widget: keys `MM.OCTO_MESHBOARD.BAR_CHART_WIDGET.<member>`. */
+export const BAR_CHART_WIDGET_I18N_AREA = 'BAR_CHART_WIDGET';
+/** English defaults of the bar chart widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_BAR_CHART_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+  loadFailedWithMessage: 'Failed to load data ({message})',
+  primaryQuery: 'Primary query',
 };
 
 @Component({
@@ -322,18 +334,24 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   private readonly _isLoading = signal(false);
   private readonly _categories = signal<string[]>([]);
   private readonly _seriesData = signal<SeriesData[]>([]);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_BAR_CHART_WIDGET_MESSAGES, string>>>(null);
 
   readonly isLoading = this._isLoading.asReadonly();
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
   private readonly texts: ReturnType<typeof injectMeshBoardMessages>;
+  /** Texts of the bar chart itself (load errors, primary source name). */
+  protected readonly widgetTexts: Signal<typeof DEFAULT_BAR_CHART_WIDGET_MESSAGES>;
+  /** Hints and legend names of the multi-source series. */
+  private readonly seriesHintTexts: Signal<typeof DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES>;
   private readonly widgetText: WidgetTextResolver;
   private loadGeneration = 0;
 
   constructor() {
     this.hostLanguage = injectMeshBoardLanguage();
     this.texts = injectMeshBoardMessages();
+    this.widgetTexts = injectMeshBoardTexts(BAR_CHART_WIDGET_I18N_AREA, DEFAULT_BAR_CHART_WIDGET_MESSAGES);
+    this.seriesHintTexts = injectMeshBoardTexts(LINE_CHART_SERIES_HINTS_I18N_AREA, DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES);
     this.widgetText = createWidgetTextResolver(this.hostLanguage);
     let firstLanguage = true;
     effect(() => {
@@ -378,7 +396,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   }
   readonly categories = this._categories.asReadonly();
   readonly seriesData = this._seriesData.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.widgetTexts()));
 
   // Multi-source path (AB#7953): per-source hints and whether the last load went through it.
   private readonly _sourceHints = signal<LineChartSourceHint[]>([]);
@@ -598,7 +616,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
         return;
       }
       console.error('Error loading Bar Chart data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._isLoading.set(false);
     }
   }
@@ -619,7 +637,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   private async loadMultiSource(generation: number): Promise<void> {
     const primaryDs = this.config.dataSource as PersistentQueryDataSource;
     const sources: BarChartSourceEntry[] = [
-      { key: PRIMARY_SOURCE_KEY, label: primaryDs.queryName?.trim() || 'Primary query', dataSource: primaryDs, primary: true },
+      { key: PRIMARY_SOURCE_KEY, label: primaryDs.queryName?.trim() || this.widgetTexts().primaryQuery, dataSource: primaryDs, primary: true },
       ...this.localizedAdditionalSeries()
         .filter((s): s is LineChartQuerySeries => this.isLoadableQuerySeries(s))
         .map(def => ({
@@ -699,7 +717,8 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
         evaluator: this.expressionEvaluator,
         instants: aligned.categories.map(c => c.instant),
         // A horizontal bar chart cannot mix lines: `asLine` applies to column types only.
-        barChart: this.kendoChartType() === 'column'
+        barChart: this.kendoChartType() === 'column',
+        texts: this.seriesHintTexts()
       });
       hints.push(...composed.hints);
 
@@ -716,7 +735,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
       this._isLoading.set(false);
     } catch (err) {
       console.error('Error loading Bar Chart data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._sourceHints.set([]);
       this._isLoading.set(false);
     }
@@ -775,7 +794,8 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   /** Short message of a failed source for its hint. */
   private errorMessage(reason: unknown): string {
     const message = reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : '';
-    return message ? `Failed to load data (${message})` : 'Failed to load data';
+    const texts = this.widgetTexts();
+    return message ? formatMeshBoardMessage(texts.loadFailedWithMessage, { message }) : texts.loadFailed;
   }
 
   private buildStreamDataArgs(): StreamDataExecutionArgs | undefined {

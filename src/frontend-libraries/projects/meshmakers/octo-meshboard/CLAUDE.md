@@ -1369,6 +1369,11 @@ For a follower: the leader's pick (by the order above) > the follower's own
 > fallback when the CK type declares no `displayNameRule`). The dialog's "Name" column and
 > the text search bind to `rtDisplayName`; `rtWellKnownName` remains an identifier and is
 > no longer shown as the display name.
+>
+> **Column headers (AB#6082).** `RuntimeEntityDialogDataSource` takes optional column texts as its third
+> argument (an object or a function read on every `getColumns()`); a missing member stays English. The MeshBoard
+> callers pass the area `RUNTIME_ENTITY_DIALOG_COLUMNS` (`DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES`) as
+> `() => texts()`, so the search dialog's headers follow the host language.
 
 ### Persistence
 

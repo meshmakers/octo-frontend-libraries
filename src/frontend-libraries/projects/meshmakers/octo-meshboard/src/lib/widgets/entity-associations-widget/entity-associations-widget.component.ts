@@ -1,8 +1,8 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EntityWithAssociationsWidgetConfig, RuntimeEntityData, EntityAssociation, EntityAttribute } from '../../models/meshboard.models';
 import { DashboardDataService, TargetEntityWithAttributes } from '../../services/meshboard-data.service';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
@@ -11,6 +11,22 @@ import { catchError, of } from 'rxjs';
 import { EntityDetailDialogComponent } from './entity-detail-dialog.component';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { isIsoDateTime, formatBoardDate } from '../../utils/meshboard-datetime';
+import { injectMeshBoardTexts, meshBoardCountText } from '../../texts/meshboard-texts';
+import { injectMeshBoardLanguage } from '../../utils/meshboard-language';
+import { WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
+
+/** Translation area of the entity associations widget: keys `MM.OCTO_MESHBOARD.ENTITY_ASSOCIATIONS_WIDGET.<member>`. */
+export const ENTITY_ASSOCIATIONS_WIDGET_I18N_AREA = 'ENTITY_ASSOCIATIONS_WIDGET';
+/** English defaults of the entity associations widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_ASSOCIATIONS_WIDGET_MESSAGES = {
+  entity: 'Entity',
+  yes: 'Yes',
+  no: 'No',
+  loadFailed: 'Failed to load data',
+  loadingAttributes: 'Loading attributes...',
+  relationshipsOne: '{count} relationship',
+  relationshipsOther: '{count} relationships',
+};
 
 interface GroupedAssociation {
   roleId: string;
@@ -40,6 +56,13 @@ interface TargetEntity {
 export class EntityAssociationsWidgetComponent implements DashboardWidget<EntityWithAssociationsWidgetConfig, RuntimeEntityData>, OnInit, OnChanges {
   private readonly dataService = inject(DashboardDataService);
   private readonly stateService = inject(MeshBoardStateService);
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_ASSOCIATIONS_WIDGET_MESSAGES>;
+  private readonly hostLanguage: Signal<string | null>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_ASSOCIATIONS_WIDGET_I18N_AREA, DEFAULT_ENTITY_ASSOCIATIONS_WIDGET_MESSAGES);
+    this.hostLanguage = injectMeshBoardLanguage();
+  }
 
   @Input() config!: EntityWithAssociationsWidgetConfig;
 
@@ -52,7 +75,7 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
   // Widget state signals
   private readonly _isLoading = signal(false);
   private readonly _data = signal<RuntimeEntityData | null>(null);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_ENTITY_ASSOCIATIONS_WIDGET_MESSAGES, string>>>(null);
   private readonly _expandedGroups = signal<Set<string>>(new Set());
 
   // Cache for target entity attributes per group (key = roleId_direction)
@@ -66,7 +89,7 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly data = this._data.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
 
   /**
    * Check if widget is not configured (needs data source setup).
@@ -86,7 +109,7 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
 
   readonly entityName = computed(() => {
     const data = this._data();
-    if (!data?.ckTypeId) return 'Entity';
+    if (!data?.ckTypeId) return this.texts().entity;
     const parts = data.ckTypeId.split('/');
     return parts[parts.length - 1];
   });
@@ -261,19 +284,19 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
 
   protected formatValue(value: unknown): string {
     if (value === null || value === undefined) return '–';
-    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+    if (typeof value === 'boolean') return value ? this.texts().yes : this.texts().no;
     if (typeof value === 'number') {
-      return value.toLocaleString('de-AT', {
+      return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
         minimumFractionDigits: value % 1 !== 0 ? 1 : 0,
         maximumFractionDigits: 2
       });
     }
     const mode = this.stateService.timeZoneMode();
-    if (value instanceof Date) return formatBoardDate(value, mode) ?? String(value);
+    if (value instanceof Date) return formatBoardDate(value, mode, this.hostLanguage()) ?? String(value);
     if (typeof value === 'string') {
       // Format ISO date-time strings on the board's timezone basis
       if (isIsoDateTime(value)) {
-        return formatBoardDate(value, mode) ?? value;
+        return formatBoardDate(value, mode, this.hostLanguage()) ?? value;
       }
       return value;
     }
@@ -373,7 +396,7 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
         .pipe(
           catchError(err => {
             console.error('Error loading associations data:', err);
-            this._error.set('Failed to load data');
+            this._error.set({ text: 'loadFailed' });
             return of(null);
           })
         )
@@ -403,5 +426,10 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
       .replace(/([A-Z])/g, ' $1')
       .replace(/^./, str => str.toUpperCase())
       .trim();
+  }
+
+  /** Footer text: the number of associations, counted in the host language. */
+  protected relationshipsText(): string {
+    return meshBoardCountText(this.texts(), 'relationships', this.totalAssociations());
   }
 }

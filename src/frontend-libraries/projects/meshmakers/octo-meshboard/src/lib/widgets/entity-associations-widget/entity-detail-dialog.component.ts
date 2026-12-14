@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, signal, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DialogsModule } from '@progress/kendo-angular-dialog';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
@@ -6,6 +6,25 @@ import { PropertyGridComponent, PropertyGridItem, PropertyGridConfig, AttributeV
 import { GetDashboardEntityDtoGQL } from '../../graphQL/getDashboardEntity';
 import { firstValueFrom } from 'rxjs';
 import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { WidgetErrorState, widgetErrorText } from '../widget.interface';
+
+/** Translation area of the entity detail dialog: keys `MM.OCTO_MESHBOARD.ENTITY_DETAIL_DIALOG.<member>`. */
+export const ENTITY_DETAIL_DIALOG_I18N_AREA = 'ENTITY_DETAIL_DIALOG';
+/** English defaults of the entity detail dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_DETAIL_DIALOG_MESSAGES = {
+  title: 'Entity Details: {type}',
+  loading: 'Loading entity details...',
+  rtIdLabel: 'RT-ID:',
+  ckTypeLabel: 'CK Type:',
+  nameLabel: 'Name:',
+  attributes: 'Attributes',
+  close: 'Close',
+  noEntity: 'No entity specified',
+  notFound: 'Entity not found',
+  loadFailed: 'Failed to load entity details',
+};
 
 /**
  * Dialog component for displaying entity details using property grid.
@@ -30,23 +49,23 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
 
       <div class="entity-detail-content">
         @if (isLoading()) {
-          <div class="loading-indicator">Loading entity details...</div>
+          <div class="loading-indicator">{{ texts().loading }}</div>
         } @else if (error()) {
           <div class="error-message">{{ error() }}</div>
         } @else {
           <div class="entity-header">
             <div class="entity-info">
               <div class="info-row">
-                <span class="label">RT-ID:</span>
+                <span class="label">{{ texts().rtIdLabel }}</span>
                 <span class="value">{{ rtId }}</span>
               </div>
               <div class="info-row">
-                <span class="label">CK Type:</span>
+                <span class="label">{{ texts().ckTypeLabel }}</span>
                 <span class="value">{{ formatCkTypeId(ckTypeId) }}</span>
               </div>
               @if (rtWellKnownName()) {
                 <div class="info-row">
-                  <span class="label">Name:</span>
+                  <span class="label">{{ texts().nameLabel }}</span>
                   <span class="value">{{ rtWellKnownName() }}</span>
                 </div>
               }
@@ -54,7 +73,7 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
           </div>
 
           <div class="attributes-section">
-            <h4>Attributes</h4>
+            <h4>{{ texts().attributes }}</h4>
             <mm-property-grid
               [data]="propertyGridData()"
               [config]="propertyGridConfig"
@@ -65,7 +84,7 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
       </div>
 
       <kendo-dialog-actions>
-        <button kendoButton (click)="onClose()">Close</button>
+        <button kendoButton (click)="onClose()">{{ texts().close }}</button>
       </kendo-dialog-actions>
     </kendo-dialog>
   `,
@@ -142,8 +161,16 @@ export class EntityDetailDialogComponent implements OnInit {
 
   @Output() closed = new EventEmitter<void>();
 
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_DETAIL_DIALOG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_DETAIL_DIALOG_I18N_AREA, DEFAULT_ENTITY_DETAIL_DIALOG_MESSAGES);
+  }
+
   readonly isLoading = signal(false);
-  readonly error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_ENTITY_DETAIL_DIALOG_MESSAGES, string>>>(null);
+  /** The load error in the current language. */
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly rtWellKnownName = signal<string | null>(null);
   readonly propertyGridData = signal<PropertyGridItem[]>([]);
 
@@ -155,7 +182,7 @@ export class EntityDetailDialogComponent implements OnInit {
   };
 
   get dialogTitle(): string {
-    return `Entity Details: ${this.formatCkTypeId(this.ckTypeId)}`;
+    return formatMeshBoardMessage(this.texts().title, { type: this.formatCkTypeId(this.ckTypeId) });
   }
 
   async ngOnInit(): Promise<void> {
@@ -170,12 +197,12 @@ export class EntityDetailDialogComponent implements OnInit {
 
   private async loadEntityDetails(): Promise<void> {
     if (!this.rtId || !this.ckTypeId) {
-      this.error.set('No entity specified');
+      this._error.set({ text: 'noEntity' });
       return;
     }
 
     this.isLoading.set(true);
-    this.error.set(null);
+    this._error.set(null);
 
     try {
       // All non-secret attributes of the type (SECRET-safe, AB#5542).
@@ -193,7 +220,7 @@ export class EntityDetailDialogComponent implements OnInit {
       const entity = result.data?.runtime?.runtimeEntities?.items?.[0];
 
       if (!entity) {
-        this.error.set('Entity not found');
+        this._error.set({ text: 'notFound' });
         return;
       }
 
@@ -215,7 +242,7 @@ export class EntityDetailDialogComponent implements OnInit {
       this.propertyGridData.set(gridItems);
     } catch (err) {
       console.error('Error loading entity details:', err);
-      this.error.set('Failed to load entity details');
+      this._error.set({ text: 'loadFailed' });
     } finally {
       this.isLoading.set(false);
     }

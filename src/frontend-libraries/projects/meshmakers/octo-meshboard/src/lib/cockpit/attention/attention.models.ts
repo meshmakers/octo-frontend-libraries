@@ -1,6 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CockpitExplainTarget, CockpitLinkTarget } from '../cockpit-host';
+import { CockpitWidgetMessages, DEFAULT_COCKPIT_WIDGET_MESSAGES, formatCockpitMessage } from '../cockpit-messages';
 
 /** Severity of a finding; drives the colour bar and the status chip. */
 export type AttentionSeverity = 'error' | 'warning' | 'info';
@@ -76,20 +77,23 @@ export function sortAttentionFindings(findings: AttentionFinding[]): AttentionFi
     .map(entry => entry.finding);
 }
 
+/** The texts {@link nameList} joins with ("and 3 more", "a and b"). */
+export type NameListTexts = Pick<Required<CockpitWidgetMessages>, 'kpiCkModelsMoreNames' | 'nameListLast'>;
+
 /**
  * "pool-a, pool-b and 3 more" — names of the affected objects, capped at `max`; `total` counts
- * objects whose names were not fetched.
+ * objects whose names were not fetched. `texts` gives the joining words (English by default).
  */
-export function nameList(names: string[], max = 3, total = names.length): string {
+export function nameList(names: string[], max = 3, total = names.length, texts: NameListTexts = DEFAULT_COCKPIT_WIDGET_MESSAGES): string {
   const shown = names.slice(0, max);
   const rest = Math.max(total, names.length) - shown.length;
   if (rest > 0) {
-    return `${shown.join(', ')} and ${rest} more`;
+    return formatCockpitMessage(texts.kpiCkModelsMoreNames, { names: shown.join(', '), count: rest });
   }
   if (shown.length <= 1) {
     return shown.join('');
   }
-  return `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+  return formatCockpitMessage(texts.nameListLast, { names: shown.slice(0, -1).join(', '), last: shown[shown.length - 1] });
 }
 
 /** "1 pool" / "3 pools". */

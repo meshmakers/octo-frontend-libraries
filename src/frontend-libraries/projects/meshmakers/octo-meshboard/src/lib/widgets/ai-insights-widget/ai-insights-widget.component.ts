@@ -1,13 +1,34 @@
-import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, inject, signal, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AiInsightsWidgetConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { infoCircleIcon, exclamationCircleIcon, checkCircleIcon, xCircleIcon } from '@progress/kendo-svg-icons';
-import { AiInsightsService, AiInsight, AiInsightContext } from './ai-insights.service';
+import {
+  AI_INSIGHTS_I18N_AREA,
+  AiInsight,
+  AiInsightContext,
+  AiInsightsApiError,
+  AiInsightsService,
+  DEFAULT_AI_INSIGHTS_MESSAGES
+} from './ai-insights.service';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the AI insights widget: keys `MM.OCTO_MESHBOARD.AI_INSIGHTS_WIDGET.<member>`. */
+export const AI_INSIGHTS_WIDGET_I18N_AREA = 'AI_INSIGHTS_WIDGET';
+/** English defaults of the AI insights widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_AI_INSIGHTS_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to generate insights',
+  apiError: 'Claude API error: {status}',
+};
+
+type AiInsightsWidgetTextKey = Extract<keyof typeof DEFAULT_AI_INSIGHTS_WIDGET_MESSAGES, string>;
+/** A load error: a text member (with values) or a message shown as sent. */
+type AiInsightsError = WidgetErrorState<AiInsightsWidgetTextKey> | { text: AiInsightsWidgetTextKey; values: Record<string, string> };
 
 @Component({
   selector: 'mm-ai-insights-widget',
@@ -27,8 +48,8 @@ import { AiInsightsService, AiInsight, AiInsightContext } from './ai-insights.se
                 <kendo-svg-icon [icon]="getIcon(insight.severity)" size="medium"></kendo-svg-icon>
               </div>
               <div class="insight-content">
-                <div class="insight-title">{{ insight.title }}</div>
-                <div class="insight-description">{{ insight.description }}</div>
+                <div class="insight-title">{{ insightText(insight.title, insight.titleKey) }}</div>
+                <div class="insight-description">{{ insightText(insight.description, insight.descriptionKey) }}</div>
               </div>
             </div>
           }
@@ -128,12 +149,26 @@ export class AiInsightsWidgetComponent implements DashboardWidget<AiInsightsWidg
 
   @Input() config!: AiInsightsWidgetConfig;
 
+  protected readonly texts: Signal<typeof DEFAULT_AI_INSIGHTS_WIDGET_MESSAGES>;
+  protected readonly insightTexts: Signal<typeof DEFAULT_AI_INSIGHTS_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(AI_INSIGHTS_WIDGET_I18N_AREA, DEFAULT_AI_INSIGHTS_WIDGET_MESSAGES);
+    this.insightTexts = injectMeshBoardTexts(AI_INSIGHTS_I18N_AREA, DEFAULT_AI_INSIGHTS_MESSAGES);
+  }
+
   private readonly _isLoading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<AiInsightsError>(null);
   private readonly _insights = signal<AiInsight[] | null>(null);
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  /** The load error in the current language (a server message as sent). */
+  readonly error = computed(() => {
+    const state = this._error();
+    const text = widgetErrorText(state, this.texts());
+    return text !== null && state !== null && typeof state === 'object' && 'values' in state
+      ? formatMeshBoardMessage(text, state.values) : text;
+  });
   readonly data = this._insights.asReadonly();
   readonly insights = this._insights.asReadonly();
 
@@ -160,6 +195,11 @@ export class AiInsightsWidgetComponent implements DashboardWidget<AiInsightsWidg
 
   refresh(): void {
     this.loadInsights();
+  }
+
+  /** A built-in insight text in the host language; texts from the AI are shown as sent. */
+  protected insightText(text: string, key: AiInsight['titleKey']): string {
+    return key ? this.insightTexts()[key] : text;
   }
 
   protected getIcon(severity: string) {
@@ -191,7 +231,11 @@ export class AiInsightsWidgetComponent implements DashboardWidget<AiInsightsWidg
       const insights = await this.aiService.generateInsights(context);
       this._insights.set(insights);
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : 'Failed to generate insights');
+      if (err instanceof AiInsightsApiError) {
+        this._error.set({ text: 'apiError', values: { status: String(err.status) } });
+      } else {
+        this._error.set(err instanceof Error ? err.message : { text: 'loadFailed' });
+      }
     } finally {
       this._isLoading.set(false);
     }

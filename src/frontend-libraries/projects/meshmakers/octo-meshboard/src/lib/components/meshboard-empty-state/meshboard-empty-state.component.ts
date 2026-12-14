@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, Signal } from '@angular/core';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { plusIcon } from '@progress/kendo-svg-icons';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the empty MeshBoard: keys `MM.OCTO_MESHBOARD.MESHBOARD_EMPTY_STATE.<member>`. */
+export const MESHBOARD_EMPTY_STATE_I18N_AREA = 'MESHBOARD_EMPTY_STATE';
+/** English defaults of the empty MeshBoard texts (mirrored in i18n/en.json). */
+export const DEFAULT_MESHBOARD_EMPTY_STATE_MESSAGES = {
+  title: 'No Widgets',
+  readonlyText: 'This MeshBoard has no widgets yet.',
+  editableText: 'Get started by adding widgets to your MeshBoard.',
+  addFirstWidget: 'Add Your First Widget',
+};
 
 /**
  * Empty state of a MeshBoard without widgets. Editable boards offer
@@ -18,14 +29,14 @@ import { plusIcon } from '@progress/kendo-svg-icons';
     <div class="empty-state">
       <div class="empty-state-content">
         @if (readonly()) {
-          <h3>No Widgets</h3>
-          <p>This MeshBoard has no widgets yet.</p>
+          <h3>{{ texts().title }}</h3>
+          <p>{{ texts().readonlyText }}</p>
         } @else {
           <kendo-svg-icon [icon]="plusIcon" size="xlarge"></kendo-svg-icon>
-          <h3>No Widgets</h3>
-          <p>Get started by adding widgets to your MeshBoard.</p>
+          <h3>{{ texts().title }}</h3>
+          <p>{{ texts().editableText }}</p>
           <button kendoButton type="button" [svgIcon]="plusIcon" (click)="addWidget.emit()" themeColor="primary">
-            Add Your First Widget
+            {{ texts().addFirstWidget }}
           </button>
         }
       </div>
@@ -54,4 +65,9 @@ export class MeshBoardEmptyStateComponent {
   readonly addWidget = output<void>();
 
   protected readonly plusIcon = plusIcon;
+  protected readonly texts: Signal<typeof DEFAULT_MESHBOARD_EMPTY_STATE_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(MESHBOARD_EMPTY_STATE_I18N_AREA, DEFAULT_MESHBOARD_EMPTY_STATE_MESSAGES);
+  }
 }

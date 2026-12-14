@@ -77,20 +77,47 @@ export class RuntimeEntitySelectDataSource implements EntitySelectDataSource<Run
 }
 
 /**
- * Dialog data source for entity selection grid with pagination and search
+ * Column headers of the entity selection grid ({@link RuntimeEntityDialogDataSource}). Every member is
+ * optional: a missing or empty one keeps its English default.
+ */
+export interface RuntimeEntityDialogColumnTexts {
+  name?: string;
+  description?: string;
+  rtId?: string;
+  ckType?: string;
+}
+
+/** English column headers of the entity selection grid. */
+export const DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMN_MESSAGES: Required<RuntimeEntityDialogColumnTexts> = {
+  name: 'Name',
+  description: 'Description',
+  rtId: 'RT-ID',
+  ckType: 'CK Type'
+};
+
+/**
+ * Dialog data source for entity selection grid with pagination and search.
+ *
+ * `columnTexts` gives the column headers in the host language: an object, or a function that is read
+ * each time the grid asks for its columns (so a language switch is picked up). Without it the headers
+ * stay English.
  */
 export class RuntimeEntityDialogDataSource implements EntitySelectDialogDataSource<RuntimeEntityItem> {
   constructor(
     private getEntitiesByCkTypeGQL: GetEntitiesByCkTypeDtoGQL,
-    private ckTypeId: string
+    private ckTypeId: string,
+    private columnTexts?: RuntimeEntityDialogColumnTexts | (() => RuntimeEntityDialogColumnTexts)
   ) {}
 
   getColumns(): ColumnDefinition[] {
+    const given = typeof this.columnTexts === 'function' ? this.columnTexts() : this.columnTexts;
+    const text = (member: keyof RuntimeEntityDialogColumnTexts): string =>
+      given?.[member] || DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMN_MESSAGES[member];
     return [
-      { field: 'rtDisplayName', displayName: 'Name' },
-      { field: 'rtDisplayDescription', displayName: 'Description' },
-      { field: 'rtId', displayName: 'RT-ID' },
-      { field: 'ckTypeId', displayName: 'CK Type' }
+      { field: 'rtDisplayName', displayName: text('name') },
+      { field: 'rtDisplayDescription', displayName: text('description') },
+      { field: 'rtId', displayName: text('rtId') },
+      { field: 'ckTypeId', displayName: text('ckType') }
     ];
   }
 

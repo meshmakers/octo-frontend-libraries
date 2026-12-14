@@ -1,5 +1,13 @@
 import type { ExpressionContext } from '@meshmakers/octo-process-diagrams';
-import { FormulaEvaluator, FormulaValidationResult, rewriteFormula, validateFormula } from './meshboard-formula';
+import {
+  DEFAULT_MESHBOARD_FORMULA_MESSAGES,
+  FormulaEvaluator,
+  FormulaValidationResult,
+  MeshBoardFormulaTexts,
+  rewriteFormula,
+  validateFormula
+} from './meshboard-formula';
+import { formatMeshBoardMessage } from './meshboard-messages';
 
 /**
  * Formula series of charts (AB#7952): a series whose value in each bucket is a formula over the
@@ -82,8 +90,11 @@ function reaches(start: string, target: string, deps: ReadonlyMap<string, string
 }
 
 /** Message of a circular reference, naming the series involved. */
-export function circularReferenceMessage(cyclic: readonly string[]): string {
-  return `Circular reference between series: ${cyclic.join(', ')}`;
+export function circularReferenceMessage(
+  cyclic: readonly string[],
+  texts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
+): string {
+  return formatMeshBoardMessage(texts.circularReference, { keys: cyclic.join(', ') });
 }
 
 /**
@@ -94,12 +105,13 @@ export function circularReferenceMessage(cyclic: readonly string[]): string {
 export function validateSeriesFormulas(
   formulas: readonly SeriesFormula[],
   availableKeys: readonly string[],
-  evaluator: FormulaEvaluator
+  evaluator: FormulaEvaluator,
+  texts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
 ): FormulaValidationResult[] {
-  const results = formulas.map(f => validateFormula(f.formula, availableKeys, evaluator));
+  const results = formulas.map(f => validateFormula(f.formula, availableKeys, evaluator, texts));
   const { cyclic } = orderSeriesFormulas(formulas);
   if (cyclic.length > 0) {
-    const message = circularReferenceMessage(cyclic);
+    const message = circularReferenceMessage(cyclic, texts);
     formulas.forEach((f, i) => {
       if (results[i].valid && cyclic.includes(f.key)) {
         results[i] = { valid: false, error: message, unknownVariables: [] };

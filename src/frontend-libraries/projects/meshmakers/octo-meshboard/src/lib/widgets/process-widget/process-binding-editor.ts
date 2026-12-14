@@ -9,7 +9,37 @@ import {
   ProcessValueAggregate,
   ProcessWidgetBinding
 } from './process-widget-config.model';
-import { mappingBindingName, processBindingConfigError } from './process-widget-bindings';
+import {
+  DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES,
+  ProcessWidgetBindingsTexts,
+  mappingBindingName,
+  processBindingConfigError
+} from './process-widget-bindings';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the Process Widget binding editor helpers: keys `MM.OCTO_MESHBOARD.PROCESS_BINDING_EDITOR.<member>`. */
+export const PROCESS_BINDING_EDITOR_I18N_AREA = 'PROCESS_BINDING_EDITOR';
+/** English defaults of the Process Widget binding editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES = {
+  defaultBindingName: 'Default',
+  enterBindingName: 'Enter a binding name.',
+  nameUsedByOther: 'The name "{name}" is used by another binding.',
+  missingSelector: 'Binding "{name}": selector "{selector}" does not exist on this board — choose another selector or "None".',
+  bindingLabelNamed: 'Binding "{name}"',
+  bindingLabelNumbered: 'Binding {index}',
+  issueLine: '{label}: {message}',
+  issueSentence: '{label}: {message}.',
+  aggregateFirst: 'First row',
+  aggregateSum: 'Sum',
+  aggregateAvg: 'Average',
+  aggregateMin: 'Minimum',
+  aggregateMax: 'Maximum',
+  unknownConnection: 'Connection direction refers to unknown connection \'{connection}\'',
+  unknownConnectionProperty: 'Direction of connection \'{connection}\' refers to unknown property \'{property}\'',
+};
+
+/** The texts of the binding editor helpers (English defaults, or the host language from the caller). */
+export type ProcessBindingEditorTexts = typeof DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES;
 
 /**
  * Pure helpers of the Process Widget binding editor (AB#8025): the binding
@@ -66,8 +96,8 @@ export interface ProcessBindingResultFields {
 }
 
 /** Label of a card header: the implicit legacy binding reads "Default". */
-export function bindingDisplayName(name: string): string {
-  return name === DEFAULT_PROCESS_BINDING_NAME ? 'Default' : name;
+export function bindingDisplayName(name: string, texts: ProcessBindingEditorTexts = DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES): string {
+  return name === DEFAULT_PROCESS_BINDING_NAME ? texts.defaultBindingName : name;
 }
 
 /** Creates the cards from the bindings the widget loads (named bindings or the implicit legacy one). */
@@ -108,20 +138,27 @@ export function bindingFromDraft(draft: ProcessBindingDraft): ProcessWidgetBindi
 }
 
 /** Inline error of a card's name: required, unique within the widget. */
-export function bindingNameError(drafts: readonly ProcessBindingDraft[], draft: ProcessBindingDraft): string | undefined {
+export function bindingNameError(
+  drafts: readonly ProcessBindingDraft[],
+  draft: ProcessBindingDraft,
+  texts: ProcessBindingEditorTexts = DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES
+): string | undefined {
   const name = draft.name.trim();
   if (!name) {
-    return 'Enter a binding name.';
+    return texts.enterBindingName;
   }
   if (drafts.some(d => d.uid !== draft.uid && d.name.trim() === name)) {
-    return `The name "${name}" is used by another binding.`;
+    return formatMeshBoardMessage(texts.nameUsedByOther, { name });
   }
   return undefined;
 }
 
 /** What a card still needs before it can load (e.g. a query), or `undefined`. */
-export function bindingDraftConfigError(draft: ProcessBindingDraft): string | undefined {
-  return processBindingConfigError(bindingFromDraft(draft));
+export function bindingDraftConfigError(
+  draft: ProcessBindingDraft,
+  bindingTexts: ProcessWidgetBindingsTexts = DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES
+): string | undefined {
+  return processBindingConfigError(bindingFromDraft(draft), bindingTexts);
 }
 
 /** `true` when the card follows a selector that is not on the board. */
@@ -130,29 +167,41 @@ export function hasMissingSelector(draft: ProcessBindingDraft, selectorIds: read
 }
 
 /** The message that blocks Save for a card whose selector is not on the board. */
-export function missingSelectorMessage(draft: ProcessBindingDraft): string {
-  return `Binding "${bindingDisplayName(draft.name.trim())}": selector "${draft.entitySelectorId}" does not exist on this board — ` +
-    'choose another selector or "None".';
+export function missingSelectorMessage(
+  draft: ProcessBindingDraft,
+  texts: ProcessBindingEditorTexts = DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES
+): string {
+  return formatMeshBoardMessage(texts.missingSelector, {
+    name: bindingDisplayName(draft.name.trim(), texts),
+    selector: draft.entitySelectorId ?? ''
+  });
 }
 
 /**
  * Every message that blocks Save, one per problem: missing or duplicate names,
  * selectors that are not on the board, and cards that cannot load yet.
  */
-export function bindingDraftIssues(drafts: readonly ProcessBindingDraft[], selectorIds: readonly string[]): string[] {
+export function bindingDraftIssues(
+  drafts: readonly ProcessBindingDraft[],
+  selectorIds: readonly string[],
+  texts: ProcessBindingEditorTexts = DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES,
+  bindingTexts: ProcessWidgetBindingsTexts = DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES
+): string[] {
   const issues: string[] = [];
   drafts.forEach((draft, index) => {
-    const label = draft.name.trim() ? `Binding "${bindingDisplayName(draft.name.trim())}"` : `Binding ${index + 1}`;
-    const nameError = bindingNameError(drafts, draft);
+    const label = draft.name.trim()
+      ? formatMeshBoardMessage(texts.bindingLabelNamed, { name: bindingDisplayName(draft.name.trim(), texts) })
+      : formatMeshBoardMessage(texts.bindingLabelNumbered, { index: index + 1 });
+    const nameError = bindingNameError(drafts, draft, texts);
     if (nameError) {
-      issues.push(`${label}: ${nameError}`);
+      issues.push(formatMeshBoardMessage(texts.issueLine, { label, message: nameError }));
     }
     if (hasMissingSelector(draft, selectorIds)) {
-      issues.push(missingSelectorMessage(draft));
+      issues.push(missingSelectorMessage(draft, texts));
     }
-    const configError = bindingDraftConfigError(draft);
+    const configError = bindingDraftConfigError(draft, bindingTexts);
     if (configError) {
-      issues.push(`${label}: ${configError}.`);
+      issues.push(formatMeshBoardMessage(texts.issueSentence, { label, message: configError }));
     }
   });
   return issues;
@@ -215,14 +264,21 @@ export function withAggregate(mapping: DiagramPropertyMapping, aggregate: Proces
   return aggregate === 'first' ? rest : { ...rest, aggregate };
 }
 
-/** Options of the Aggregate column, in wireframe order. */
-export const PROCESS_AGGREGATE_OPTIONS: readonly { value: ProcessValueAggregate; label: string }[] = [
-  { value: 'first', label: 'First row' },
-  { value: 'sum', label: 'Sum' },
-  { value: 'avg', label: 'Average' },
-  { value: 'min', label: 'Minimum' },
-  { value: 'max', label: 'Maximum' }
-];
+/** Options of the Aggregate column, in wireframe order, labelled in the language of `texts`. */
+export function processAggregateOptions(
+  texts: ProcessBindingEditorTexts = DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES
+): { value: ProcessValueAggregate; label: string }[] {
+  return [
+    { value: 'first', label: texts.aggregateFirst },
+    { value: 'sum', label: texts.aggregateSum },
+    { value: 'avg', label: texts.aggregateAvg },
+    { value: 'min', label: texts.aggregateMin },
+    { value: 'max', label: texts.aggregateMax }
+  ];
+}
+
+/** Options of the Aggregate column with the English labels. */
+export const PROCESS_AGGREGATE_OPTIONS: readonly { value: ProcessValueAggregate; label: string }[] = processAggregateOptions();
 
 /**
  * `true` when the Aggregate column is fixed to "First row": a non-`number`
@@ -371,7 +427,8 @@ export function applyConnectionDirections(
 /** Problems of `connectionDirections` against the diagram (unknown connection or property). */
 export function connectionDirectionIssues(
   diagram: ProcessDiagramConfig,
-  directions: readonly ProcessConnectionDirection[] | undefined
+  directions: readonly ProcessConnectionDirection[] | undefined,
+  texts: ProcessBindingEditorTexts = DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES
 ): string[] {
   if (!directions || directions.length === 0) {
     return [];
@@ -381,9 +438,9 @@ export function connectionDirectionIssues(
   const issues: string[] = [];
   for (const d of directions) {
     if (!connectionIds.has(d.connectionId)) {
-      issues.push(`Connection direction refers to unknown connection '${d.connectionId}'`);
+      issues.push(formatMeshBoardMessage(texts.unknownConnection, { connection: d.connectionId }));
     } else if (!propertyIds.has(d.propertyId)) {
-      issues.push(`Direction of connection '${d.connectionId}' refers to unknown property '${d.propertyId}'`);
+      issues.push(formatMeshBoardMessage(texts.unknownConnectionProperty, { connection: d.connectionId, property: d.propertyId }));
     }
   }
   return issues;

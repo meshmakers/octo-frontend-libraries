@@ -1,7 +1,7 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AlertListWidgetConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
@@ -11,6 +11,15 @@ import { AlertItem, getAlertSeverityColor, getAlertSeverityIcon, getAlertSeverit
 import { FieldFilterOperatorsDto, SortOrdersDto } from '@meshmakers/octo-services';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { formatInstant } from '../../utils/meshboard-datetime';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the alert list widget: keys `MM.OCTO_MESHBOARD.ALERT_LIST_WIDGET.<member>`. */
+export const ALERT_LIST_WIDGET_I18N_AREA = 'ALERT_LIST_WIDGET';
+/** English defaults of the alert list widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_ALERT_LIST_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load alerts',
+  noAlerts: 'No active alerts',
+};
 
 @Component({
   selector: 'mm-alert-list-widget',
@@ -37,7 +46,7 @@ import { formatInstant } from '../../utils/meshboard-datetime';
             </div>
           }
           @if (!isLoading() && items().length === 0) {
-            <div class="empty-message">No active alerts</div>
+            <div class="empty-message">{{ texts().noAlerts }}</div>
           }
         </div>
       }
@@ -126,19 +135,24 @@ import { formatInstant } from '../../utils/meshboard-datetime';
   `]
 })
 export class AlertListWidgetComponent implements DashboardWidget<AlertListWidgetConfig, AlertItem[]>, OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_ALERT_LIST_WIDGET_MESSAGES>;
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly stateService = inject(MeshBoardStateService);
 
   @Input() config!: AlertListWidgetConfig;
 
   private readonly _isLoading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_ALERT_LIST_WIDGET_MESSAGES, string>>>(null);
   private readonly _items = signal<AlertItem[]>([]);
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly data = this._items.asReadonly();
   readonly items = this._items.asReadonly();
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ALERT_LIST_WIDGET_I18N_AREA, DEFAULT_ALERT_LIST_WIDGET_MESSAGES);
+  }
 
   isNotConfigured(): boolean {
     return false;
@@ -220,7 +234,7 @@ export class AlertListWidgetComponent implements DashboardWidget<AlertListWidget
 
       this._items.set(items);
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : 'Failed to load alerts');
+      this._error.set(err instanceof Error ? err.message : { text: 'loadFailed' });
     } finally {
       this._isLoading.set(false);
     }

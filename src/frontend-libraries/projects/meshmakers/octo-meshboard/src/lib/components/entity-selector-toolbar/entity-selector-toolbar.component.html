@@ -7,7 +7,7 @@
           [dataSource]="getDataSource(selector)"
           [dialogDataSource]="getDialogDataSource(selector)"
           [initialDisplayValue]="selector.selectedDisplayName"
-          [placeholder]="'Select ' + selector.label + '...'"
+          [placeholder]="fill(texts().placeholder, { label: selector.label })"
           [dialogTitle]="getDialogTitle(selector)"
           [messages]="getMessages(selector)"
           (entitySelected)="onEntitySelected(selector.id, $event)"

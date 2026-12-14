@@ -79,6 +79,7 @@ export class CockpitDataFlowExecutionsService {
       }
       const firstPageAfter = children.pageInfo.endCursor;
       if (!firstPageAfter) {
+        // i18n-raw-ok: internal error, only logged; the tile shows its own translated text
         throw new Error('Cockpit data flows: a flow announced more pipelines but sent no cursor; the count would be incomplete.');
       }
       const rest = await readAllPages(async after => {
@@ -89,6 +90,7 @@ export class CockpitDataFlowExecutionsService {
         const next = page.data?.runtime?.systemCommunicationDataFlow?.items?.[0]?.children;
         if (!next) {
           // readAllPages reads a missing first connection as empty; here its first page is the flow's second page.
+          // i18n-raw-ok: internal error, only logged; the tile shows its own translated text
           throw new Error('Cockpit data flows: a follow-up page of pipelines has no connection; the count would be incomplete.');
         }
         return next;

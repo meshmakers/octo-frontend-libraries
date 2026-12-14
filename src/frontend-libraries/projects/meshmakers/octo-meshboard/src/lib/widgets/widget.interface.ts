@@ -41,3 +41,21 @@ export type EntityWidget = DashboardWidget<AnyWidgetConfig, RuntimeEntityData>;
  * Type for widgets that display multiple entities.
  */
 export type EntityListWidget = DashboardWidget<AnyWidgetConfig, RuntimeEntityData[]>;
+
+/**
+ * The error state of a widget: a server or exception message (shown as sent), or a member of the
+ * widget's text table, so the text follows a language switch. `null` = no error.
+ */
+export type WidgetErrorState<K extends string = string> = string | { text: K } | null;
+
+/** The text of a {@link WidgetErrorState} in the current language (`texts` = the widget's text table). */
+export function widgetErrorText<T extends object>(state: WidgetErrorState<Extract<keyof T, string>>, texts: T): string | null {
+  if (state === null) {
+    return null;
+  }
+  if (typeof state === 'string') {
+    return state;
+  }
+  const text = (texts as Record<string, unknown>)[state.text];
+  return typeof text === 'string' ? text : state.text;
+}

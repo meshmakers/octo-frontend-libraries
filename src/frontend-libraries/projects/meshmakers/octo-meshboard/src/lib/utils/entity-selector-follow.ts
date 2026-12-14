@@ -1,4 +1,16 @@
 import type { EntitySelectorConfig } from '../models/meshboard.models';
+import { formatMeshBoardMessage } from './meshboard-messages';
+
+/** Translation area of the leader/follower texts: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_FOLLOW.<member>`. */
+export const ENTITY_SELECTOR_FOLLOW_I18N_AREA = 'ENTITY_SELECTOR_FOLLOW';
+/** English defaults of the leader/follower texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES = {
+  listAnd: '{list} and {last}',
+  errorSelf: 'A selector cannot follow itself.',
+  errorFollowed: 'Followed by {labels} — a selector that is followed cannot follow another one.',
+  errorUnknownLeader: 'The leader \'{name}\' does not exist — pick another leader or none.',
+  errorLeaderFollows: 'The leader \'{name}\' follows another selector — pick another leader or none.',
+};
 
 /**
  * Leader/follower entity selectors (AB#7722).
@@ -114,33 +126,37 @@ export function effectiveSelector(
 export function followValidationError(
   selectors: readonly EntitySelectorConfig[],
   selectorId: string,
-  followsSelectorId: string | undefined
+  followsSelectorId: string | undefined,
+  texts: typeof DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES = DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES
 ): string | null {
   if (!followsSelectorId) {
     return null;
   }
   if (followsSelectorId === selectorId) {
-    return 'A selector cannot follow itself.';
+    return texts.errorSelf;
   }
   const followedBy = selectorsFollowing(selectors, selectorId);
   if (followedBy.length > 0) {
-    return `Followed by ${labelList(followedBy)} — a selector that is followed cannot follow another one.`;
+    return formatMeshBoardMessage(texts.errorFollowed, { labels: labelList(followedBy, texts) });
   }
   const leader = selectors.find(s => s.id === followsSelectorId);
   if (!leader) {
-    return `The leader '${followsSelectorId}' does not exist — pick another leader or none.`;
+    return formatMeshBoardMessage(texts.errorUnknownLeader, { name: followsSelectorId });
   }
   if (isFollowerSelector(leader)) {
-    return `The leader '${leader.label || leader.id}' follows another selector — pick another leader or none.`;
+    return formatMeshBoardMessage(texts.errorLeaderFollows, { name: leader.label || leader.id });
   }
   return null;
 }
 
-/** "A, B and C" from the selectors' labels (falling back to their ids). */
-export function labelList(selectors: readonly EntitySelectorConfig[]): string {
+/** "A, B and C" from the selectors' labels (falling back to their ids); "and" in the language of `texts`. */
+export function labelList(
+  selectors: readonly EntitySelectorConfig[],
+  texts: Pick<typeof DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES, 'listAnd'> = DEFAULT_ENTITY_SELECTOR_FOLLOW_MESSAGES
+): string {
   const labels = selectors.map(s => s.label || s.id);
   if (labels.length <= 1) {
     return labels.join('');
   }
-  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
+  return formatMeshBoardMessage(texts.listAnd, { list: labels.slice(0, -1).join(', '), last: labels[labels.length - 1] });
 }

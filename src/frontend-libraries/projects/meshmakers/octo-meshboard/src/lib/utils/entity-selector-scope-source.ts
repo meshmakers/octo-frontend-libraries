@@ -5,6 +5,19 @@ import type { GetEntitiesByCkTypeDtoGQL } from '../graphQL/getEntitiesByCkType';
 import { isFollowerSelector } from './entity-selector-follow';
 import { scopePlan, type NormalizedScopeHop } from './entity-selector-scope-path';
 import type { EntitySelectorScopeState } from './stream-data-scope';
+import { formatMeshBoardMessage } from './meshboard-messages';
+
+/** Translation area of the dependent picker texts: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_PICKER_SCOPE.<member>`. */
+export const ENTITY_SELECTOR_PICKER_SCOPE_I18N_AREA = 'ENTITY_SELECTOR_PICKER_SCOPE';
+/**
+ * English defaults of the dependent picker texts (mirrored in i18n/en.json). `{label}` is the
+ * selector's label, `{leader}` the leader's display name.
+ */
+export const DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES = {
+  entityFallback: 'entity',
+  empty: 'No {label} in {leader}.',
+  failed: 'Could not load the {label} of {leader}.',
+};
 
 /**
  * Dependent entity selectors (AB#7915).
@@ -57,30 +70,32 @@ export function resolveScopeSource(
     ({ kind: 'invalid', problem, leaderId, reason });
 
   if (isFollowerSelector(selector)) {
+    // i18n-raw-ok: reasons are log text; the editor shows its own translated messages
     return invalid('follower', 'the selector follows another selector and has no picker');
   }
   if (!leaderId || leaderId === selector.id) {
     return leaderId
-      ? invalid('self', 'the leader is the selector itself')
-      : invalid('unknown', 'no leader selector is set');
+      ? invalid('self', 'the leader is the selector itself') // i18n-raw-ok: log text
+      : invalid('unknown', 'no leader selector is set'); // i18n-raw-ok: log text
   }
   const leader = selectors.find(s => s.id === leaderId);
   if (!leader) {
-    return invalid('unknown', `the leader '${leaderId}' does not exist`);
+    return invalid('unknown', `the leader '${leaderId}' does not exist`); // i18n-raw-ok: log text
   }
   if (isFollowerSelector(leader)) {
-    return invalid('leaderFollower', `the leader '${leaderId}' follows another selector`);
+    return invalid('leaderFollower', `the leader '${leaderId}' follows another selector`); // i18n-raw-ok: log text
   }
   if (hasScopeSource(leader)) {
-    return invalid('leaderDependent', `the leader '${leaderId}' depends on another selector`);
+    return invalid('leaderDependent', `the leader '${leaderId}' depends on another selector`); // i18n-raw-ok: log text
   }
   const path = Array.isArray(source.path) ? source.path : [];
   if (path.length === 0) {
-    return invalid('path', `the path needs 1 to ${MAX_SCOPE_HOPS} hops`);
+    return invalid('path', `the path needs 1 to ${MAX_SCOPE_HOPS} hops`); // i18n-raw-ok: log text
   }
   // The path validation of AB#7723 (hop count, role and target per hop).
   const plan = scopePlan({ path });
   if (plan.kind !== 'path') {
+    // i18n-raw-ok: log text
     return invalid('path', plan.kind === 'invalid' ? plan.reason : `the path needs 1 to ${MAX_SCOPE_HOPS} hops`);
   }
   return { kind: 'source', leader, hops: plan.hops };
@@ -155,13 +170,21 @@ export function leaderDisplayName(
 }
 
 /** Empty-list text when the leader's pick reaches nothing of this type (wording agreed with the Studio PO). */
-export function pickerScopeEmptyMessage(label: string, leaderName: string): string {
-  return `No ${label || 'entity'} in ${leaderName}.`;
+export function pickerScopeEmptyMessage(
+  label: string,
+  leaderName: string,
+  texts: typeof DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES = DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES
+): string {
+  return formatMeshBoardMessage(texts.empty, { label: label || texts.entityFallback, leader: leaderName });
 }
 
 /** Text when the picker scope could not be resolved (wording agreed with the Studio PO). */
-export function pickerScopeFailedMessage(label: string, leaderName: string): string {
-  return `Could not load the ${label || 'entity'} of ${leaderName}.`;
+export function pickerScopeFailedMessage(
+  label: string,
+  leaderName: string,
+  texts: typeof DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES = DEFAULT_ENTITY_SELECTOR_PICKER_SCOPE_MESSAGES
+): string {
+  return formatMeshBoardMessage(texts.failed, { label: label || texts.entityFallback, leader: leaderName });
 }
 
 

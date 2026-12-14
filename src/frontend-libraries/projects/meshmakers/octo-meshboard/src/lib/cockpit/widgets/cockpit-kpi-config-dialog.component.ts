@@ -1,9 +1,20 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, Signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the cockpit KPI config dialog: keys `MM.OCTO_MESHBOARD.COCKPIT_KPI_CONFIG.<member>`. */
+export const COCKPIT_KPI_CONFIG_I18N_AREA = 'COCKPIT_KPI_CONFIG';
+/** English defaults of the cockpit KPI config dialog (mirrored in i18n/en.json). */
+export const DEFAULT_COCKPIT_KPI_CONFIG_MESSAGES = {
+  showDetail: 'Show the detail line (e.g. hibernated, edge / local, not deployed)',
+  showSparkline: 'Show the hourly sparkline',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /** Result of the cockpit KPI config dialog. */
 export interface CockpitKpiConfigResult extends WidgetConfigResult {
@@ -30,18 +41,18 @@ export interface CockpitKpiConfigResult extends WidgetConfigResult {
         }
         <label class="choice">
           <input type="checkbox" kendoCheckBox [(ngModel)]="showDetail" />
-          Show the detail line (e.g. hibernated, edge / local, not deployed)
+          {{ texts().showDetail }}
         </label>
         @if (supportsSparkline) {
           <label class="choice">
             <input type="checkbox" kendoCheckBox [(ngModel)]="showSparkline" />
-            Show the hourly sparkline
+            {{ texts().showSparkline }}
           </label>
         }
       </div>
       <div class="mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
-        <button kendoButton themeColor="primary" (click)="onSave()">Save</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
+        <button kendoButton themeColor="primary" (click)="onSave()">{{ texts().save }}</button>
       </div>
     </div>
   `,
@@ -63,6 +74,12 @@ export class CockpitKpiConfigDialogComponent implements OnInit {
 
   showDetail = true;
   showSparkline = true;
+
+  protected readonly texts: Signal<typeof DEFAULT_COCKPIT_KPI_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(COCKPIT_KPI_CONFIG_I18N_AREA, DEFAULT_COCKPIT_KPI_CONFIG_MESSAGES);
+  }
 
   ngOnInit(): void {
     this.showDetail = this.initialShowDetail !== false;

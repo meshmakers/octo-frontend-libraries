@@ -11,23 +11,23 @@
     <div class="model-unavailable">
       <div class="message-card">
         <kendo-svg-icon [icon]="xIcon" size="xlarge"></kendo-svg-icon>
-        <h2>MeshBoard Not Available</h2>
-        <p>The MeshBoard feature requires the CK model 'System.UI' version 1.0.1 or higher.</p>
-        <p>Please install the required model in your tenant to use this feature.</p>
+        <h2>{{ texts().notAvailableTitle }}</h2>
+        <p>{{ texts().notAvailableModel }}</p>
+        <p>{{ texts().notAvailableInstall }}</p>
       </div>
     </div>
   } @else if (notFoundError()) {
     <div class="model-unavailable">
       <div class="message-card">
         <kendo-svg-icon [icon]="xIcon" size="xlarge"></kendo-svg-icon>
-        <h2>MeshBoard Not Found</h2>
+        <h2>{{ texts().notFoundTitle }}</h2>
         <p>{{ notFoundError() }}</p>
-        <p>To create a MeshBoard with a Well-Known Name:</p>
+        <p>{{ texts().notFoundHowTo }}</p>
         <ol>
-          <li>Go to the <a [routerLink]="meshBoardPageLink()">MeshBoard</a> page</li>
-          <li>Open Settings</li>
-          <li>Set the "Well-Known Name" field</li>
-          <li>Save the MeshBoard</li>
+          <li>{{ texts().notFoundStepPageBefore }} <a [routerLink]="meshBoardPageLink()">{{ texts().notFoundStepPageLink }}</a> {{ texts().notFoundStepPageAfter }}</li>
+          <li>{{ texts().notFoundStepSettings }}</li>
+          <li>{{ texts().notFoundStepWellKnownName }}</li>
+          <li>{{ texts().notFoundStepSave }}</li>
         </ol>
       </div>
     </div>
@@ -94,8 +94,8 @@
               kendoButton
               [svgIcon]="gridLayoutIcon"
               (click)="openManager()"
-              title="Manage MeshBoards"
-              aria-label="Manage MeshBoards"
+              [title]="texts().manageMeshBoards"
+              [attr.aria-label]="texts().manageMeshBoards"
               fillMode="flat">
             </button>
 
@@ -104,8 +104,8 @@
               kendoButton
               [svgIcon]="gearIcon"
               (click)="openSettings()"
-              title="MeshBoard Settings"
-              aria-label="MeshBoard Settings"
+              [title]="texts().meshBoardSettings"
+              [attr.aria-label]="texts().meshBoardSettings"
               fillMode="flat">
             </button>
           }
@@ -127,8 +127,8 @@
                 kendoButton
                 [svgIcon]="pencilIcon"
                 (click)="toggleEditMode()"
-                title="Enter Edit Mode"
-                aria-label="Enter Edit Mode"
+                [title]="texts().enterEditMode"
+                [attr.aria-label]="texts().enterEditMode"
                 fillMode="flat">
               </button>
             } @else {
@@ -136,8 +136,8 @@
                 kendoButton
                 [svgIcon]="xIcon"
                 (click)="cancelEdit()"
-                title="Cancel Edit Mode"
-                aria-label="Cancel Edit Mode"
+                [title]="texts().cancelEditMode"
+                [attr.aria-label]="texts().cancelEditMode"
                 fillMode="flat">
               </button>
             }
@@ -147,9 +147,9 @@
               kendoButton
               [svgIcon]="plusIcon"
               (click)="openAddWidget()"
-              title="Add Widget"
+              [title]="texts().addWidget"
               themeColor="primary">
-              Add Widget
+              {{ texts().addWidget }}
             </button>
 
             <!-- Save Button (with text) -->
@@ -159,9 +159,9 @@
                 [svgIcon]="saveIcon"
                 (click)="save()"
                 [disabled]="isSaving()"
-                title="Save MeshBoard"
+                [title]="texts().saveMeshBoard"
                 themeColor="primary">
-                {{ isSaving() ? 'Saving...' : 'Save' }}
+                {{ isSaving() ? texts().saving : texts().save }}
               </button>
             }
           }
@@ -174,11 +174,11 @@
       <div class="entity-selector-hint">
         <kendo-svg-icon [icon]="infoCircleIcon" size="medium"></kendo-svg-icon>
         <span>
-          Please select
+          {{ texts().selectHintBefore }}
           @for (selector of unselectedToolbarSelectors(); track selector.id; let last = $last) {
             <strong>{{ selector.label }}</strong>@if (!last) {, }
           }
-          to display dashboard data.
+          {{ texts().selectHintAfter }}
         </span>
       </div>
     }
@@ -186,7 +186,7 @@
     <!-- Variable Resolution Errors -->
     @if (variableResolutionErrors().length > 0) {
       <div class="variable-resolution-errors">
-        <strong>Variable resolution errors:</strong>
+        <strong>{{ texts().variableResolutionErrors }}</strong>
         @for (error of variableResolutionErrors(); track error.variableName) {
           <span class="error-item">{{ error.variableName }}: {{ error.message }}</span>
         }
@@ -213,7 +213,7 @@
 
     <!-- Banner Zone: widgets placed in the banner stack above the grid -->
     @if (isEditMode()) {
-      <div class="zone-label banner-zone-label">Banner Zone</div>
+      <div class="zone-label banner-zone-label">{{ texts().bannerZone }}</div>
     }
     @for (widget of bannerWidgets(); track trackByWidgetId($index, widget); let first = $first; let last = $last) {
       <div class="banner-zone-item" [class.banner-edit]="isEditMode()">
@@ -228,8 +228,8 @@
                 fillMode="flat"
                 size="small"
                 [disabled]="first"
-                title="Move up"
-                [attr.aria-label]="'Move up ' + widgetTitle(widget)">
+                [title]="texts().moveUp"
+                [attr.aria-label]="widgetActionLabel(texts().moveUpWidget, widget)">
               </button>
               <button
                 kendoButton
@@ -238,8 +238,8 @@
                 fillMode="flat"
                 size="small"
                 [disabled]="last"
-                title="Move down"
-                [attr.aria-label]="'Move down ' + widgetTitle(widget)">
+                [title]="texts().moveDown"
+                [attr.aria-label]="widgetActionLabel(texts().moveDownWidget, widget)">
               </button>
               @if (supportsConfiguration(widget)) {
                 <button
@@ -250,8 +250,8 @@
                   size="small"
                   class="config-widget-btn"
                   [class.needs-config]="isWidgetUnconfigured(widget)"
-                  [title]="isWidgetUnconfigured(widget) ? 'Configure data source (required)' : 'Configure data source'"
-                  [attr.aria-label]="(isWidgetUnconfigured(widget) ? 'Configure data source (required) ' : 'Configure data source ') + widgetTitle(widget)">
+                  [title]="isWidgetUnconfigured(widget) ? texts().configureDataSourceRequired : texts().configureDataSource"
+                  [attr.aria-label]="widgetActionLabel(isWidgetUnconfigured(widget) ? texts().configureDataSourceRequiredWidget : texts().configureDataSourceWidget, widget)">
                 </button>
               }
               <button
@@ -261,8 +261,8 @@
                 fillMode="flat"
                 size="small"
                 class="edit-widget-btn"
-                title="Edit widget"
-                [attr.aria-label]="'Edit widget ' + widgetTitle(widget)">
+                [title]="texts().editWidget"
+                [attr.aria-label]="widgetActionLabel(texts().editWidgetWidget, widget)">
               </button>
               <button
                 kendoButton
@@ -272,8 +272,8 @@
                 themeColor="error"
                 size="small"
                 class="remove-widget-btn"
-                title="Delete widget"
-                [attr.aria-label]="'Delete widget ' + widgetTitle(widget)">
+                [title]="texts().deleteWidget"
+                [attr.aria-label]="widgetActionLabel(texts().deleteWidgetWidget, widget)">
               </button>
             </div>
           </div>
@@ -286,7 +286,7 @@
 
     <!-- MeshBoard Grid -->
     @if (isEditMode()) {
-      <div class="zone-label grid-zone-label">Grid Zone</div>
+      <div class="zone-label grid-zone-label">{{ texts().gridZone }}</div>
     }
     @if (hasGridWidgets()) {
       <kendo-tilelayout
@@ -326,7 +326,7 @@
                     <mm-time-shift-caption [widget]="widget"></mm-time-shift-caption>
                   </div>
                   @if (isWidgetUnconfigured(widget)) {
-                    <span class="unconfigured-badge" title="Widget needs configuration">!</span>
+                    <span class="unconfigured-badge" [title]="texts().widgetNeedsConfiguration">!</span>
                   }
                 } @else if (hasTimeShiftCaption(widget)) {
                   <div class="widget-title-block">
@@ -344,8 +344,8 @@
                         size="small"
                         class="config-widget-btn"
                         [class.needs-config]="isWidgetUnconfigured(widget)"
-                        [title]="isWidgetUnconfigured(widget) ? 'Configure data source (required)' : 'Configure data source'"
-                  [attr.aria-label]="(isWidgetUnconfigured(widget) ? 'Configure data source (required) ' : 'Configure data source ') + widgetTitle(widget)">
+                        [title]="isWidgetUnconfigured(widget) ? texts().configureDataSourceRequired : texts().configureDataSource"
+                  [attr.aria-label]="widgetActionLabel(isWidgetUnconfigured(widget) ? texts().configureDataSourceRequiredWidget : texts().configureDataSourceWidget, widget)">
                       </button>
                     }
                     <button
@@ -355,8 +355,8 @@
                       fillMode="flat"
                       size="small"
                       class="edit-widget-btn"
-                      title="Edit position"
-                      [attr.aria-label]="'Edit position ' + widgetTitle(widget)">
+                      [title]="texts().editPosition"
+                      [attr.aria-label]="widgetActionLabel(texts().editPositionWidget, widget)">
                     </button>
                     <button
                       kendoButton
@@ -365,8 +365,8 @@
                       fillMode="flat"
                       size="small"
                       class="duplicate-widget-btn"
-                      title="Duplicate widget"
-                      [attr.aria-label]="'Duplicate widget ' + widgetTitle(widget)">
+                      [title]="texts().duplicateWidget"
+                      [attr.aria-label]="widgetActionLabel(texts().duplicateWidgetWidget, widget)">
                     </button>
                     <button
                       kendoButton
@@ -376,8 +376,8 @@
                       themeColor="error"
                       size="small"
                       class="remove-widget-btn"
-                      title="Delete widget"
-                [attr.aria-label]="'Delete widget ' + widgetTitle(widget)">
+                      [title]="texts().deleteWidget"
+                      [attr.aria-label]="widgetActionLabel(texts().deleteWidgetWidget, widget)">
                     </button>
                   </div>
                 }
@@ -388,7 +388,7 @@
                 <ng-container *ngComponentOutlet="componentType; inputs: { config: widget }"></ng-container>
               } @else {
                 <div class="widget-error">
-                  <p>Unknown widget type: {{ widget.type }}</p>
+                  <p>{{ formatText(texts().unknownWidgetType, { type: widget.type }) }}</p>
                 </div>
               }
             </kendo-tilelayout-item-body>

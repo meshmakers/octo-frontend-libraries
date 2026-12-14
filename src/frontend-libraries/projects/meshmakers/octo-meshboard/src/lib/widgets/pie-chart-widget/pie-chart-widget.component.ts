@@ -1,7 +1,7 @@
-import { Component, Input, OnInit, OnChanges, OnDestroy, AfterViewInit, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy, ElementRef, NgZone } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, OnDestroy, AfterViewInit, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy, ElementRef, NgZone, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ChartValueLabels, PieChartWidgetConfig, PersistentQueryDataSource, ConstructionKitQueryDataSource, WidgetFilterConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { ChartsModule } from '@progress/kendo-angular-charts';
@@ -17,6 +17,21 @@ import { categoryStatus, chartSeriesColors, humanizeCategory, resolveChartColor,
 import { injectChartTheme } from '../../utils/chart-theme';
 import { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel } from '../../utils/meshboard-labels';
 import { configuredValueLabel, resolveChartValueLabels } from '../../utils/chart-value-labels';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the pie chart widget: keys `MM.OCTO_MESHBOARD.PIE_CHART_WIDGET.<member>`. */
+export const PIE_CHART_WIDGET_I18N_AREA = 'PIE_CHART_WIDGET';
+/** English defaults of the pie chart widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_PIE_CHART_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+  unsupportedDataSource: "Data source type '{type}' is not supported",
+  fieldsNotFound: 'Configured fields not found in query result',
+};
+
+type PieChartTextKey = Extract<keyof typeof DEFAULT_PIE_CHART_WIDGET_MESSAGES, string>;
+/** A load error: a text member, optionally with placeholder values, or a server message. */
+type PieChartError = WidgetErrorState<PieChartTextKey> | { text: PieChartTextKey; values: Record<string, string> };
 
 /**
  * Data item for the pie chart
@@ -201,14 +216,16 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
    * legend and labels are resolved again then (Kendo keeps the load-time theme otherwise).
    */
   protected readonly chartTheme = injectChartTheme();
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<PieChartError>(null);
 
   readonly isLoading = this._isLoading.asReadonly();
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
   private readonly widgetText: WidgetTextResolver;
+  protected readonly texts: Signal<typeof DEFAULT_PIE_CHART_WIDGET_MESSAGES>;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(PIE_CHART_WIDGET_I18N_AREA, DEFAULT_PIE_CHART_WIDGET_MESSAGES);
     this.hostLanguage = injectMeshBoardLanguage();
     this.widgetText = createWidgetTextResolver(this.hostLanguage);
   }
@@ -219,7 +236,13 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
     const categoryLabels = this.resolvedCategoryLabels();
     return this._rawData().map((item, index) => this.toItem(item.category, item.value, index, palette, categoryLabels));
   }, { equal: sameChartItems });
-  readonly error = this._error.asReadonly();
+  /** The load error in the current language. */
+  readonly error = computed(() => {
+    const state = this._error();
+    const text = widgetErrorText(state, this.texts());
+    return text !== null && state !== null && typeof state === 'object' && 'values' in state
+      ? formatMeshBoardMessage(text, state.values) : text;
+  });
 
   readonly data = computed(() => this.chartData());
 
@@ -425,12 +448,12 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
       } else if (dataSource.type === 'persistentQuery') {
         await this.loadPersistentQueryData(dataSource as PersistentQueryDataSource);
       } else {
-        this._error.set(`Data source type '${dataSource.type}' is not supported`);
+        this._error.set({ text: 'unsupportedDataSource', values: { type: String(dataSource.type) } });
         this._isLoading.set(false);
       }
     } catch (err) {
       console.error('Error loading Pie Chart data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._isLoading.set(false);
     }
   }
@@ -494,7 +517,7 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
     const valueFieldPresent = columnPaths.some(p => matchesAttributePath(p, this.config.valueField));
 
     if (!categoryFieldPresent || !valueFieldPresent) {
-      this._error.set('Configured fields not found in query result');
+      this._error.set({ text: 'fieldsNotFound' });
       this._isLoading.set(false);
       return;
     }

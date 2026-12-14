@@ -3,6 +3,18 @@ import type { EntitySelectorConfig, MeshBoardVariable } from '../models/meshboar
 import type { GetEntitiesByCkTypeDtoGQL } from '../graphQL/getEntitiesByCkType';
 import { isFollowerSelector } from './entity-selector-follow';
 import type { MeshBoardVariableService } from '../services/meshboard-variable.service';
+import { formatMeshBoardMessage } from './meshboard-messages';
+
+/** Translation area of the filtered picker texts: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_FILTER.<member>`. */
+export const ENTITY_SELECTOR_FILTER_I18N_AREA = 'ENTITY_SELECTOR_FILTER';
+/** English defaults of the filtered picker texts (mirrored in i18n/en.json). `{label}` is the selector's label. */
+export const DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES = {
+  entityFallback: 'entity',
+  noEntitiesFound: 'No {label} found.',
+  filterSentence: 'This board only lists {label} that match its filter.',
+  unresolvedVariables: 'The filter uses {variables}, which has no value yet.',
+  dialogTitleFiltered: 'Select {label} (filtered)',
+};
 
 /**
  * Picker filter of an entity selector (AB#7724).
@@ -89,25 +101,35 @@ export function unresolvedFilterVariables(filters: FieldFilterDto[] | undefined)
  * the search alone may have found nothing, so it names the filter as a
  * possible reason without claiming it is the reason.
  */
-export function filteredNoEntitiesMessage(label: string, unresolvedVariables: string[] = []): string {
-  const name = label || 'entity';
-  const base = `No ${name} found. ${pickerFilterSentence(name)}`;
+export function filteredNoEntitiesMessage(
+  label: string,
+  unresolvedVariables: string[] = [],
+  texts: typeof DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES = DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES
+): string {
+  const name = label || texts.entityFallback;
+  const base = `${formatMeshBoardMessage(texts.noEntitiesFound, { label: name })} ${pickerFilterSentence(name, texts)}`;
   if (unresolvedVariables.length === 0) {
     return base;
   }
   const vars = unresolvedVariables.map(v => `$${v}`).join(', ');
-  return `${base} The filter uses ${vars}, which has no value yet.`;
+  return `${base} ${formatMeshBoardMessage(texts.unresolvedVariables, { variables: vars })}`;
 }
 
 /**
  * The sentence that names the filter as a possible reason for an empty list;
  * also appended to the empty text of a dependent picker (AB#7915).
  */
-export function pickerFilterSentence(label: string): string {
-  return `This board only lists ${label || 'entity'} that match its filter.`;
+export function pickerFilterSentence(
+  label: string,
+  texts: typeof DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES = DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES
+): string {
+  return formatMeshBoardMessage(texts.filterSentence, { label: label || texts.entityFallback });
 }
 
 /** Title of the picker's search dialog when a filter is set. */
-export function filteredDialogTitle(label: string): string {
-  return `Select ${label} (filtered)`;
+export function filteredDialogTitle(
+  label: string,
+  texts: typeof DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES = DEFAULT_ENTITY_SELECTOR_FILTER_MESSAGES
+): string {
+  return formatMeshBoardMessage(texts.dialogTitleFiltered, { label });
 }

@@ -3,7 +3,20 @@ export {
   RuntimeEntitySelectDataSource,
   RuntimeEntityDialogDataSource
 } from '@meshmakers/octo-services';
-export type { RuntimeEntityItem } from '@meshmakers/octo-services';
+export type { RuntimeEntityItem, RuntimeEntityDialogColumnTexts } from '@meshmakers/octo-services';
+
+/** Translation area of the entity search dialog's column headers: keys `MM.OCTO_MESHBOARD.RUNTIME_ENTITY_DIALOG_COLUMNS.<member>`. */
+export const RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA = 'RUNTIME_ENTITY_DIALOG_COLUMNS';
+/**
+ * English column headers of the entity search dialog (mirrored in i18n/en.json). Callers pass the
+ * translated table as a function to `RuntimeEntityDialogDataSource`, so the headers follow the host language.
+ */
+export const DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES = {
+  name: 'Name',
+  description: 'Description',
+  rtId: 'RT-ID',
+  ckType: 'CK Type',
+};
 
 /**
  * Persistent query item for selection in config dialogs.
