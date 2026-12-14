@@ -220,7 +220,7 @@ export type ProcessDataBindingMode = 'none' | 'runtimeEntity' | 'persistentQuery
  * const widgetConfig: ProcessWidgetConfig = {
  *   id: 'widget-1',
  *   type: 'process',
- *   title: 'Water Treatment',
+ *   title: 'Water Treatment', // i18n-raw-ok: doc comment example
  *   col: 1,
  *   row: 1,
  *   colSpan: 4,

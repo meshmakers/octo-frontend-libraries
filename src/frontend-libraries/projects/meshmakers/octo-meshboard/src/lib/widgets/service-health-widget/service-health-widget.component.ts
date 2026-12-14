@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, signal, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ServiceHealthWidgetConfig, ServiceCallDataSource } from '../../models/meshboard.models';
@@ -6,6 +6,21 @@ import { HealthService } from '@meshmakers/octo-services';
 import { Subscription, interval } from 'rxjs';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { WidgetErrorState, widgetErrorText } from '../widget.interface';
+
+/** Translation area of the service health widget: keys `MM.OCTO_MESHBOARD.SERVICE_HEALTH_WIDGET.<member>`. */
+export const SERVICE_HEALTH_WIDGET_I18N_AREA = 'SERVICE_HEALTH_WIDGET';
+/** English defaults of the service health widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_SERVICE_HEALTH_WIDGET_MESSAGES = {
+  checkFailed: 'Health check failed',
+  unknown: 'Unknown',
+  customService: 'Custom Service',
+  healthy: 'Healthy',
+  unhealthy: 'Unhealthy',
+  checking: 'Checking...',
+  lastChecked: 'Last checked:',
+};
 
 export type HealthStatus = 'healthy' | 'unhealthy' | 'unknown' | 'loading';
 
@@ -18,18 +33,23 @@ export type HealthStatus = 'healthy' | 'unhealthy' | 'unknown' | 'loading';
   styleUrl: './service-health-widget.component.scss'
 })
 export class ServiceHealthWidgetComponent implements OnInit, OnChanges, OnDestroy {
+  protected readonly texts: Signal<typeof DEFAULT_SERVICE_HEALTH_WIDGET_MESSAGES>;
   private readonly healthService = inject(HealthService);
   private readonly router = inject(Router);
 
   @Input() config!: ServiceHealthWidgetConfig;
 
   private readonly _healthStatus = signal<HealthStatus>('loading');
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_SERVICE_HEALTH_WIDGET_MESSAGES, string>>>(null);
   private readonly _lastChecked = signal<Date | null>(null);
 
   readonly healthStatus = this._healthStatus.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly lastChecked = this._lastChecked.asReadonly();
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(SERVICE_HEALTH_WIDGET_I18N_AREA, DEFAULT_SERVICE_HEALTH_WIDGET_MESSAGES);
+  }
 
   /**
    * Check if widget is not configured (needs service call setup).
@@ -94,7 +114,7 @@ export class ServiceHealthWidgetComponent implements OnInit, OnChanges, OnDestro
       this._healthStatus.set(isHealthy ? 'healthy' : 'unhealthy');
       this._lastChecked.set(new Date());
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : 'Health check failed');
+      this._error.set(err instanceof Error ? err.message : { text: 'checkFailed' });
       this._healthStatus.set('unhealthy');
     }
   }
@@ -131,25 +151,26 @@ export class ServiceHealthWidgetComponent implements OnInit, OnChanges, OnDestro
 
   get serviceName(): string {
     const dataSource = this.config.dataSource as ServiceCallDataSource;
-    if (dataSource?.type !== 'serviceCall') return 'Unknown';
+    if (dataSource?.type !== 'serviceCall') return this.texts().unknown;
 
     switch (dataSource.serviceType) {
+      // i18n-raw-ok: service names (product names)
       case 'identity': return 'Identity';
       case 'asset-repository': return 'Asset Repository';
       case 'bot': return 'Bot';
       case 'communication-controller': return 'Communication';
       case 'mesh-adapter': return 'Mesh Adapter';
-      case 'custom': return 'Custom Service';
-      default: return 'Unknown';
+      case 'custom': return this.texts().customService;
+      default: return this.texts().unknown;
     }
   }
 
   get statusLabel(): string {
     switch (this.healthStatus()) {
-      case 'healthy': return 'Healthy';
-      case 'unhealthy': return 'Unhealthy';
-      case 'loading': return 'Checking...';
-      default: return 'Unknown';
+      case 'healthy': return this.texts().healthy;
+      case 'unhealthy': return this.texts().unhealthy;
+      case 'loading': return this.texts().checking;
+      default: return this.texts().unknown;
     }
   }
 

@@ -1,9 +1,9 @@
-import { InjectionToken, Injectable, inject } from '@angular/core';
+import { InjectionToken, Injectable, Signal, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CockpitContextService } from '../../cockpit-context.service';
 import { COCKPIT_ROLES } from '../../cockpit-host';
-import { COCKPIT_WIDGET_MESSAGES, formatCockpitMessage as fmt, readCockpitMessagesSource, resolveCockpitWidgetMessages } from '../../cockpit-messages';
+import { CockpitWidgetMessages, formatCockpitMessage as fmt, injectCockpitWidgetMessages } from '../../cockpit-messages';
 import { CockpitDataFlowExecutionsService, countFlowExecutions } from '../../data/cockpit-data-flow-executions.service';
 import { formatCount } from '../../kpi/cockpit-kpi';
 import { AttentionContext, AttentionFinding, AttentionProvider } from '../attention.models';
@@ -50,21 +50,32 @@ export function failedExecutionsSeverity(failed: number, total: number, options:
 export class FailedExecutionsAttentionProvider implements AttentionProvider {
   private readonly context = inject(CockpitContextService);
   private readonly executions = inject(CockpitDataFlowExecutionsService);
-  private readonly messagesSource = inject(COCKPIT_WIDGET_MESSAGES, { optional: true });
+  private readonly m: Signal<Required<CockpitWidgetMessages>>;
   private readonly options: FailedExecutionsAttentionOptions = {
     ...DEFAULT_FAILED_EXECUTIONS_OPTIONS,
     ...withoutUndefined(inject(COCKPIT_FAILED_EXECUTIONS_OPTIONS, { optional: true }))
   };
 
   readonly id = 'pipeline-executions-failed';
-  readonly label = 'Failed pipeline executions';
-  readonly description = 'Pipeline executions that failed in the last 24 hours, above a threshold. Viewers with CommunicationManagement.';
+
+  constructor() {
+    this.m = injectCockpitWidgetMessages();
+  }
+
+  get label(): string {
+    return this.m().attentionFailedExecutionsLabel;
+  }
+
+  get description(): string {
+    return this.m().attentionFailedExecutionsDescription;
+  }
 
   isVisible(): Promise<boolean> {
     return this.context.allows([COCKPIT_ROLES.CommunicationManagement], ['System.Communication']);
   }
 
   load(context: AttentionContext): Observable<AttentionFinding[]> {
+    const m = this.m;
     return this.executions.executions(context.tenantId).pipe(map(({ flows, totalCount }) => {
       const { succeeded, failed } = countFlowExecutions(flows);
       const total = succeeded + failed;
@@ -72,22 +83,26 @@ export class FailedExecutionsAttentionProvider implements AttentionProvider {
       if (!severity) {
         return [];
       }
-      const m = resolveCockpitWidgetMessages(readCockpitMessagesSource(this.messagesSource));
-      const n = (value: number) => formatCount(value, m.numberLocale);
-      const texts = [fmt(m.attentionFailedExecutionsText, { failed: n(failed), total: n(total), ratio: formatRatio(failed / total, m.numberLocale) })];
-      if (totalCount > flows.length) {
-        texts.push(fmt(m.attentionFailedExecutionsTruncated, { read: n(flows.length), total: n(totalCount) }));
-      }
-      const title = m.attentionFailedExecutionsTitle;
+      const read = flows.length;
+      const n = (value: number) => formatCount(value, m().numberLocale);
       return [{
         id: this.id,
         severity,
-        title,
-        text: texts.join(' '),
+        get title() { return m().attentionFailedExecutionsTitle; },
+        get text() {
+          const texts = [fmt(m().attentionFailedExecutionsText, { failed: n(failed), total: n(total), ratio: formatRatio(failed / total, m().numberLocale) })];
+          if (totalCount > read) {
+            texts.push(fmt(m().attentionFailedExecutionsTruncated, { read: n(read), total: n(totalCount) }));
+          }
+          return texts.join(' ');
+        },
         count: failed,
         // The Data Flows list has no "failed only" filter; it shows the 24 h counts per flow.
-        links: [{ label: m.attentionFailedExecutionsLink, target: { kind: 'dataFlows' } }],
-        explain: { label: `${title}: ${n(failed)}`, prompt: fmt(m.attentionFailedExecutionsExplain, { count: n(failed) }) }
+        links: [{ get label() { return m().attentionFailedExecutionsLink; }, target: { kind: 'dataFlows' } }],
+        explain: {
+          get label() { return `${m().attentionFailedExecutionsTitle}: ${n(failed)}`; },
+          get prompt() { return fmt(m().attentionFailedExecutionsExplain, { count: n(failed) }); }
+        }
       }];
     }));
   }

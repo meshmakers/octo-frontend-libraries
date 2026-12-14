@@ -1,9 +1,9 @@
-import { Injectable, Injector, inject } from '@angular/core';
+import { Injectable, Injector, Signal, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CockpitContextService } from '../../cockpit-context.service';
 import { COCKPIT_ROLES } from '../../cockpit-host';
-import { COCKPIT_WIDGET_MESSAGES, formatCockpitMessage as fmt, readCockpitMessagesSource, resolveCockpitWidgetMessages } from '../../cockpit-messages';
+import { CockpitWidgetMessages, formatCockpitMessage as fmt, injectCockpitWidgetMessages } from '../../cockpit-messages';
 import { CockpitBlueprintStatusService, CockpitBlueprintUpdate } from '../../data/cockpit-blueprint-status.service';
 import { AttentionContext, AttentionFinding, AttentionProvider, nameList } from '../attention.models';
 
@@ -24,39 +24,50 @@ export class BlueprintUpdatesAttentionProvider implements AttentionProvider {
   private readonly context = inject(CockpitContextService);
   /** Resolved on first load: hosts and tests that never run the check need no data providers. */
   private readonly injector = inject(Injector);
-  private readonly messagesSource = inject(COCKPIT_WIDGET_MESSAGES, { optional: true });
+  private readonly m: Signal<Required<CockpitWidgetMessages>>;
 
   readonly id = 'blueprint-updates';
-  readonly label = 'Blueprint updates available';
-  readonly description = 'Installed blueprints with a newer version in the catalogs. System tenant, viewers with AdminPanelManagement.';
+
+  constructor() {
+    this.m = injectCockpitWidgetMessages();
+  }
+
+  get label(): string {
+    return this.m().attentionBlueprintUpdatesLabel;
+  }
+
+  get description(): string {
+    return this.m().attentionBlueprintUpdatesDescription;
+  }
 
   async isVisible(context: AttentionContext): Promise<boolean> {
     return this.context.isSystemTenant(context.tenantId) && await this.context.allows([COCKPIT_ROLES.AdminPanelManagement]);
   }
 
   load(context: AttentionContext): Observable<AttentionFinding[]> {
+    const m = this.m;
     return this.injector.get(CockpitBlueprintStatusService).status(context.tenantId).pipe(map(status => {
       if (status.updates.length === 0) {
         return [];
       }
-      const m = resolveCockpitWidgetMessages(readCockpitMessagesSource(this.messagesSource));
-      const own = status.updates.filter(update => !update.isServiceManaged);
-      const managed = status.updates.filter(update => update.isServiceManaged);
-      const texts: string[] = [];
-      if (own.length > 0) {
-        texts.push(fmt(m.attentionBlueprintUpdatesText, { list: nameList(own.map(describe)) }));
-      }
-      if (managed.length > 0) {
-        texts.push(fmt(m.attentionBlueprintUpdatesServiceManaged, { list: nameList(managed.map(describe)) }));
-      }
-      const title = m.attentionBlueprintUpdatesTitle;
+      const own = status.updates.filter(update => !update.isServiceManaged).map(describe);
+      const managed = status.updates.filter(update => update.isServiceManaged).map(describe);
       return [{
         id: this.id,
         severity: 'info',
-        title,
-        text: texts.join(' '),
+        get title() { return m().attentionBlueprintUpdatesTitle; },
+        get text() {
+          const texts: string[] = [];
+          if (own.length > 0) {
+            texts.push(fmt(m().attentionBlueprintUpdatesText, { list: nameList(own, 3, own.length, m()) }));
+          }
+          if (managed.length > 0) {
+            texts.push(fmt(m().attentionBlueprintUpdatesServiceManaged, { list: nameList(managed, 3, managed.length, m()) }));
+          }
+          return texts.join(' ');
+        },
         count: status.updates.length,
-        links: [{ label: m.attentionBlueprintUpdatesLink, target: { kind: 'blueprints' } }]
+        links: [{ get label() { return m().attentionBlueprintUpdatesLink; }, target: { kind: 'blueprints' } }]
       }];
     }));
   }

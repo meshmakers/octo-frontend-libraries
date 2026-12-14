@@ -1,31 +1,42 @@
-import {
-  Component,
-  Input,
-  OnInit,
-  OnChanges,
-  SimpleChanges,
-  inject,
-  signal,
-  computed,
-  ElementRef,
-  ViewChild,
-  ChangeDetectionStrategy
-} from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ElementRef, ViewChild, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { DEFAULT_PROCESS_BINDING_NAME, ProcessWidgetConfig } from './process-widget-config.model';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
-import { hasNamedProcessBindings, mappingBindingName, validateProcessWidgetBindings } from './process-widget-bindings';
-import { applyConnectionDirections, connectionDirectionIssues } from './process-binding-editor';
 import {
+  DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES,
+  PROCESS_WIDGET_BINDINGS_I18N_AREA,
+  hasNamedProcessBindings,
+  mappingBindingName,
+  processBindingConfigError,
+  resolveProcessBindings,
+  validateProcessWidgetBindings
+} from './process-widget-bindings';
+import {
+  DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES,
+  PROCESS_BINDING_EDITOR_I18N_AREA,
+  applyConnectionDirections,
+  connectionDirectionIssues
+} from './process-binding-editor';
+import {
+  DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES,
+  PROCESS_DIAGRAM_VALIDATION_I18N_AREA,
   describeProcessDiagramIssues,
+  processDiagramIssueMessage,
+  processDiagramIssueReason,
   ProcessDiagramIssue,
   ProcessElementPlaceholder,
   sanitizeProcessDiagram
 } from './process-diagram-validation';
 import { aggregateQueryColumn, isPartialAggregate, isReducingAggregate } from './process-value-aggregation';
-import { ProcessDataService, BoundDataResult } from './services/process-data.service';
+import {
+  DEFAULT_PROCESS_DATA_SERVICE_MESSAGES,
+  PROCESS_DATA_SERVICE_I18N_AREA,
+  ProcessDataService,
+  BoundDataResult,
+  processDataErrorMessage
+} from './services/process-data.service';
 import type {
   ProcessDiagramConfig,
   ProcessDiagramRuntimeState,
@@ -73,6 +84,18 @@ import { WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { DiagramPropertyMapping } from './process-widget-config.model';
 import { RuntimeEntityData } from '../../models/meshboard.models';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the Process Widget: keys `MM.OCTO_MESHBOARD.PROCESS_WIDGET.<member>`. */
+export const PROCESS_WIDGET_I18N_AREA = 'PROCESS_WIDGET';
+/** English defaults of the Process Widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_WIDGET_MESSAGES = {
+  noDiagramConfigured: 'No process diagram configured',
+  loadFailed: 'Failed to load process diagram',
+  bindingError: 'Binding {name}: {message}',
+  bindingErrorSeparator: '; ',
+};
 
 /**
  * Process Widget Component
@@ -706,7 +729,7 @@ import { WidgetLoadingComponent } from '../../components/widget-loading/widget-l
               <g class="element element-invalid"
                  [attr.data-id]="placeholder.issue.id"
                  [attr.transform]="'translate(' + placeholder.x + ',' + placeholder.y + ')'">
-                <title>{{ placeholder.issue.message }}</title>
+                <title>{{ placeholderTitle(placeholder) }}</title>
                 <rect
                   x="0" y="0"
                   [attr.width]="placeholder.width"
@@ -722,7 +745,7 @@ import { WidgetLoadingComponent } from '../../components/widget-loading/widget-l
                   dominant-baseline="middle"
                   fill="#d32f2f"
                   font-size="10">
-                  ⚠ {{ placeholder.issue.label }}: {{ placeholder.issue.reason }}
+                  ⚠ {{ placeholder.issue.label }}: {{ placeholderReason(placeholder) }}
                 </text>
               </g>
             }
@@ -1120,7 +1143,7 @@ import { WidgetLoadingComponent } from '../../components/widget-loading/widget-l
         </div>
       } @else {
         <div class="no-config">
-          <span>No process diagram configured</span>
+          <span>{{ texts().noDiagramConfigured }}</span>
         </div>
       }
       @if (!isLoading() && !error() && diagramIssues().length > 0) {
@@ -1322,12 +1345,27 @@ export class ProcessWidgetComponent implements DashboardWidget<ProcessWidgetConf
   /** Host language for `text.value` bindings (AB#8022); no language = de-AT. */
   private readonly hostLanguage = injectMeshBoardLanguage();
 
+  /** Texts of the widget and of its helpers in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_PROCESS_WIDGET_MESSAGES>;
+  private readonly diagramTexts: Signal<typeof DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES>;
+  private readonly dataTexts: Signal<typeof DEFAULT_PROCESS_DATA_SERVICE_MESSAGES>;
+  private readonly bindingTexts: Signal<typeof DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES>;
+  private readonly editorTexts: Signal<typeof DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(PROCESS_WIDGET_I18N_AREA, DEFAULT_PROCESS_WIDGET_MESSAGES);
+    this.diagramTexts = injectMeshBoardTexts(PROCESS_DIAGRAM_VALIDATION_I18N_AREA, DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES);
+    this.dataTexts = injectMeshBoardTexts(PROCESS_DATA_SERVICE_I18N_AREA, DEFAULT_PROCESS_DATA_SERVICE_MESSAGES);
+    this.bindingTexts = injectMeshBoardTexts(PROCESS_WIDGET_BINDINGS_I18N_AREA, DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES);
+    this.editorTexts = injectMeshBoardTexts(PROCESS_BINDING_EDITOR_I18N_AREA, DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES);
+  }
+
   // Math reference for template
   protected readonly Math = Math;
 
   // State signals
   private readonly _isLoading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_PROCESS_WIDGET_MESSAGES, string>>>(null);
   private readonly _diagramConfig = signal<ProcessDiagramConfig | null>(null);
   /** Problems found when the diagram was loaded; invalid elements are skipped, not rendered (AB#8151). */
   private readonly _diagramIssues = signal<ProcessDiagramIssue[]>([]);
@@ -1346,11 +1384,11 @@ export class ProcessWidgetComponent implements DashboardWidget<ProcessWidgetConf
   private loadGeneration = 0;
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly diagramConfig = this._diagramConfig.asReadonly();
   readonly diagramIssues = this._diagramIssues.asReadonly();
   readonly invalidElements = this._invalidElements.asReadonly();
-  readonly diagramIssueText = computed(() => describeProcessDiagramIssues(this._diagramIssues()));
+  readonly diagramIssueText = computed(() => describeProcessDiagramIssues(this._diagramIssues(), this.diagramTexts()));
   readonly data = computed(() => this._runtimeState());
 
   /**
@@ -1375,16 +1413,43 @@ export class ProcessWidgetComponent implements DashboardWidget<ProcessWidgetConf
     }
     for (const [name, result] of results) {
       if (result.error) {
-        errors.push({ name, message: result.error });
+        errors.push({ name, message: this.bindingErrorMessage(name, result) });
       }
     }
     return errors;
   });
 
   /** Text of the error badge: "Binding pv: <message>; Binding netz: …". */
-  readonly bindingErrorText = computed(() =>
-    this.bindingErrors().map(e => `Binding ${e.name}: ${e.message}`).join('; ')
-  );
+  readonly bindingErrorText = computed(() => {
+    const texts = this.texts();
+    return this.bindingErrors()
+      .map(e => formatMeshBoardMessage(texts.bindingError, { name: e.name, message: e.message }))
+      .join(texts.bindingErrorSeparator);
+  });
+
+  /** The error of a binding in the host language; server messages as sent. */
+  private bindingErrorMessage(name: string, result: BoundDataResult): string {
+    const errorText = result.errorText;
+    if (errorText?.kind === 'data') {
+      return processDataErrorMessage(errorText.code, errorText.values, this.dataTexts());
+    }
+    if (errorText?.kind === 'bindingConfig') {
+      const binding = resolveProcessBindings(this.config).find(b => b.name === name);
+      const message = binding ? processBindingConfigError(binding, this.bindingTexts()) : undefined;
+      return message ?? result.error ?? '';
+    }
+    return result.error ?? '';
+  }
+
+  /** Tooltip of an invalid-element placeholder in the host language. */
+  protected placeholderTitle(placeholder: ProcessElementPlaceholder): string {
+    return processDiagramIssueMessage(placeholder.issue, this.diagramTexts());
+  }
+
+  /** Reason shown in an invalid-element placeholder in the host language. */
+  protected placeholderReason(placeholder: ProcessElementPlaceholder): string {
+    return processDiagramIssueReason(placeholder.issue, this.diagramTexts());
+  }
 
   // Computed SVG properties
   readonly viewBox = computed(() => {
@@ -1547,10 +1612,10 @@ export class ProcessWidgetComponent implements DashboardWidget<ProcessWidgetConf
       }
 
       // No configuration
-      this._error.set('No process diagram configured');
+      this._error.set({ text: 'noDiagramConfigured' });
     } catch (err) {
       console.error('Error loading process diagram:', err);
-      this._error.set('Failed to load process diagram');
+      this._error.set({ text: 'loadFailed' });
     } finally {
       if (!scopePending && generation === this.loadGeneration) {
         this._isLoading.set(false);
@@ -1619,12 +1684,12 @@ export class ProcessWidgetComponent implements DashboardWidget<ProcessWidgetConf
     const selectorIds = (this.stateService.getConfig().entitySelectors ?? []).map(s => s.id);
     const properties = this._diagramConfig()?.transformProperties;
     const propertyTypes = properties ? new Map(properties.map(p => [p.id, p.type as string])) : undefined;
-    for (const issue of validateProcessWidgetBindings(this.config, selectorIds, propertyTypes)) {
+    for (const issue of validateProcessWidgetBindings(this.config, selectorIds, propertyTypes, this.bindingTexts())) {
       this.warnOnce(`[ProcessWidget] ${this.config.title || this.config.id}: ${issue.message}`);
     }
     const diagram = this._diagramConfig();
     if (diagram) {
-      for (const message of connectionDirectionIssues(diagram, this.config.connectionDirections)) {
+      for (const message of connectionDirectionIssues(diagram, this.config.connectionDirections, this.editorTexts())) {
         this.warnOnce(`[ProcessWidget] ${this.config.title || this.config.id}: ${message}`);
       }
     }

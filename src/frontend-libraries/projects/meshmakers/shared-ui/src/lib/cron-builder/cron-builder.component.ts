@@ -7,7 +7,8 @@ import {
   computed,
   inject,
   effect,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  Signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -28,7 +29,6 @@ import {
   ScheduleType,
   Weekday,
   DEFAULT_CRON_BUILDER_CONFIG,
-  CRON_PRESETS,
   CronPreset,
   SECOND_INTERVALS,
   MINUTE_INTERVALS,
@@ -44,6 +44,14 @@ import {
 } from './cron-builder.models';
 import { CronParserService } from './services/cron-parser.service';
 import { CronHumanizerService } from './services/cron-humanizer.service';
+import {
+  CronBuilderMessages,
+  localizedCronOptions,
+  localizedCronPresets,
+  translateCronBuilderMessages,
+  withCronBuilderOverrides
+} from './cron-builder.messages';
+import { injectMmLanguage, injectMmT } from '../i18n/mm-translate';
 
 @Component({
   selector: 'mm-cron-builder',
@@ -78,6 +86,22 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
    * recomputes the description, the tabs and the next executions at once.
    */
   readonly config = input<CronBuilderConfig>({});
+
+  /**
+   * Texts of the builder (labels, tabs, presets, options, validation messages). Every member is
+   * optional and wins over the host translation (`MM_TRANSLATE`, keys `MM.SHARED_UI.CRON_BUILDER.*`);
+   * a missing member keeps the translation or the English default. A new object relabels at once.
+   */
+  readonly messages = input<Partial<CronBuilderMessages> | null>(null);
+
+  /** The texts in the host language, with `messages` on top. Follows a language switch. */
+  protected readonly texts: Signal<CronBuilderMessages>;
+
+  /**
+   * The locale of the description and the next executions: `config.locale`, else the host
+   * language (`MM_LANGUAGE`), else English.
+   */
+  protected readonly effectiveLocale: Signal<string>;
 
   // --- Services ---
   private readonly cronParser = inject(CronParserService);
@@ -143,12 +167,11 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
 
   protected readonly humanReadable = computed(() => {
     const expr = this.expression();
-    const locale = this.mergedConfig().locale || 'en';
-    return this.cronHumanizer.toHumanReadable(expr, locale);
+    return this.cronHumanizer.toHumanReadable(expr, this.effectiveLocale(), this.texts());
   });
 
   protected readonly validationResult = computed(() => {
-    return this.cronParser.validate(this.expression());
+    return this.cronParser.validate(this.expression(), this.texts());
   });
 
   protected readonly nextExecutions = computed(() => {
@@ -158,8 +181,10 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   });
 
   protected readonly presets = computed(() => {
-    return CRON_PRESETS;
+    return localizedCronPresets(this.texts());
   });
+
+  private readonly options = computed(() => localizedCronOptions(this.texts()));
 
   protected readonly presetsByCategory = computed(() => {
     const presets = this.presets();
@@ -173,12 +198,13 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   });
 
   // --- Dropdown options ---
-  protected get secondIntervalOptions(): typeof SECOND_INTERVALS { return SECOND_INTERVALS; }
-  protected get minuteIntervalOptions(): typeof MINUTE_INTERVALS { return MINUTE_INTERVALS; }
-  protected get hourIntervalOptions(): typeof HOUR_INTERVALS { return HOUR_INTERVALS; }
-  protected get weekdayOptions(): typeof WEEKDAYS { return WEEKDAYS; }
-  protected get weekdayAbbreviations(): typeof WEEKDAY_ABBREVIATIONS { return WEEKDAY_ABBREVIATIONS; }
-  protected get relativeWeekOptions(): typeof RELATIVE_WEEKS { return RELATIVE_WEEKS; }
+  // Same values as the exported English constants (SECOND_INTERVALS, …), labels in the host language.
+  protected get secondIntervalOptions(): typeof SECOND_INTERVALS { return this.options().secondIntervals; }
+  protected get minuteIntervalOptions(): typeof MINUTE_INTERVALS { return this.options().minuteIntervals; }
+  protected get hourIntervalOptions(): typeof HOUR_INTERVALS { return this.options().hourIntervals; }
+  protected get weekdayOptions(): typeof WEEKDAYS { return this.options().weekdays; }
+  protected get weekdayAbbreviations(): typeof WEEKDAY_ABBREVIATIONS { return this.options().weekdayAbbreviations; }
+  protected get relativeWeekOptions(): typeof RELATIVE_WEEKS { return this.options().relativeWeeks; }
   protected readonly hourOptions: DropdownOption<number>[];
   protected readonly minuteOptions: DropdownOption<number>[];
   protected readonly dayOfMonthOptions: DropdownOption<number>[];
@@ -214,6 +240,12 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
     this.hourOptions = generateHourOptions();
     this.minuteOptions = generateMinuteOptions();
     this.dayOfMonthOptions = generateDayOfMonthOptions();
+
+    // Also assigned here for the same reason (relative imports).
+    const t = injectMmT();
+    const language = injectMmLanguage();
+    this.texts = computed(() => withCronBuilderOverrides(translateCronBuilderMessages(t), this.messages()));
+    this.effectiveLocale = computed(() => this.config().locale || language() || 'en');
 
     // Effect to generate expression when schedule values change
     effect(() => {
@@ -418,7 +450,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   // --- Helper methods ---
 
   protected formatNextExecution(date: Date): string {
-    return date.toLocaleString(this.mergedConfig().locale || 'en', {
+    return date.toLocaleString(this.effectiveLocale(), {
       weekday: 'short',
       year: 'numeric',
       month: 'short',

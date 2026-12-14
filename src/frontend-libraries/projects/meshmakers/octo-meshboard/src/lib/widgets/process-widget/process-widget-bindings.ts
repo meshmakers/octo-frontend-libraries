@@ -8,6 +8,29 @@ import {
   ProcessWidgetConfig
 } from './process-widget-config.model';
 import { processAggregateIssue } from './process-value-aggregation';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the Process Widget binding validation: keys `MM.OCTO_MESHBOARD.PROCESS_WIDGET_BINDINGS.<member>`. */
+export const PROCESS_WIDGET_BINDINGS_I18N_AREA = 'PROCESS_WIDGET_BINDINGS';
+/** English defaults of the Process Widget binding validation texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES = {
+  entityBindingNeedsRtId: 'Runtime entity binding needs an rtId or an entity selector',
+  entityBindingNeedsCkType: 'Runtime entity binding needs a CK type',
+  queryBindingNeedsQuery: 'Persistent query binding needs a query rtId',
+  unknownBindingMode: 'Unknown binding mode \'{mode}\'',
+  bindingWithoutName: 'A binding has no name',
+  duplicateBindingName: 'Duplicate binding name \'{name}\'',
+  selectorNotOnBoard: 'Entity selector \'{selector}\' does not exist on the board',
+  mappingUnknownBinding: 'Mapping of \'{property}\' refers to unknown binding \'{name}\'',
+  mappingAggregateIssue: 'Mapping of \'{property}\': {issue}; the first row is used',
+  aggregateNeedsColumn: 'Aggregate \'{aggregate}\' needs a column mapping; an attribute mapping reads one entity',
+  aggregateUnknown: 'Unknown aggregate \'{aggregate}\'',
+  aggregateNeedsQuery: 'Aggregate \'{aggregate}\' needs a persistent query binding; a runtime entity binding loads one entity',
+  aggregateNeedsNumber: 'Aggregate \'{aggregate}\' needs a number property, not \'{type}\'',
+};
+
+/** The texts of the binding validation (English defaults, or the host language from the caller). */
+export type ProcessWidgetBindingsTexts = typeof DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES;
 
 /**
  * Helpers for the named data bindings of the Process Widget (AB#8023):
@@ -21,7 +44,7 @@ export interface ProcessBindingIssue {
   bindingName?: string;
   /** Property of a mapping the issue belongs to, if any. */
   propertyId?: string;
-  /** English, user-readable description. */
+  /** User-readable description, in the language of the texts passed to the validation (default English). */
   message: string;
 }
 
@@ -76,20 +99,23 @@ export function mappingBindingName(mapping: DiagramPropertyMapping): string {
  * A runtime-entity binding needs a CK type (or a selector to take it from) and
  * an rtId or an entity selector; a query binding needs a query rtId.
  */
-export function processBindingConfigError(binding: ProcessWidgetBinding): string | undefined {
+export function processBindingConfigError(
+  binding: ProcessWidgetBinding,
+  texts: ProcessWidgetBindingsTexts = DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES
+): string | undefined {
   if (binding.mode === 'runtimeEntity') {
     if (!binding.rtId && !binding.entitySelectorId) {
-      return 'Runtime entity binding needs an rtId or an entity selector';
+      return texts.entityBindingNeedsRtId;
     }
     if (!binding.ckTypeId && !binding.entitySelectorId) {
-      return 'Runtime entity binding needs a CK type';
+      return texts.entityBindingNeedsCkType;
     }
     return undefined;
   }
   if (binding.mode === 'persistentQuery') {
-    return binding.queryRtId ? undefined : 'Persistent query binding needs a query rtId';
+    return binding.queryRtId ? undefined : texts.queryBindingNeedsQuery;
   }
-  return `Unknown binding mode '${String((binding as { mode?: unknown }).mode)}'`;
+  return formatMeshBoardMessage(texts.unknownBindingMode, { mode: String((binding as { mode?: unknown }).mode) });
 }
 
 /**
@@ -106,11 +132,13 @@ export function processBindingConfigError(binding: ProcessWidgetBinding): string
  * first row.
  *
  * @param propertyTypes Type per diagram property id (`transformProperties`), when the diagram is known.
+ * @param texts Texts of the messages (default English; a component passes its translated table).
  */
 export function validateProcessWidgetBindings(
   config: ProcessWidgetConfig,
   knownSelectorIds?: readonly string[],
-  propertyTypes?: ReadonlyMap<string, string>
+  propertyTypes?: ReadonlyMap<string, string>,
+  texts: ProcessWidgetBindingsTexts = DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES
 ): ProcessBindingIssue[] {
   const issues: ProcessBindingIssue[] = [];
   const bindings = resolveProcessBindings(config);
@@ -118,22 +146,22 @@ export function validateProcessWidgetBindings(
 
   for (const binding of bindings) {
     if (!binding.name || !binding.name.trim()) {
-      issues.push({ message: 'A binding has no name' });
+      issues.push({ message: texts.bindingWithoutName });
       continue;
     }
     if (names.has(binding.name)) {
-      issues.push({ bindingName: binding.name, message: `Duplicate binding name '${binding.name}'` });
+      issues.push({ bindingName: binding.name, message: formatMeshBoardMessage(texts.duplicateBindingName, { name: binding.name }) });
     }
     names.add(binding.name);
 
-    const error = processBindingConfigError(binding);
+    const error = processBindingConfigError(binding, texts);
     if (error) {
       issues.push({ bindingName: binding.name, message: error });
     }
     if (binding.entitySelectorId && knownSelectorIds && !knownSelectorIds.includes(binding.entitySelectorId)) {
       issues.push({
         bindingName: binding.name,
-        message: `Entity selector '${binding.entitySelectorId}' does not exist on the board`
+        message: formatMeshBoardMessage(texts.selectorNotOnBoard, { selector: binding.entitySelectorId })
       });
     }
   }
@@ -147,15 +175,15 @@ export function validateProcessWidgetBindings(
         issues.push({
           bindingName: name,
           propertyId: mapping.propertyId,
-          message: `Mapping of '${mapping.propertyId}' refers to unknown binding '${name}'`
+          message: formatMeshBoardMessage(texts.mappingUnknownBinding, { property: mapping.propertyId, name })
         });
       }
-      const aggregateIssue = mappingAggregateIssue(mapping, bindings.find(b => b.name === name), propertyTypes);
+      const aggregateIssue = mappingAggregateIssue(mapping, bindings.find(b => b.name === name), propertyTypes, texts);
       if (aggregateIssue) {
         issues.push({
           bindingName: name,
           propertyId: mapping.propertyId,
-          message: `Mapping of '${mapping.propertyId}': ${aggregateIssue}; the first row is used`
+          message: formatMeshBoardMessage(texts.mappingAggregateIssue, { property: mapping.propertyId, issue: aggregateIssue })
         });
       }
     }
@@ -172,14 +200,15 @@ export function validateProcessWidgetBindings(
 export function mappingAggregateIssue(
   mapping: DiagramPropertyMapping,
   binding: ProcessWidgetBinding | undefined,
-  propertyTypes?: ReadonlyMap<string, string>
+  propertyTypes?: ReadonlyMap<string, string>,
+  texts: ProcessWidgetBindingsTexts = DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES
 ): string | undefined {
-  const issue = processAggregateIssue(mapping.aggregate, propertyTypes?.get(mapping.propertyId), binding?.mode);
+  const issue = processAggregateIssue(mapping.aggregate, propertyTypes?.get(mapping.propertyId), binding?.mode, texts);
   if (issue) {
     return issue;
   }
   if (mapping.aggregate && mapping.aggregate !== 'first' && mapping.sourceType === 'attribute') {
-    return `Aggregate '${mapping.aggregate}' needs a column mapping; an attribute mapping reads one entity`;
+    return formatMeshBoardMessage(texts.aggregateNeedsColumn, { aggregate: mapping.aggregate });
   }
   return undefined;
 }

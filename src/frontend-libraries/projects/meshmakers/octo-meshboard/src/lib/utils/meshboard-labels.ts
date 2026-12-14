@@ -58,3 +58,56 @@ export function resolveMeshBoardLabel(resolver: MeshBoardLabelResolver | null | 
   }
   return typeof text === 'string' && text !== '' ? text : request.defaultText;
 }
+
+/**
+ * Which stored author text a {@link MeshBoardTextResolver} is asked for: the name or description of a
+ * board, or the title or description (info tooltip) of a widget.
+ */
+export type MeshBoardTextKind = 'boardName' | 'boardDescription' | 'widgetTitle' | 'widgetDescription';
+
+/** One lookup of {@link MeshBoardTextResolver}. */
+export interface MeshBoardTextRequest {
+  kind: MeshBoardTextKind;
+  /** Runtime id of the board (board texts) or of the widget entity (widget texts); undefined before it is saved. */
+  rtId?: string;
+  /** The stored single text (`name`, `description`, `title`) exactly as saved; shown when the resolver gives none. */
+  text: string;
+}
+
+/**
+ * Host hook for stored board and widget texts that a host knows (for example boards a platform seeds
+ * into every tenant with English names): return the text to show in the current language, or `null`,
+ * `undefined` or `''` to show the stored text. MeshBoard asks only when the per-language map of the
+ * text (`names`, `titles`, ...) has no entry for the host language, so author translations always win.
+ * A resolver should translate a text only while it still equals the text it knows (a text the user
+ * changed stays as entered). Called from templates, so a resolver that reads a language signal relabels
+ * on a switch. A resolver that throws is logged once and ignored.
+ *
+ * ```ts
+ * { provide: MESHBOARD_TEXT_RESOLVER, useValue: (r) => r.rtId === SEEDED_ID && r.text === 'Overview' ? i18n.t('overview') : null }
+ * ```
+ */
+export type MeshBoardTextResolver = (request: MeshBoardTextRequest) => string | null | undefined;
+
+/** App-wide {@link MeshBoardTextResolver}. Not provided = the stored texts. */
+export const MESHBOARD_TEXT_RESOLVER = new InjectionToken<MeshBoardTextResolver>('MESHBOARD_TEXT_RESOLVER');
+
+const failedTextResolvers = new WeakSet<MeshBoardTextResolver>();
+
+/** Resolves one stored text; the stored text when there is no resolver, no answer, or the resolver throws. */
+export function resolveMeshBoardText(resolver: MeshBoardTextResolver | null | undefined, request: MeshBoardTextRequest): string {
+  if (!resolver || !request.text) {
+    return request.text;
+  }
+  let text: string | null | undefined;
+  try {
+    text = resolver(request);
+  } catch (error) {
+    if (!failedTextResolvers.has(resolver)) {
+      failedTextResolvers.add(resolver);
+      console.warn('octo-meshboard: the text resolver threw; showing the stored texts', error);
+    }
+    return request.text;
+  }
+  return typeof text === 'string' && text !== '' ? text : request.text;
+}

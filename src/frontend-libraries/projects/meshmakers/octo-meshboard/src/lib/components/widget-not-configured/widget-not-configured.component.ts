@@ -1,5 +1,13 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Signal, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the "widget not configured" message: keys `MM.OCTO_MESHBOARD.WIDGET_NOT_CONFIGURED.<member>`. */
+export const WIDGET_NOT_CONFIGURED_I18N_AREA = 'WIDGET_NOT_CONFIGURED';
+/** English defaults of the "widget not configured" texts (mirrored in i18n/en.json). */
+export const DEFAULT_WIDGET_NOT_CONFIGURED_MESSAGES = {
+  notConfigured: 'Widget not configured',
+};
 
 /**
  * Shared component to display a consistent "widget not configured" message.
@@ -12,7 +20,7 @@ import { CommonModule } from '@angular/common';
   template: `
     <div class="widget-not-configured">
       <span class="warning-icon">!</span>
-      <span class="message">Widget not configured</span>
+      <span class="message">{{ message() || texts().notConfigured }}</span>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -45,4 +53,13 @@ import { CommonModule } from '@angular/common';
     }
   `]
 })
-export class WidgetNotConfiguredComponent {}
+export class WidgetNotConfiguredComponent {
+  /** Optional message instead of the default "Widget not configured" (already translated by the caller). */
+  readonly message = input<string | null | undefined>(undefined);
+
+  protected readonly texts: Signal<typeof DEFAULT_WIDGET_NOT_CONFIGURED_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(WIDGET_NOT_CONFIGURED_I18N_AREA, DEFAULT_WIDGET_NOT_CONFIGURED_MESSAGES);
+  }
+}

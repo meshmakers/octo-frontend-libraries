@@ -10,6 +10,33 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: the whole MeshBoard UI follows the host language (AB#6166, AB#7096).** Viewer, widgets, cockpit
+  widgets, edit mode, board dialogs, widget configuration dialogs, editor components and widget type names read their
+  texts from `i18n/<lang>.json` (`MM.OCTO_MESHBOARD.<AREA>.*`, English and German) through `MM_TRANSLATE`; a host
+  without the hook keeps English, host tokens and `messages` inputs still win. Texts relabel on a language switch
+  without reading data again (the line and bar charts keep their earlier reload on a `MESHBOARD_LANGUAGE` change),
+  and open dialogs keep their unsaved configuration. Gauge, heatmap and entity-association numbers and dates follow
+  `MESHBOARD_LANGUAGE`. API additions only, all optional: `CockpitWidgetMessages` members for the built-in attention
+  checks, `WidgetRegistration.getDialogTexts`, `WidgetRegistryService.getWidgetLabel(type)`, a `message` input of
+  `mm-widget-not-configured`; several former English text inputs of editor components are optional now (unset =
+  translated default). Pure helpers (validation, scope, formula messages) take an optional texts table. The new
+  widget title proposal names the widget type label ("New KPI Widget") instead of the type id. Areas: package README,
+  "Translations".
+
+- **octo-meshboard: `MESHBOARD_TEXT_RESOLVER` for stored texts a host knows (AB#11046).** A host can show stored board
+  names and descriptions and widget titles and descriptions it knows (for example boards seeded into every tenant)
+  in its language: `(request: { kind, rtId, text }) => string | null`. MeshBoard asks it only when no per-language
+  entry (`names`, `titles`, ...) matched, in the board view and the board manager list; editing always starts from
+  the stored text. Not provided = stored texts, as before.
+
+- **shared-ui: `mm-cron-builder` and the cron humanizer follow the host language (AB#6082).** All builder texts
+  (labels, tabs, presets, interval and day options, validation messages) come from `MM.SHARED_UI.CRON_BUILDER.*`
+  (`shared-ui/i18n`, English and German) through `MM_TRANSLATE`; a new optional `messages` input wins. Without
+  `config.locale` the description and next executions use `MM_LANGUAGE`. `CronHumanizerService.toHumanReadable` and
+  `toDetailedDescription` take optional `messages` and answer "No schedule configured" / "Invalid cron expression" in
+  the host language; `CronParserService.validate` takes optional messages for its own errors. The exported English
+  constants (`CRON_PRESETS`, `SECOND_INTERVALS`, ...) are unchanged.
+
 - **octo-meshboard: translation keys of the package (AB#6166).** octo-meshboard ships `i18n/en.json` + `de.json`
   (`MM.OCTO_MESHBOARD.*`, copied into the package like octo-ui's). `injectMeshBoardTexts(area, defaults)` /
   `translateMeshBoardTexts` / `meshBoardCountText` (`src/lib/texts/meshboard-texts.ts`) look an area's texts up through

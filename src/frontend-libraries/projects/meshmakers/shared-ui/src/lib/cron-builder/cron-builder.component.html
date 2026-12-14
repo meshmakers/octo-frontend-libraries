@@ -2,7 +2,7 @@
   <!-- Expression Preview Section -->
   <div class="expression-section">
     <div class="expression-display">
-      <div class="expression-label">Cron Expression</div>
+      <div class="expression-label">{{ texts().cronExpression }}</div>
       <div class="expression-value-row">
         <code class="expression-value" [class.invalid]="!validationResult().isValid">
           {{ expression() }}
@@ -11,7 +11,7 @@
           <button type="button"
             kendoButton
             [svgIcon]="copiedRecently() ? checkIcon : copyIcon"
-            [title]="copiedRecently() ? 'Copied!' : 'Copy to clipboard'"
+            [title]="copiedRecently() ? texts().copied : texts().copyToClipboard"
             fillMode="flat"
             class="copy-button"
             [class.copied]="copiedRecently()"
@@ -39,7 +39,7 @@
   <!-- Preset Buttons -->
   @if (mergedConfig().showPresets) {
     <div class="presets-section">
-      <div class="presets-label">Quick Select</div>
+      <div class="presets-label">{{ texts().quickSelect }}</div>
       <div class="presets-grid">
         @for (preset of presetsByCategory().frequent; track preset.id) {
           <button type="button"
@@ -65,11 +65,11 @@
 
     <!-- Seconds Tab -->
     @if (shows('seconds')) {
-    <kendo-tabstrip-tab [title]="'Seconds'" [selected]="selectedTab() === 'seconds'">
+    <kendo-tabstrip-tab [title]="texts().tabSeconds" [selected]="selectedTab() === 'seconds'">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <div class="form-row">
-            <kendo-label text="Run every"></kendo-label>
+            <kendo-label [text]="texts().runEvery"></kendo-label>
             <kendo-dropdownlist
               [data]="secondIntervalOptions"
               [textField]="'label'"
@@ -78,10 +78,11 @@
               [valuePrimitive]="true"
               [disabled]="disabled()"
               (valueChange)="onSecondIntervalChange($event)">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
           </div>
           <div class="preview-text">
-            Generates: <code>*/{{ secondInterval() }} * * * * *</code>
+            {{ texts().generates }} <code>*/{{ secondInterval() }} * * * * *</code>
           </div>
         </div>
       </ng-template>
@@ -90,11 +91,11 @@
 
     <!-- Minutes Tab -->
     @if (shows('minutes')) {
-    <kendo-tabstrip-tab [title]="'Minutes'" [selected]="selectedTab() === 'minutes'">
+    <kendo-tabstrip-tab [title]="texts().tabMinutes" [selected]="selectedTab() === 'minutes'">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <div class="form-row">
-            <kendo-label text="Run every"></kendo-label>
+            <kendo-label [text]="texts().runEvery"></kendo-label>
             <kendo-dropdownlist
               [data]="minuteIntervalOptions"
               [textField]="'label'"
@@ -103,10 +104,11 @@
               [valuePrimitive]="true"
               [disabled]="disabled()"
               (valueChange)="onMinuteIntervalChange($event)">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
           </div>
           <div class="preview-text">
-            Generates: <code>0 */{{ minuteInterval() }} * * * *</code>
+            {{ texts().generates }} <code>0 */{{ minuteInterval() }} * * * *</code>
           </div>
         </div>
       </ng-template>
@@ -115,11 +117,11 @@
 
     <!-- Hourly Tab -->
     @if (shows('hourly')) {
-    <kendo-tabstrip-tab [title]="'Hourly'" [selected]="selectedTab() === 'hourly'">
+    <kendo-tabstrip-tab [title]="texts().tabHourly" [selected]="selectedTab() === 'hourly'">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <div class="form-row">
-            <kendo-label text="Run every"></kendo-label>
+            <kendo-label [text]="texts().runEvery"></kendo-label>
             <kendo-dropdownlist
               [data]="hourIntervalOptions"
               [textField]="'label'"
@@ -128,10 +130,11 @@
               [valuePrimitive]="true"
               [disabled]="disabled()"
               (valueChange)="onHourIntervalChange($event)">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
           </div>
           <div class="form-row">
-            <kendo-label text="At minute"></kendo-label>
+            <kendo-label [text]="texts().atMinute"></kendo-label>
             <kendo-dropdownlist
               [data]="minuteOptions"
               [textField]="'label'"
@@ -151,7 +154,7 @@
               [disabled]="disabled()"
               (valueChange)="onHourSecondChange($event)">
             </kendo-dropdownlist>
-            <span class="time-label">(mm:ss)</span>
+            <span class="time-label">{{ texts().minuteSecondHint }}</span>
           </div>
         </div>
       </ng-template>
@@ -160,11 +163,11 @@
 
     <!-- Daily Tab -->
     @if (shows('daily')) {
-    <kendo-tabstrip-tab [title]="'Daily'" [selected]="selectedTab() === 'daily'">
+    <kendo-tabstrip-tab [title]="texts().tabDaily" [selected]="selectedTab() === 'daily'">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <div class="form-row time-row">
-            <kendo-label text="At"></kendo-label>
+            <kendo-label [text]="texts().at"></kendo-label>
             <kendo-dropdownlist
               [data]="hourOptions"
               [textField]="'label'"
@@ -197,35 +200,35 @@
           </div>
 
           <div class="form-row mode-row">
-            <kendo-label text="On"></kendo-label>
+            <kendo-label [text]="texts().on"></kendo-label>
             <div class="mode-buttons">
               <button type="button"
                 kendoButton
                 [selected]="dailyMode() === 'every'"
                 [disabled]="disabled()"
                 (click)="onDailyModeChange('every')">
-                Every day
+                {{ texts().everyDay }}
               </button>
               <button type="button"
                 kendoButton
                 [selected]="dailyMode() === 'weekdays'"
                 [disabled]="disabled()"
                 (click)="onDailyModeChange('weekdays')">
-                Weekdays
+                {{ texts().weekdays }}
               </button>
               <button type="button"
                 kendoButton
                 [selected]="dailyMode() === 'weekends'"
                 [disabled]="disabled()"
                 (click)="onDailyModeChange('weekends')">
-                Weekends
+                {{ texts().weekends }}
               </button>
               <button type="button"
                 kendoButton
                 [selected]="dailyMode() === 'specific'"
                 [disabled]="disabled()"
                 (click)="onDailyModeChange('specific')">
-                Specific days
+                {{ texts().specificDays }}
               </button>
             </div>
           </div>
@@ -253,11 +256,11 @@
 
     <!-- Weekly Tab -->
     @if (shows('weekly')) {
-    <kendo-tabstrip-tab [title]="'Weekly'" [selected]="selectedTab() === 'weekly'">
+    <kendo-tabstrip-tab [title]="texts().tabWeekly" [selected]="selectedTab() === 'weekly'">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <div class="form-row time-row">
-            <kendo-label text="At"></kendo-label>
+            <kendo-label [text]="texts().at"></kendo-label>
             <kendo-dropdownlist
               [data]="hourOptions"
               [textField]="'label'"
@@ -290,7 +293,7 @@
           </div>
 
           <div class="form-row">
-            <kendo-label text="On days"></kendo-label>
+            <kendo-label [text]="texts().onDays"></kendo-label>
             <div class="day-buttons">
               @for (day of weekdayAbbreviations; track day.value) {
                 <button type="button"
@@ -311,11 +314,11 @@
 
     <!-- Monthly Tab -->
     @if (shows('monthly')) {
-    <kendo-tabstrip-tab [title]="'Monthly'" [selected]="selectedTab() === 'monthly'">
+    <kendo-tabstrip-tab [title]="texts().tabMonthly" [selected]="selectedTab() === 'monthly'">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <div class="form-row time-row">
-            <kendo-label text="At"></kendo-label>
+            <kendo-label [text]="texts().at"></kendo-label>
             <kendo-dropdownlist
               [data]="hourOptions"
               [textField]="'label'"
@@ -354,21 +357,21 @@
                 [selected]="monthlyMode() === 'specific'"
                 [disabled]="disabled()"
                 (click)="onMonthlyModeChange('specific')">
-                Specific day
+                {{ texts().specificDay }}
               </button>
               <button type="button"
                 kendoButton
                 [selected]="monthlyMode() === 'relative'"
                 [disabled]="disabled()"
                 (click)="onMonthlyModeChange('relative')">
-                Relative day
+                {{ texts().relativeDay }}
               </button>
             </div>
           </div>
 
           @if (monthlyMode() === 'specific') {
             <div class="form-row">
-              <kendo-label text="On day"></kendo-label>
+              <kendo-label [text]="texts().onDay"></kendo-label>
               <kendo-dropdownlist
                 [data]="dayOfMonthOptions"
                 [textField]="'label'"
@@ -378,13 +381,13 @@
                 [disabled]="disabled()"
                 (valueChange)="onDayOfMonthChange($event)">
               </kendo-dropdownlist>
-              <span class="suffix-text">of every month</span>
+              <span class="suffix-text">{{ texts().ofEveryMonth }}</span>
             </div>
           }
 
           @if (monthlyMode() === 'relative') {
             <div class="form-row">
-              <kendo-label text="On the"></kendo-label>
+              <kendo-label [text]="texts().onThe"></kendo-label>
               <kendo-dropdownlist
                 [data]="relativeWeekOptions"
                 [textField]="'label'"
@@ -393,6 +396,7 @@
                 [valuePrimitive]="true"
                 [disabled]="disabled()"
                 (valueChange)="onRelativeWeekChange($event)">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
               <kendo-dropdownlist
                 [data]="weekdayOptions"
@@ -402,8 +406,9 @@
                 [valuePrimitive]="true"
                 [disabled]="disabled()"
                 (valueChange)="onRelativeDayChange($event)">
+                <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
-              <span class="suffix-text">of every month</span>
+              <span class="suffix-text">{{ texts().ofEveryMonth }}</span>
             </div>
           }
         </div>
@@ -413,12 +418,12 @@
 
     <!-- Custom/Advanced Tab -->
     @if (shows('custom')) {
-      <kendo-tabstrip-tab [title]="'Custom'" [selected]="selectedTab() === 'custom'">
+      <kendo-tabstrip-tab [title]="texts().tabCustom" [selected]="selectedTab() === 'custom'">
         <ng-template kendoTabContent>
           <div class="tab-content custom-tab">
             <div class="custom-fields">
               <div class="custom-field">
-                <kendo-label text="Second"></kendo-label>
+                <kendo-label [text]="texts().fieldSecond"></kendo-label>
                 <kendo-textbox
                   [value]="customSecond()"
                   [disabled]="disabled()"
@@ -427,7 +432,7 @@
                 <span class="field-hint">0-59, *, /</span>
               </div>
               <div class="custom-field">
-                <kendo-label text="Minute"></kendo-label>
+                <kendo-label [text]="texts().fieldMinute"></kendo-label>
                 <kendo-textbox
                   [value]="customMinute()"
                   [disabled]="disabled()"
@@ -436,7 +441,7 @@
                 <span class="field-hint">0-59, *, /</span>
               </div>
               <div class="custom-field">
-                <kendo-label text="Hour"></kendo-label>
+                <kendo-label [text]="texts().fieldHour"></kendo-label>
                 <kendo-textbox
                   [value]="customHour()"
                   [disabled]="disabled()"
@@ -445,7 +450,7 @@
                 <span class="field-hint">0-23, *, /</span>
               </div>
               <div class="custom-field">
-                <kendo-label text="Day"></kendo-label>
+                <kendo-label [text]="texts().fieldDay"></kendo-label>
                 <kendo-textbox
                   [value]="customDayOfMonth()"
                   [disabled]="disabled()"
@@ -454,7 +459,7 @@
                 <span class="field-hint">1-31, *, /</span>
               </div>
               <div class="custom-field">
-                <kendo-label text="Month"></kendo-label>
+                <kendo-label [text]="texts().fieldMonth"></kendo-label>
                 <kendo-textbox
                   [value]="customMonth()"
                   [disabled]="disabled()"
@@ -463,23 +468,23 @@
                 <span class="field-hint">1-12, *, /</span>
               </div>
               <div class="custom-field">
-                <kendo-label text="Weekday"></kendo-label>
+                <kendo-label [text]="texts().fieldWeekday"></kendo-label>
                 <kendo-textbox
                   [value]="customDayOfWeek()"
                   [disabled]="disabled()"
                   (valueChange)="onCustomFieldChange('dayOfWeek', $event || '*')">
                 </kendo-textbox>
-                <span class="field-hint">0-6 (Sun-Sat)</span>
+                <span class="field-hint">{{ texts().weekdayHint }}</span>
               </div>
             </div>
 
             <div class="syntax-reference">
-              <div class="reference-title">Syntax Reference</div>
+              <div class="reference-title">{{ texts().syntaxReference }}</div>
               <div class="reference-items">
-                <span><code>*</code> any</span>
-                <span><code>*/N</code> every N</span>
-                <span><code>N-M</code> range</span>
-                <span><code>N,M</code> list</span>
+                <span><code>*</code> {{ texts().syntaxAny }}</span>
+                <span><code>*/N</code> {{ texts().syntaxEveryN }}</span>
+                <span><code>N-M</code> {{ texts().syntaxRange }}</span>
+                <span><code>N,M</code> {{ texts().syntaxList }}</span>
               </div>
             </div>
           </div>
@@ -491,7 +496,7 @@
   <!-- Next Executions Section -->
   @if (mergedConfig().showNextExecutions && validationResult().isValid && nextExecutions().length > 0) {
     <div class="next-executions-section">
-      <div class="next-executions-label">Next Executions</div>
+      <div class="next-executions-label">{{ texts().nextExecutions }}</div>
       <ul class="next-executions-list">
         @for (execution of nextExecutions(); track $index) {
           <li>{{ formatNextExecution(execution) }}</li>

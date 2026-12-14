@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, Signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import { QueryFamily } from '../../utils/query-family';
 import { EntitySelectorConfig } from '../../models/meshboard.models';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the entity selector scope picker: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_SCOPE_PICKER.<member>`. */
+export const ENTITY_SELECTOR_SCOPE_PICKER_I18N_AREA = 'ENTITY_SELECTOR_SCOPE_PICKER';
+/** English defaults of the entity selector scope picker texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_SELECTOR_SCOPE_PICKER_MESSAGES = {
+  label: 'Scope to entity selector',
+  none: '— None —',
+  hint: 'Restricts this widget\'s query to the entities resolved from the selected asset. Leave unset to use the saved query\'s own scope.',
+};
 
 /** Internal option shape for the scope dropdown (a "None" row plus one row per selector). */
 interface ScopeOption {
@@ -48,7 +58,7 @@ interface ScopeOption {
   template: `
     @if (visible) {
       <div class="form-field entity-selector-scope-picker">
-        <label>Scope to entity selector</label>
+        <label>{{ texts().label }}</label>
         <kendo-dropdownlist
           [data]="options"
           textField="label"
@@ -56,10 +66,10 @@ interface ScopeOption {
           [valuePrimitive]="true"
           [ngModel]="entitySelectorId ?? null"
           (valueChange)="onSelect($event)">
+          <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
         </kendo-dropdownlist>
         <p class="field-hint">
-          Restricts this widget's query to the entities resolved from the
-          selected asset. Leave unset to use the saved query's own scope.
+          {{ texts().hint }}
         </p>
       </div>
     }
@@ -73,6 +83,12 @@ interface ScopeOption {
   `]
 })
 export class EntitySelectorScopePickerComponent {
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_SELECTOR_SCOPE_PICKER_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_SELECTOR_SCOPE_PICKER_I18N_AREA, DEFAULT_ENTITY_SELECTOR_SCOPE_PICKER_MESSAGES);
+  }
+
   /** Family of the currently selected query. Picker is shown once a query (either family) is selected. */
   @Input() family?: QueryFamily | null;
 
@@ -99,7 +115,7 @@ export class EntitySelectorScopePickerComponent {
   /** "None" row first, then one row per available selector. */
   get options(): ScopeOption[] {
     return [
-      { label: '— None —', value: undefined },
+      { label: this.texts().none, value: undefined },
       ...this._selectors.map(s => ({ label: s.label || s.id, value: s.id }))
     ];
   }

@@ -26,6 +26,7 @@ import { CockpitKpiConfigDialogComponent, CockpitKpiConfigResult } from './widge
 import { CockpitKpiWidgetComponent } from './widgets/cockpit-kpi-widget.component';
 import { RecentItemsConfigDialogComponent, RecentItemsConfigResult } from './widgets/recent-items-config-dialog.component';
 import { MAX_RECENT_ITEMS, RecentItemsWidgetComponent } from './widgets/recent-items-widget.component';
+import { DEFAULT_WIDGET_TYPES_MESSAGES, widgetConfigHint } from '../registrations/widget-type-texts';
 
 /** The library's attention providers, in display order (errors of the platform first). */
 export const BUILT_IN_ATTENTION_PROVIDERS: readonly Type<AttentionProvider>[] = [
@@ -68,39 +69,32 @@ function positiveInteger(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 1 ? Math.round(value) : undefined;
 }
 
-const KPI_DESCRIPTIONS: Record<CockpitKpiWidgetConfig['type'], string> = {
-  adapterStatus: 'Adapters online of the adapters expected to run — the same rule as the Integration overview. Needs CommunicationManagement.',
-  ckModelState: 'Construction Kit models available of all installed models; ResolveFailed is shown as an error. Needs AdminPanelManagement.',
-  pipelineExecutions: 'Pipeline executions of all data flows in the last 24 hours with failures and an hourly sparkline — the same counting as the Data Flows list. Needs CommunicationManagement.',
-  tenantCount: 'Child tenants of this tenant — on the system tenant every tenant of the installation. Needs TenantManagement.',
-  blueprintUpdates: 'Installed blueprints with a newer catalog version; service-managed ones are named separately. Needs AdminPanelManagement.',
-  servicesHealth: 'Platform services (Identity, Asset Repository, Bot, Communication Controller) whose health check reports Healthy.',
-  versionInfo: 'The versions the host application knows, e.g. its own build.'
-};
-
 /** Registration of one cockpit KPI widget type (one component and dialog for all three). */
 function registerKpiWidget<T extends CockpitKpiWidgetConfig>(
   registry: WidgetRegistryService,
   type: T['type'],
-  label: string,
   defaultSize: { colSpan: number; rowSpan: number }
 ): void {
+  const texts = DEFAULT_WIDGET_TYPES_MESSAGES;
+  const kind: CockpitKpiWidgetConfig['type'] = type;
   const supportsSparkline = type === 'pipelineExecutions';
   registry.registerWidget<T, CockpitKpiConfigResult>({
     type,
-    label,
+    label: texts[`${kind}Label` as const],
     component: CockpitKpiWidgetComponent,
     configDialogComponent: CockpitKpiConfigDialogComponent,
     configDialogSize: { width: 480, height: 320, minWidth: 380, minHeight: 260 },
-    configDialogTitle: `${label} Configuration`,
+    configDialogTitle: texts[`${kind}ConfigTitle` as const],
     defaultSize,
     supportedDataSources: ['static'],
     getInitialConfig: (widget) => ({
       initialShowDetail: widget.showDetail,
       initialShowSparkline: (widget as Partial<PipelineExecutionsWidgetConfig>).showSparkline,
       supportsSparkline,
-      description: KPI_DESCRIPTIONS[type]
+      description: widgetConfigHint(texts, type)
     }),
+    // The hint follows a language switch while the dialog is open.
+    getDialogTexts: (typeTexts) => ({ description: widgetConfigHint(typeTexts, type) }),
     applyConfigResult: (widget, result) => ({
       ...widget,
       showDetail: result.showDetail,
@@ -147,11 +141,11 @@ function registerKpiWidget<T extends CockpitKpiWidgetConfig>(
 export function registerCockpitWidgets(registry: WidgetRegistryService): void {
   registry.registerWidget<AttentionListWidgetConfig, AttentionListConfigResult>({
     type: 'attentionList',
-    label: 'Attention List',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.attentionListLabel,
     component: AttentionListWidgetComponent,
     configDialogComponent: AttentionListConfigDialogComponent,
     configDialogSize: { width: 620, height: 560, minWidth: 460, minHeight: 400 },
-    configDialogTitle: 'Attention List Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.attentionListConfigTitle,
     defaultSize: { colSpan: 6, rowSpan: 2 },
     supportedDataSources: ['static'],
     getInitialConfig: (widget) => ({
@@ -196,22 +190,22 @@ export function registerCockpitWidgets(registry: WidgetRegistryService): void {
     }
   });
 
-  registerKpiWidget<AdapterStatusWidgetConfig>(registry, 'adapterStatus', 'Adapter Status', { colSpan: 2, rowSpan: 1 });
-  registerKpiWidget<CkModelStateWidgetConfig>(registry, 'ckModelState', 'CK Model State', { colSpan: 2, rowSpan: 1 });
-  registerKpiWidget<PipelineExecutionsWidgetConfig>(registry, 'pipelineExecutions', 'Pipeline Executions 24 h', { colSpan: 2, rowSpan: 1 });
+  registerKpiWidget<AdapterStatusWidgetConfig>(registry, 'adapterStatus', { colSpan: 2, rowSpan: 1 });
+  registerKpiWidget<CkModelStateWidgetConfig>(registry, 'ckModelState', { colSpan: 2, rowSpan: 1 });
+  registerKpiWidget<PipelineExecutionsWidgetConfig>(registry, 'pipelineExecutions', { colSpan: 2, rowSpan: 1 });
   // System cockpit (AB#5558).
-  registerKpiWidget<TenantCountWidgetConfig>(registry, 'tenantCount', 'Tenants', { colSpan: 2, rowSpan: 1 });
-  registerKpiWidget<BlueprintUpdatesWidgetConfig>(registry, 'blueprintUpdates', 'Blueprint Updates', { colSpan: 2, rowSpan: 1 });
-  registerKpiWidget<ServicesHealthWidgetConfig>(registry, 'servicesHealth', 'Services Healthy', { colSpan: 2, rowSpan: 1 });
-  registerKpiWidget<VersionInfoWidgetConfig>(registry, 'versionInfo', 'Version', { colSpan: 2, rowSpan: 1 });
+  registerKpiWidget<TenantCountWidgetConfig>(registry, 'tenantCount', { colSpan: 2, rowSpan: 1 });
+  registerKpiWidget<BlueprintUpdatesWidgetConfig>(registry, 'blueprintUpdates', { colSpan: 2, rowSpan: 1 });
+  registerKpiWidget<ServicesHealthWidgetConfig>(registry, 'servicesHealth', { colSpan: 2, rowSpan: 1 });
+  registerKpiWidget<VersionInfoWidgetConfig>(registry, 'versionInfo', { colSpan: 2, rowSpan: 1 });
 
   registry.registerWidget<RecentItemsWidgetConfig, RecentItemsConfigResult>({
     type: 'recentItems',
-    label: 'Recent Items',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.recentItemsLabel,
     component: RecentItemsWidgetComponent,
     configDialogComponent: RecentItemsConfigDialogComponent,
     configDialogSize: { width: 480, height: 300, minWidth: 380, minHeight: 260 },
-    configDialogTitle: 'Recent Items Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.recentItemsConfigTitle,
     // Two 200 px rows hold the default eight entries.
     defaultSize: { colSpan: 3, rowSpan: 2 },
     supportedDataSources: ['static'],

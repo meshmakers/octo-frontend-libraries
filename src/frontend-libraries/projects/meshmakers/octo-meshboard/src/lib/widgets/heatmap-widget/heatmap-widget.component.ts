@@ -1,7 +1,7 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeatmapWidgetConfig, HeatmapColorScheme, MeshBoardTimeZoneMode, PersistentQueryDataSource, WidgetFilterConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { ChartsModule } from '@progress/kendo-angular-charts';
@@ -19,6 +19,8 @@ import {
   HeatmapEntry,
   heatmapBucketShiftMs,
   heatmapHourSlot,
+  DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES,
+  HEATMAP_TIME_WINDOW_I18N_AREA,
   heatmapTimeWindowLabel,
   hourSlotIndex,
   hourSlotIndices,
@@ -26,6 +28,19 @@ import {
   resolveHeatmapTimeWindow,
   toFiniteNumber
 } from './heatmap-buckets';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { injectMeshBoardLanguage } from '../../utils/meshboard-language';
+
+/** Translation area of the heatmap widget: keys `MM.OCTO_MESHBOARD.HEATMAP_WIDGET.<member>`. */
+export const HEATMAP_WIDGET_I18N_AREA = 'HEATMAP_WIDGET';
+/** English defaults of the heatmap widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_HEATMAP_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+  ownWindow: 'This widget uses its own time window instead of the board time filter.',
+  noData: 'No data',
+  value: 'Value: {value}',
+};
 
 /**
  * A single cell in the heatmap grid
@@ -102,7 +117,7 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
       } @else {
         @if (timeWindowLabel(); as windowLabel) {
           <span class="time-window-badge"
-                title="This widget uses its own time window instead of the board time filter.">{{ windowLabel }}</span>
+                [title]="texts().ownWindow">{{ windowLabel }}</span>
         }
         <kendo-chart class="chart-container">
           <kendo-chart-x-axis>
@@ -144,9 +159,9 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
               <div class="chart-tooltip">
                 <strong>{{ dataItem.date }}</strong> {{ dataItem.hour }}<br/>
                 @if (dataItem.value === null) {
-                  No data
+                  {{ texts().noData }}
                 } @else {
-                  Value: {{ formatValue(value?.value ?? value) }}
+                  {{ valueText(formatValue(value?.value ?? value)) }}
                 }
               </div>
             </ng-template>
@@ -230,6 +245,10 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
   `]
 })
 export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConfig, HeatmapDataItem[]>, OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_HEATMAP_WIDGET_MESSAGES>;
+  private readonly windowTexts: Signal<typeof DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES>;
+  /** Host language: numbers follow it. */
+  private readonly language: Signal<string | null>;
   private readonly queryExecutor = inject(QueryExecutorService);
   /** Text / grid colours of the current theme, re-resolved on a live theme switch (AB#5568). */
   protected readonly chartTheme = injectChartTheme();
@@ -251,15 +270,21 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
   private readonly _heatmapData = signal<HeatmapDataItem[]>([]);
   private readonly _xCategories = signal<string[]>([]);
   private readonly _yCategories = signal<string[]>([]);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_HEATMAP_WIDGET_MESSAGES, string>>>(null);
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly heatmapData = this._heatmapData.asReadonly();
   readonly xCategories = this._xCategories.asReadonly();
   readonly yCategories = this._yCategories.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
 
   readonly data = computed(() => this._heatmapData());
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(HEATMAP_WIDGET_I18N_AREA, DEFAULT_HEATMAP_WIDGET_MESSAGES);
+    this.windowTexts = injectMeshBoardTexts(HEATMAP_TIME_WINDOW_I18N_AREA, DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES);
+    this.language = injectMeshBoardLanguage();
+  }
 
   /**
    * Returns the gradient color for a filled cell based on the color scheme ranges.
@@ -319,7 +344,7 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
       return this.formatSI(displayValue, decimals);
     }
 
-    return formatWidgetNumber(displayValue, decimals, 'maximum');
+    return formatWidgetNumber(displayValue, decimals, 'maximum', this.language());
   }
 
   /**
@@ -338,11 +363,11 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
     for (const [threshold, prefix] of siPrefixes) {
       if (abs >= threshold) {
         const scaled = value / threshold;
-        return formatWidgetNumber(scaled, decimals, 'maximum') + prefix;
+        return formatWidgetNumber(scaled, decimals, 'maximum', this.language()) + prefix;
       }
     }
 
-    return formatWidgetNumber(value, decimals, 'maximum');
+    return formatWidgetNumber(value, decimals, 'maximum', this.language());
   }
 
   cellLabelContent = (e: { value: number | null }): string => {
@@ -363,10 +388,15 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
    * Badge text of the widget's own time window (AB#7956), e.g. `Last 30 days`; `null` when the
    * widget follows the board time filter or queries runtime data (the window binds stream data only).
    */
+  /** The tooltip value line in the current language. */
+  valueText(value: string): string {
+    return formatMeshBoardMessage(this.texts().value, { value });
+  }
+
   timeWindowLabel(): string | null {
     const ds = this.config?.dataSource as PersistentQueryDataSource | undefined;
     if (ds?.queryFamily === 'runtime') return null;
-    return heatmapTimeWindowLabel(this.config?.timeWindow);
+    return heatmapTimeWindowLabel(this.config?.timeWindow, this.windowTexts());
   }
 
   xLabelContent = (e: { value: string }): string => {
@@ -431,7 +461,7 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
       this._isLoading.set(false);
     } catch (err) {
       console.error('Error loading Heatmap data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._isLoading.set(false);
     }
   }

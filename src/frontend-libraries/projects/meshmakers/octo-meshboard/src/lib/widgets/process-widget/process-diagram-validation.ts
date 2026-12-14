@@ -1,4 +1,40 @@
 import type { ProcessConnection, ProcessDiagramConfig, ProcessElement } from '@meshmakers/octo-process-diagrams';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { meshBoardCountText } from '../../texts/meshboard-texts';
+
+/** Translation area of the process diagram validation: keys `MM.OCTO_MESHBOARD.PROCESS_DIAGRAM_VALIDATION.<member>`. */
+export const PROCESS_DIAGRAM_VALIDATION_I18N_AREA = 'PROCESS_DIAGRAM_VALIDATION';
+/** English defaults of the process diagram validation texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES = {
+  notObject: 'not an object',
+  unknownType: 'unknown type \'{type}\'',
+  missingConfig: 'missing config',
+  invalidPosition: 'missing or invalid position',
+  invalidSize: 'missing or invalid size',
+  missingId: 'missing id',
+  missingEndpoints: 'missing from/to element',
+  missingStyle: 'missing style',
+  problemSeparator: ', ',
+  elementIssue: '{label}: {reason}',
+  connectionIssue: 'Connection {label}: {reason}',
+  issueSeparator: '; ',
+  issuesSummaryOne: '{count} invalid diagram item skipped: {issues}',
+  issuesSummaryOther: '{count} invalid diagram items skipped: {issues}',
+};
+
+/** The texts of the process diagram validation (English defaults, or the host language from the caller). */
+export type ProcessDiagramValidationTexts = typeof DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES;
+
+/** Code of one problem of an element or connection. */
+export type ProcessDiagramProblemCode =
+  | 'notObject' | 'unknownType' | 'missingConfig' | 'invalidPosition' | 'invalidSize'
+  | 'missingId' | 'missingEndpoints' | 'missingStyle';
+
+/** One problem of an element or connection; `type` is set for `unknownType`. */
+export interface ProcessDiagramProblem {
+  code: ProcessDiagramProblemCode;
+  type?: string;
+}
 
 /**
  * Render-time validation of a stored process diagram (AB#8151).
@@ -25,9 +61,12 @@ export interface ProcessDiagramIssue {
   /** Name shown to the user: element name, else id. */
   label: string;
   kind: 'element' | 'connection';
+  /** English reason, for the console. */
   reason: string;
-  /** `<label>: <reason>`, for console and in-widget hint. */
+  /** `<label>: <reason>` in English, for the console; the UI uses {@link processDiagramIssueMessage}. */
   message: string;
+  /** The problems behind `reason`, for translated texts. */
+  problems?: ProcessDiagramProblem[];
 }
 
 /** Visible stand-in of a skipped element, with a geometry that is safe to draw. */
@@ -66,43 +105,73 @@ function hasSize(value: unknown): value is { width: number; height: number } {
   return isRecord(value) && isFiniteNumber(value['width']) && isFiniteNumber(value['height']);
 }
 
-function elementProblem(element: unknown): string | null {
+function elementProblems(element: unknown): ProcessDiagramProblem[] {
   if (!isRecord(element)) {
-    return 'not an object';
+    return [{ code: 'notObject' }];
   }
-  const problems: string[] = [];
+  const problems: ProcessDiagramProblem[] = [];
   const type = element['type'];
   if (typeof type !== 'string' || !KNOWN_ELEMENT_TYPES.includes(type)) {
-    problems.push(`unknown type '${String(type ?? '')}'`);
+    problems.push({ code: 'unknownType', type: String(type ?? '') });
   } else if (!TYPES_WITHOUT_CONFIG.includes(type) && !isRecord(element['config'])) {
-    problems.push('missing config');
+    problems.push({ code: 'missingConfig' });
   }
   if (!hasPosition(element['position'])) {
-    problems.push('missing or invalid position');
+    problems.push({ code: 'invalidPosition' });
   }
   if (!hasSize(element['size'])) {
-    problems.push('missing or invalid size');
+    problems.push({ code: 'invalidSize' });
   }
-  return problems.length > 0 ? problems.join(', ') : null;
+  return problems;
 }
 
-function connectionProblem(connection: unknown): string | null {
+function connectionProblems(connection: unknown): ProcessDiagramProblem[] {
   if (!isRecord(connection)) {
-    return 'not an object';
+    return [{ code: 'notObject' }];
   }
-  const problems: string[] = [];
+  const problems: ProcessDiagramProblem[] = [];
   if (typeof connection['id'] !== 'string' || connection['id'] === '') {
-    problems.push('missing id');
+    problems.push({ code: 'missingId' });
   }
   const from = connection['from'];
   const to = connection['to'];
   if (!isRecord(from) || typeof from['elementId'] !== 'string' || !isRecord(to) || typeof to['elementId'] !== 'string') {
-    problems.push('missing from/to element');
+    problems.push({ code: 'missingEndpoints' });
   }
   if (!isRecord(connection['style'])) {
-    problems.push('missing style');
+    problems.push({ code: 'missingStyle' });
   }
-  return problems.length > 0 ? problems.join(', ') : null;
+  return problems;
+}
+
+/** The problems of an issue as one text, e.g. `missing config, missing or invalid size`. */
+function problemsText(problems: readonly ProcessDiagramProblem[], texts: ProcessDiagramValidationTexts): string {
+  return problems
+    .map(p => formatMeshBoardMessage(texts[p.code], { type: p.type ?? '' }))
+    .join(texts.problemSeparator);
+}
+
+/** The reason of an issue in the given language (the English `reason` when it carries no problem codes). */
+export function processDiagramIssueReason(
+  issue: ProcessDiagramIssue,
+  texts: ProcessDiagramValidationTexts = DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES
+): string {
+  return issue.problems && issue.problems.length > 0 ? problemsText(issue.problems, texts) : issue.reason;
+}
+
+/** `<label>: <reason>` (connections: `Connection <label>: <reason>`) in the given language. */
+export function processDiagramIssueMessage(
+  issue: ProcessDiagramIssue,
+  texts: ProcessDiagramValidationTexts = DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES
+): string {
+  const template = issue.kind === 'connection' ? texts.connectionIssue : texts.elementIssue;
+  return formatMeshBoardMessage(template, { label: issue.label, reason: processDiagramIssueReason(issue, texts) });
+}
+
+function newIssue(id: string, label: string, kind: 'element' | 'connection', problems: ProcessDiagramProblem[]): ProcessDiagramIssue {
+  const issue: ProcessDiagramIssue = { id, label, kind, reason: problemsText(problems, DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES), message: '', problems };
+  issue.message = processDiagramIssueMessage(issue);
+  return issue;
 }
 
 function labelOf(item: unknown, index: number): { id: string; label: string } {
@@ -126,13 +195,13 @@ export function sanitizeProcessDiagram(diagram: ProcessDiagramConfig): Sanitized
   const elements: ProcessElement[] = [];
   let fallbackRow = 0;
   rawElements.forEach((element, index) => {
-    const problem = elementProblem(element);
-    if (!problem) {
+    const problems = elementProblems(element);
+    if (problems.length === 0) {
       elements.push(element as ProcessElement);
       return;
     }
     const { id, label } = labelOf(element, index);
-    const issue: ProcessDiagramIssue = { id, label, kind: 'element', reason: problem, message: `${label}: ${problem}` };
+    const issue = newIssue(id, label, 'element', problems);
     issues.push(issue);
     const record = isRecord(element) ? element : {};
     const position = hasPosition(record['position']) ? record['position'] : { x: 8, y: 8 + fallbackRow++ * (FALLBACK_HEIGHT + 6) };
@@ -150,13 +219,13 @@ export function sanitizeProcessDiagram(diagram: ProcessDiagramConfig): Sanitized
   const rawConnections: unknown[] = Array.isArray(diagram.connections) ? diagram.connections : [];
   const connections: ProcessConnection[] = [];
   rawConnections.forEach((connection, index) => {
-    const problem = connectionProblem(connection);
-    if (!problem) {
+    const problems = connectionProblems(connection);
+    if (problems.length === 0) {
       connections.push(connection as ProcessConnection);
       return;
     }
     const { id, label } = labelOf(connection, index);
-    issues.push({ id, label, kind: 'connection', reason: problem, message: `Connection ${label}: ${problem}` });
+    issues.push(newIssue(id, label, 'connection', problems));
   });
 
   const clean =
@@ -169,10 +238,14 @@ export function sanitizeProcessDiagram(diagram: ProcessDiagramConfig): Sanitized
 }
 
 /** One line for the in-widget hint / dialog hint. */
-export function describeProcessDiagramIssues(issues: readonly ProcessDiagramIssue[]): string {
+export function describeProcessDiagramIssues(
+  issues: readonly ProcessDiagramIssue[],
+  texts: ProcessDiagramValidationTexts = DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES
+): string {
   if (issues.length === 0) {
     return '';
   }
-  const noun = issues.length === 1 ? 'item' : 'items';
-  return `${issues.length} invalid diagram ${noun} skipped: ${issues.map(i => i.message).join('; ')}`;
+  return meshBoardCountText(texts, 'issuesSummary', issues.length, {
+    issues: issues.map(i => processDiagramIssueMessage(i, texts)).join(texts.issueSeparator)
+  });
 }

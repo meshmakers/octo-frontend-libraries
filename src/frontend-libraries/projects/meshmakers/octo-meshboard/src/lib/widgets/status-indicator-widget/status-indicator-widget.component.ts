@@ -1,10 +1,22 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, signal, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { StatusIndicatorWidgetConfig, ServiceCallDataSource } from '../../models/meshboard.models';
 import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
 import { CkModelService } from '@meshmakers/octo-services';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { WidgetErrorState, widgetErrorText } from '../widget.interface';
+
+/** Translation area of the status indicator widget: keys `MM.OCTO_MESHBOARD.STATUS_INDICATOR_WIDGET.<member>`. */
+export const STATUS_INDICATOR_WIDGET_I18N_AREA = 'STATUS_INDICATOR_WIDGET';
+/** English defaults of the status indicator widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_STATUS_INDICATOR_WIDGET_MESSAGES = {
+  checkFailed: 'Failed to check status',
+  error: 'ERROR',
+  enabled: 'ENABLED',
+  disabled: 'DISABLED',
+};
 
 @Component({
   selector: 'mm-status-indicator-widget',
@@ -15,21 +27,23 @@ import { WidgetLoadingComponent } from '../../components/widget-loading/widget-l
   styleUrl: './status-indicator-widget.component.scss'
 })
 export class StatusIndicatorWidgetComponent implements OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_STATUS_INDICATOR_WIDGET_MESSAGES>;
   private readonly ckModelService = inject(CkModelService);
   private readonly widgetText: WidgetTextResolver;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(STATUS_INDICATOR_WIDGET_I18N_AREA, DEFAULT_STATUS_INDICATOR_WIDGET_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
   }
 
   @Input() config!: StatusIndicatorWidgetConfig;
 
   private readonly _isLoading = signal(true);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_STATUS_INDICATOR_WIDGET_MESSAGES, string>>>(null);
   private readonly _status = signal<boolean | null>(null);
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly status = this._status.asReadonly();
 
   /**
@@ -79,7 +93,7 @@ export class StatusIndicatorWidgetComponent implements OnInit, OnChanges {
           this._status.set(false);
       }
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : 'Failed to check status');
+      this._error.set(err instanceof Error ? err.message : { text: 'checkFailed' });
       this._status.set(false);
     } finally {
       this._isLoading.set(false);
@@ -102,13 +116,13 @@ export class StatusIndicatorWidgetComponent implements OnInit, OnChanges {
 
   get statusLabel(): string {
     if (this.isLoading()) return '';
-    if (this.error()) return 'ERROR';
+    if (this.error()) return this.texts().error;
 
     const isActive = this.status();
     if (isActive) {
-      return this.widgetText(`widget "${this.config?.title}" (${this.config?.id})`, 'trueLabels', this.config.trueLabel ?? 'ENABLED', this.config.trueLabels);
+      return this.widgetText(`widget "${this.config?.title}" (${this.config?.id})`, 'trueLabels', this.config.trueLabel ?? this.texts().enabled, this.config.trueLabels);
     } else {
-      return this.widgetText(`widget "${this.config?.title}" (${this.config?.id})`, 'falseLabels', this.config.falseLabel ?? 'DISABLED', this.config.falseLabels);
+      return this.widgetText(`widget "${this.config?.title}" (${this.config?.id})`, 'falseLabels', this.config.falseLabel ?? this.texts().disabled, this.config.falseLabels);
     }
   }
 

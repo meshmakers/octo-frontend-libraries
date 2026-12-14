@@ -47,8 +47,8 @@ function resolveCaptionedShift(
 }
 
 /**
- * The shifted period of a widget, shown under its title: "September 2026", tooltip
- * "Previous period: 01.09.2026 - 30.09.2026 (Europe/Vienna)". Renders nothing without an active shift.
+ * The shifted period of a widget, shown under its title (e.g. the month and year), with the kind of
+ * shift, the shifted dates and the time zone as tooltip. Renders nothing without an active shift.
  */
 @Component({
   selector: 'mm-time-shift-caption',

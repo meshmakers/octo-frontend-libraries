@@ -7,6 +7,7 @@ import {
   ScheduleType,
   Weekday
 } from '../cron-builder.models';
+import { CronParserMessages, DEFAULT_CRON_BUILDER_MESSAGES, formatCronMessage } from '../cron-builder.messages';
 
 const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
@@ -20,11 +21,13 @@ const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 export class CronParserService {
 
   /**
-   * Validate a 6-field cron expression
+   * Validate a 6-field cron expression. `messages` give the texts of the builder's own errors
+   * (English without them); an error of the cron parser itself is returned as it reports it.
    */
-  validate(expression: string): CronValidationResult {
+  validate(expression: string, messages: Partial<CronParserMessages> = {}): CronValidationResult {
+    const texts = { ...DEFAULT_CRON_BUILDER_MESSAGES, ...messages };
     if (!expression || expression.trim() === '') {
-      return { isValid: false, error: 'Cron expression is required' };
+      return { isValid: false, error: texts.expressionRequired };
     }
 
     const parts = expression.trim().split(/\s+/);
@@ -33,7 +36,7 @@ export class CronParserService {
     if (parts.length !== 6) {
       return {
         isValid: false,
-        error: `Expected 6 fields (second minute hour day month weekday), got ${parts.length}`
+        error: formatCronMessage(texts.expectedSixFields, { count: parts.length })
       };
     }
 
@@ -42,7 +45,7 @@ export class CronParserService {
       CronExpressionParser.parse(expression, { currentDate: new Date() });
       return { isValid: true };
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Invalid cron expression';
+      const errorMessage = err instanceof Error ? err.message : texts.invalidExpression;
       return { isValid: false, error: errorMessage };
     }
   }

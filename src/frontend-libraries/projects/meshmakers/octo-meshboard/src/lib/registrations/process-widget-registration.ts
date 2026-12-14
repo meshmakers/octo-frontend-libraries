@@ -23,6 +23,7 @@ import {
   parsePersistedProcessBindings,
   toPersistedProcessBindings
 } from '../widgets/process-widget/process-widget-bindings';
+import { DEFAULT_WIDGET_TYPES_MESSAGES } from './widget-type-texts';
 
 /**
  * The legacy single-binding fields of one binding named `default` (AB#8023):
@@ -99,11 +100,11 @@ export function registerProcessWidget(registry: WidgetRegistryService): void {
   // HMI-style process visualization with tanks, pipes, valves, pumps
   registry.registerWidget<ProcessWidgetConfig, ProcessConfigResult>({
     type: 'process',
-    label: 'Process Diagram',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.processLabel,
     component: ProcessWidgetComponent,
     configDialogComponent: ProcessConfigDialogComponent,
     configDialogSize: { width: 780, height: 750, minWidth: 600, minHeight: 550 },
-    configDialogTitle: 'Process Diagram Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.processConfigTitle,
     defaultSize: { colSpan: 4, rowSpan: 3 },
     supportedDataSources: ['static'],
 

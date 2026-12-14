@@ -23,6 +23,66 @@ import { QueryExecutorService, QueryExecutionResult, StreamDataExecutionArgs } f
 import { RuntimeEntityData, WidgetFilterConfig } from '../../../models/meshboard.models';
 import { ProcessWidgetBinding, ProcessWidgetConfig } from '../process-widget-config.model';
 import { legacyProcessBinding, processBindingConfigError, resolveProcessBindings } from '../process-widget-bindings';
+import { formatMeshBoardMessage } from '../../../utils/meshboard-messages';
+
+/** Translation area of the Process Widget data errors: keys `MM.OCTO_MESHBOARD.PROCESS_DATA_SERVICE.<member>`. */
+export const PROCESS_DATA_SERVICE_I18N_AREA = 'PROCESS_DATA_SERVICE';
+/** English defaults of the Process Widget data errors (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_DATA_SERVICE_MESSAGES = {
+  diagramNotFound: 'Process diagram not found: {rtId}',
+  createFailed: 'Failed to create process diagram',
+  updateWithoutRtId: 'Cannot update diagram without rtId',
+  updateFailed: 'Failed to update process diagram',
+  unsupportedSourceType: 'Unsupported data source type: {type}',
+  elementEntityBindingIncomplete: 'Runtime entity binding requires ckTypeId and rtId',
+  entityNotFound: 'Entity not found: {rtId}',
+  elementQueryBindingIncomplete: 'Persistent query binding requires queryRtId',
+  entityBindingNeedsCkType: 'Runtime entity binding requires a CK Type ID',
+  queryBindingNeedsQuery: 'Persistent query binding requires a Query rtId',
+  unknownError: 'Unknown error',
+};
+
+/** The texts of the Process Widget data errors (English defaults, or the host language from the caller). */
+export type ProcessDataServiceTexts = typeof DEFAULT_PROCESS_DATA_SERVICE_MESSAGES;
+
+/** Code of a Process Widget data error: a member of {@link DEFAULT_PROCESS_DATA_SERVICE_MESSAGES}. */
+export type ProcessDataErrorCode = keyof ProcessDataServiceTexts;
+
+/** An error of the process data service; `message` is English, the UI formats `code` + `values` in its language. */
+export class ProcessDataError extends Error {
+  constructor(readonly code: ProcessDataErrorCode, readonly values: Readonly<Record<string, string>> = {}) {
+    super(formatMeshBoardMessage(DEFAULT_PROCESS_DATA_SERVICE_MESSAGES[code], values));
+    this.name = 'ProcessDataError';
+  }
+}
+
+/**
+ * What a binding error says, for a translated text: a data error by code, or an invalid binding
+ * configuration (the widget re-validates the binding in its language).
+ */
+export type BoundDataErrorText =
+  | { kind: 'data'; code: ProcessDataErrorCode; values: Readonly<Record<string, string>> }
+  | { kind: 'bindingConfig' };
+
+/** The translatable form of a binding load error; `undefined` for other errors (server messages). */
+function boundDataErrorText(error: unknown, invalidConfig: boolean): BoundDataErrorText | undefined {
+  if (invalidConfig) {
+    return { kind: 'bindingConfig' };
+  }
+  if (error instanceof ProcessDataError) {
+    return { kind: 'data', code: error.code, values: error.values };
+  }
+  return error instanceof Error ? undefined : { kind: 'data', code: 'unknownError', values: {} };
+}
+
+/** The text of a data error code in the given language. */
+export function processDataErrorMessage(
+  code: ProcessDataErrorCode,
+  values: Readonly<Record<string, string>> = {},
+  texts: ProcessDataServiceTexts = DEFAULT_PROCESS_DATA_SERVICE_MESSAGES
+): string {
+  return formatMeshBoardMessage(texts[code], values);
+}
 
 /**
  * Process Data Service
@@ -90,8 +150,11 @@ export interface BoundDataResult {
   /** Query result data (when type is 'query') */
   queryResult?: QueryResultData;
 
-  /** Error message if data loading failed */
+  /** Error message if data loading failed (English for the service's own errors; server messages as sent) */
   error?: string;
+
+  /** Set when `error` is a known error the widget can show in the host language. */
+  errorText?: BoundDataErrorText;
 
   /**
    * `true` while the bound entity-selector scope is still resolving (AB#7721): no query was
@@ -158,7 +221,7 @@ export class ProcessDataService {
 
     const item = result.data?.runtime?.systemUIProcessDiagram?.items?.[0];
     if (!item) {
-      throw new Error(`Process diagram not found: ${rtId}`);
+      throw new ProcessDataError('diagramNotFound', { rtId });
     }
 
     // Parse JSON fields
@@ -227,7 +290,7 @@ export class ProcessDataService {
 
     const created = result.data?.runtime?.systemUIProcessDiagrams?.create?.[0];
     if (!created) {
-      throw new Error('Failed to create process diagram');
+      throw new ProcessDataError('createFailed');
     }
 
     return {
@@ -244,7 +307,7 @@ export class ProcessDataService {
    */
   async updateDiagram(diagram: ProcessDiagramConfig): Promise<ProcessDiagramConfig> {
     if (!diagram.id) {
-      throw new Error('Cannot update diagram without rtId');
+      throw new ProcessDataError('updateWithoutRtId');
     }
 
     const input = {
@@ -258,7 +321,7 @@ export class ProcessDataService {
 
     const updated = result.data?.runtime?.systemUIProcessDiagrams?.update?.[0];
     if (!updated) {
-      throw new Error('Failed to update process diagram');
+      throw new ProcessDataError('updateFailed');
     }
 
     return diagram;
@@ -393,7 +456,7 @@ export class ProcessDataService {
         value: undefined,
         displayValue: '--',
         lastUpdated: now,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : DEFAULT_PROCESS_DATA_SERVICE_MESSAGES.unknownError
       };
     }
   }
@@ -430,7 +493,7 @@ export class ProcessDataService {
         connectionId: connection.id,
         flowActive: false,
         lastUpdated: now,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : DEFAULT_PROCESS_DATA_SERVICE_MESSAGES.unknownError
       };
     }
   }
@@ -450,7 +513,7 @@ export class ProcessDataService {
         return this.fetchPersistentQueryValue(binding);
 
       default:
-        throw new Error(`Unsupported data source type: ${binding.sourceType}`);
+        throw new ProcessDataError('unsupportedSourceType', { type: String(binding.sourceType) });
     }
   }
 
@@ -461,7 +524,7 @@ export class ProcessDataService {
     const { ckTypeId, rtId } = binding.sourceConfig;
 
     if (!ckTypeId || !rtId) {
-      throw new Error('Runtime entity binding requires ckTypeId and rtId');
+      throw new ProcessDataError('elementEntityBindingIncomplete');
     }
 
     // Resolve variables in rtId (e.g., ${selectedTank})
@@ -473,7 +536,7 @@ export class ProcessDataService {
     );
 
     if (!entity) {
-      throw new Error(`Entity not found: ${resolvedRtId}`);
+      throw new ProcessDataError('entityNotFound', { rtId: resolvedRtId });
     }
 
     // Extract attribute value
@@ -487,7 +550,7 @@ export class ProcessDataService {
     const { queryRtId } = binding.sourceConfig;
 
     if (!queryRtId) {
-      throw new Error('Persistent query binding requires queryRtId');
+      throw new ProcessDataError('elementQueryBindingIncomplete');
     }
 
     // AB#7582: while the embedding host's period is invalid, a stream-data query
@@ -695,9 +758,11 @@ export class ProcessDataService {
    */
   async loadBinding(binding: ProcessWidgetBinding): Promise<BoundDataResult> {
     const type: BoundDataResult['type'] = binding.mode === 'runtimeEntity' ? 'entity' : 'query';
+    let invalidConfig = false;
     try {
       const configError = processBindingConfigError(binding);
       if (configError) {
+        invalidConfig = true;
         throw new Error(configError);
       }
       const result = binding.mode === 'runtimeEntity'
@@ -709,7 +774,8 @@ export class ProcessDataService {
       return {
         type,
         bindingName: binding.name,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : DEFAULT_PROCESS_DATA_SERVICE_MESSAGES.unknownError,
+        errorText: boundDataErrorText(error, invalidConfig),
         loadedAt: new Date()
       };
     }
@@ -740,7 +806,7 @@ export class ProcessDataService {
 
     const ckTypeId = binding.ckTypeId ?? this.selectorCkTypeId(binding.entitySelectorId);
     if (!ckTypeId) {
-      throw new Error('Runtime entity binding requires a CK Type ID');
+      throw new ProcessDataError('entityBindingNeedsCkType');
     }
 
     // Fetch the entity
@@ -749,7 +815,7 @@ export class ProcessDataService {
     );
 
     if (!entity) {
-      throw new Error(`Entity not found: ${rtId}`);
+      throw new ProcessDataError('entityNotFound', { rtId });
     }
 
     return {
@@ -778,7 +844,7 @@ export class ProcessDataService {
     const { queryRtId, filters, queryFamily } = binding;
 
     if (!queryRtId) {
-      throw new Error('Persistent query binding requires a Query rtId');
+      throw new ProcessDataError('queryBindingNeedsQuery');
     }
 
     // Entity-selector scope (AB#7721): NO query is sent while the scope is pending

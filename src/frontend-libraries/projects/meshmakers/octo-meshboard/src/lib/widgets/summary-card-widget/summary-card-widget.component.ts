@@ -1,7 +1,7 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SummaryCardWidgetConfig, SummaryCardTile, PersistentQueryCellSource, WidgetFilterConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { GetDashboardEntityDtoGQL } from '../../graphQL/getDashboardEntity';
@@ -15,6 +15,14 @@ import { FieldFilterDto } from '@meshmakers/octo-services';
 import { firstValueFrom } from 'rxjs';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
 import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the summary card widget: keys `MM.OCTO_MESHBOARD.SUMMARY_CARD_WIDGET.<member>`. */
+export const SUMMARY_CARD_WIDGET_I18N_AREA = 'SUMMARY_CARD_WIDGET';
+/** English defaults of the summary card widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+};
 
 interface TileValue {
   id: string;
@@ -114,6 +122,7 @@ interface TileValue {
   `]
 })
 export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWidgetConfig, TileValue[]>, OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES>;
   private readonly entityGQL = inject(GetDashboardEntityDtoGQL);
   private readonly secretSafeNames = inject(SecretSafeAttributeNamesService);
   private readonly dataService = inject(DashboardDataService);
@@ -123,17 +132,18 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
   private readonly widgetText: WidgetTextResolver;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(SUMMARY_CARD_WIDGET_I18N_AREA, DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
   }
 
   @Input() config!: SummaryCardWidgetConfig;
 
   private readonly _isLoading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES, string>>>(null);
   private readonly _tileValues = signal<TileValue[]>([]);
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly data = this._tileValues.asReadonly();
   readonly tileValues = this._tileValues.asReadonly();
 
@@ -197,7 +207,7 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
 
       this._tileValues.set(tileValues);
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : 'Failed to load data');
+      this._error.set(err instanceof Error ? err.message : { text: 'loadFailed' });
     } finally {
       this._isLoading.set(false);
     }

@@ -7,7 +7,8 @@ import {
   inject,
   signal,
   computed,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  Signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -22,7 +23,20 @@ import {
 import { MeshBoardDataService, RepeaterDataItem } from '../../services/meshboard-data.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the widget group: keys `MM.OCTO_MESHBOARD.WIDGET_GROUP.<member>`. */
+export const WIDGET_GROUP_I18N_AREA = 'WIDGET_GROUP';
+/** English defaults of the widget group texts (mirrored in i18n/en.json). */
+export const DEFAULT_WIDGET_GROUP_MESSAGES = {
+  noDataSource: 'No data source configured',
+  invalidDataSource: 'Invalid data source type for Widget Group',
+  noQueryOrType: 'No query or CK type configured',
+  loadFailed: 'Failed to load data',
+  itemTitle: 'Item {number}',
+};
 import { KpiWidgetComponent } from '../kpi-widget/kpi-widget.component';
 import { GaugeWidgetComponent } from '../gauge-widget/gauge-widget.component';
 import { EntityCardWidgetComponent } from '../entity-card-widget/entity-card-widget.component';
@@ -62,10 +76,12 @@ export class WidgetGroupComponent implements DashboardWidget<WidgetGroupConfig, 
   private readonly stateService = inject(MeshBoardStateService);
   private readonly widgetText: WidgetTextResolver;
   protected readonly messages: ReturnType<typeof injectMeshBoardMessages>;
+  protected readonly texts: Signal<typeof DEFAULT_WIDGET_GROUP_MESSAGES>;
 
   @Input() config!: WidgetGroupConfig;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(WIDGET_GROUP_I18N_AREA, DEFAULT_WIDGET_GROUP_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
     this.messages = injectMeshBoardMessages();
   }
@@ -76,11 +92,11 @@ export class WidgetGroupComponent implements DashboardWidget<WidgetGroupConfig, 
   // Widget state signals
   private readonly _isLoading = signal(false);
   private readonly _data = signal<RepeaterDataItem[] | null>(null);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_WIDGET_GROUP_MESSAGES, string>>>(null);
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly data = this._data.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
 
   /**
    * Computed: Check if widget is not configured (needs data source setup).
@@ -163,17 +179,17 @@ export class WidgetGroupComponent implements DashboardWidget<WidgetGroupConfig, 
 
     // Validate configuration and set appropriate error messages
     if (!dataSource) {
-      this._error.set('No data source configured');
+      this._error.set({ text: 'noDataSource' });
       return;
     }
 
     if (dataSource.type !== 'repeaterQuery') {
-      this._error.set('Invalid data source type for Widget Group');
+      this._error.set({ text: 'invalidDataSource' });
       return;
     }
 
     if (!dataSource.queryRtId && !dataSource.ckTypeId) {
-      this._error.set('No query or CK type configured');
+      this._error.set({ text: 'noQueryOrType' });
       return;
     }
 
@@ -189,7 +205,7 @@ export class WidgetGroupComponent implements DashboardWidget<WidgetGroupConfig, 
       }
     } catch (err) {
       console.error('Error loading Widget Group data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
     } finally {
       this._isLoading.set(false);
     }
@@ -207,7 +223,7 @@ export class WidgetGroupComponent implements DashboardWidget<WidgetGroupConfig, 
     const childId = `${this.config.id}-child-${index}`;
 
     // Resolve title template
-    const title = this.resolveTemplate(template.titleTemplate, item) || `Item ${index + 1}`;
+    const title = this.resolveTemplate(template.titleTemplate, item) || formatMeshBoardMessage(this.texts().itemTitle, { number: index + 1 });
     const titles = this.resolveTemplates(template.titleTemplates, item);
 
     // Base config shared by all widget types

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, Type, OnDestroy, effect, ViewChild, ChangeDetectionStrategy, ElementRef, NgZone, input, untracked } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, Type, OnDestroy, effect, ViewChild, ChangeDetectionStrategy, ElementRef, Injector, NgZone, Signal, input, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterModule, NavigationEnd } from '@angular/router';
 import { urlWithoutEditParam, wantsEditModeFromUrl } from '../../utils/edit-mode-url';
@@ -7,7 +7,7 @@ import { MESHBOARD_CHROME_ROUTE_DATA, MeshBoardChrome, resolveMeshBoardChrome } 
 import { TileLayoutModule, TileLayoutComponent, TileLayoutReorderEvent, TileLayoutResizeEvent } from '@progress/kendo-angular-layout';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
 import { DialogService, DialogModule, WindowService, WindowCloseResult } from '@progress/kendo-angular-dialog';
-import { filter, firstValueFrom, Subscription } from 'rxjs';
+import { filter, firstValueFrom, Observable, Subscription } from 'rxjs';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import {
   gearIcon,
@@ -36,8 +36,10 @@ import { AnyWidgetConfig, WidgetType, MeshBoardConfig, MeshBoardTimeFilterConfig
 import { compactTierForWidth, columnsForTier, placeWidgetsForTier, collapseEmptyRows, inReadingOrder } from '../../utils/compact-layout';
 import { buildUrlWithRtId, buildInitialUrlWithRtId } from '../../utils/url-sync';
 import { applyTimeFilterParams, applyQueryParams } from '../../utils/time-filter-url';
-import { injectMeshBoardMessages } from '../../utils/meshboard-messages';
+import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/meshboard-messages';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { injectMeshBoardLanguage, resolveLocalizedText } from '../../utils/meshboard-language';
+import { MESHBOARD_TEXT_RESOLVER, MeshBoardTextKind, resolveMeshBoardText } from '../../utils/meshboard-labels';
 import {
   MeshBoardHostTimeRange,
   MeshBoardTimeFilterControl,
@@ -87,6 +89,57 @@ import {
   MM_ACTION_ICONS
 } from '@meshmakers/shared-ui';
 
+/** Translation area of the MeshBoard view: keys `MM.OCTO_MESHBOARD.MESHBOARD_VIEW.<member>`. */
+export const MESHBOARD_VIEW_I18N_AREA = 'MESHBOARD_VIEW';
+/** English defaults of the MeshBoard view texts (mirrored in i18n/en.json). */
+export const DEFAULT_MESHBOARD_VIEW_MESSAGES = {
+  notAvailableTitle: 'MeshBoard Not Available',
+  notAvailableModel: 'The MeshBoard feature requires the CK model \'System.UI\' version 1.0.1 or higher.',
+  notAvailableInstall: 'Please install the required model in your tenant to use this feature.',
+  notFoundTitle: 'MeshBoard Not Found',
+  notFoundMessage: 'MeshBoard \'{name}\' not found. Please create a MeshBoard with this Well-Known Name.',
+  notFoundHowTo: 'To create a MeshBoard with a Well-Known Name:',
+  notFoundStepPageBefore: 'Go to the',
+  notFoundStepPageLink: 'MeshBoard',
+  notFoundStepPageAfter: 'page',
+  notFoundStepSettings: 'Open Settings',
+  notFoundStepWellKnownName: 'Set the "Well-Known Name" field',
+  notFoundStepSave: 'Save the MeshBoard',
+  manageMeshBoards: 'Manage MeshBoards',
+  meshBoardSettings: 'MeshBoard Settings',
+  enterEditMode: 'Enter Edit Mode',
+  cancelEditMode: 'Cancel Edit Mode',
+  addWidget: 'Add Widget',
+  saveMeshBoard: 'Save MeshBoard',
+  saving: 'Saving...',
+  save: 'Save',
+  selectHintBefore: 'Please select',
+  selectHintAfter: 'to display dashboard data.',
+  variableResolutionErrors: 'Variable resolution errors:',
+  bannerZone: 'Banner Zone',
+  gridZone: 'Grid Zone',
+  moveUp: 'Move up',
+  moveUpWidget: 'Move up {title}',
+  moveDown: 'Move down',
+  moveDownWidget: 'Move down {title}',
+  configureDataSource: 'Configure data source',
+  configureDataSourceWidget: 'Configure data source {title}',
+  configureDataSourceRequired: 'Configure data source (required)',
+  configureDataSourceRequiredWidget: 'Configure data source (required) {title}',
+  editWidget: 'Edit widget',
+  editWidgetWidget: 'Edit widget {title}',
+  editPosition: 'Edit position',
+  editPositionWidget: 'Edit position {title}',
+  duplicateWidget: 'Duplicate widget',
+  duplicateWidgetWidget: 'Duplicate widget {title}',
+  deleteWidget: 'Delete widget',
+  deleteWidgetWidget: 'Delete widget {title}',
+  widgetNeedsConfiguration: 'Widget needs configuration',
+  unknownWidgetType: 'Unknown widget type: {type}',
+  newWidgetTitle: 'New {type} Widget',
+  copyTitle: '{title} (Copy)',
+};
+
 /**
  * Main container component that displays a MeshBoard with widgets in a grid layout.
  * Provides toolbar for settings, adding widgets, saving, and refreshing.
@@ -133,6 +186,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   private readonly autoRefreshTimer = inject(AutoRefreshTimerService);
   private readonly tenantIdProvider = inject(TENANT_ID_PROVIDER, { optional: true });
   private readonly breadCrumbService = inject(BreadCrumbService, { optional: true });
+  private readonly textResolver = inject(MESHBOARD_TEXT_RESOLVER, { optional: true });
 
   // Track the last known rtId to avoid unnecessary navigation
   private lastNavigatedRtId: string | null = null;
@@ -177,12 +231,13 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   /** The board name in the host language (`names`, else `name`); header and breadcrumb. */
   protected readonly displayName = computed(() => {
     const config = this.config();
-    return this.localizedText(`MeshBoard "${config.name}"`, 'names', config.name, config.names);
+    return this.localizedText(`MeshBoard "${config.name}"`, 'names', config.name, config.names, { kind: 'boardName', rtId: config.id });
   });
   /** The board description in the host language (`descriptions`, else `description`). */
   protected readonly displayDescription = computed(() => {
     const config = this.config();
-    return this.localizedText(`MeshBoard "${config.name}"`, 'descriptions', config.description ?? '', config.descriptions);
+    return this.localizedText(`MeshBoard "${config.name}"`, 'descriptions', config.description ?? '', config.descriptions,
+      { kind: 'boardDescription', rtId: config.id });
   });
   protected readonly isEditMode = this.editModeService.isEditMode;
   protected readonly isSaving = this.editModeService.isSaving;
@@ -192,8 +247,12 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   // Local UI state
   private readonly _isInitialized = signal(false);
   protected readonly isInitialized = this._isInitialized.asReadonly();
+  /** Well-known name of a board that was not found; the message is built in the current language. */
   private readonly _notFoundError = signal<string | null>(null);
-  protected readonly notFoundError = this._notFoundError.asReadonly();
+  protected readonly notFoundError = computed(() => {
+    const name = this._notFoundError();
+    return name === null ? null : formatMeshBoardMessage(this.texts().notFoundMessage, { name });
+  });
   private readonly _isReadonly = signal(false);
   protected readonly isReadonly = this._isReadonly.asReadonly();
   private readonly _hideEntitySelectors = signal(false);
@@ -363,6 +422,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   constructor() {
     this.messages = injectMeshBoardMessages();
+    this.texts = injectMeshBoardTexts(MESHBOARD_VIEW_I18N_AREA, DEFAULT_MESHBOARD_VIEW_MESSAGES);
     this.language = injectMeshBoardLanguage();
 
     effect(() => {
@@ -426,19 +486,24 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   /** The widget title in the host language (`titles`, else `title`). */
   protected widgetTitle(widget: AnyWidgetConfig): string {
-    return this.localizedText(`widget "${widget.title}" (${widget.id})`, 'titles', widget.title, widget.titles);
+    return this.localizedText(`widget "${widget.title}" (${widget.id})`, 'titles', widget.title, widget.titles,
+      { kind: 'widgetTitle', rtId: widget.rtId ?? widget.id });
   }
 
   /** The widget explanation in the host language (`descriptions`, else `description`); '' = no info icon. */
   protected widgetDescription(widget: AnyWidgetConfig): string {
-    return this.localizedText(`widget "${widget.title}" (${widget.id})`, 'descriptions', widget.description ?? '', widget.descriptions);
+    return this.localizedText(`widget "${widget.title}" (${widget.id})`, 'descriptions', widget.description ?? '', widget.descriptions,
+      { kind: 'widgetDescription', rtId: widget.rtId ?? widget.id });
   }
 
   /**
    * Resolves an author text for the host language. Ignored per-language entries are logged once per
-   * subject, field and set of keys; the single text is shown instead.
+   * subject, field and set of keys; the single text is shown instead. When no per-language entry
+   * matched, the host's `MESHBOARD_TEXT_RESOLVER` may show a stored text it knows (a seeded board) in
+   * its language; author translations always win.
    */
-  private localizedText(subject: string, field: string, fallback: string, texts: unknown): string {
+  private localizedText(subject: string, field: string, fallback: string, texts: unknown,
+    stored?: { kind: MeshBoardTextKind; rtId?: string }): string {
     const resolution = resolveLocalizedText(fallback, texts, this.language());
     if (resolution.ignoredKeys.length > 0) {
       const keys = resolution.ignoredKeys.map(key => `"${key}"`).join(', ');
@@ -447,6 +512,9 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
         this.warnedLocalizedTexts.add(warningKey);
         console.warn(`octo-meshboard: ${subject}: ignoring ${field} entries ${keys} (no culture key or no text)`);
       }
+    }
+    if (stored && resolution.text === fallback) {
+      return resolveMeshBoardText(this.textResolver, { kind: stored.kind, rtId: stored.rtId, text: fallback });
     }
     return resolution.text;
   }
@@ -545,7 +613,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
           await this.preloadWidgetData(widgets);
         } else {
           // Show error if MeshBoard with well-known name not found
-          this._notFoundError.set(`MeshBoard '${wellKnownName}' not found. Please create a MeshBoard with this Well-Known Name.`);
+          this._notFoundError.set(wellKnownName);
         }
       } else {
         // Load initial MeshBoard (first available)
@@ -921,7 +989,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
     const windowRef = this.windowService.open({
       content: MeshBoardSettingsDialogComponent,
-      title: 'MeshBoard Settings',
+      title: this.texts().meshBoardSettings,
       width: size.width,
       height: size.height,
       minWidth: 850,
@@ -930,6 +998,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     });
 
     this.windowStateService.applyModalBehavior('meshboard-settings', windowRef);
+    this.followTitle(windowRef.window, () => this.texts().meshBoardSettings, windowRef.result);
 
     const contentRef = windowRef.content as { instance?: MeshBoardSettingsDialogComponent } | undefined;
     if (contentRef?.instance) {
@@ -967,15 +1036,42 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     }
   }
 
+  /** Fills `{name}` placeholders of a view text (template helper). */
+  protected formatText(text: string, values: Record<string, string | number>): string {
+    return formatMeshBoardMessage(text, values);
+  }
+
+  /** An edit-action label for a widget: the text with `{title}` filled with the widget title. */
+  protected widgetActionLabel(text: string, widget: AnyWidgetConfig): string {
+    return formatMeshBoardMessage(text, { title: this.widgetTitle(widget) });
+  }
+
+  /**
+   * Keeps the title of an open Kendo dialog or window in the current language (Kendo takes the
+   * title once at open); stops when the dialog closes.
+   */
+  private followTitle(component: { setInput?(name: string, value: unknown): void } | undefined, title: () => string, closed: Observable<unknown> | undefined): void {
+    if (!component?.setInput || !closed) {
+      return;
+    }
+    const watcher = effect(() => {
+      const text = title();
+      untracked(() => component.setInput?.('title', text));
+    }, { injector: this.injector });
+    const stop = (): void => watcher.destroy();
+    closed.subscribe({ next: stop, error: stop, complete: stop });
+  }
+
   /**
    * Opens the add widget dialog.
    */
   async openAddWidget(): Promise<void> {
     const dialogRef = this.dialogService.open({
       content: AddWidgetDialogComponent,
-      title: 'Add Widget',
+      title: this.texts().addWidget,
       width: 600
     });
+    this.followTitle(dialogRef.dialog, () => this.texts().addWidget, dialogRef.result);
 
     try {
       // Use firstValueFrom to properly await the Observable
@@ -996,10 +1092,11 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   async openManager(): Promise<void> {
     const dialogRef = this.dialogService.open({
       content: MeshBoardManagerDialogComponent,
-      title: 'Manage MeshBoards',
+      title: this.texts().manageMeshBoards,
       width: 700,
       maxHeight: '80vh'
     });
+    this.followTitle(dialogRef.dialog, () => this.texts().manageMeshBoards, dialogRef.result);
 
     // Pass the tenantIdProvider to the dialog component instance
     const dialogInstance = dialogRef.content.instance as MeshBoardManagerDialogComponent;
@@ -1020,7 +1117,8 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
     const widget = this.widgetFactory.createWidget({
       type,
-      title: `New ${type} Widget`,
+      // The proposal is stored once saved; the type is named in the current language.
+      title: formatMeshBoardMessage(this.texts().newWidgetTitle, { type: this.widgetRegistry.getWidgetLabel(type) }),
       col: position.col,
       row: position.row,
       colSpan: defaultSize.colSpan,
@@ -1404,6 +1502,9 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   // Assigned in the constructor: a field initialised from a relative import breaks under the
   // Vitest module runner (see the frontend-libraries CLAUDE.md).
   protected readonly messages: ReturnType<typeof injectMeshBoardMessages>;
+  /** Texts of the view itself (toolbar, edit actions, notices). */
+  protected readonly texts: Signal<typeof DEFAULT_MESHBOARD_VIEW_MESSAGES>;
+  private readonly injector = inject(Injector);
 
   /**
    * One notice per entity selector whose stream-data scope could not be
@@ -1644,7 +1745,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     duplicate.rtId = undefined;
     duplicate.col = position.col;
     duplicate.row = position.row;
-    duplicate.title = `${widget.title} (Copy)`;
+    duplicate.title = formatMeshBoardMessage(this.texts().copyTitle, { title: widget.title });
 
     this.stateService.addWidget(duplicate);
 

@@ -1,5 +1,18 @@
 import type { ProcessValueAggregate } from './process-widget-config.model';
 import type { QueryResultData } from './services/process-data.service';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the aggregate checks of process mappings: keys `MM.OCTO_MESHBOARD.PROCESS_VALUE_AGGREGATION.<member>`. */
+export const PROCESS_VALUE_AGGREGATION_I18N_AREA = 'PROCESS_VALUE_AGGREGATION';
+/** English defaults of the aggregate check texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_VALUE_AGGREGATION_MESSAGES = {
+  aggregateUnknown: 'Unknown aggregate \'{aggregate}\'',
+  aggregateNeedsQuery: 'Aggregate \'{aggregate}\' needs a persistent query binding; a runtime entity binding loads one entity',
+  aggregateNeedsNumber: 'Aggregate \'{aggregate}\' needs a number property, not \'{type}\'',
+};
+
+/** The texts {@link processAggregateIssue} needs (any table with these members, e.g. the binding validation texts). */
+export type ProcessAggregateIssueTexts = typeof DEFAULT_PROCESS_VALUE_AGGREGATION_MESSAGES;
 
 /**
  * Aggregation of a mapped Process Widget value over all rows of a query
@@ -102,26 +115,28 @@ export function isPartialAggregate(queryResult: QueryResultData): boolean {
  *
  * @param propertyType Type of the diagram's transform property, when known.
  * @param bindingMode  Mode of the mapping's binding, when known.
+ * @param texts        Texts in the host language (English by default).
  */
 export function processAggregateIssue(
   aggregate: ProcessValueAggregate | undefined,
   propertyType: string | undefined,
-  bindingMode: 'runtimeEntity' | 'persistentQuery' | undefined
+  bindingMode: 'runtimeEntity' | 'persistentQuery' | undefined,
+  texts: ProcessAggregateIssueTexts = DEFAULT_PROCESS_VALUE_AGGREGATION_MESSAGES
 ): string | undefined {
   if (aggregate === undefined) {
     return undefined;
   }
   if (!PROCESS_VALUE_AGGREGATES.includes(aggregate)) {
-    return `Unknown aggregate '${String(aggregate)}'`;
+    return formatMeshBoardMessage(texts.aggregateUnknown, { aggregate: String(aggregate) });
   }
   if (!isReducingAggregate(aggregate)) {
     return undefined;
   }
   if (bindingMode === 'runtimeEntity') {
-    return `Aggregate '${aggregate}' needs a persistent query binding; a runtime entity binding loads one entity`;
+    return formatMeshBoardMessage(texts.aggregateNeedsQuery, { aggregate });
   }
   if (propertyType !== undefined && propertyType !== 'number') {
-    return `Aggregate '${aggregate}' needs a number property, not '${propertyType}'`;
+    return formatMeshBoardMessage(texts.aggregateNeedsNumber, { aggregate, type: propertyType });
   }
   return undefined;
 }

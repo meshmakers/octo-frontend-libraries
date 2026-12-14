@@ -1,4 +1,7 @@
 import { InjectionToken, Signal, computed, inject, isSignal } from '@angular/core';
+import { injectMmT } from '@meshmakers/shared-ui';
+import { translateMeshBoardTexts } from '../texts/meshboard-texts';
+import { injectMeshBoardLanguage } from '../utils/meshboard-language';
 
 /**
  * Translatable texts of the cockpit widgets (AB#5622): "Attention list", the KPI tiles
@@ -12,11 +15,11 @@ import { InjectionToken, Signal, computed, inject, isSignal } from '@angular/cor
  * English default from {@link DEFAULT_COCKPIT_WIDGET_MESSAGES}. Members added later will be
  * optional, so a complete object written for this version keeps compiling.
  *
- * Placeholders in braces (`{count}`) are filled with {@link formatCockpitMessage}. Not covered:
- * the config dialogs (board editors) and the findings of the built-in OctoMesh attention
- * providers, except "Failed pipeline executions" (`attentionFailedExecutions*`), the service
- * health (`attentionService*`) and blueprint update (`attentionBlueprintUpdates*`) checks — a host's own
- * providers bring their own (translated) titles and texts.
+ * Placeholders in braces (`{count}`) are filled with {@link formatCockpitMessage}. The built-in
+ * attention checks take their names, descriptions and findings from here too; a host's own
+ * providers bring their own (translated) titles and texts. Without a host layer the texts come
+ * from the library translation (`MM.OCTO_MESHBOARD.COCKPIT_WIDGETS.*`), see
+ * {@link injectCockpitWidgetMessages}.
  */
 export interface CockpitWidgetMessages {
   /** BCP 47 locale for numbers on the tiles and the finding count badge. Default: "en-US" */
@@ -195,6 +198,104 @@ export interface CockpitWidgetMessages {
   /** Default: "Open blueprints" */
   attentionBlueprintUpdatesLink?: string;
 
+  // --- Built-in attention checks: names, descriptions and findings (optional members, added later) ---
+  /** Joins the last name of a name list: "a, b and c". Default: "{names} and {last}" */
+  nameListLast?: string;
+  /** Check name in the config dialog. Default: "Adapters in error or offline" */
+  attentionAdaptersLabel?: string;
+  /** Check description in the config dialog. Default: "Failed deployments or configurations, and adapters offline for more than 10 minutes. Viewers with CommunicationManagement." */
+  attentionAdaptersDescription?: string;
+  /** `{count}` may carry a "≥ " prefix. Default: "{count} adapter in error" */
+  attentionAdaptersErrorTitleOne?: string;
+  /** `{count}` may carry a "≥ " prefix. Default: "{count} adapters in error" */
+  attentionAdaptersErrorTitleOther?: string;
+  /** `{names}` = name list. Default: "{names}: the deployment or configuration failed. The adapter detail shows the last error." */
+  attentionAdaptersErrorText?: string;
+  /** "✦ Explain" prefill. Default: "Why is the adapter "{name}" in error?" */
+  attentionAdaptersErrorExplainOne?: string;
+  /** "✦ Explain" prefill. Default: "Why are {count} adapters in error?" */
+  attentionAdaptersErrorExplainOther?: string;
+  /** `{count}` may carry a "≥ " prefix. Default: "{count} adapter offline" */
+  attentionAdaptersOfflineTitleOne?: string;
+  /** `{count}` may carry a "≥ " prefix. Default: "{count} adapters offline" */
+  attentionAdaptersOfflineTitleOther?: string;
+  /** `{names}` = name list, `{minutes}` = grace time. Default: "{names}: expected to run, but not online for more than {minutes} minutes." */
+  attentionAdaptersOfflineText?: string;
+  /** "✦ Explain" prefill. Default: "Why is the adapter "{name}" offline?" */
+  attentionAdaptersOfflineExplainOne?: string;
+  /** "✦ Explain" prefill. Default: "Why are {count} adapters offline?" */
+  attentionAdaptersOfflineExplainOther?: string;
+  /** Link chip. Default: "Open adapter" */
+  attentionAdaptersOpenOne?: string;
+  /** Link chip. Default: "All adapters" */
+  attentionAdaptersAll?: string;
+  /** Link chip. Default: "Open adapters" */
+  attentionAdaptersOpen?: string;
+  /** Check name in the config dialog. Default: "Deployment sites not registered" */
+  attentionSitesLabel?: string;
+  /** Check description in the config dialog. Default: "Deployment sites without a connected Communication Operator. Viewers with CommunicationManagement." */
+  attentionSitesDescription?: string;
+  /** One site. Default: "Deployment site "{name}" is not registered" */
+  attentionSiteTitle?: string;
+  /** One site. Default: "No operator is connected. Adapters and applications on this deployment site are not rolled out." */
+  attentionSiteText?: string;
+  /** Link chip. Default: "Open deployment site" */
+  attentionSiteOpen?: string;
+  /** Link chip. Default: "All deployment sites" */
+  attentionSitesAll?: string;
+  /** "✦ Explain" prefill. Default: "Why is the deployment site "{name}" not registered?" */
+  attentionSiteExplain?: string;
+  /** Several sites. Default: "{count} deployment site not registered" */
+  attentionSitesTitleOne?: string;
+  /** Several sites. Default: "{count} deployment sites not registered" */
+  attentionSitesTitleOther?: string;
+  /** `{names}` = name list. Default: "{names}: no operator is connected, their adapters and applications are not rolled out." */
+  attentionSitesText?: string;
+  /** Link chip. Default: "Open deployment sites" */
+  attentionSitesOpen?: string;
+  /** "✦ Explain" label. Default: "{count} deployment sites not registered" */
+  attentionSitesExplainLabel?: string;
+  /** "✦ Explain" prefill. Default: "Why are {count} deployment sites not registered?" */
+  attentionSitesExplain?: string;
+  /** Check name in the config dialog. Default: "Features enabled but not installed" */
+  attentionFeaturesLabel?: string;
+  /** Check description in the config dialog. Default: "Reporting, AI Services or Stream Data enabled for the tenant without the service. Viewers with TenantManagement." */
+  attentionFeaturesDescription?: string;
+  /** `{list}` = feature names. Default: "{list} enabled, but not installed" */
+  attentionFeaturesTitle?: string;
+  /** Finding text. Default: "The tenant cannot be deleted or detached while a capability is enabled whose service is not installed." */
+  attentionFeaturesText?: string;
+  /** Link chip. Default: "Open tenant settings" */
+  attentionFeaturesLink?: string;
+  /** Check name in the config dialog. Default: "CK models in ResolveFailed" */
+  attentionCkModelsLabel?: string;
+  /** Check description in the config dialog. Default: "Construction Kit models whose types are not served. Viewers with AdminPanelManagement." */
+  attentionCkModelsDescription?: string;
+  /** Finding title. Default: "{count} CK model in ResolveFailed" */
+  attentionCkModelsTitleOne?: string;
+  /** Finding title. Default: "{count} CK models in ResolveFailed" */
+  attentionCkModelsTitleOther?: string;
+  /** `{names}` = name list. Default: "{names}. The data is intact, but the types are not served until the dependencies resolve." */
+  attentionCkModelsText?: string;
+  /** Link chip. Default: "Open Model Libraries" */
+  attentionCkModelsLink?: string;
+  /** "✦ Explain" prefill. Default: "Why is {count} CK model in ResolveFailed?" */
+  attentionCkModelsExplainOne?: string;
+  /** "✦ Explain" prefill. Default: "Why are {count} CK models in ResolveFailed?" */
+  attentionCkModelsExplainOther?: string;
+  /** Check name in the config dialog. Default: "Failed pipeline executions" */
+  attentionFailedExecutionsLabel?: string;
+  /** Check description in the config dialog. Default: "Pipeline executions that failed in the last 24 hours, above a threshold. Viewers with CommunicationManagement." */
+  attentionFailedExecutionsDescription?: string;
+  /** Check name in the config dialog. Default: "Platform services with problems" */
+  attentionServicesLabel?: string;
+  /** Check description in the config dialog. Default: "Identity, Asset Repository, Bot or Communication Controller not healthy. System tenant only." */
+  attentionServicesDescription?: string;
+  /** Check name in the config dialog. Default: "Blueprint updates available" */
+  attentionBlueprintUpdatesLabel?: string;
+  /** Check description in the config dialog. Default: "Installed blueprints with a newer version in the catalogs. System tenant, viewers with AdminPanelManagement." */
+  attentionBlueprintUpdatesDescription?: string;
+
   // --- Recent items ---
   /** Default: "Recently opened items could not be read." */
   recentLoadFailed: string;
@@ -300,6 +401,54 @@ export const DEFAULT_COCKPIT_WIDGET_MESSAGES: Readonly<Required<CockpitWidgetMes
   attentionBlueprintUpdatesText: '{list}. Updates are applied on the Blueprints page.',
   attentionBlueprintUpdatesServiceManaged: 'Service-managed: {list} — applied by the owning service when it starts.',
   attentionBlueprintUpdatesLink: 'Open blueprints',
+  nameListLast: '{names} and {last}',
+  attentionAdaptersLabel: 'Adapters in error or offline',
+  attentionAdaptersDescription: 'Failed deployments or configurations, and adapters offline for more than 10 minutes. Viewers with CommunicationManagement.',
+  attentionAdaptersErrorTitleOne: '{count} adapter in error',
+  attentionAdaptersErrorTitleOther: '{count} adapters in error',
+  attentionAdaptersErrorText: '{names}: the deployment or configuration failed. The adapter detail shows the last error.',
+  attentionAdaptersErrorExplainOne: 'Why is the adapter "{name}" in error?',
+  attentionAdaptersErrorExplainOther: 'Why are {count} adapters in error?',
+  attentionAdaptersOfflineTitleOne: '{count} adapter offline',
+  attentionAdaptersOfflineTitleOther: '{count} adapters offline',
+  attentionAdaptersOfflineText: '{names}: expected to run, but not online for more than {minutes} minutes.',
+  attentionAdaptersOfflineExplainOne: 'Why is the adapter "{name}" offline?',
+  attentionAdaptersOfflineExplainOther: 'Why are {count} adapters offline?',
+  attentionAdaptersOpenOne: 'Open adapter',
+  attentionAdaptersAll: 'All adapters',
+  attentionAdaptersOpen: 'Open adapters',
+  attentionSitesLabel: 'Deployment sites not registered',
+  attentionSitesDescription: 'Deployment sites without a connected Communication Operator. Viewers with CommunicationManagement.',
+  attentionSiteTitle: 'Deployment site "{name}" is not registered',
+  attentionSiteText: 'No operator is connected. Adapters and applications on this deployment site are not rolled out.',
+  attentionSiteOpen: 'Open deployment site',
+  attentionSitesAll: 'All deployment sites',
+  attentionSiteExplain: 'Why is the deployment site "{name}" not registered?',
+  attentionSitesTitleOne: '{count} deployment site not registered',
+  attentionSitesTitleOther: '{count} deployment sites not registered',
+  attentionSitesText: '{names}: no operator is connected, their adapters and applications are not rolled out.',
+  attentionSitesOpen: 'Open deployment sites',
+  attentionSitesExplainLabel: '{count} deployment sites not registered',
+  attentionSitesExplain: 'Why are {count} deployment sites not registered?',
+  attentionFeaturesLabel: 'Features enabled but not installed',
+  attentionFeaturesDescription: 'Reporting, AI Services or Stream Data enabled for the tenant without the service. Viewers with TenantManagement.',
+  attentionFeaturesTitle: '{list} enabled, but not installed',
+  attentionFeaturesText: 'The tenant cannot be deleted or detached while a capability is enabled whose service is not installed.',
+  attentionFeaturesLink: 'Open tenant settings',
+  attentionCkModelsLabel: 'CK models in ResolveFailed',
+  attentionCkModelsDescription: 'Construction Kit models whose types are not served. Viewers with AdminPanelManagement.',
+  attentionCkModelsTitleOne: '{count} CK model in ResolveFailed',
+  attentionCkModelsTitleOther: '{count} CK models in ResolveFailed',
+  attentionCkModelsText: '{names}. The data is intact, but the types are not served until the dependencies resolve.',
+  attentionCkModelsLink: 'Open Model Libraries',
+  attentionCkModelsExplainOne: 'Why is {count} CK model in ResolveFailed?',
+  attentionCkModelsExplainOther: 'Why are {count} CK models in ResolveFailed?',
+  attentionFailedExecutionsLabel: 'Failed pipeline executions',
+  attentionFailedExecutionsDescription: 'Pipeline executions that failed in the last 24 hours, above a threshold. Viewers with CommunicationManagement.',
+  attentionServicesLabel: 'Platform services with problems',
+  attentionServicesDescription: 'Identity, Asset Repository, Bot or Communication Controller not healthy. System tenant only.',
+  attentionBlueprintUpdatesLabel: 'Blueprint updates available',
+  attentionBlueprintUpdatesDescription: 'Installed blueprints with a newer version in the catalogs. System tenant, viewers with AdminPanelManagement.',
   recentLoadFailed: 'Recently opened items could not be read.',
   recentListLabel: 'Recently opened',
   recentEmpty: 'Nothing opened yet. Pages, entities and boards you open appear here.',
@@ -355,11 +504,32 @@ export function readCockpitMessagesSource(source: CockpitWidgetMessagesSource | 
   return isSignal(source) ? source() ?? null : source;
 }
 
+/** Translation area of the cockpit widget texts: keys `MM.OCTO_MESHBOARD.COCKPIT_WIDGETS.<member>`. */
+export const COCKPIT_WIDGET_MESSAGES_I18N_AREA = 'COCKPIT_WIDGETS';
+
+/** The text members of {@link DEFAULT_COCKPIT_WIDGET_MESSAGES} (all but `numberLocale`, which is no text). */
+export const DEFAULT_COCKPIT_WIDGET_TEXTS = Object.fromEntries(
+  Object.entries(DEFAULT_COCKPIT_WIDGET_MESSAGES).filter(([member]) => member !== 'numberLocale')
+) as Readonly<Omit<Required<CockpitWidgetMessages>, 'numberLocale'>>;
+
 /**
- * The resolved messages of a widget: defaults, then the host token, then the widget's own
- * `messages` input. Call in an injection context.
+ * The resolved messages of a widget or provider. Order per member: the widget's own `messages`
+ * input, then the host token {@link COCKPIT_WIDGET_MESSAGES}, then the library translation
+ * (`MM.OCTO_MESHBOARD.COCKPIT_WIDGETS.*` through `MM_TRANSLATE`), then the English default.
+ * `numberLocale` follows `MESHBOARD_LANGUAGE` unless the host or input sets it. Reads the
+ * language signals, so a switch relabels without a reload. Call in an injection context.
  */
-export function injectCockpitWidgetMessages(input?: () => Partial<CockpitWidgetMessages> | null | undefined): Signal<CockpitWidgetMessages> {
+export function injectCockpitWidgetMessages(input?: () => Partial<CockpitWidgetMessages> | null | undefined): Signal<Required<CockpitWidgetMessages>> {
   const source = inject(COCKPIT_WIDGET_MESSAGES, { optional: true });
-  return computed(() => resolveCockpitWidgetMessages(readCockpitMessagesSource(source), input?.()));
+  const t = injectMmT();
+  const language = injectMeshBoardLanguage();
+  return computed(() => {
+    const lang = language();
+    return resolveCockpitWidgetMessages(
+      translateMeshBoardTexts(t, COCKPIT_WIDGET_MESSAGES_I18N_AREA, DEFAULT_COCKPIT_WIDGET_TEXTS),
+      lang ? { numberLocale: lang } : null,
+      readCockpitMessagesSource(source),
+      input?.()
+    );
+  });
 }

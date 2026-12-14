@@ -1,20 +1,34 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GaugeWidgetConfig, RuntimeEntityData, PersistentQueryDataSource, WidgetFilterConfig } from '../../models/meshboard.models';
 import { DashboardDataService } from '../../services/meshboard-data.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { catchError, of, firstValueFrom } from 'rxjs';
 import { QueryExecutionResult, QueryExecutorService, StreamDataExecutionArgs } from '../../services/query-executor.service';
 import {CollectionChangesService, KENDO_GAUGES} from '@progress/kendo-angular-gauges';
 import { FieldFilterDto } from '@meshmakers/octo-services';
-import { matchesAttributePath } from '../../utils/widget-data-utils';
-import { evaluateFormula, FormulaEvaluationResult, requireNumericFormulaResult } from '../../utils/meshboard-formula';
+import { matchesAttributePath, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
+import {
+  DEFAULT_MESHBOARD_FORMULA_MESSAGES,
+  evaluateFormula,
+  FormulaEvaluationResult,
+  MESHBOARD_FORMULA_I18N_AREA,
+  requireNumericFormulaResult
+} from '../../utils/meshboard-formula';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
-import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardLanguage, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the gauge widget: keys `MM.OCTO_MESHBOARD.GAUGE_WIDGET.<member>`. */
+export const GAUGE_WIDGET_I18N_AREA = 'GAUGE_WIDGET';
+/** English defaults of the gauge widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_GAUGE_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+};
 
 @Component({
   selector: 'mm-gauge-widget',
@@ -354,7 +368,7 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
   // Widget state signals
   private readonly _isLoading = signal(false);
   private readonly _data = signal<RuntimeEntityData | null>(null);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_GAUGE_WIDGET_MESSAGES, string>>>(null);
 
   /**
    * Incremented on every load; a request that resolves after a newer load started (e.g. the
@@ -364,11 +378,18 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly data = this._data.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
 
   private readonly widgetText: WidgetTextResolver;
+  protected readonly texts: Signal<typeof DEFAULT_GAUGE_WIDGET_MESSAGES>;
+  /** Formula messages in the host language. */
+  private readonly formulaTexts: Signal<typeof DEFAULT_MESHBOARD_FORMULA_MESSAGES>;
+  private readonly hostLanguage: Signal<string | null>;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(GAUGE_WIDGET_I18N_AREA, DEFAULT_GAUGE_WIDGET_MESSAGES);
+    this.formulaTexts = injectMeshBoardTexts(MESHBOARD_FORMULA_I18N_AREA, DEFAULT_MESHBOARD_FORMULA_MESSAGES);
+    this.hostLanguage = injectMeshBoardLanguage();
     this.widgetText = injectWidgetTextResolver();
   }
 
@@ -418,7 +439,8 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
     const config = this.currentConfig();
     if (config?.valueMode !== 'formula') return null;
     return requireNumericFormulaResult(
-      evaluateFormula(config.formula, this.stateService.getVariables(), this.expressionEvaluator));
+      evaluateFormula(config.formula, this.stateService.getVariables(), this.expressionEvaluator, this.formulaTexts()),
+      this.formulaTexts());
   });
 
   /** Error message of the formula (syntax, evaluation, non-numeric result). */
@@ -485,7 +507,7 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
     // formula: no value, not "0".
     if (!this.hasValue()) return '-';
     const value = this.numericValue();
-    return value.toLocaleString('de-AT', {
+    return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
       minimumFractionDigits: value % 1 !== 0 ? 1 : 0,
       maximumFractionDigits: 2
     });
@@ -559,7 +581,7 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
           catchError(err => {
             console.error('Error loading Gauge data:', err);
             if (generation === this.loadGeneration) {
-              this._error.set('Failed to load data');
+              this._error.set({ text: 'loadFailed' });
             }
             return of(null);
           })
@@ -650,7 +672,7 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
     } catch (err) {
       console.error('Error loading Gauge query data:', err);
       if (generation !== this.loadGeneration) return;
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._isLoading.set(false);
     }
   }

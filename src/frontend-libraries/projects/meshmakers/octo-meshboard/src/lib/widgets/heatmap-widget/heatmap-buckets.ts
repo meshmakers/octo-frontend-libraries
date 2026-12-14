@@ -7,6 +7,21 @@ import {
   RelativeTimeUnit
 } from '../../models/meshboard.models';
 import { getZonedDateParts, zonedDateKey } from '../../utils/meshboard-datetime';
+import { meshBoardCountText } from '../../texts/meshboard-texts';
+
+/** Translation area of the heatmap time window badge: keys `MM.OCTO_MESHBOARD.HEATMAP_TIME_WINDOW.<member>`. */
+export const HEATMAP_TIME_WINDOW_I18N_AREA = 'HEATMAP_TIME_WINDOW';
+/** English defaults of the heatmap time window badge texts (mirrored in i18n/en.json). */
+export const DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES = {
+  lastHoursOne: 'Last {count} hour',
+  lastHoursOther: 'Last {count} hours',
+  lastDaysOne: 'Last {count} day',
+  lastDaysOther: 'Last {count} days',
+  lastWeeksOne: 'Last {count} week',
+  lastWeeksOther: 'Last {count} weeks',
+  lastMonthsOne: 'Last {count} month',
+  lastMonthsOther: 'Last {count} months',
+};
 
 /**
  * Pure bucketing helpers of the heatmap widget (AB#7956): weighted mean, bucket-end shift,
@@ -133,16 +148,18 @@ export function resolveHeatmapTimeWindow(window: HeatmapTimeWindow | null | unde
   };
 }
 
-const UNIT_LABELS: Record<RelativeTimeUnit, [string, string]> = {
-  hours: ['hour', 'hours'],
-  days: ['day', 'days'],
-  weeks: ['week', 'weeks'],
-  months: ['month', 'months']
+const UNIT_TEXT_BASE: Record<RelativeTimeUnit, 'lastHours' | 'lastDays' | 'lastWeeks' | 'lastMonths'> = {
+  hours: 'lastHours',
+  days: 'lastDays',
+  weeks: 'lastWeeks',
+  months: 'lastMonths'
 };
 
-/** Badge text of the widget's own window, e.g. `Last 30 days`; `null` when none is set. */
-export function heatmapTimeWindowLabel(window: HeatmapTimeWindow | null | undefined): string | null {
+/** Badge text of the widget's own window, e.g. `Last 30 days`; `null` when none is set. `texts` = the badge texts (English by default). */
+export function heatmapTimeWindowLabel(
+  window: HeatmapTimeWindow | null | undefined,
+  texts: typeof DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES = DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES
+): string | null {
   if (!isValidHeatmapTimeWindow(window)) return null;
-  const [singular, plural] = UNIT_LABELS[window.unit];
-  return `Last ${window.value} ${window.value === 1 ? singular : plural}`;
+  return meshBoardCountText(texts, UNIT_TEXT_BASE[window.unit], window.value);
 }

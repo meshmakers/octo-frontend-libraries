@@ -1,5 +1,6 @@
 import { EnvironmentProviders, makeEnvironmentProviders, inject, provideAppInitializer, Provider } from '@angular/core';
 import { WidgetRegistryService, WidgetConfigResult, BaseWidgetConfig, PersistedWidgetData, WidgetPersistenceData } from '../services/widget-registry.service';
+import { DEFAULT_WIDGET_TYPES_MESSAGES } from './widget-type-texts';
 import {
   AnyWidgetConfig,
   RuntimeEntityDataSource,
@@ -263,11 +264,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Entity Card Widget
   registry.registerWidget<EntityCardWidgetConfig, EntityCardConfigResult>({
     type: 'entityCard',
-    label: 'Entity Card',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.entityCardLabel,
     component: EntityCardWidgetComponent,
     configDialogComponent: EntityCardConfigDialogComponent,
     configDialogSize: { width: 700, height: 550, minWidth: 500, minHeight: 400 },
-    configDialogTitle: 'Entity Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.entityCardConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 2 },
     supportedDataSources: ['runtimeEntity'],
     getInitialConfig: (widget) => {
@@ -341,11 +342,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // KPI Widget
   registry.registerWidget<KpiWidgetConfig, KpiConfigResult>({
     type: 'kpi',
-    label: 'KPI',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.kpiLabel,
     component: KpiWidgetComponent,
     configDialogComponent: KpiConfigDialogComponent,
     configDialogSize: { width: 750, height: 700, minWidth: 550, minHeight: 500 },
-    configDialogTitle: 'KPI Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.kpiConfigTitle,
     defaultSize: { colSpan: 1, rowSpan: 1 },
     supportedDataSources: ['runtimeEntity', 'persistentQuery', 'static'],
     getInitialConfig: (widget) => {
@@ -595,11 +596,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Entity with Associations Widget
   registry.registerWidget<EntityWithAssociationsWidgetConfig, AssociationsConfigResult>({
     type: 'entityWithAssociations',
-    label: 'Entity with Associations',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.entityWithAssociationsLabel,
     component: EntityAssociationsWidgetComponent,
     configDialogComponent: AssociationsConfigDialogComponent,
     configDialogSize: { width: 750, height: 650, minWidth: 550, minHeight: 450 },
-    configDialogTitle: 'Associations Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.entityWithAssociationsConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 1 },
     supportedDataSources: ['runtimeEntity'],
     getInitialConfig: (widget) => {
@@ -680,11 +681,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Table Widget
   registry.registerWidget<TableWidgetConfig, TableConfigResult>({
     type: 'table',
-    label: 'Table',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.tableLabel,
     component: TableWidgetComponent,
     configDialogComponent: TableConfigDialogComponent,
     configDialogSize: { width: 800, height: 700, minWidth: 600, minHeight: 500 },
-    configDialogTitle: 'Table Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.tableConfigTitle,
     defaultSize: { colSpan: 4, rowSpan: 1 },
     supportedDataSources: ['runtimeEntity', 'persistentQuery'],
     getInitialConfig: (widget) => {
@@ -841,11 +842,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Gauge Widget
   registry.registerWidget<GaugeWidgetConfig, GaugeConfigResult>({
     type: 'gauge',
-    label: 'Gauge',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.gaugeLabel,
     component: GaugeWidgetComponent,
     configDialogComponent: GaugeConfigDialogComponent,
     configDialogSize: { width: 750, height: 700, minWidth: 550, minHeight: 500 },
-    configDialogTitle: 'Gauge Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.gaugeConfigTitle,
     defaultSize: { colSpan: 1, rowSpan: 1 },
     supportedDataSources: ['runtimeEntity', 'persistentQuery', 'static'],
     getInitialConfig: (widget) => {
@@ -1106,11 +1107,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Pie Chart Widget
   registry.registerWidget<PieChartWidgetConfig, PieChartConfigResult>({
     type: 'pieChart',
-    label: 'Pie Chart',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.pieChartLabel,
     component: PieChartWidgetComponent,
     configDialogComponent: PieChartConfigDialogComponent,
     configDialogSize: { width: 700, height: 650, minWidth: 550, minHeight: 450 },
-    configDialogTitle: 'Pie Chart Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.pieChartConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 2 },
     supportedDataSources: ['persistentQuery', 'constructionKitQuery'],
     getInitialConfig: (widget) => {
@@ -1305,11 +1306,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Bar Chart Widget
   registry.registerWidget<BarChartWidgetConfig, BarChartConfigResult>({
     type: 'barChart',
-    label: 'Bar Chart',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.barChartLabel,
     component: BarChartWidgetComponent,
     configDialogComponent: BarChartConfigDialogComponent,
     configDialogSize: { width: 750, height: 650, minWidth: 550, minHeight: 450 },
-    configDialogTitle: 'Bar Chart Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.barChartConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 2 },
     supportedDataSources: ['persistentQuery'],
     getInitialConfig: (widget) => {
@@ -1466,11 +1467,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Line Chart Widget
   registry.registerWidget<LineChartWidgetConfig, LineChartConfigResult>({
     type: 'lineChart',
-    label: 'Line Chart',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.lineChartLabel,
     component: LineChartWidgetComponent,
     configDialogComponent: LineChartConfigDialogComponent,
     configDialogSize: { width: 750, height: 650, minWidth: 550, minHeight: 450 },
-    configDialogTitle: 'Line Chart Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.lineChartConfigTitle,
     defaultSize: { colSpan: 3, rowSpan: 2 },
     supportedDataSources: ['persistentQuery'],
     getInitialConfig: (widget) => {
@@ -1648,11 +1649,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Stats Grid Widget
   registry.registerWidget<StatsGridWidgetConfig, StatsGridConfigResult>({
     type: 'statsGrid',
-    label: 'Stats Grid',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.statsGridLabel,
     component: StatsGridWidgetComponent,
     configDialogComponent: StatsGridConfigDialogComponent,
     configDialogSize: { width: 800, height: 700, minWidth: 600, minHeight: 500 },
-    configDialogTitle: 'Stats Grid Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.statsGridConfigTitle,
     defaultSize: { colSpan: 3, rowSpan: 1 },
     supportedDataSources: ['aggregation'],
     getInitialConfig: (widget) => {
@@ -1719,11 +1720,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Status Indicator Widget
   registry.registerWidget<StatusIndicatorWidgetConfig, StatusIndicatorConfigResult>({
     type: 'statusIndicator',
-    label: 'Status Indicator',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.statusIndicatorLabel,
     component: StatusIndicatorWidgetComponent,
     configDialogComponent: StatusIndicatorConfigDialogComponent,
     configDialogSize: { width: 600, height: 600, minWidth: 500, minHeight: 450 },
-    configDialogTitle: 'Status Indicator Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.statusIndicatorConfigTitle,
     defaultSize: { colSpan: 1, rowSpan: 1 },
     supportedDataSources: ['serviceCall'],
     getInitialConfig: (widget) => {
@@ -1809,11 +1810,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Service Health Widget
   registry.registerWidget<ServiceHealthWidgetConfig, ServiceHealthConfigResult>({
     type: 'serviceHealth',
-    label: 'Service Health',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.serviceHealthLabel,
     component: ServiceHealthWidgetComponent,
     configDialogComponent: ServiceHealthConfigDialogComponent,
     configDialogSize: { width: 600, height: 550, minWidth: 500, minHeight: 400 },
-    configDialogTitle: 'Service Health Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.serviceHealthConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 1 },
     supportedDataSources: ['serviceCall'],
     getInitialConfig: (widget) => {
@@ -1893,11 +1894,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Widget Group Widget
   registry.registerWidget<WidgetGroupConfig, WidgetGroupConfigResult>({
     type: 'widgetGroup',
-    label: 'Widget Group',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.widgetGroupLabel,
     component: WidgetGroupComponent,
     configDialogComponent: WidgetGroupConfigDialogComponent,
     configDialogSize: { width: 800, height: 700, minWidth: 600, minHeight: 500 },
-    configDialogTitle: 'Widget Group Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.widgetGroupConfigTitle,
     defaultSize: { colSpan: 4, rowSpan: 2 },
     supportedDataSources: ['repeaterQuery'],
     getInitialConfig: (widget) => {
@@ -2039,11 +2040,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Markdown Widget
   registry.registerWidget<MarkdownWidgetConfig, MarkdownConfigResult>({
     type: 'markdown',
-    label: 'Markdown',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.markdownLabel,
     component: MarkdownWidgetComponent,
     configDialogComponent: MarkdownConfigDialogComponent,
     configDialogSize: { width: 900, height: 700, minWidth: 650, minHeight: 500 },
-    configDialogTitle: 'Markdown Widget Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.markdownConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 2 },
     supportedDataSources: ['static'],
     getInitialConfig: (widget) => {
@@ -2105,11 +2106,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Heatmap Widget
   registry.registerWidget<HeatmapWidgetConfig, HeatmapConfigResult>({
     type: 'heatmap',
-    label: 'Heatmap',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.heatmapLabel,
     component: HeatmapWidgetComponent,
     configDialogComponent: HeatmapConfigDialogComponent,
     configDialogSize: { width: 750, height: 650, minWidth: 550, minHeight: 450 },
-    configDialogTitle: 'Heatmap Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.heatmapConfigTitle,
     defaultSize: { colSpan: 3, rowSpan: 2 },
     supportedDataSources: ['persistentQuery'],
     getInitialConfig: (widget) => {
@@ -2271,11 +2272,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Status List Widget
   registry.registerWidget<StatusListWidgetConfig, StatusListConfigResult>({
     type: 'statusList',
-    label: 'Status List',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.statusListLabel,
     component: StatusListWidgetComponent,
     configDialogComponent: StatusListConfigDialogComponent,
     configDialogSize: { width: 650, height: 550, minWidth: 500, minHeight: 400 },
-    configDialogTitle: 'Status List Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.statusListConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 2 },
     supportedDataSources: ['runtimeEntity'],
 
@@ -2338,11 +2339,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Summary Card Widget
   registry.registerWidget<SummaryCardWidgetConfig, SummaryCardConfigResult>({
     type: 'summaryCard',
-    label: 'Summary Card',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.summaryCardLabel,
     component: SummaryCardWidgetComponent,
     configDialogComponent: SummaryCardConfigDialogComponent,
     configDialogSize: { width: 750, height: 650, minWidth: 600, minHeight: 500 },
-    configDialogTitle: 'Summary Card Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.summaryCardConfigTitle,
     defaultSize: { colSpan: 2, rowSpan: 2 },
     supportedDataSources: ['runtimeEntity'],
 
@@ -2395,11 +2396,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Alert Banner Widget
   registry.registerWidget<AlertBannerWidgetConfig, AlertBannerConfigResult>({
     type: 'alertBanner',
-    label: 'Alert Banner',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.alertBannerLabel,
     component: AlertBannerWidgetComponent,
     configDialogComponent: AlertBannerConfigDialogComponent,
     configDialogSize: { width: 500, height: 400, minWidth: 400, minHeight: 300 },
-    configDialogTitle: 'Alert Banner Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.alertBannerConfigTitle,
     defaultSize: { colSpan: 4, rowSpan: 1 },
     supportedDataSources: ['runtimeEntity'],
 
@@ -2459,11 +2460,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // Alert List Widget
   registry.registerWidget<AlertListWidgetConfig, AlertListConfigResult>({
     type: 'alertList',
-    label: 'Alert List',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.alertListLabel,
     component: AlertListWidgetComponent,
     configDialogComponent: AlertListConfigDialogComponent,
     configDialogSize: { width: 500, height: 400, minWidth: 400, minHeight: 300 },
-    configDialogTitle: 'Alert List Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.alertListConfigTitle,
     defaultSize: { colSpan: 3, rowSpan: 3 },
     supportedDataSources: ['runtimeEntity'],
 
@@ -2523,11 +2524,11 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
   // AI Insights Widget
   registry.registerWidget<AiInsightsWidgetConfig, AiInsightsConfigResult>({
     type: 'aiInsights',
-    label: 'AI Insights',
+    label: DEFAULT_WIDGET_TYPES_MESSAGES.aiInsightsLabel,
     component: AiInsightsWidgetComponent,
     configDialogComponent: AiInsightsConfigDialogComponent,
     configDialogSize: { width: 600, height: 500, minWidth: 450, minHeight: 400 },
-    configDialogTitle: 'AI Insights Configuration',
+    configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.aiInsightsConfigTitle,
     defaultSize: { colSpan: 3, rowSpan: 2 },
     supportedDataSources: ['static'],
 
@@ -2780,7 +2781,7 @@ export function provideMeshBoardLanguage(language: MeshBoardLanguageSource): Env
  * const customWidgets: WidgetRegistration<AnyWidgetConfig, WidgetConfigResult>[] = [
  *   {
  *     type: 'myCustom',
- *     label: 'My Custom Widget',
+ *     label: 'My Custom Widget', // i18n-raw-ok: example of a host's own widget name
  *     component: MyCustomWidget,
  *     configDialogComponent: MyCustomConfigDialog,
  *     defaultSize: { colSpan: 2, rowSpan: 1 },

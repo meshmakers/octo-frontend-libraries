@@ -1,10 +1,11 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Signal, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CockpitContextService } from '../../cockpit-context.service';
 import { COCKPIT_ROLES } from '../../cockpit-host';
 import { CockpitCkModelStatesService } from '../../data/cockpit-ck-model-states.service';
-import { AttentionContext, AttentionFinding, AttentionProvider, nameList, plural } from '../attention.models';
+import { CockpitWidgetMessages, formatCockpitMessage as fmt, injectCockpitWidgetMessages } from '../../cockpit-messages';
+import { AttentionContext, AttentionFinding, AttentionProvider, nameList } from '../attention.models';
 
 /**
  * CK models in `ResolveFailed`: their data is intact, but their types are not served (typically
@@ -17,25 +18,41 @@ export class CkModelsResolveFailedAttentionProvider implements AttentionProvider
   private readonly ckModelStates = inject(CockpitCkModelStatesService);
 
   readonly id = 'ck-models-resolve-failed';
-  readonly label = 'CK models in ResolveFailed';
-  readonly description = 'Construction Kit models whose types are not served. Viewers with AdminPanelManagement.';
+  private readonly m: Signal<Required<CockpitWidgetMessages>>;
+
+  constructor() {
+    this.m = injectCockpitWidgetMessages();
+  }
+
+  get label(): string {
+    return this.m().attentionCkModelsLabel;
+  }
+
+  get description(): string {
+    return this.m().attentionCkModelsDescription;
+  }
 
   isVisible(): Promise<boolean> {
     return this.context.allows([COCKPIT_ROLES.AdminPanelManagement]);
   }
 
   load(context: AttentionContext): Observable<AttentionFinding[]> {
+    const m = this.m;
     return this.ckModelStates.counts(context.tenantId).pipe(map(({ resolveFailed: count, resolveFailedNames: names }) => {
       if (count === 0) {
         return [];
       }
+      const title = () => fmt(count === 1 ? m().attentionCkModelsTitleOne : m().attentionCkModelsTitleOther, { count });
       return [{
         id: this.id,
         severity: 'error',
-        title: `${plural(count, 'CK model')} in ResolveFailed`,
-        text: `${nameList(names, 3, count)}. The data is intact, but the types are not served until the dependencies resolve.`,
-        links: [{ label: 'Open Model Libraries', target: { kind: 'ckModels' } }],
-        explain: { label: `${plural(count, 'CK model')} in ResolveFailed`, prompt: `Why ${count === 1 ? 'is 1 CK model' : `are ${count} CK models`} in ResolveFailed?` }
+        get title() { return title(); },
+        get text() { return fmt(m().attentionCkModelsText, { names: nameList(names, 3, count, m()) }); },
+        links: [{ get label() { return m().attentionCkModelsLink; }, target: { kind: 'ckModels' } }],
+        explain: {
+          get label() { return title(); },
+          get prompt() { return fmt(count === 1 ? m().attentionCkModelsExplainOne : m().attentionCkModelsExplainOther, { count }); }
+        }
       }];
     }));
   }

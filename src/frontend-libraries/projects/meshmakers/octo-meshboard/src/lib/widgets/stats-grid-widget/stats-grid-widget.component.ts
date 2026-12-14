@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, signal, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { StatsGridWidgetConfig, AggregationDataSource, StatItem, PersistentQueryCellSource, WidgetFilterConfig } from '../../models/meshboard.models';
 import { MeshBoardDataService } from '../../services/meshboard-data.service';
@@ -12,6 +12,15 @@ import { WidgetLoadingComponent } from '../../components/widget-loading/widget-l
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { firstValueFrom } from 'rxjs';
 import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { WidgetErrorState, widgetErrorText } from '../widget.interface';
+
+/** Translation area of the stats grid widget: keys `MM.OCTO_MESHBOARD.STATS_GRID_WIDGET.<member>`. */
+export const STATS_GRID_WIDGET_I18N_AREA = 'STATS_GRID_WIDGET';
+/** English defaults of the stats grid widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_STATS_GRID_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load stats',
+};
 
 export interface StatValue {
   label: string;
@@ -35,6 +44,7 @@ export interface StatValue {
   styleUrl: './stats-grid-widget.component.scss'
 })
 export class StatsGridWidgetComponent implements OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_STATS_GRID_WIDGET_MESSAGES>;
   private readonly dataService = inject(MeshBoardDataService);
   private readonly queryExecutor = inject(QueryExecutorService);
   private readonly stateService = inject(MeshBoardStateService);
@@ -42,17 +52,18 @@ export class StatsGridWidgetComponent implements OnInit, OnChanges {
   private readonly widgetText: WidgetTextResolver;
 
   constructor() {
+    this.texts = injectMeshBoardTexts(STATS_GRID_WIDGET_I18N_AREA, DEFAULT_STATS_GRID_WIDGET_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
   }
 
   @Input() config!: StatsGridWidgetConfig;
 
   private readonly _isLoading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_STATS_GRID_WIDGET_MESSAGES, string>>>(null);
   private readonly _statValues = signal<StatValue[]>([]);
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
   readonly statValues = this._statValues.asReadonly();
 
   /**
@@ -129,7 +140,7 @@ export class StatsGridWidgetComponent implements OnInit, OnChanges {
 
       this._statValues.set(updatedValues);
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : 'Failed to load stats');
+      this._error.set(err instanceof Error ? err.message : { text: 'loadFailed' });
       // Set all to error state
       this._statValues.set(initialValues.map(v => ({ ...v, value: null, isLoading: false })));
     } finally {

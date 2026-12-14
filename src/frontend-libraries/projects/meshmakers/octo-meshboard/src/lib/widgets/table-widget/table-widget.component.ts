@@ -369,6 +369,7 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
 
   rowActions(): MmListRowAction[] {
     const label = this.rowActionHandler && this.config?.rowAction?.label?.trim()
+      // i18n-raw-ok: subject of the resolver's developer console warning, not UI
       ? this.widgetText(`${this.subject()} row action`, 'labels', this.config.rowAction.label.trim(), this.config.rowAction.labels).trim()
       : '';
     if (label !== this._rowActionsKey) {

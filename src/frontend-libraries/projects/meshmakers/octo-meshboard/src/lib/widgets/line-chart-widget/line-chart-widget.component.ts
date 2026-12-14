@@ -1,7 +1,7 @@
-import { Component, Input, OnChanges, AfterViewInit, OnDestroy, SimpleChanges, inject, signal, computed, effect, untracked, ChangeDetectionStrategy, ElementRef, NgZone } from '@angular/core';
+import { Component, Input, OnChanges, AfterViewInit, OnDestroy, SimpleChanges, inject, signal, computed, effect, untracked, ChangeDetectionStrategy, ElementRef, NgZone, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DEFAULT_CARRY_FORWARD_LOOKBACK_MINUTES, LineChartQuerySeries, LineChartSeriesDefinition, LineChartWidgetConfig, MeshBoardTimeShift, PersistentQueryDataSource, SeriesDashType, WidgetFilterConfig } from '../../models/meshboard.models';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { ChartsModule } from '@progress/kendo-angular-charts';
@@ -20,9 +20,12 @@ import { alignOnTimeGrid, TimeGridSeriesInput, TimeGridSourceInput } from '../..
 import { resolveChartValueLabels, seriesLabelsByRawValue } from '../../utils/chart-value-labels';
 import { alignOnFixedGrid, FixedBucketWindow, lastValue, snapWindowToBuckets } from '../../utils/series-options';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { ConcurrencyLimiter, QueuedTaskCancelledError } from '../../utils/concurrency-limiter';
 import {
   composeChartSeries,
+  DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES,
+  LINE_CHART_SERIES_HINTS_I18N_AREA,
   ComposedChartSeries,
   isCompleteFormulaSeries,
   isCompleteQuerySeries,
@@ -136,6 +139,20 @@ interface ValueAxisConfig {
   unit: string;
   position: 'left' | 'right';
 }
+
+/** Translation area of the line chart widget: keys `MM.OCTO_MESHBOARD.LINE_CHART_WIDGET.<member>`. */
+export const LINE_CHART_WIDGET_I18N_AREA = 'LINE_CHART_WIDGET';
+/** English defaults of the line chart widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_LINE_CHART_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+  loadFailedWithMessage: 'Failed to load data ({message})',
+  primaryQuery: 'Primary query',
+  baseArchiveNotFound: 'base archive not found for the selected query',
+  seriesLoadFailed: 'Could not load {series}: {reason}',
+  seriesTimeout: 'timeout',
+  seriesRequestFailed: 'request failed',
+  misalignedSource: "{source}: its buckets do not match the chart's time grid and are not shown",
+};
 
 @Component({
   selector: 'mm-line-chart-widget',
@@ -490,12 +507,18 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
   protected readonly texts: ReturnType<typeof injectMeshBoardMessages>;
+  /** Texts of the line chart itself (load errors, series hints, primary source name). */
+  protected readonly widgetTexts: Signal<typeof DEFAULT_LINE_CHART_WIDGET_MESSAGES>;
+  /** Hints and legend names of the multi-source series. */
+  private readonly seriesHintTexts: Signal<typeof DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES>;
 
   private readonly widgetText: WidgetTextResolver;
 
   constructor() {
     this.hostLanguage = injectMeshBoardLanguage();
     this.texts = injectMeshBoardMessages();
+    this.widgetTexts = injectMeshBoardTexts(LINE_CHART_WIDGET_I18N_AREA, DEFAULT_LINE_CHART_WIDGET_MESSAGES);
+    this.seriesHintTexts = injectMeshBoardTexts(LINE_CHART_SERIES_HINTS_I18N_AREA, DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES);
     this.widgetText = createWidgetTextResolver(this.hostLanguage);
     let firstLanguage = true;
     effect(() => {
@@ -518,7 +541,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
   private readonly _categories = signal<string[]>([]);
   private readonly _seriesData = signal<LineSeriesData[]>([]);
   private readonly _valueAxes = signal<ValueAxisConfig[]>([]);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_LINE_CHART_WIDGET_MESSAGES, string>>>(null);
   private readonly _seriesUnitMap = signal<Map<string, string>>(new Map());
   // Debug aid: how many rows came back vs. how many distinct category points
   // actually plotted. A large `rows` with tiny `points` flags a data collapse
@@ -538,7 +561,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
   readonly categories = this._categories.asReadonly();
   readonly seriesData = this._seriesData.asReadonly();
   readonly valueAxes = this._valueAxes.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.widgetTexts()));
   readonly dataInfo = this._dataInfo.asReadonly();
   // Per-source hints of a multi-source chart (AB#7951); always empty for a single-query chart.
   private readonly _sourceHints = signal<LineChartSourceHint[]>([]);
@@ -960,7 +983,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     } catch (err) {
       if (generation !== this.loadGeneration) return;
       console.error('Error loading Line Chart data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._dataInfo.set(null);
       this._resolutionSignal.set(null);
       this._isLoading.set(false);
@@ -987,6 +1010,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     const targetPoints = this.resolutionTargetPoints();
     const info = await this.queryExecutor.fetchQueryArchive(ds.queryRtId);
     if (!info) {
+      // i18n-raw-ok: developer log only, the single-query chart shows its own load error
       throw new Error('Resolution-aware line chart: base archive not found for the selected query.');
     }
 
@@ -1178,11 +1202,12 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     for (const failure of failures) {
       if (hints.has(failure.label)) continue;
       const detail = this.errorDetail(failure.reason);
-      const summary = /timed?[\s-]*out/i.test(detail) ? 'timeout' : 'request failed';
+      const texts = this.widgetTexts();
+      const summary = /timed?[\s-]*out/i.test(detail) ? texts.seriesTimeout : texts.seriesRequestFailed;
       hints.set(failure.label, {
         kind: 'error',
         sourceLabel: failure.label,
-        text: `Could not load ${failure.label}: ${summary}`,
+        text: formatMeshBoardMessage(texts.seriesLoadFailed, { series: failure.label, reason: summary }),
         title: detail || undefined
       });
     }
@@ -1232,7 +1257,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     const sources: MultiSourceEntry[] = [
       {
         key: PRIMARY_SOURCE_KEY,
-        label: primaryDs.queryName?.trim() || 'Primary query',
+        label: primaryDs.queryName?.trim() || this.widgetTexts().primaryQuery,
         dataSource: primaryDs,
         valueField: this.config.valueField,
         primary: true
@@ -1344,7 +1369,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
         pushHint(m.sourceKey, {
           kind: 'misaligned',
           sourceLabel: m.sourceLabel,
-          text: `${m.sourceLabel}: its buckets do not match the chart's time grid and are not shown`
+          text: formatMeshBoardMessage(this.widgetTexts().misalignedSource, { source: m.sourceLabel })
         });
         problems.set(m.sourceKey, { label: m.sourceLabel, problem: 'misaligned' });
       }
@@ -1359,7 +1384,8 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
         sourceProblems: problems,
         evaluator: this.expressionEvaluator,
         instants: grid.instants,
-        seeds
+        seeds,
+        texts: this.seriesHintTexts()
       });
       hints.push(...composed.hints);
 
@@ -1373,7 +1399,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     } catch (err) {
       if (generation !== this.loadGeneration) return;
       console.error('Error loading Line Chart data:', err);
-      this._error.set('Failed to load data');
+      this._error.set({ text: 'loadFailed' });
       this._dataInfo.set(null);
       this._resolutionSignal.set(null);
       this._sourceHints.set([]);
@@ -1432,7 +1458,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     }
     const info = await this.queryExecutor.fetchQueryArchive(ds.queryRtId);
     if (!info) {
-      throw new Error('base archive not found for the selected query');
+      throw new Error(this.widgetTexts().baseArchiveNotFound);
     }
     const scopeRtIds = rtIds && rtIds.length > 0 ? rtIds : (info.rtIds ?? undefined);
     const resolution = await this.queryExecutor.resolveSeriesQuery({
@@ -1542,7 +1568,8 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
   /** Short message of a failed source for its hint. */
   private errorMessage(reason: unknown): string {
     const message = this.errorDetail(reason);
-    return message ? `Failed to load data (${message})` : 'Failed to load data';
+    const texts = this.widgetTexts();
+    return message ? formatMeshBoardMessage(texts.loadFailedWithMessage, { message }) : texts.loadFailed;
   }
 
   /** Message of an error, empty when it carries none. */

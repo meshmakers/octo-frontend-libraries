@@ -1,14 +1,28 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EntityCardWidgetConfig, RuntimeEntityData, RuntimeEntityDataSource } from '../../models/meshboard.models';
 import { DashboardDataService } from '../../services/meshboard-data.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
-import { DashboardWidget } from '../widget.interface';
+import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { PropertyValueDisplayComponent, AttributeValueTypeDto } from '@meshmakers/octo-ui';
 import { catchError, of } from 'rxjs';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the entity card widget: keys `MM.OCTO_MESHBOARD.ENTITY_CARD_WIDGET.<member>`. */
+export const ENTITY_CARD_WIDGET_I18N_AREA = 'ENTITY_CARD_WIDGET';
+/** English defaults of the entity card widget texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_CARD_WIDGET_MESSAGES = {
+  loadFailed: 'Failed to load data',
+  unknownType: 'Unknown',
+  noName: 'No Name',
+  noEntitySelected: 'No entity selected',
+  waitingForSelection: 'Waiting for selection',
+  noData: 'No data',
+  runtimeId: 'Runtime ID',
+};
 
 @Component({
   selector: 'mm-entity-card-widget',
@@ -19,6 +33,7 @@ import { catchError, of } from 'rxjs';
   styleUrl: './entity-card-widget.component.scss'
 })
 export class EntityCardWidgetComponent implements DashboardWidget<EntityCardWidgetConfig, RuntimeEntityData>, OnInit, OnChanges {
+  protected readonly texts: Signal<typeof DEFAULT_ENTITY_CARD_WIDGET_MESSAGES>;
   private readonly dataService = inject(DashboardDataService);
   private readonly stateService = inject(MeshBoardStateService);
   private readonly variableService = inject(MeshBoardVariableService);
@@ -28,11 +43,15 @@ export class EntityCardWidgetComponent implements DashboardWidget<EntityCardWidg
   // Widget state signals
   private readonly _isLoading = signal(false);
   private readonly _data = signal<RuntimeEntityData | null>(null);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_ENTITY_CARD_WIDGET_MESSAGES, string>>>(null);
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly data = this._data.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ENTITY_CARD_WIDGET_I18N_AREA, DEFAULT_ENTITY_CARD_WIDGET_MESSAGES);
+  }
 
   /**
    * Check if widget is not configured (needs data source setup).
@@ -56,14 +75,14 @@ export class EntityCardWidgetComponent implements DashboardWidget<EntityCardWidg
   // Computed properties for template
   readonly entityTypeName = computed(() => {
     const data = this._data();
-    if (!data?.ckTypeId) return 'Unknown';
+    if (!data?.ckTypeId) return this.texts().unknownType;
     const parts = data.ckTypeId.split('/');
     return parts[parts.length - 1];
   });
 
   readonly displayName = computed(() => {
     const data = this._data();
-    return data?.rtWellKnownName || data?.rtId || 'No Name';
+    return data?.rtWellKnownName || data?.rtId || this.texts().noName;
   });
 
   readonly filteredAttributes = computed(() => {
@@ -153,7 +172,7 @@ export class EntityCardWidgetComponent implements DashboardWidget<EntityCardWidg
         .pipe(
           catchError(err => {
             console.error('Error loading entity card data:', err);
-            this._error.set('Failed to load data');
+            this._error.set({ text: 'loadFailed' });
             return of(null);
           })
         )
@@ -175,13 +194,13 @@ export class EntityCardWidgetComponent implements DashboardWidget<EntityCardWidg
     const dataSource = this.config?.dataSource;
     if (dataSource?.type === 'runtimeEntity') {
       if (dataSource.entitySelectorId) {
-        return 'No entity selected';
+        return this.texts().noEntitySelected;
       }
       if ((dataSource.rtId?.includes('$')) || (dataSource.ckTypeId?.includes('$'))) {
-        return 'Waiting for selection';
+        return this.texts().waitingForSelection;
       }
     }
-    return 'No data';
+    return this.texts().noData;
   }
 
   /**

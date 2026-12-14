@@ -187,6 +187,7 @@ export class MeshBoardPersistenceService {
 
     const createdDashboard = result.data?.runtime?.systemUIDashboards?.create?.[0];
     if (!createdDashboard) {
+      // i18n-raw-ok: logged by the caller, never shown in the UI
       throw new Error('Failed to create dashboard');
     }
 

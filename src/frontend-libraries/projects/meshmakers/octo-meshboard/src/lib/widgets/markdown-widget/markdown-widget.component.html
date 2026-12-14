@@ -4,7 +4,7 @@
      [ngStyle]="containerStyle()">
   @if (isNotConfigured()) {
     <mm-widget-not-configured
-      message="No markdown content configured.">
+      [message]="texts().notConfigured">
     </mm-widget-not-configured>
   } @else {
     <div class="markdown-content mm-prose">

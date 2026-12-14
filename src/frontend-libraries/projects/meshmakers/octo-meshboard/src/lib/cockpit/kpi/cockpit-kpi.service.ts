@@ -1,9 +1,9 @@
-import { Injectable, Injector, inject } from '@angular/core';
+import { Injectable, Injector, Signal, inject } from '@angular/core';
 import { defer, from, Observable, of } from 'rxjs';
 import { catchError, map, startWith, switchMap, take } from 'rxjs/operators';
 import { CockpitContextService } from '../cockpit-context.service';
 import { COCKPIT_ROLES } from '../cockpit-host';
-import { COCKPIT_WIDGET_MESSAGES, CockpitWidgetMessages, readCockpitMessagesSource, resolveCockpitWidgetMessages } from '../cockpit-messages';
+import { CockpitWidgetMessages, injectCockpitWidgetMessages, resolveCockpitWidgetMessages } from '../cockpit-messages';
 import { CockpitAdapterStatesService } from '../data/cockpit-adapter-states.service';
 import { CockpitCkModelStatesService } from '../data/cockpit-ck-model-states.service';
 import { CockpitDataFlowExecutionsService } from '../data/cockpit-data-flow-executions.service';
@@ -78,16 +78,21 @@ export class CockpitKpiService {
   /** The system cockpit's data services are resolved on first use, so hosts without them need no providers. */
   private readonly injector = inject(Injector);
   private readonly versions = inject(COCKPIT_VERSION_SOURCE, { optional: true });
-  private readonly messagesSource = inject(COCKPIT_WIDGET_MESSAGES, { optional: true });
+  /** Fallback texts when the caller passes none: host token, then library translation, then English. */
+  private readonly messages: Signal<Required<CockpitWidgetMessages>>;
+
+  constructor() {
+    this.messages = injectCockpitWidgetMessages();
+  }
 
   /**
    * The KPI's state. Texts (label, status, detail, reasons) come from `messages`, else from the
-   * host's `COCKPIT_WIDGET_MESSAGES`, else English (AB#5622).
+   * host's `COCKPIT_WIDGET_MESSAGES`, else the library translation, else English.
    */
   kpi(kind: CockpitKpiKind, messages?: CockpitWidgetMessages): Observable<CockpitKpiResult> {
     const gate = COCKPIT_KPI_GATES[kind];
     return defer(() => {
-      const texts = resolveCockpitWidgetMessages(messages ?? readCockpitMessagesSource(this.messagesSource));
+      const texts = messages ? resolveCockpitWidgetMessages(messages) : this.messages();
       return from(this.resolve(gate)).pipe(
         switchMap(access => {
           if (access.kind === 'noTenant') {

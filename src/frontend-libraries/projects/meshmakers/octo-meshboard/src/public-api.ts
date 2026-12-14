@@ -206,8 +206,8 @@ export { MESHBOARD_I18N_PREFIX, meshBoardTextKey, translateMeshBoardTexts, injec
 export type { MeshBoardTextTable } from './lib/texts/meshboard-texts';
 export type { MeshBoardMessages, MeshBoardMessagesSource } from './lib/utils/meshboard-messages';
 // Host translation of enum values in tables and chart categories (AB#5622)
-export { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel } from './lib/utils/meshboard-labels';
-export type { MeshBoardLabelKind, MeshBoardLabelRequest, MeshBoardLabelResolver } from './lib/utils/meshboard-labels';
+export { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel, MESHBOARD_TEXT_RESOLVER, resolveMeshBoardText } from './lib/utils/meshboard-labels';
+export type { MeshBoardLabelKind, MeshBoardLabelRequest, MeshBoardLabelResolver, MeshBoardTextKind, MeshBoardTextRequest, MeshBoardTextResolver } from './lib/utils/meshboard-labels';
 // Host UI language for per-language board texts (table column titles / value labels, AB#7655)
 export { MESHBOARD_LANGUAGE, pickLocalizedText, resolveLocalizedText } from './lib/utils/meshboard-language';
 export type { MeshBoardLanguageSource, LocalizedTextResolution } from './lib/utils/meshboard-language';

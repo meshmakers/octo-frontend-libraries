@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, Signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
@@ -7,6 +7,23 @@ import { LabelModule } from '@progress/kendo-angular-label';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
 import { AttentionProviderInfo, CockpitAttentionService } from '../attention/attention.service';
 import { DEFAULT_ATTENTION_MAX_ITEMS } from './attention-list-widget.component';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the attention list config dialog: keys `MM.OCTO_MESHBOARD.ATTENTION_LIST_CONFIG.<member>`. */
+export const ATTENTION_LIST_CONFIG_I18N_AREA = 'ATTENTION_LIST_CONFIG';
+/** English defaults of the attention list config dialog (mirrored in i18n/en.json). */
+export const DEFAULT_ATTENTION_LIST_CONFIG_MESSAGES = {
+  healthChecks: 'Health checks',
+  allChecks: 'All checks, including checks added later',
+  selectedChecks: 'Selected checks',
+  selectAtLeastOne: 'Select at least one check.',
+  roleHint: 'A check only runs for viewers who may open what it links to; others never see its findings.',
+  findingsShown: 'Findings shown',
+  findingsShownHint: 'Further findings are summarised as "and N more".',
+  offerExplain: 'Offer "✦ Explain" when the assistant is enabled',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /** Result of the attention list config dialog. */
 export interface AttentionListConfigResult extends WidgetConfigResult {
@@ -30,14 +47,14 @@ export interface AttentionListConfigResult extends WidgetConfigResult {
     <div class="config-container">
       <div class="config-form">
         <fieldset class="form-group">
-          <legend>Health checks</legend>
+          <legend>{{ texts().healthChecks }}</legend>
           <label class="choice">
             <input type="radio" kendoRadioButton name="providerMode" value="all" [(ngModel)]="mode" />
-            All checks, including checks added later
+            {{ texts().allChecks }}
           </label>
           <label class="choice">
             <input type="radio" kendoRadioButton name="providerMode" value="selected" [(ngModel)]="mode" />
-            Selected checks
+            {{ texts().selectedChecks }}
           </label>
           @if (mode === 'selected') {
             <ul class="provider-list">
@@ -54,27 +71,27 @@ export interface AttentionListConfigResult extends WidgetConfigResult {
               }
             </ul>
             @if (selection.size === 0) {
-              <p class="validation">Select at least one check.</p>
+              <p class="validation">{{ texts().selectAtLeastOne }}</p>
             }
           }
-          <p class="hint">A check only runs for viewers who may open what it links to; others never see its findings.</p>
+          <p class="hint">{{ texts().roleHint }}</p>
         </fieldset>
 
         <div class="form-group">
           <!-- kendo-label [for] targets the numeric textbox's focusable input. -->
-          <kendo-label text="Findings shown" [for]="maxItemsBox"></kendo-label>
+          <kendo-label [text]="texts().findingsShown" [for]="maxItemsBox"></kendo-label>
           <kendo-numerictextbox #maxItemsBox [(ngModel)]="maxItems" [min]="1" [max]="50" [format]="'n0'" [decimals]="0"></kendo-numerictextbox>
-          <small class="hint">Further findings are summarised as "and N more".</small>
+          <small class="hint">{{ texts().findingsShownHint }}</small>
         </div>
 
         <label class="choice">
           <input type="checkbox" kendoCheckBox [(ngModel)]="showExplain" />
-          Offer "✦ Explain" when the assistant is enabled
+          {{ texts().offerExplain }}
         </label>
       </div>
       <div class="mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
-        <button kendoButton themeColor="primary" [disabled]="!canSave" (click)="onSave()">Save</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
+        <button kendoButton themeColor="primary" [disabled]="!canSave" (click)="onSave()">{{ texts().save }}</button>
       </div>
     </div>
   `,
@@ -99,14 +116,22 @@ export class AttentionListConfigDialogComponent implements OnInit {
   @Input() initialMaxItems?: number;
   @Input() initialShowExplain?: boolean;
 
-  providers: AttentionProviderInfo[] = [];
+  protected readonly texts: Signal<typeof DEFAULT_ATTENTION_LIST_CONFIG_MESSAGES>;
   mode: 'all' | 'selected' = 'all';
   selection = new Set<string>();
   maxItems = DEFAULT_ATTENTION_MAX_ITEMS;
   showExplain = true;
 
+  constructor() {
+    this.texts = injectMeshBoardTexts(ATTENTION_LIST_CONFIG_I18N_AREA, DEFAULT_ATTENTION_LIST_CONFIG_MESSAGES);
+  }
+
+  /** Read on every check, so the names follow a language switch (the built-in checks' names are getters). */
+  get providers(): AttentionProviderInfo[] {
+    return this.attention.availableProviders();
+  }
+
   ngOnInit(): void {
-    this.providers = this.attention.availableProviders();
     const known = new Set(this.providers.map(provider => provider.id));
     const initial = (this.initialProviderIds ?? []).filter(id => known.has(id));
     this.mode = initial.length > 0 ? 'selected' : 'all';

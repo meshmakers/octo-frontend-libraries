@@ -7,13 +7,14 @@ import {
 } from '../../models/meshboard.models';
 import { resolveChartColor } from '../../utils/chart-categories';
 import { fillMissingValues } from '../../utils/series-options';
-import { FormulaEvaluator } from '../../utils/meshboard-formula';
+import { DEFAULT_MESHBOARD_FORMULA_MESSAGES, FormulaEvaluator, MeshBoardFormulaTexts } from '../../utils/meshboard-formula';
 import { evaluateSeriesFormulas, seriesFormulaOperands, validateSeriesFormulas } from '../../utils/meshboard-series-formula';
 import { QueryResultRow } from '../../services/query-executor.service';
 import { AlignedTimeSeries, TimeGridSeriesInput } from '../../utils/time-grid-alignment';
 import { findCellForField, matchesAttributePath } from '../../utils/widget-data-utils';
 import { toInstant } from '../../utils/meshboard-datetime';
 import { streamDataRowFieldValue } from '../../utils/stream-data-row-fields';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 
 /**
  * Pure helpers of the multi-source line chart (AB#7951): turn the rows of each source into
@@ -73,8 +74,17 @@ export function isSourceHintShown(
   return true;
 }
 
-/** Suffix of the legend name of a formula series without any valid bucket. */
+/** Suffix of the legend name of a formula series without any valid bucket (English; see `noDataName`). */
 export const NO_DATA_LEGEND_SUFFIX = ' (no data)';
+
+/** Translation area of the chart series hints: keys `MM.OCTO_MESHBOARD.LINE_CHART_SERIES_HINTS.<member>`. */
+export const LINE_CHART_SERIES_HINTS_I18N_AREA = 'LINE_CHART_SERIES_HINTS';
+/** English defaults of the hints and legend names of {@link composeChartSeries} (mirrored in i18n/en.json). */
+export const DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES = {
+  noDataName: '{name} (no data)',
+  dependsOnFailed: '{series}: depends on {source}, which failed',
+  dependsOnMisaligned: "{series}: depends on {source}, which is not on the chart's time grid",
+};
 
 /** Source key of the primary data source; series keys cannot clash with it (they start with a letter or `_`, never `__primary`). */
 export const PRIMARY_SOURCE_KEY = '__primary';
@@ -235,18 +245,35 @@ export function uniqueCategoryLabels(instants: readonly number[], format: (insta
   });
 }
 
+/** Translation area of the series validation texts: keys `MM.OCTO_MESHBOARD.LINE_CHART_SERIES_ERRORS.<member>`. */
+export const LINE_CHART_SERIES_ERRORS_I18N_AREA = 'LINE_CHART_SERIES_ERRORS';
+/** English defaults of the series validation texts of {@link querySeriesErrors} (mirrored in i18n/en.json). */
+export const DEFAULT_LINE_CHART_SERIES_ERRORS_MESSAGES = {
+  invalidFormula: 'Invalid formula',
+  enterKey: 'Enter a key.',
+  invalidKey: 'The key may contain letters, digits and _ and must not start with a digit.',
+  duplicateKey: 'The key "{key}" is used by another series.',
+  enterFormula: 'Enter a formula.',
+  selectQuery: 'Select a stream-data query.',
+  selectCategoryField: 'Select a category field.',
+  selectValueField: 'Select a value field.',
+  selectAggregation: 'Select the aggregation.',
+};
+
 /**
  * Validation message of each series row of the config dialog (query and formula rows, AB#7951 /
  * AB#7952), `null` when the row is valid. Keys must match {@link SERIES_KEY_PATTERN} and be unique
  * across all rows; query rows need a query and a value field; formula rows are validated like the
  * KPI formula field (syntax, unknown keys — every series key is an available name) and must not be
  * part of a circular reference. With `requireCategoryField` (bar chart, AB#7953) query rows also
- * need a category field.
+ * need a category field. `texts` and `formulaTexts` give the messages (English by default).
  */
 export function querySeriesErrors(
   series: readonly LineChartSeriesDefinition[],
   evaluator?: FormulaEvaluator,
-  options?: { requireCategoryField?: boolean }
+  options?: { requireCategoryField?: boolean },
+  texts: typeof DEFAULT_LINE_CHART_SERIES_ERRORS_MESSAGES = DEFAULT_LINE_CHART_SERIES_ERRORS_MESSAGES,
+  formulaTexts: MeshBoardFormulaTexts = DEFAULT_MESHBOARD_FORMULA_MESSAGES
 ): (string | null)[] {
   const counts = new Map<string, number>();
   for (const s of series) {
@@ -258,29 +285,29 @@ export function querySeriesErrors(
     .map((s, index) => ({ s, index }))
     .filter((r): r is { s: LineChartFormulaSeries; index: number } => r.s.kind === 'formula');
   const formulaResults = evaluator
-    ? validateSeriesFormulas(formulaRows.map(r => ({ key: r.s.key?.trim() ?? '', formula: r.s.formula ?? '' })), keys, evaluator)
+    ? validateSeriesFormulas(formulaRows.map(r => ({ key: r.s.key?.trim() ?? '', formula: r.s.formula ?? '' })), keys, evaluator, formulaTexts)
     : [];
   const formulaErrorByIndex = new Map<number, string | null>();
   formulaRows.forEach((r, i) => {
     const result = formulaResults[i];
-    formulaErrorByIndex.set(r.index, result && !result.valid ? (result.error ?? 'Invalid formula') : null);
+    formulaErrorByIndex.set(r.index, result && !result.valid ? (result.error ?? texts.invalidFormula) : null);
   });
 
   return series.map((s, index) => {
     const key = s.key?.trim() ?? '';
-    if (!key) return 'Enter a key.';
+    if (!key) return texts.enterKey;
     if (!SERIES_KEY_PATTERN.test(key) || key === PRIMARY_SOURCE_KEY) {
-      return 'The key may contain letters, digits and _ and must not start with a digit.';
+      return texts.invalidKey;
     }
-    if ((counts.get(key) ?? 0) > 1) return `The key "${key}" is used by another series.`;
+    if ((counts.get(key) ?? 0) > 1) return formatMeshBoardMessage(texts.duplicateKey, { key });
     if (s.kind === 'formula') {
-      if (!s.formula?.trim()) return 'Enter a formula.';
+      if (!s.formula?.trim()) return texts.enterFormula;
       return formulaErrorByIndex.get(index) ?? null;
     }
-    if (!s.dataSource?.queryRtId) return 'Select a stream-data query.';
-    if (options?.requireCategoryField && !s.categoryField) return 'Select a category field.';
-    if (!s.valueField) return 'Select a value field.';
-    if (s.dataSource.resolutionAware && !s.dataSource.requiredAggregation) return 'Select the aggregation.';
+    if (!s.dataSource?.queryRtId) return texts.selectQuery;
+    if (options?.requireCategoryField && !s.categoryField) return texts.selectCategoryField;
+    if (!s.valueField) return texts.selectValueField;
+    if (s.dataSource.resolutionAware && !s.dataSource.requiredAggregation) return texts.selectAggregation;
     return null;
   });
 }
@@ -324,8 +351,11 @@ export function composeChartSeries(args: {
   seeds?: ReadonlyMap<string, number | null>;
   /** Bar chart (AB#8046): `asLine` of a series draws it as a line over the bars. */
   barChart?: boolean;
+  /** Hint and legend texts in the host language (English by default). */
+  texts?: typeof DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES;
 }): { series: ComposedChartSeries[]; hints: LineChartSourceHint[] } {
   const { length, definitions, primary, stackedChart, sourceProblems, evaluator } = args;
+  const texts = args.texts ?? DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES;
   const fill = (data: readonly (number | null)[], options: LineChartSeriesDisplayOptions | undefined, seed?: number | null): (number | null)[] =>
     fillMissingValues(data, options?.missingValues, { instants: args.instants, now: args.now ?? Date.now(), seed });
 
@@ -393,12 +423,13 @@ export function composeChartSeries(args: {
       hints.push({
         kind: 'dependency',
         sourceLabel: label,
-        text: `${label}: depends on ${source.label}, which ${source.problem === 'misaligned' ? 'is not on the chart\'s time grid' : 'failed'}`
+        text: formatMeshBoardMessage(source.problem === 'misaligned' ? texts.dependsOnMisaligned : texts.dependsOnFailed,
+          { series: label, source: source.label })
       });
     }
     const data = evaluated.get(def.key) ?? new Array<number | null>(length).fill(null);
     const hasData = data.some(v => v !== null);
-    series.push({ name: hasData ? label : `${label}${NO_DATA_LEGEND_SUFFIX}`, data, ...placement(def), ...style(def) });
+    series.push({ name: hasData ? label : formatMeshBoardMessage(texts.noDataName, { name: label }), data, ...placement(def), ...style(def) });
   }
 
   // Lines over the stack come last, so Kendo draws them on top.

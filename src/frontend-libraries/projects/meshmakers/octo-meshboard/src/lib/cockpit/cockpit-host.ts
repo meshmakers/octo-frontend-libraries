@@ -183,6 +183,7 @@ export interface CockpitRecentItemsSource {
 /** The host's recent items; without it the "Recent items" widget says "Not available" and collapses. */
 export const COCKPIT_RECENT_ITEMS = new InjectionToken<CockpitRecentItemsSource>('COCKPIT_RECENT_ITEMS');
 
+// i18n-raw-ok: product name in a doc example
 /** One entry of the "Version" tile, e.g. `{ label: 'Refinery Studio', version: '3.4.120' }`. */
 export interface CockpitVersionEntry {
   label: string;

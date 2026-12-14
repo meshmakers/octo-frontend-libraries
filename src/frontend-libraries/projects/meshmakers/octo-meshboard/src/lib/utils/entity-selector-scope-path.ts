@@ -3,6 +3,15 @@ import {
   type EntitySelectorChildScope,
   type EntitySelectorScopeHop
 } from '../models/meshboard.models';
+import { formatMeshBoardMessage } from './meshboard-messages';
+
+/** Translation area of the hop list validation: keys `MM.OCTO_MESHBOARD.ENTITY_SELECTOR_SCOPE_PATH.<member>`. */
+export const ENTITY_SELECTOR_SCOPE_PATH_I18N_AREA = 'ENTITY_SELECTOR_SCOPE_PATH';
+/** English defaults of the hop list validation texts (mirrored in i18n/en.json). */
+export const DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES = {
+  atMostHops: 'At most {max} hops.',
+  hopIncomplete: 'Hop {n} needs an association and a target type.',
+};
 
 /**
  * Multi-hop child scope of an entity selector (AB#7723).
@@ -43,12 +52,14 @@ export function scopePlan(childScope: EntitySelectorChildScope | undefined): Sco
   const path = childScope.path;
   if (Array.isArray(path) && path.length > 0) {
     if (path.length > MAX_SCOPE_HOPS) {
+      // i18n-raw-ok: log text; the editor shows the translated scopeHopsValidationError instead
       return { kind: 'invalid', reason: `the path has ${path.length} hops (at most ${MAX_SCOPE_HOPS})` };
     }
     const hops: NormalizedScopeHop[] = [];
     for (let i = 0; i < path.length; i++) {
       const hop = normalizeHop(path[i]);
       if (!hop) {
+        // i18n-raw-ok: log text; the editor shows the translated scopeHopsValidationError instead
         return { kind: 'invalid', reason: `hop ${i + 1} needs an association role and a target type` };
       }
       hops.push(hop);
@@ -90,12 +101,15 @@ export function scopeHopsOf(childScope: EntitySelectorChildScope | undefined): E
  * or target type, or for more than {@link MAX_SCOPE_HOPS} hops; `null` when the
  * list can be saved (an empty list = no child scope).
  */
-export function scopeHopsValidationError(hops: readonly EntitySelectorScopeHop[]): string | null {
+export function scopeHopsValidationError(
+  hops: readonly EntitySelectorScopeHop[],
+  texts: typeof DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES = DEFAULT_ENTITY_SELECTOR_SCOPE_PATH_MESSAGES
+): string | null {
   if (hops.length > MAX_SCOPE_HOPS) {
-    return `At most ${MAX_SCOPE_HOPS} hops.`;
+    return formatMeshBoardMessage(texts.atMostHops, { max: MAX_SCOPE_HOPS });
   }
   const index = hops.findIndex(h => !h.roleId?.trim() || !h.targetCkTypeId?.trim());
-  return index < 0 ? null : `Hop ${index + 1} needs an association and a target type.`;
+  return index < 0 ? null : formatMeshBoardMessage(texts.hopIncomplete, { n: index + 1 });
 }
 
 /**
