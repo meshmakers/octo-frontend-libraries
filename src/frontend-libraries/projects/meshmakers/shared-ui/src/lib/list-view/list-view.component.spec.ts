@@ -842,6 +842,28 @@ describe('MmTableComponent', () => {
     });
   });
 
+  describe('pager label (AB#6082)', () => {
+    const withGrid = (pageSize: number, skip: number, total: number) =>
+      ((component as unknown as { gridComponent: unknown }).gridComponent = { pageSize, skip, data: { data: [], total } });
+
+    it('names the pager in English by default, with the current and total pages', () => {
+      fixture.detectChanges();
+      withGrid(10, 10, 25);
+      expect(component.pagerLabelText()).toBe('Page navigation, page 2 of 3');
+    });
+
+    it('takes the translated pager label from the messages and follows new messages', () => {
+      fixture.componentRef.setInput('messages', { pagerLabel: 'Zeilennavigation, Seite {currentPage} von {totalPages}' });
+      fixture.detectChanges();
+      withGrid(25, 0, 30);
+      expect(component.pagerLabelText()).toBe('Zeilennavigation, Seite 1 von 2');
+      fixture.componentRef.setInput('messages', { pagerLabel: 'Page navigation, page {currentPage} of {totalPages}' });
+      fixture.detectChanges();
+      withGrid(25, 0, 30);
+      expect(component.pagerLabelText()).toBe('Page navigation, page 1 of 2');
+    });
+  });
+
   describe('empty state (AB#3444)', () => {
     const root = (): HTMLElement => fixture.nativeElement as HTMLElement;
     const noRecords = (): HTMLElement | null => root().querySelector('.k-grid-norecords');

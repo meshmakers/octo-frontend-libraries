@@ -30,6 +30,7 @@ export const LIST_VIEW_MESSAGES_DE: Required<ListViewMessages> = {
   pagerLastPage: 'Zur letzten Seite',
   pagerPreviousPage: 'Zur vorherigen Seite',
   pagerNextPage: 'Zur nächsten Seite',
+  pagerLabel: 'Zeilennavigation, Seite {currentPage} von {totalPages}',
   noRecords: 'Keine Einträge vorhanden.',
   noResultsTitle: 'Keine Treffer',
   noResultsText: 'Nichts passt zur aktuellen Suche oder zum Filter.',

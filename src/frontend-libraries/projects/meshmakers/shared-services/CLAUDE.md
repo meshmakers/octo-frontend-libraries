@@ -94,7 +94,7 @@ Routes define breadcrumbs via `data.breadcrumb` with `{{param}}` template syntax
 }
 ```
 
-Labels are updated at runtime via `BreadCrumbService.updateBreadcrumbLabels({ userName: 'John' })`.
+Labels are updated at runtime via `BreadCrumbService.updateBreadcrumbLabels({ userName: 'John' })`. A placeholder the data does not fill shows an ellipsis (`…`), as on the first build, never the raw `{{param}}`.
 
 ### Component Menu Route Configuration
 

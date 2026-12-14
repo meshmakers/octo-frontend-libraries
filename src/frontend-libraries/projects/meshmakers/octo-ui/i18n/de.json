@@ -921,7 +921,7 @@
             "lifecyclemode": "Lebenszyklus-Modus",
             "idletimeoutminutes": "Leerlauf-Timeout (Minuten)",
             "assoc:system_communication/manages": "Pool",
-            "assoc:system_communication/hosts": "Deployment-Site",
+            "assoc:system_communication/hosts": "Bereitstellungsort",
             "cpurequest": "CPU-Request",
             "cpulimit": "CPU-Limit",
             "memoryrequest": "Arbeitsspeicher-Request",
@@ -937,7 +937,7 @@
             "configuration": "Konfigurationszeichenfolge des Adapters, die mit den Pipelines übertragen wird (\"Push configuration\").",
             "lifecyclemode": "On demand skaliert den Adapter im Leerlauf auf null. Pipelines, die im Adapter abfragen (FromPolling, FromMicrosoftGraphEmail), laufen bei null Replikas nicht.",
             "assoc:system_communication/manages": "Pool, dessen Operator diesen Adapter bereitstellt. Ändern Sie ihn später mit Move… in der Übersicht.",
-            "assoc:system_communication/hosts": "Deployment-Site, deren Operator diesen Adapter bereitstellt. Ändern Sie sie später mit Move… in der Übersicht.",
+            "assoc:system_communication/hosts": "Bereitstellungsort, dessen Operator diesen Adapter bereitstellt. Ändern Sie ihn später mit „Verschieben …“ in der Übersicht.",
             "cpurequest": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
             "cpulimit": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
             "memoryrequest": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
@@ -974,15 +974,15 @@
           }
         },
         "form-deployment-site": {
-          "formTitle": "Deployment-Site",
-          "formDescription": "Detailformular für Deployment-Sites (System.Communication 4.x; früher Pools): Name, Umgebung (Edge / Cloud) und Beschreibung. Der Laufzeitstatus ist ausgeblendet.",
+          "formTitle": "Bereitstellungsort",
+          "formDescription": "Detailformular für Bereitstellungsorte (System.Communication 4.x; früher Pools): Name, Umgebung (Edge / Cloud) und Beschreibung. Der Laufzeitstatus ist ausgeblendet.",
           "section": {
             "__generated": "Weitere Attribute",
             "general": "Allgemein",
             "system": "System"
           },
           "help": {
-            "environment": "Cloud-Deployment-Sites stellt der zentrale Communication Operator bereit (\"Deploy deployment site\"); Edge-Deployment-Sites installiert und betreibt ein externer Operator."
+            "environment": "Cloud-Bereitstellungsorte stellt der zentrale Communication Operator bereit („Bereitstellungsort bereitstellen“); Edge-Bereitstellungsorte installiert und betreibt ein externer Operator."
           },
           "field": {
             "rtblueprintsource": "Blueprint-Quelle",
@@ -1006,7 +1006,7 @@
           },
           "field": {
             "assoc:system_communication/manages": "Pool",
-            "assoc:system_communication/hosts": "Deployment-Site",
+            "assoc:system_communication/hosts": "Bereitstellungsort",
             "cpurequest": "CPU-Request",
             "cpulimit": "CPU-Limit",
             "memoryrequest": "Arbeitsspeicher-Request",
@@ -1020,7 +1020,7 @@
           },
           "help": {
             "assoc:system_communication/manages": "Pool, dessen Operator diese Anwendung bereitstellt.",
-            "assoc:system_communication/hosts": "Deployment-Site, deren Operator diese Anwendung bereitstellt.",
+            "assoc:system_communication/hosts": "Bereitstellungsort, dessen Operator diese Anwendung bereitstellt.",
             "cpurequest": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
             "cpulimit": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
             "memoryrequest": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
@@ -1222,7 +1222,9 @@
         "operatorNotIn": "Nicht in",
         "operatorAnyEquals": "Beliebiges gleich",
         "operatorAnyLike": "Beliebiges enthält",
-        "operatorMatchRegEx": "Passt zu RegEx"
+        "operatorMatchRegEx": "Passt zu RegEx",
+        "valuePlaceholder": "Wert eingeben",
+        "valueListPlaceholder": "Werte: A,B,C oder \"Wert,mit,Komma\""
       },
       "DATA_MAPPING_OVERVIEW": {
         "total": "Gesamt",

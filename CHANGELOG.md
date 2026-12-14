@@ -10,6 +10,15 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui, octo-ui, shared-services: three texts follow the host language (AB#6082).**
+  - `mm-list-view` names its pager from the new optional `ListViewMessages.pagerLabel` (default "Page navigation,
+    page {currentPage} of {totalPages}") and writes it again after every render: Kendo sets the pager's `aria-label`
+    only when the pager is created or the page changes, so a language switch kept the old name.
+  - `mm-field-filter-editor`: the value placeholders ("Enter value", the list-operator hint) are the new members
+    `valuePlaceholder` / `valueListPlaceholder` of `FieldFilterEditorMessages`, translated in `octo-ui/i18n` (de/en).
+  - `BreadCrumbService.updateBreadcrumbLabels` shows an ellipsis for a placeholder the data does not fill, as the
+    first build of the breadcrumbs does, instead of the raw `{{param}}` template.
+
 - **shared-ui: the cron builder description follows a new `config` at once (AB#6082).** `mm-cron-builder`'s
   `config` was a plain `@Input()` read inside a `computed()`, so a host that bound a new config (another `locale`
   after a language switch) kept the old description ("Every minute" in a German UI). `config` is now a signal

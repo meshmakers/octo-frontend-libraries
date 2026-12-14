@@ -1,5 +1,5 @@
 import { PopupRef, PopupService } from '@progress/kendo-angular-popup';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, EventEmitter, HostBinding, Input, NgZone, Output, TemplateRef, ViewChild, effect, inject, OnDestroy, AfterViewInit, signal, untracked, LOCALE_ID } from '@angular/core';
+import { afterEveryRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, EventEmitter, HostBinding, Input, NgZone, Output, TemplateRef, ViewChild, effect, inject, OnDestroy, AfterViewInit, signal, untracked, LOCALE_ID } from '@angular/core';
 import {
   BooleanFilterCellComponent,
   CellClickEvent,
@@ -9,7 +9,7 @@ import {
   ExcelExportEvent,
   ExcelModule,
   FilterCellTemplateDirective,
-  GridComponent,
+  GridComponent, GridDataResult,
   GridSpacerComponent,
   NoRecordsTemplateDirective,
   NumericFilterCellComponent,
@@ -998,6 +998,38 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
       takeUntil(this.destroy$)
     ).subscribe(() => {
       this.recomputeAutoPageSize();
+    });
+
+    // Kendo writes the pager's aria-label only when the pager is created and when total/skip/pageSize change,
+    // never when the messages change, so a language switch would keep the old name (AB#6082).
+    afterEveryRender(() => this.applyPagerLabel());
+  }
+
+  /** The pager's accessible name for the grid's current page, from `messages.pagerLabel`. */
+  pagerLabelText(): string {
+    const grid = this.gridComponent;
+    const pageSize = grid?.pageSize || 0;
+    const data = grid?.data as GridDataResult | unknown[] | null | undefined;
+    const total = Array.isArray(data) ? data.length : (data?.total ?? 0);
+    const currentPage = pageSize > 0 ? Math.floor((grid?.skip || 0) / pageSize) + 1 : 1;
+    const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 0;
+    return this._messages.pagerLabel
+      .replace('{currentPage}', String(currentPage))
+      .replace('{totalPages}', String(totalPages));
+  }
+
+  private applyPagerLabel(): void {
+    const host = this.hostElement.nativeElement as HTMLElement;
+    // Only this list's own grid: a list nested in a detail row writes its own pager.
+    const grid = host.querySelector('kendo-grid');
+    if (!grid) return;
+    const pagers = grid.querySelectorAll(':scope > kendo-pager');
+    if (pagers.length === 0) return;
+    const label = this.pagerLabelText();
+    pagers.forEach(pager => {
+      if (pager.getAttribute('aria-label') !== label) {
+        pager.setAttribute('aria-label', label);
+      }
     });
   }
 

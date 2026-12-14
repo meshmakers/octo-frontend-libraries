@@ -283,6 +283,11 @@ export interface ListViewMessages {
   pagerPreviousPage: string;
   /** Pager: next page button tooltip. Default: "Go to the next page" */
   pagerNextPage: string;
+  /**
+   * Pager: accessible name of the pager, with the placeholders `{currentPage}` and `{totalPages}`.
+   * Default: "Page navigation, page {currentPage} of {totalPages}". Optional.
+   */
+  pagerLabel?: string;
   /** Grid: no records message. Default: "No records available." */
   noRecords: string;
   /** Empty state title while a search or filter matches nothing (`emptyState` set, AB#3444). Default: "No results". Optional. */
@@ -368,6 +373,7 @@ export const DEFAULT_LIST_VIEW_MESSAGES: Required<ListViewMessages> = {
   pagerLastPage: 'Go to the last page',
   pagerPreviousPage: 'Go to the previous page',
   pagerNextPage: 'Go to the next page',
+  pagerLabel: 'Page navigation, page {currentPage} of {totalPages}',
   noRecords: 'No records available.',
   noResultsTitle: 'No results',
   noResultsText: 'Nothing matches the current search or filter.',
