@@ -211,6 +211,10 @@ as the five-field `*/5 * * * *`, whose Custom fields then start with second `0`)
 also when the host writes a new value into a builder the user already worked with (one builder reused for several records);
 only then does it write the expression the selected tab generates.
 
+`config` is a signal input: binding a new `CronBuilderConfig` object, for example with another `locale`
+(`'en'` | `'de'`) after a language switch, re-describes the schedule and re-filters the tabs at once, without
+touching the value. Mutating the bound object in place is not seen; bind a new object.
+
 ### TimeRangePickerComponent (`mm-time-range-picker`)
 
 Flexible time range selector with Year, Quarter, Month, Relative, and Custom modes. Outputs both `Date` objects and ISO 8601 strings.

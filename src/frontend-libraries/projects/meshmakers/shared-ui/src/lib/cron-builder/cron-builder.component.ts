@@ -1,6 +1,6 @@
 import {
   Component,
-  Input,
+  input,
   OnInit,
   forwardRef,
   signal,
@@ -73,7 +73,11 @@ import { CronHumanizerService } from './services/cron-humanizer.service';
 export class CronBuilderComponent implements OnInit, ControlValueAccessor {
 
   // --- Configuration ---
-  @Input() config: CronBuilderConfig = {};
+  /**
+   * Builder configuration. A signal input: a new object (for example a new `locale` after a language switch)
+   * recomputes the description, the tabs and the next executions at once.
+   */
+  readonly config = input<CronBuilderConfig>({});
 
   // --- Services ---
   private readonly cronParser = inject(CronParserService);
@@ -134,7 +138,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   // --- Computed values ---
   protected readonly mergedConfig = computed(() => ({
     ...DEFAULT_CRON_BUILDER_CONFIG,
-    ...this.config
+    ...this.config()
   }));
 
   protected readonly humanReadable = computed(() => {

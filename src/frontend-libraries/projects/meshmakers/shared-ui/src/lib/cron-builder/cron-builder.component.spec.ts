@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -10,14 +10,14 @@ import { CronBuilderConfig } from './cron-builder.models';
   imports: [CronBuilderComponent, ReactiveFormsModule],
   template: `
     <form (submit)="onSubmit($event)">
-      <mm-cron-builder [formControl]="cron" [config]="config"></mm-cron-builder>
+      <mm-cron-builder [formControl]="cron" [config]="config()"></mm-cron-builder>
       <button type="submit" class="host-submit">Save</button>
     </form>
   `
 })
 class HostComponent {
   readonly cron = new FormControl('0 */5 * * * *');
-  config: CronBuilderConfig = {};
+  readonly config = signal<CronBuilderConfig>({});
   submitted = 0;
 
   onSubmit(event: Event): void {
@@ -28,7 +28,7 @@ class HostComponent {
 
 function render(config: CronBuilderConfig = {}) {
   const fixture = TestBed.configureTestingModule({ imports: [HostComponent] }).createComponent(HostComponent);
-  fixture.componentInstance.config = config;
+  fixture.componentInstance.config.set(config);
   fixture.detectChanges();
   return fixture;
 }
@@ -148,5 +148,26 @@ describe('CronBuilderComponent with a stored Quartz-style expression', () => {
     expect(control.value).toBe(stored);
     expect(emitted).toEqual([stored]);
     expect(control.dirty).toBe(false);
+  });
+});
+
+describe('CronBuilderComponent locale', () => {
+  it('describes the schedule in the locale of its config and follows a new config at once', () => {
+    const fixture = TestBed.configureTestingModule({ imports: [HostComponent], providers: [provideNoopAnimations()] })
+      .createComponent(HostComponent);
+    fixture.componentInstance.cron.setValue('0 * * * * ?');
+    fixture.componentInstance.config.set({ locale: 'de' });
+    fixture.detectChanges();
+    const humanReadable = () => (fixture.nativeElement as HTMLElement).querySelector('.human-readable span')?.textContent?.trim();
+    expect(humanReadable()).toBe('Jede Minute');
+
+    fixture.componentInstance.config.set({ locale: 'en' });
+    fixture.detectChanges();
+    expect(humanReadable()).toBe('Every minute');
+
+    fixture.componentInstance.config.set({ locale: 'de' });
+    fixture.detectChanges();
+    expect(humanReadable()).toBe('Jede Minute');
+    expect(fixture.componentInstance.cron.dirty).toBe(false);
   });
 });
