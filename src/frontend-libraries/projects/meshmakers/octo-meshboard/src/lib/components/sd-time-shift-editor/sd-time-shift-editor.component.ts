@@ -1,10 +1,29 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Signal, computed, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { LabelModule } from '@progress/kendo-angular-label';
 import type { MeshBoardTimeShift } from '../../models/meshboard.models';
 import type { QueryFamily } from '../../utils/query-family';
 import { normalizeTimeShift } from '../../utils/time-shift';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the time shift editor: keys `MM.OCTO_MESHBOARD.SD_TIME_SHIFT_EDITOR.<member>`. */
+export const SD_TIME_SHIFT_EDITOR_I18N_AREA = 'SD_TIME_SHIFT_EDITOR';
+/** English defaults of the time shift editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_SD_TIME_SHIFT_EDITOR_MESSAGES = {
+  compareWith: 'Compare with',
+  none: 'None',
+  previousPeriod: 'Previous period',
+  samePeriodLastYear: 'Same period last year',
+  periodsBack: 'Periods back',
+  showChange: 'Show change',
+  showChangeDescription: 'Show the change to the current period (value and %)',
+  increaseIs: 'An increase is',
+  good: 'good',
+  bad: 'bad',
+  hintIgnored: 'The shift has no effect while the MeshBoard time filter is ignored.',
+  hint: 'Shows the selected board period moved back. With Previous period a custom range of whole days moves by calendar days, a relative range or a custom range with a time of day by its exact length.',
+};
 
 /** The choice of the "Compare with" group. */
 export type TimeShiftChoice = 'none' | 'period' | 'year';
@@ -38,9 +57,9 @@ let nextEditorId = 0;
   template: `
     @if (visible()) {
       <fieldset class="form-field sd-time-shift-editor" [disabled]="ignoreTimeFilter()" [attr.aria-describedby]="hintId">
-        <legend [class.k-disabled]="ignoreTimeFilter()">Compare with</legend>
+        <legend [class.k-disabled]="ignoreTimeFilter()">{{ texts().compareWith }}</legend>
         <div class="choices">
-          @for (option of options; track option.value) {
+          @for (option of options(); track option.value) {
             <label class="choice" [class.k-disabled]="ignoreTimeFilter()">
               <input
                 type="radio"
@@ -56,7 +75,7 @@ let nextEditorId = 0;
         </div>
         @if (choice() !== 'none') {
           <div class="periods">
-            <kendo-label text="Periods back" [for]="periodsBox" [class.k-disabled]="ignoreTimeFilter()"></kendo-label>
+            <kendo-label [text]="texts().periodsBack" [for]="periodsBox" [class.k-disabled]="ignoreTimeFilter()"></kendo-label>
             <kendo-numerictextbox
               #periodsBox
               class="periods-box"
@@ -74,7 +93,7 @@ let nextEditorId = 0;
           </div>
           @if (offerShowChange()) {
             <div class="show-change">
-              <span class="show-change-label" [class.k-disabled]="ignoreTimeFilter()">Show change</span>
+              <span class="show-change-label" [class.k-disabled]="ignoreTimeFilter()">{{ texts().showChange }}</span>
               <label class="show-change-choice" [class.k-disabled]="ignoreTimeFilter()">
                 <input
                   type="checkbox"
@@ -82,19 +101,19 @@ let nextEditorId = 0;
                   [checked]="showChange()"
                   [disabled]="ignoreTimeFilter()"
                   (change)="onShowChange($any($event.target).checked)" />
-                Show the change to the current period (value and %)
+                {{ texts().showChangeDescription }}
               </label>
             </div>
             @if (showChange()) {
               <fieldset class="change-direction">
-                <legend class="change-direction-label" [class.k-disabled]="ignoreTimeFilter()">An increase is</legend>
-                @for (option of directionOptions; track option.label) {
+                <legend class="change-direction-label" [class.k-disabled]="ignoreTimeFilter()">{{ texts().increaseIs }}</legend>
+                @for (option of directionOptions(); track option.good) {
                   <label class="choice" [class.k-disabled]="ignoreTimeFilter()">
                     <input
                       type="radio"
                       kendoRadioButton
                       [name]="directionGroupName"
-                      [value]="option.label"
+                      [value]="option.good ? 'good' : 'bad'"
                       [checked]="increaseIsGood() === option.good"
                       [disabled]="ignoreTimeFilter()"
                       (change)="increaseIsGood.set(option.good)" />
@@ -205,10 +224,10 @@ export class SdTimeShiftEditorComponent {
   /** "An increase is good / bad" of the change line (AB#9245); `true` = good. */
   readonly increaseIsGood = model(true);
 
-  readonly directionOptions: readonly { label: string; good: boolean }[] = [
-    { label: 'good', good: true },
-    { label: 'bad', good: false }
-  ];
+  protected readonly texts: Signal<typeof DEFAULT_SD_TIME_SHIFT_EDITOR_MESSAGES>;
+
+  /** "good" / "bad" in the host's language (labels follow a language switch). */
+  readonly directionOptions: Signal<readonly { label: string; good: boolean }[]>;
 
   readonly groupName = `mm-time-shift-${nextEditorId++}`;
 
@@ -216,11 +235,8 @@ export class SdTimeShiftEditorComponent {
 
   readonly hintId = `${this.groupName}-hint`;
 
-  readonly options: readonly { value: TimeShiftChoice; label: string }[] = [
-    { value: 'none', label: 'None' },
-    { value: 'period', label: 'Previous period' },
-    { value: 'year', label: 'Same period last year' }
-  ];
+  /** The "Compare with" choices in the host's language. */
+  readonly options: Signal<readonly { value: TimeShiftChoice; label: string }[]>;
 
   private readonly lastPeriods = signal(1);
 
@@ -233,9 +249,21 @@ export class SdTimeShiftEditorComponent {
     return shift ? -shift.count : this.lastPeriods();
   });
 
-  readonly hint = computed(() => this.ignoreTimeFilter()
-    ? 'The shift has no effect while the MeshBoard time filter is ignored.'
-    : 'Shows the selected board period moved back. With Previous period a custom range of whole days moves by calendar days, a relative range or a custom range with a time of day by its exact length.');
+  readonly hint: Signal<string>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(SD_TIME_SHIFT_EDITOR_I18N_AREA, DEFAULT_SD_TIME_SHIFT_EDITOR_MESSAGES);
+    this.directionOptions = computed(() => [
+      { label: this.texts().good, good: true },
+      { label: this.texts().bad, good: false }
+    ]);
+    this.options = computed<readonly { value: TimeShiftChoice; label: string }[]>(() => [
+      { value: 'none', label: this.texts().none },
+      { value: 'period', label: this.texts().previousPeriod },
+      { value: 'year', label: this.texts().samePeriodLastYear }
+    ]);
+    this.hint = computed(() => this.ignoreTimeFilter() ? this.texts().hintIgnored : this.texts().hint);
+  }
 
   get maxPeriods(): number {
     return MAX_TIME_SHIFT_PERIODS;

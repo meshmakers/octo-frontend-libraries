@@ -1,11 +1,11 @@
 <div class="add-widget-dialog">
   <div class="dialog-content">
     <p class="dialog-description">
-      Select a widget type to add to your MeshBoard:
+      {{ texts().intro }}
     </p>
 
     <div class="widget-types-list">
-      <div class="list-header">Available Widgets</div>
+      <div class="list-header">{{ texts().availableWidgets }}</div>
 
       @for (item of widgetTypes(); track item.type) {
         <div
@@ -32,14 +32,14 @@
   <!-- Dialog Actions -->
   <div class="dialog-actions mm-dialog-actions">
     <button kendoButton (click)="cancel()" fillMode="flat">
-      Cancel
+      {{ texts().cancel }}
     </button>
     <button
       kendoButton
       (click)="add()"
       [disabled]="!selectedType()"
       themeColor="primary">
-      Add Widget
+      {{ texts().addWidget }}
     </button>
   </div>
 </div>

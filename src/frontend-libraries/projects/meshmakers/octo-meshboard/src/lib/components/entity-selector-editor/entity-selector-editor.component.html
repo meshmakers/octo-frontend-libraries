@@ -24,8 +24,8 @@
               (click)="editSelector(i)"
               fillMode="flat"
               size="small"
-              title="Edit selector"
-              [attr.aria-label]="'Edit selector ' + (selector.label || selector.ckTypeId)">
+              [title]="texts().editSelector"
+              [attr.aria-label]="fill(texts().editSelectorAria, { name: selector.label || selector.ckTypeId })">
             </button>
             <button
               kendoButton
@@ -34,8 +34,8 @@
               fillMode="flat"
               size="small"
               themeColor="error"
-              title="Remove selector"
-              [attr.aria-label]="'Remove selector ' + (selector.label || selector.ckTypeId)"
+              [title]="texts().removeSelector"
+              [attr.aria-label]="fill(texts().removeSelectorAria, { name: selector.label || selector.ckTypeId })"
               class="remove-btn">
             </button>
           </div>
@@ -44,7 +44,7 @@
 
       @if (entitySelectors.length === 0) {
         <div class="empty-state">
-          No entity selectors configured. Add one to enable entity-based variables.
+          {{ texts().emptyState }}
         </div>
       }
     </div>
@@ -55,81 +55,78 @@
         [svgIcon]="plusIcon"
         (click)="addSelector()"
         themeColor="primary">
-        Add Entity Selector
+        {{ texts().addEntitySelector }}
       </button>
     </div>
   } @else {
     <!-- Edit Form -->
     <div class="edit-panel">
       <div class="edit-panel-header">
-        {{ editingIndex !== null ? 'Edit Entity Selector' : 'New Entity Selector' }}
+        {{ editingIndex !== null ? texts().editTitle : texts().newTitle }}
       </div>
       <div class="edit-form">
       <div class="form-field">
-        <label class="field-label">ID *</label>
+        <label class="field-label">{{ texts().idLabel }}</label>
         <kendo-textbox
           [(ngModel)]="editId"
-          placeholder="e.g., mp"
+          [placeholder]="texts().idPlaceholder"
           [readonly]="editingIndex !== null">
         </kendo-textbox>
         @if (isDuplicateId(editId, editingIndex)) {
-          <span class="field-error">ID must be unique</span>
+          <span class="field-error">{{ texts().idUnique }}</span>
         }
-        <span class="field-hint">Used in URL parameters (es_&lt;id&gt;=&lt;rtId&gt;)</span>
+        <span class="field-hint">{{ texts().idHint }}</span>
       </div>
 
       <div class="form-field">
-        <label class="field-label">Label *</label>
+        <label class="field-label">{{ texts().labelLabel }}</label>
         <kendo-textbox
           [(ngModel)]="editLabel"
-          placeholder="e.g., Metering Point">
+          [placeholder]="texts().labelPlaceholder">
         </kendo-textbox>
       </div>
 
       <div class="form-field">
-        <label class="field-label" for="followsSelectorId">Follows</label>
+        <label class="field-label" for="followsSelectorId">{{ texts().followsLabel }}</label>
         <select
           id="followsSelectorId"
           class="follows-select"
           [ngModel]="editFollowsSelectorId"
           (ngModelChange)="onFollowsChanged($event)"
           [disabled]="isFollowsLocked">
-          <option value="">— none (own picker / default entity) —</option>
+          <option value="">{{ texts().followsNone }}</option>
           @for (leader of leaderOptions; track leader.id) {
             <option [value]="leader.id">{{ leader.label || leader.id }} ({{ leader.id }})</option>
           }
           @if (isLeaderUnavailable) {
-            <option [value]="editFollowsSelectorId">{{ editFollowsSelectorId }} (unavailable)</option>
+            <option [value]="editFollowsSelectorId">{{ fill(texts().optionUnavailable, { name: editFollowsSelectorId }) }}</option>
           }
         </select>
         @if (followError) {
           <span class="field-error">{{ followError }}</span>
         } @else if (followedBy.length > 0) {
-          <span class="field-hint">Followed by {{ followedByLabels }} — a selector that is followed cannot follow another one.</span>
+          <span class="field-hint">{{ fill(texts().followedByHint, { labels: followedByLabels }) }}</span>
         } @else if (dependents.length > 0 && !editFollowsSelectorId) {
-          <span class="field-hint" data-test="follows-dependents-hint">{{ dependentsLabels }} {{ dependents.length === 1 ? 'lists' : 'list' }} only entities inside this selector — a selector with dependents cannot follow another one.</span>
+          <span class="field-hint" data-test="follows-dependents-hint">{{ fill(texts().dependentsFollowHint, { dependents: dependentsText }) }}</span>
         }
         @if (isFollower && editScopeSourceSelectorId) {
-          <span class="field-hint follow-notice" data-test="follower-scope-source-notice">A follower has no picker: "List only entities inside {{ scopeSourceLeaderLabel }}" is removed when you save.</span>
+          <span class="field-hint follow-notice" data-test="follower-scope-source-notice">{{ fill(texts().followerScopeSourceNotice, { leader: scopeSourceLeaderLabel }) }}</span>
         }
         @if (followNotice) {
           <span class="field-hint follow-notice">{{ followNotice }}</span>
         }
-        <span class="field-hint">
-          Takes the pick of the selected selector. The CK type is fixed to the leader's.
-          A follower never shows a picker and is not written to the URL.
-        </span>
+        <span class="field-hint">{{ texts().followsHint }}</span>
       </div>
 
       <div class="form-field">
-        <label class="field-label">CK Type *</label>
+        <label class="field-label">{{ texts().ckTypeLabel }}</label>
         @if (isFollower) {
           <kendo-textbox [value]="editCkTypeId" [readonly]="true"></kendo-textbox>
-          <span class="field-hint">Fixed to the leader's CK type.</span>
+          <span class="field-hint">{{ texts().ckTypeFixedHint }}</span>
         } @else {
           <mm-ck-type-selector-input
             [ngModel]="editCkTypeItem"
-            [placeholder]="'Select CK type...'"
+            [placeholder]="texts().ckTypePlaceholder"
             (ckTypeSelected)="onCkTypeSelected($event)"
             (ckTypeCleared)="onCkTypeCleared()">
           </mm-ck-type-selector-input>
@@ -138,16 +135,14 @@
 
       @if (editCkTypeId) {
       <div class="form-field picker-filter-field">
-        <label class="field-label">Picker filter</label>
+        <label class="field-label">{{ texts().pickerFilterLabel }}</label>
         @if (isFollower) {
-          <span class="field-hint">A follower takes the leader's pick. Set the filter on {{ leaderLabel }}.</span>
+          <span class="field-hint">{{ fill(texts().followerFilterHint, { leader: leaderLabel }) }}</span>
           @if (followerFilterCount > 0) {
-            <span class="field-hint follow-notice">Filters on a follower are ignored and are removed when you save.</span>
+            <span class="field-hint follow-notice">{{ texts().followerFiltersIgnored }}</span>
           }
         } @else {
-          <span class="field-hint">
-            Only entities that match all rows are listed in the toolbar picker and in the default-entity picker below.
-          </span>
+          <span class="field-hint">{{ texts().pickerFilterHint }}</span>
           <mm-field-filter-editor
             [ckTypeId]="editCkTypeId"
             [filters]="editFilters"
@@ -161,54 +156,51 @@
 
       @if (editCkTypeId && !isFollower) {
       <div class="form-field scope-source-field" data-test="scope-source-section" role="group" aria-labelledby="scopeSourceHeading">
-        <span class="field-label" id="scopeSourceHeading">List only entities inside</span>
-        <label class="field-sublabel" for="scopeSourceSelectorId">Inside the pick of</label>
+        <span class="field-label" id="scopeSourceHeading">{{ texts().scopeSourceHeading }}</span>
+        <label class="field-sublabel" for="scopeSourceSelectorId">{{ texts().scopeSourceSublabel }}</label>
         <select
           id="scopeSourceSelectorId"
           class="follows-select"
           [ngModel]="editScopeSourceSelectorId"
           (ngModelChange)="onScopeSourceChanged($event)"
           [disabled]="isScopeSourceLocked">
-          <option value="">(none)</option>
+          <option value="">{{ texts().scopeSourceNone }}</option>
           @for (leader of scopeSourceLeaderOptions; track leader.id) {
             <option [value]="leader.id">{{ leader.label || leader.id }} ({{ leader.id }})</option>
           }
           @if (isScopeSourceLeaderUnavailable) {
-            <option [value]="editScopeSourceSelectorId">{{ scopeSourceLeaderLabel }} (unavailable)</option>
+            <option [value]="editScopeSourceSelectorId">{{ fill(texts().optionUnavailable, { name: scopeSourceLeaderLabel }) }}</option>
           }
         </select>
         @if (isScopeSourceLocked) {
-          <span class="field-hint" data-test="scope-source-locked">{{ dependentsLabels }} {{ dependents.length === 1 ? 'lists' : 'list' }} only entities inside this selector. A selector with dependents cannot list only entities inside another one.</span>
+          <span class="field-hint" data-test="scope-source-locked">{{ fill(texts().scopeSourceLockedHint, { dependents: dependentsText }) }}</span>
         } @else if (!editScopeSourceSelectorId) {
-          <span class="field-hint">Optional. Choose another selector to list only the {{ editName }} inside its pick.</span>
+          <span class="field-hint">{{ fill(texts().scopeSourceOptionalHint, { name: editName }) }}</span>
         }
 
         @if (editScopeSourceSelectorId) {
           <span class="field-sublabel scope-source-path-title" data-test="scope-source-path-title">
-            Path from {{ scopeSourceLeaderLabel }} (<code>{{ scopeSourceLeaderCkTypeId || '?' }}</code>) to {{ editName }} (<code>{{ editCkTypeId }}</code>)
+            {{ texts().pathFrom }} {{ scopeSourceLeaderLabel }} (<code>{{ scopeSourceLeaderCkTypeId || '?' }}</code>) {{ texts().pathTo }} {{ editName }} (<code>{{ editCkTypeId }}</code>)
           </span>
           <mm-entity-selector-scope-path-editor
             [sourceCkTypeId]="scopeSourceLeaderCkTypeId"
             [lockedTargetCkTypeId]="editCkTypeId"
             [hops]="editScopeSourceHops"
-            [description]="'Path of associations from the entity picked in ' + scopeSourceLeaderLabel + ' to the ' + editName + ' it contains (1 to ' + maxScopeHops + ' hops).'"
-            [sourceDescription]="'pick of ' + scopeSourceLeaderLabel"
-            [emptyText]="'Add at least one hop.'"
+            [description]="fill(texts().pathDescription, { leader: scopeSourceLeaderLabel, name: editName, max: maxScopeHops })"
+            [sourceDescription]="fill(texts().pathSourceDescription, { leader: scopeSourceLeaderLabel })"
+            [emptyText]="texts().pathEmptyText"
             (hopsChange)="onScopeSourceHopsChanged($event)">
           </mm-entity-selector-scope-path-editor>
-          <span class="field-hint" data-test="scope-source-hint">
-            The {{ editName }} picker lists only the {{ editName }} reached from the {{ scopeSourceLeaderLabel }} the user picked.
-            When the {{ scopeSourceLeaderLabel }} changes, a {{ editName }} outside it is replaced by the default or cleared.
-          </span>
+          <span class="field-hint" data-test="scope-source-hint">{{ fill(texts().scopeSourceHint, { name: editName, leader: scopeSourceLeaderLabel }) }}</span>
           @if (scopeSourceDisplayError; as error) {
             <span class="field-error" data-test="scope-source-error">{{ error }}</span>
           }
           @switch (defaultScopeCheck.state) {
             @case ('outside') {
-              <span class="field-warning" data-test="scope-source-default-warning">The default {{ editName }} is not inside the default {{ scopeSourceLeaderLabel }}. It is cleared when the board opens.</span>
+              <span class="field-warning" data-test="scope-source-default-warning">{{ fill(texts().defaultOutsideWarning, { name: editName, leader: scopeSourceLeaderLabel }) }}</span>
             }
             @case ('error') {
-              <span class="field-hint" data-test="scope-source-default-warning">Could not check the default entity.</span>
+              <span class="field-hint" data-test="scope-source-default-warning">{{ texts().defaultCheckFailed }}</span>
             }
           }
         }
@@ -216,25 +208,26 @@
       }
 
       <div class="form-field">
-        <label class="field-label">Attribute Mappings{{ isFollower ? '' : ' *' }}</label>
+        <label class="field-label">{{ texts().attributeMappingsLabel }}{{ isFollower ? '' : ' *' }}</label>
         <button
           kendoButton
           (click)="selectAttributes()"
           [disabled]="!editCkTypeId"
           fillMode="outline"
           size="small">
-          Select Attributes...
+          {{ texts().selectAttributes }}
         </button>
 
         @if (editMappings.length > 0) {
           <div class="mappings-list">
             <div class="mappings-header">
-              <span class="mappings-header-attr">Attribute</span>
-              <span class="mappings-header-var">Variable Name</span>
+              <span class="mappings-header-attr">{{ texts().attributeHeader }}</span>
+              <span class="mappings-header-var">{{ texts().variableNameHeader }}</span>
             </div>
             @for (mapping of editMappings; track mapping.attributePath; let j = $index) {
               <div class="mapping-item">
                 <span class="mapping-path">{{ mapping.attributePath }}</span>
+                <!-- i18n-raw-ok: arrow symbol, no text -->
                 <span class="mapping-arrow">&rarr;</span>
                 <div class="mapping-var-field">
                   <div class="mapping-var-input-wrapper">
@@ -265,62 +258,62 @@
             kendoCheckBox
             [(ngModel)]="editShowInToolbar"
             id="showInToolbar" />
-          <label class="field-label checkbox-label" for="showInToolbar">Show in Toolbar</label>
+          <label class="field-label checkbox-label" for="showInToolbar">{{ texts().showInToolbar }}</label>
         </div>
         <span class="field-hint">
           @if (editShowInToolbar) {
-            Users can select an entity from a dropdown in the toolbar.
+            {{ texts().showInToolbarHint }}
           } @else {
-            Hidden selector — variables are resolved from the default entity below.
+            {{ texts().hiddenSelectorHint }}
           }
         </span>
       </div>
       }
 
       <div class="form-field">
-        <label class="field-label">Default Entity{{ !editShowInToolbar && !isFollower ? ' *' : '' }}</label>
+        <label class="field-label">{{ texts().defaultEntityLabel }}{{ !editShowInToolbar && !isFollower ? ' *' : '' }}</label>
         @if (defaultEntityDataSource) {
           <mm-entity-select-input
             [dataSource]="defaultEntityDataSource"
             [dialogDataSource]="defaultEntityDialogDataSource!"
-            [placeholder]="'Select default entity...'"
-            [dialogTitle]="'Select Default ' + editLabel"
+            [placeholder]="texts().defaultEntityPlaceholder"
+            [dialogTitle]="fill(texts().defaultEntityDialogTitle, { label: editLabel })"
             (entitySelected)="onDefaultEntitySelected($event)"
             (entityCleared)="onDefaultEntityCleared()">
           </mm-entity-select-input>
         } @else {
-          <span class="field-hint">Select a CK type first to pick a default entity.</span>
+          <span class="field-hint">{{ texts().defaultEntityNeedsType }}</span>
         }
         @if (editDefaultRtId) {
-          <span class="field-hint">Selected: {{ editDefaultRtId }}</span>
+          <span class="field-hint">{{ fill(texts().selectedDefault, { rtId: editDefaultRtId }) }}</span>
         }
         @switch (defaultFilterCheck.state) {
           @case ('mismatch') {
-            <span class="field-warning default-filter-warning">The default entity does not match the picker filter. It still loads, but users cannot pick it again.</span>
+            <span class="field-warning default-filter-warning">{{ texts().defaultFilterMismatch }}</span>
           }
           @case ('error') {
-            <span class="field-hint default-filter-warning">Could not check the default entity.</span>
+            <span class="field-hint default-filter-warning">{{ texts().defaultCheckFailed }}</span>
           }
           @case ('unchecked') {
-            <span class="field-hint default-filter-warning">Cannot check the default entity: the filter uses {{ uncheckedVariablesText }}, which is filled at view time.</span>
+            <span class="field-hint default-filter-warning">{{ fill(texts().defaultUnchecked, { variables: uncheckedVariablesText }) }}</span>
           }
         }
         @if (!editShowInToolbar && !isFollower && !editDefaultRtId) {
-          <span class="field-error">A default entity is required when not shown in toolbar.</span>
+          <span class="field-error">{{ texts().defaultRequired }}</span>
         }
         <span class="field-hint">
           @if (isFollower) {
-            Optional — used only while the leader has no pick.
+            {{ texts().defaultHintFollower }}
           } @else if (editShowInToolbar) {
-            Optional — pre-selected entity when the MeshBoard loads.
+            {{ texts().defaultHintToolbar }}
           } @else {
-            This entity's attributes will be used to populate the variables.
+            {{ texts().defaultHintHidden }}
           }
         </span>
       </div>
 
       <div class="form-field">
-        <label class="field-label">Child Scope (stream-data)</label>
+        <label class="field-label">{{ texts().childScopeLabel }}</label>
         <mm-entity-selector-scope-path-editor
           [sourceCkTypeId]="editCkTypeId"
           [hops]="editScopeHops"
@@ -330,14 +323,14 @@
 
       <div class="edit-actions mm-dialog-actions">
         <button kendoButton (click)="cancelEdit()" fillMode="flat">
-          Cancel
+          {{ texts().cancel }}
         </button>
         <button
           kendoButton
           (click)="saveEdit()"
           [disabled]="!isEditValid()"
           themeColor="primary">
-          {{ editingIndex !== null ? 'Update' : 'Add' }}
+          {{ editingIndex !== null ? texts().update : texts().add }}
         </button>
       </div>
       </div>

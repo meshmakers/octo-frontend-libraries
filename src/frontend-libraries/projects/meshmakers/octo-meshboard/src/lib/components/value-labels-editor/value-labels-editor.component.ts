@@ -1,10 +1,37 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, Signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { plusIcon } from '@progress/kendo-svg-icons';
 import { MM_ACTION_ICONS } from '@meshmakers/shared-ui';
 import { duplicateValueLabelValues, ValueLabelRow } from '../../utils/chart-value-labels';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the value labels editor: keys `MM.OCTO_MESHBOARD.VALUE_LABELS_EDITOR.<member>`. */
+export const VALUE_LABELS_EDITOR_I18N_AREA = 'VALUE_LABELS_EDITOR';
+/**
+ * English defaults of the value labels editor texts (mirrored in i18n/en.json). `{subject}` is the
+ * translated subject noun (`subjectCategory` / `subjectSeries`, else the raw `subject` input),
+ * `{Subject}` the same with a capital first letter.
+ */
+export const DEFAULT_VALUE_LABELS_EDITOR_MESSAGES = {
+  subjectCategory: 'category',
+  subjectSeries: 'series',
+  groupLabel: '{Subject} names',
+  hint: 'Optional. Shows a name instead of the raw {subject} value, e.g. for a code. Enter the value as the data delivers it (blanks around it are removed); a row without a name is not saved, and values without a name are shown unchanged.',
+  empty: 'No names yet - values are shown as the data delivers them.',
+  valueHeader: 'Value',
+  nameHeader: 'Name to display',
+  valuePlaceholder: 'e.g. 1-1:2.9.0 G.03',
+  namePlaceholder: 'e.g. Feed-in',
+  valueAria: '{Subject} value, entry {n}',
+  nameAria: '{Subject} name, entry {n}',
+  removeAria: 'Remove {subject} name, entry {n}',
+  remove: 'Remove',
+  duplicates: 'Listed more than once: {values}. The last entry is used.',
+  add: 'Add {subject} name',
+};
 
 /**
  * Edits the names of a chart widget's raw values (`categoryLabels` / `seriesLabels`) in its config
@@ -23,18 +50,17 @@ import { duplicateValueLabelValues, ValueLabelRow } from '../../utils/chart-valu
   imports: [FormsModule, ButtonsModule, InputsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="value-labels" role="group" [attr.aria-label]="subjectTitle() + ' names'">
+    <div class="value-labels" role="group" [attr.aria-label]="text(texts().groupLabel)">
       <p class="value-labels-hint">
-        Optional. Shows a name instead of the raw {{ subject() }} value, e.g. for a code. Enter the value as the
-        data delivers it (blanks around it are removed); a row without a name is not saved, and values without a name are shown unchanged.
+        {{ text(texts().hint) }}
       </p>
 
       @if (rows().length === 0) {
-        <p class="value-labels-empty" data-value-labels-empty>No names yet - values are shown as the data delivers them.</p>
+        <p class="value-labels-empty" data-value-labels-empty>{{ texts().empty }}</p>
       } @else {
         <div class="value-label-header" aria-hidden="true">
-          <span>Value</span>
-          <span>Name to display</span>
+          <span>{{ texts().valueHeader }}</span>
+          <span>{{ texts().nameHeader }}</span>
         </div>
       }
 
@@ -43,29 +69,29 @@ import { duplicateValueLabelValues, ValueLabelRow } from '../../utils/chart-valu
           <kendo-textbox class="value-input"
                          [ngModel]="row.value"
                          (ngModelChange)="edit(row.id, 'value', $event)"
-                         placeholder="e.g. 1-1:2.9.0 G.03"
-                         [inputAttributes]="{ 'aria-label': subjectTitle() + ' value, entry ' + (i + 1) }">
+                         [placeholder]="texts().valuePlaceholder"
+                         [inputAttributes]="{ 'aria-label': text(texts().valueAria, i + 1) }">
           </kendo-textbox>
           <kendo-textbox class="name-input"
                          [ngModel]="row.label"
                          (ngModelChange)="edit(row.id, 'label', $event)"
-                         placeholder="e.g. Feed-in"
-                         [inputAttributes]="{ 'aria-label': subjectTitle() + ' name, entry ' + (i + 1) }">
+                         [placeholder]="texts().namePlaceholder"
+                         [inputAttributes]="{ 'aria-label': text(texts().nameAria, i + 1) }">
           </kendo-textbox>
           <button kendoButton fillMode="flat" type="button" class="remove-button" [svgIcon]="removeIcon"
-                  [attr.aria-label]="'Remove ' + subject() + ' name, entry ' + (i + 1)" title="Remove"
+                  [attr.aria-label]="text(texts().removeAria, i + 1)" [title]="texts().remove"
                   (click)="remove(row.id)"></button>
         </div>
       }
 
       @if (duplicates().length > 0) {
         <p class="value-labels-warning" role="status" data-value-labels-duplicates>
-          Listed more than once: {{ duplicates().join(', ') }}. The last entry is used.
+          {{ fill(texts().duplicates, { values: duplicates().join(', ') }) }}
         </p>
       }
 
       <button kendoButton fillMode="flat" type="button" [svgIcon]="addIcon" data-value-labels-action="add" (click)="add()">
-        Add {{ subject() }} name
+        {{ text(texts().add) }}
       </button>
     </div>
   `,
@@ -132,6 +158,34 @@ export class ValueLabelsEditorComponent {
     const subject = this.subject();
     return subject.charAt(0).toUpperCase() + subject.slice(1);
   });
+
+  protected readonly texts: Signal<typeof DEFAULT_VALUE_LABELS_EDITOR_MESSAGES>;
+  protected readonly fill = formatMeshBoardMessage;
+
+  /** The subject noun in the host's language: `category` / `series` translated, any other subject as given. */
+  readonly subjectText: Signal<string>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(VALUE_LABELS_EDITOR_I18N_AREA, DEFAULT_VALUE_LABELS_EDITOR_MESSAGES);
+    this.subjectText = computed(() => {
+      const subject = this.subject();
+      const texts = this.texts();
+      return subject === 'category' ? texts.subjectCategory : subject === 'series' ? texts.subjectSeries : subject;
+    });
+  }
+
+  /** Fills `{subject}`, `{Subject}` and (for row texts) `{n}` of a text of this editor. */
+  protected text(message: string, n?: number): string {
+    const subject = this.subjectText();
+    const values: Record<string, string | number> = {
+      subject,
+      Subject: subject.charAt(0).toUpperCase() + subject.slice(1)
+    };
+    if (n !== undefined) {
+      values['n'] = n;
+    }
+    return formatMeshBoardMessage(message, values);
+  }
 
   /** Raw values that more than one complete row lists; only the last of them takes effect. */
   readonly duplicates = computed(() => duplicateValueLabelValues(this.rows()));

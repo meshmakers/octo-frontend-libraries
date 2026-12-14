@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Signal, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DialogRef, DialogModule } from '@progress/kendo-angular-dialog';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
@@ -29,6 +29,24 @@ import {
 
 import { WidgetRegistryService } from '../../services/widget-registry.service';
 import { WidgetType } from '../../models/meshboard.models';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import {
+  DEFAULT_WIDGET_TYPES_MESSAGES,
+  WIDGET_TYPES_I18N_AREA,
+  WidgetTypeTexts,
+  widgetTypeDescription,
+  widgetTypeLabel
+} from '../../registrations/widget-type-texts';
+
+/** Translation area of the add-widget dialog: keys `MM.OCTO_MESHBOARD.ADD_WIDGET_DIALOG.<member>`. */
+export const ADD_WIDGET_DIALOG_I18N_AREA = 'ADD_WIDGET_DIALOG';
+/** English defaults of the add-widget dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_ADD_WIDGET_DIALOG_MESSAGES = {
+  intro: 'Select a widget type to add to your MeshBoard:',
+  availableWidgets: 'Available Widgets',
+  cancel: 'Cancel',
+  addWidget: 'Add Widget',
+};
 
 /**
  * Widget type info for display in the dialog.
@@ -63,22 +81,35 @@ export class AddWidgetDialogComponent implements OnInit {
   // Icons
   protected readonly checkCircleIcon = checkCircleIcon;
 
+  /** Texts of the dialog. */
+  protected readonly texts: Signal<typeof DEFAULT_ADD_WIDGET_DIALOG_MESSAGES>;
+  /** Widget type names and descriptions in the host's language. */
+  protected readonly typeTexts: Signal<WidgetTypeTexts>;
+
   // State
-  protected readonly widgetTypes = signal<WidgetTypeInfo[]>([]);
+  /** Registered widget types (type id and registered label), read once when the dialog opens. */
+  private readonly registered = signal<{ type: WidgetType; label: string }[]>([]);
+  /** The listed widget types; names and descriptions follow a language switch. */
+  protected readonly widgetTypes: Signal<WidgetTypeInfo[]>;
   protected readonly selectedType = signal<WidgetType | null>(null);
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ADD_WIDGET_DIALOG_I18N_AREA, DEFAULT_ADD_WIDGET_DIALOG_MESSAGES);
+    this.typeTexts = injectMeshBoardTexts(WIDGET_TYPES_I18N_AREA, DEFAULT_WIDGET_TYPES_MESSAGES);
+    this.widgetTypes = computed(() => {
+      const typeTexts = this.typeTexts();
+      return this.registered().map(widget => ({
+        type: widget.type,
+        label: widgetTypeLabel(typeTexts, widget.type, widget.label),
+        description: widgetTypeDescription(typeTexts, widget.type),
+        icon: this.getWidgetIcon(widget.type)
+      }));
+    });
+  }
 
   ngOnInit(): void {
     // Load available widget types from registry
-    const registeredWidgets = this.widgetRegistry.getRegisteredWidgets();
-
-    const widgetTypeInfos: WidgetTypeInfo[] = registeredWidgets.map(widget => ({
-      type: widget.type,
-      label: widget.label,
-      description: this.getWidgetDescription(widget.type),
-      icon: this.getWidgetIcon(widget.type)
-    }));
-
-    this.widgetTypes.set(widgetTypeInfos);
+    this.registered.set(this.widgetRegistry.getRegisteredWidgets());
   }
 
   /**
@@ -136,64 +167,6 @@ export class AddWidgetDialogComponent implements OnInit {
         return clockArrowRotateIcon;
       default:
         return chartLineIcon;
-    }
-  }
-
-  /**
-   * Gets the description for a widget type.
-   */
-  private getWidgetDescription(type: WidgetType): string {
-    switch (type) {
-      case 'entityCard':
-        return 'Display a single entity with its attributes in a card layout';
-      case 'entityWithAssociations':
-        return 'Display an entity with its associated relationships';
-      case 'kpi':
-        return 'Display a single key performance indicator or metric';
-      case 'table':
-        return 'Display multiple entities in a table with sorting and filtering';
-      case 'gauge':
-        return 'Visualize a numeric value as a gauge (arc, circular, linear, or radial)';
-      case 'pieChart':
-        return 'Display data distribution as a pie or donut chart';
-      case 'barChart':
-        return 'Display data as vertical or horizontal bars';
-      case 'lineChart':
-        return 'Display time-series data as a multi-series line chart with optional multiple Y-axes';
-      case 'statsGrid':
-        return 'Display multiple KPIs in a grid layout';
-      case 'statusIndicator':
-        return 'Display a boolean status with visual indicator';
-      case 'serviceHealth':
-        return 'Display service health status with pulse animation';
-      case 'widgetGroup':
-        return 'Display a repeating group of child widgets from a query or CK type';
-      case 'heatmap':
-        return 'Visualize data density or availability over time as a heatmap grid';
-      case 'markdown':
-        return 'Display formatted text content with Markdown syntax';
-      case 'process':
-        return 'Display and interact with process diagrams and HMI graphics';
-      case 'attentionList':
-        return 'Health findings (CK models, pools, adapters, features, …) — each only for viewers who may act on it';
-      case 'adapterStatus':
-        return 'Adapters online of the adapters expected to run';
-      case 'ckModelState':
-        return 'Construction Kit models available, ResolveFailed as error';
-      case 'pipelineExecutions':
-        return 'Pipeline executions in the last 24 hours with failures and an hourly sparkline';
-      case 'tenantCount':
-        return 'Child tenants of this tenant (system cockpit)';
-      case 'blueprintUpdates':
-        return 'Installed blueprints with a newer catalog version';
-      case 'servicesHealth':
-        return 'Platform services whose health check reports Healthy';
-      case 'versionInfo':
-        return 'Versions the host application knows';
-      case 'recentItems':
-        return 'Pages, entities and boards the viewer opened recently — personal, from the host application';
-      default:
-        return 'Widget for displaying data';
     }
   }
 

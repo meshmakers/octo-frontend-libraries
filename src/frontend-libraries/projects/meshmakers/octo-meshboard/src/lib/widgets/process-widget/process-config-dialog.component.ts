@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -28,9 +28,16 @@ import {
   ProcessWidgetBinding,
   ProcessWidgetConfig
 } from './process-widget-config.model';
-import { legacyProcessBinding, mappingBindingName } from './process-widget-bindings';
 import {
+  DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES,
+  PROCESS_WIDGET_BINDINGS_I18N_AREA,
+  legacyProcessBinding,
+  mappingBindingName
+} from './process-widget-bindings';
+import {
+  DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES,
   PROCESS_AGGREGATE_OPTIONS,
+  PROCESS_BINDING_EDITOR_I18N_AREA,
   ProcessBindingDraft,
   ProcessBindingSource,
   ProcessDiagramConnection,
@@ -41,17 +48,84 @@ import {
   draftsFromBindings,
   findDiagramConnections,
   isAggregateFixed,
+  processAggregateOptions,
   renameBindingInMappings,
   sourceTypeForMode,
   withAggregate,
   withBindingName
 } from './process-binding-editor';
-import { describeProcessDiagramIssues, sanitizeProcessDiagram } from './process-diagram-validation';
+import {
+  DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES,
+  PROCESS_DIAGRAM_VALIDATION_I18N_AREA,
+  ProcessDiagramIssue,
+  describeProcessDiagramIssues,
+  sanitizeProcessDiagram
+} from './process-diagram-validation';
 import { ProcessBindingCardsComponent, ProcessBindingRename } from './process-binding-cards.component';
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
 import { WidgetFilterConfig, EntitySelectorConfig } from '../../models/meshboard.models';
 import { QueryFamily } from '../../utils/query-family';
 import { firstValueFrom } from 'rxjs';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the Process Widget configuration dialog: keys `MM.OCTO_MESHBOARD.PROCESS_CONFIG.<member>`. */
+export const PROCESS_CONFIG_I18N_AREA = 'PROCESS_CONFIG';
+/** English defaults of the Process Widget configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_CONFIG_MESSAGES = {
+  tabDiagram: 'Diagram',
+  tabDataBinding: 'Data Binding',
+  tabMappings: 'Mappings',
+  tabDisplay: 'Display',
+  processDiagram: 'Process Diagram',
+  diagramPlaceholder: 'Select a diagram...',
+  noDiagrams: 'No diagrams found. Create diagrams using the Process Designer.',
+  previewName: 'Name:',
+  previewCanvasSize: 'Canvas Size:',
+  previewVersion: 'Version:',
+  previewExposedProperties: 'Exposed Properties:',
+  dataBindingHint: 'Bind the diagram to runtime data. Each binding has its own source and entity selector; mappings refer to it by name.',
+  noExposedProperties: 'No exposed properties in this diagram.',
+  loadingDiagramProperties: 'Loading diagram properties...',
+  mappingsHint: 'Map diagram properties to fields of a binding. Aggregate reduces all rows of the binding\'s scope first, then the expression runs on the result.',
+  propertyMappingsAria: 'Property mappings',
+  columnProperty: 'Property',
+  columnType: 'Type',
+  columnBinding: 'Binding',
+  columnField: 'Field',
+  columnAggregate: 'Aggregate',
+  columnExpression: 'Expression',
+  bindingOfAria: 'Binding of {property}',
+  fieldOfAria: 'Field of {property}',
+  aggregateOfAria: 'Aggregate of {property}',
+  expressionOfAria: 'Expression of {property}',
+  attributePlaceholder: 'Attribute...',
+  columnPlaceholder: 'Column...',
+  expressionRawValue: '= raw value. Examples:',
+  expressionAggregateNote: 'Sum, Average, Minimum and Maximum need a number property and a persistent-query binding; otherwise the first row is used.',
+  connections: 'Connections',
+  noConnections: 'This diagram has no flow lines with a direction binding. Only line, polyline and path shapes whose flow animation, visibility or colour is bound to a property in the Process Designer are listed; plain connections between elements have no direction to pick.',
+  connectionsHint: 'Each line takes its direction from the sign of a mapped value: positive flows forward, negative backward, 0 or no value shows no flow.',
+  directionOfAria: 'Direction of {connection} from',
+  unknownBinding: '{name} (unknown binding)',
+  aggregateNumberOnly: 'Only number properties can be aggregated.',
+  aggregateEntityBinding: 'A runtime-entity binding loads one entity; use a persistent query to aggregate.',
+  severalProperties: 'several properties',
+  asInDiagram: 'As in diagram ({property})',
+  directionFromSeveral: 'Direction from several properties (as bound in the diagram).',
+  directionNotMapped: 'Direction from {property} — not mapped yet, the line shows no flow.',
+  directionFrom: 'Direction from {property} ← {binding} · {field}',
+  directionAggregate: ' ({aggregate})',
+  fitToBounds: 'Fit to Bounds',
+  fitToBoundsHint: 'Scale diagram to fit widget size.',
+  allowZoom: 'Allow Zoom',
+  allowPan: 'Allow Pan',
+  showToolbar: 'Show Toolbar',
+  showToolbarHint: 'Display zoom controls and other tools.',
+  initialZoom: 'Initial Zoom',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /**
  * Diagram source type
@@ -133,13 +207,13 @@ export interface ProcessConfigResult extends WidgetConfigResult {
       <div class="config-form">
         <kendo-tabstrip [animate]="false">
           <!-- Tab 1: Diagram -->
-          <kendo-tabstrip-tab [title]="'Diagram'" [selected]="true">
+          <kendo-tabstrip-tab [title]="texts().tabDiagram" [selected]="true">
             <ng-template kendoTabContent>
               <div class="tab-content" [class.loading]="isLoadingDiagrams">
                 <mm-loading-overlay [loading]="isLoadingDiagrams" />
 
                 <div class="form-field">
-                  <label>Process Diagram <span class="required">*</span></label>
+                  <label>{{ texts().processDiagram }} <span class="required">*</span></label>
                   <kendo-combobox
                     [data]="storedDiagrams"
                     [textField]="'name'"
@@ -150,7 +224,7 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                     (filterChange)="onDiagramFilterChange($event)"
                     (valueChange)="onDiagramSelected($event)"
                     [loading]="isLoadingDiagrams"
-                    placeholder="Select a diagram...">
+                    [placeholder]="texts().diagramPlaceholder">
                     <ng-template kendoComboBoxItemTemplate let-dataItem>
                       <div class="diagram-item">
                         <span class="diagram-name">{{ dataItem.name }}</span>
@@ -159,7 +233,7 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                     </ng-template>
                   </kendo-combobox>
                   @if (storedDiagrams.length === 0 && !isLoadingDiagrams) {
-                    <p class="field-hint warning">No diagrams found. Create diagrams using the Process Designer.</p>
+                    <p class="field-hint warning">{{ texts().noDiagrams }}</p>
                   }
                   @if (diagramIssueHint) {
                     <p class="field-hint warning diagram-issue-hint" role="status">{{ diagramIssueHint }}</p>
@@ -171,20 +245,20 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                   <div class="preview-section">
                     <div class="preview-info">
                       <div class="preview-item">
-                        <span class="preview-label">Name:</span>
+                        <span class="preview-label">{{ texts().previewName }}</span>
                         <span class="preview-value">{{ selectedDiagram.name }}</span>
                       </div>
                       <div class="preview-item">
-                        <span class="preview-label">Canvas Size:</span>
+                        <span class="preview-label">{{ texts().previewCanvasSize }}</span>
                         <span class="preview-value">{{ selectedDiagram.canvasWidth }}x{{ selectedDiagram.canvasHeight }}</span>
                       </div>
                       <div class="preview-item">
-                        <span class="preview-label">Version:</span>
+                        <span class="preview-label">{{ texts().previewVersion }}</span>
                         <span class="preview-value">{{ selectedDiagram.version }}</span>
                       </div>
                       @if (diagramExposedProperties.length > 0) {
                         <div class="preview-item">
-                          <span class="preview-label">Exposed Properties:</span>
+                          <span class="preview-label">{{ texts().previewExposedProperties }}</span>
                           <span class="preview-value">{{ diagramExposedProperties.length }}</span>
                         </div>
                       }
@@ -196,10 +270,10 @@ export interface ProcessConfigResult extends WidgetConfigResult {
           </kendo-tabstrip-tab>
 
           <!-- Tab 2: Data Binding (AB#8025: binding cards) -->
-          <kendo-tabstrip-tab [title]="'Data Binding'">
+          <kendo-tabstrip-tab [title]="texts().tabDataBinding">
             <ng-template kendoTabContent>
               <div class="tab-content">
-                <p class="section-hint">Bind the diagram to runtime data. Each binding has its own source and entity selector; mappings refer to it by name.</p>
+                <p class="section-hint">{{ texts().dataBindingHint }}</p>
                 <mm-process-binding-cards
                   [drafts]="drafts"
                   [selectors]="entitySelectors"
@@ -218,23 +292,23 @@ export interface ProcessConfigResult extends WidgetConfigResult {
           </kendo-tabstrip-tab>
 
           <!-- Tab 3: Property Mappings (AB#8025: Binding + Aggregate columns, connections) -->
-          <kendo-tabstrip-tab [title]="'Mappings'" [disabled]="drafts.length === 0 || diagramExposedProperties.length === 0">
+          <kendo-tabstrip-tab [title]="texts().tabMappings" [disabled]="drafts.length === 0 || diagramExposedProperties.length === 0">
             <ng-template kendoTabContent>
               <div class="tab-content">
                 @if (diagramExposedProperties.length === 0) {
-                  <p class="empty-hint">No exposed properties in this diagram.</p>
+                  <p class="empty-hint">{{ texts().noExposedProperties }}</p>
                 } @else if (isLoadingDiagramConfig) {
-                  <div class="loading-hint">Loading diagram properties...</div>
+                  <div class="loading-hint">{{ texts().loadingDiagramProperties }}</div>
                 } @else {
-                  <p class="section-hint">Map diagram properties to fields of a binding. Aggregate reduces all rows of the binding's scope first, then the expression runs on the result.</p>
-                  <div class="property-mappings-table" role="table" aria-label="Property mappings">
+                  <p class="section-hint">{{ texts().mappingsHint }}</p>
+                  <div class="property-mappings-table" role="table" [attr.aria-label]="texts().propertyMappingsAria">
                     <div class="mapping-header" role="row">
-                      <span class="col-property" role="columnheader">Property</span>
-                      <span class="col-type" role="columnheader">Type</span>
-                      <span class="col-binding" role="columnheader">Binding</span>
-                      <span class="col-path" role="columnheader">Field</span>
-                      <span class="col-aggregate" role="columnheader">Aggregate</span>
-                      <span class="col-expression" role="columnheader">Expression</span>
+                      <span class="col-property" role="columnheader">{{ texts().columnProperty }}</span>
+                      <span class="col-type" role="columnheader">{{ texts().columnType }}</span>
+                      <span class="col-binding" role="columnheader">{{ texts().columnBinding }}</span>
+                      <span class="col-path" role="columnheader">{{ texts().columnField }}</span>
+                      <span class="col-aggregate" role="columnheader">{{ texts().columnAggregate }}</span>
+                      <span class="col-expression" role="columnheader">{{ texts().columnExpression }}</span>
                     </div>
                     @for (prop of diagramExposedProperties; track prop.id) {
                       <div class="mapping-row" role="row" [attr.data-mapping-row]="prop.id">
@@ -243,18 +317,19 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                         <kendo-dropdownlist
                           class="col-binding"
                           [attr.data-mapping-binding]="prop.id"
-                          [attr.aria-label]="'Binding of ' + prop.name"
+                          [attr.aria-label]="format(texts().bindingOfAria, { property: prop.name })"
                           [data]="bindingOptionsFor(prop.id)"
                           textField="label"
                           valueField="value"
                           [valuePrimitive]="true"
                           [value]="mappingBindingOf(prop.id)"
                           (valueChange)="onMappingBindingChange(prop.id, $event)">
+                          <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                         </kendo-dropdownlist>
                         @if (fieldAttributesFor(prop.id); as attributes) {
                           <kendo-combobox
                             class="col-path"
-                            [attr.aria-label]="'Field of ' + prop.name"
+                            [attr.aria-label]="format(texts().fieldOfAria, { property: prop.name })"
                             [title]="getMappingSourcePath(prop.id) || ''"
                             [data]="attributes"
                             textField="attributePath"
@@ -264,22 +339,22 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                             [value]="getMappingSourcePath(prop.id)"
                             [filterable]="true"
                             (valueChange)="onMappingSourcePathChange(prop.id, $event)"
-                            placeholder="Attribute...">
+                            [placeholder]="texts().attributePlaceholder">
                           </kendo-combobox>
                         } @else {
                           <kendo-textbox
                             class="col-path"
-                            [attr.aria-label]="'Field of ' + prop.name"
+                            [attr.aria-label]="format(texts().fieldOfAria, { property: prop.name })"
                             [title]="getMappingSourcePath(prop.id) || ''"
                             [value]="getMappingSourcePath(prop.id)"
                             (valueChange)="onMappingSourcePathChange(prop.id, $event)"
-                            [placeholder]="bindingModeOf(prop.id) === 'runtimeEntity' ? 'Attribute...' : 'Column...'">
+                            [placeholder]="bindingModeOf(prop.id) === 'runtimeEntity' ? texts().attributePlaceholder : texts().columnPlaceholder">
                           </kendo-textbox>
                         }
                         <kendo-dropdownlist
                           class="col-aggregate"
                           [attr.data-mapping-aggregate]="prop.id"
-                          [attr.aria-label]="'Aggregate of ' + prop.name"
+                          [attr.aria-label]="format(texts().aggregateOfAria, { property: prop.name })"
                           [title]="isAggregateFixedFor(prop) ? aggregateFixedHint(prop) : ''"
                           [data]="aggregateOptions"
                           textField="label"
@@ -288,10 +363,11 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                           [disabled]="isAggregateFixedFor(prop)"
                           [value]="mappingAggregateOf(prop)"
                           (valueChange)="onMappingAggregateChange(prop.id, $event)">
+                          <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                         </kendo-dropdownlist>
                         <kendo-textbox
                           class="col-expression"
-                          [attr.aria-label]="'Expression of ' + prop.name"
+                          [attr.aria-label]="format(texts().expressionOfAria, { property: prop.name })"
                           [value]="getMappingExpression(prop.id)"
                           (valueChange)="onMappingExpressionChange(prop.id, $event)"
                           placeholder="value">
@@ -300,18 +376,19 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                     }
                   </div>
                   <p class="field-hint expression-help">
-                    <code>value</code> = raw value. Examples: <code>value / 100</code>, <code>abs(value)</code>.
-                    Sum, Average, Minimum and Maximum need a number property and a persistent-query binding; otherwise the first row is used.
+                    <!-- i18n-raw-ok: expression syntax examples -->
+                    <code>value</code> {{ texts().expressionRawValue }} <code>value / 100</code>, <code>abs(value)</code>.
+                    {{ texts().expressionAggregateNote }}
                   </p>
 
                   <!-- Connections (AB#8025, wireframe approval condition on AB#7954) -->
                   <div class="connections-section" data-connections>
-                    <h4 class="section-title">Connections</h4>
+                    <h4 class="section-title">{{ texts().connections }}</h4>
                     @if (connections.length === 0) {
-                      <p class="field-hint">This diagram has no flow lines with a direction binding. Only line, polyline and path shapes whose flow animation, visibility or colour is bound to a property in the Process Designer are listed; plain connections between elements have no direction to pick.</p>
+                      <p class="field-hint">{{ texts().noConnections }}</p>
                     } @else {
-                      <p class="section-hint">Each line takes its direction from the sign of a mapped value: positive flows forward, negative backward, 0 or no value shows no flow.</p>
-                      <div class="connection-list" role="list" aria-label="Connections">
+                      <p class="section-hint">{{ texts().connectionsHint }}</p>
+                      <div class="connection-list" role="list" [attr.aria-label]="texts().connections">
                         @for (connection of connections; track connection.id) {
                           <div class="connection-row" role="listitem" [attr.data-connection]="connection.id">
                             <span class="connection-name" [title]="connection.id">{{ connection.label }}</span>
@@ -322,13 +399,14 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                             <kendo-dropdownlist
                               class="connection-direction"
                               [attr.data-connection-direction]="connection.id"
-                              [attr.aria-label]="'Direction of ' + connection.label + ' from'"
+                              [attr.aria-label]="format(texts().directionOfAria, { connection: connection.label })"
                               [data]="directionOptionsFor(connection)"
                               textField="label"
                               valueField="value"
                               [valuePrimitive]="true"
                               [value]="connectionDirectionOf(connection.id)"
                               (valueChange)="onConnectionDirectionChange(connection.id, $event)">
+                              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                             </kendo-dropdownlist>
                             <span class="connection-source field-hint">{{ connectionSourceText(connection) }}</span>
                           </div>
@@ -341,16 +419,16 @@ export interface ProcessConfigResult extends WidgetConfigResult {
             </ng-template>
           </kendo-tabstrip-tab>
           <!-- Tab 4: Display Options -->
-          <kendo-tabstrip-tab [title]="'Display'">
+          <kendo-tabstrip-tab [title]="texts().tabDisplay">
             <ng-template kendoTabContent>
               <div class="tab-content">
                 <div class="form-row">
                   <div class="form-field checkbox-field">
                     <label>
                       <input type="checkbox" [(ngModel)]="form.fitToBounds" kendoCheckBox />
-                      Fit to Bounds
+                      {{ texts().fitToBounds }}
                     </label>
-                    <p class="field-hint">Scale diagram to fit widget size.</p>
+                    <p class="field-hint">{{ texts().fitToBoundsHint }}</p>
                   </div>
                 </div>
 
@@ -358,14 +436,14 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                   <div class="form-field checkbox-field">
                     <label>
                       <input type="checkbox" [(ngModel)]="form.allowZoom" kendoCheckBox />
-                      Allow Zoom
+                      {{ texts().allowZoom }}
                     </label>
                   </div>
 
                   <div class="form-field checkbox-field">
                     <label>
                       <input type="checkbox" [(ngModel)]="form.allowPan" kendoCheckBox />
-                      Allow Pan
+                      {{ texts().allowPan }}
                     </label>
                   </div>
                 </div>
@@ -373,14 +451,14 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                 <div class="form-field checkbox-field">
                   <label>
                     <input type="checkbox" [(ngModel)]="form.showToolbar" kendoCheckBox />
-                    Show Toolbar
+                    {{ texts().showToolbar }}
                   </label>
-                  <p class="field-hint">Display zoom controls and other tools.</p>
+                  <p class="field-hint">{{ texts().showToolbarHint }}</p>
                 </div>
 
                 @if (form.allowZoom || !form.fitToBounds) {
                   <div class="form-field">
-                    <label>Initial Zoom</label>
+                    <label>{{ texts().initialZoom }}</label>
                     <kendo-dropdownlist
                       [data]="zoomLevels"
                       [textField]="'label'"
@@ -405,13 +483,13 @@ export interface ProcessConfigResult extends WidgetConfigResult {
       }
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -720,6 +798,23 @@ export class ProcessConfigDialogComponent implements OnInit {
   private readonly stateService = inject(MeshBoardStateService);
   private readonly windowRef = inject(WindowRef);
 
+  /** Texts of the dialog and of the binding helpers in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_PROCESS_CONFIG_MESSAGES>;
+  private readonly editorTexts: Signal<typeof DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES>;
+  private readonly bindingTexts: Signal<typeof DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES>;
+  private readonly diagramValidationTexts: Signal<typeof DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES>;
+  /** Aggregate options labelled in the host language (stable per language). */
+  private readonly aggregateOptionList: Signal<typeof PROCESS_AGGREGATE_OPTIONS>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(PROCESS_CONFIG_I18N_AREA, DEFAULT_PROCESS_CONFIG_MESSAGES);
+    this.editorTexts = injectMeshBoardTexts(PROCESS_BINDING_EDITOR_I18N_AREA, DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES);
+    this.bindingTexts = injectMeshBoardTexts(PROCESS_WIDGET_BINDINGS_I18N_AREA, DEFAULT_PROCESS_WIDGET_BINDINGS_MESSAGES);
+    this.diagramValidationTexts = injectMeshBoardTexts(PROCESS_DIAGRAM_VALIDATION_I18N_AREA, DEFAULT_PROCESS_DIAGRAM_VALIDATION_MESSAGES);
+    const editorTexts = this.editorTexts;
+    this.aggregateOptionList = computed(() => processAggregateOptions(editorTexts()));
+  }
+
   // Initial values for editing - Diagram
   @Input() initialProcessDiagramRtId?: string;
   @Input() initialFitToBounds?: boolean;
@@ -750,8 +845,13 @@ export class ProcessConfigDialogComponent implements OnInit {
   selectedDiagram: ProcessDiagramSummary | null = null;
   /** Full config of the selected diagram (properties, connections). */
   diagramConfig: ProcessDiagramConfig | null = null;
-  /** Validation hint naming diagram elements that are invalid and skipped when rendering (AB#8151). */
-  diagramIssueHint = '';
+  /** Invalid diagram elements that are skipped when rendering (AB#8151). */
+  private diagramIssues: readonly ProcessDiagramIssue[] = [];
+
+  /** Validation hint naming the invalid diagram elements; built on read, so it follows the language. */
+  get diagramIssueHint(): string {
+    return describeProcessDiagramIssues(this.diagramIssues, this.diagramValidationTexts());
+  }
 
   // State - Bindings (AB#8025)
   drafts: ProcessBindingDraft[] = [];
@@ -786,7 +886,7 @@ export class ProcessConfigDialogComponent implements OnInit {
     { value: 2, label: '200%' }
   ];
 
-  get aggregateOptions(): typeof PROCESS_AGGREGATE_OPTIONS { return PROCESS_AGGREGATE_OPTIONS; }
+  get aggregateOptions(): typeof PROCESS_AGGREGATE_OPTIONS { return this.aggregateOptionList(); }
 
   // Form state
   form = {
@@ -799,7 +899,12 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   /** Messages that block Save (names, selectors not on the board, incomplete bindings). */
   get saveIssues(): string[] {
-    return bindingDraftIssues(this.drafts, this.entitySelectors.map(s => s.id));
+    return bindingDraftIssues(this.drafts, this.entitySelectors.map(s => s.id), this.editorTexts(), this.bindingTexts());
+  }
+
+  /** Fills the `{name}` placeholders of a text (template helper). */
+  protected format(text: string, values: Record<string, string | number>): string {
+    return formatMeshBoardMessage(text, values);
   }
 
   get isValid(): boolean {
@@ -881,7 +986,7 @@ export class ProcessConfigDialogComponent implements OnInit {
     this.selectedDiagram = diagram;
     this.diagramExposedProperties = [];
     this.diagramConfig = null;
-    this.diagramIssueHint = '';
+    this.diagramIssues = [];
     this.connections = [];
     // Connection ids belong to the previous diagram.
     this.connectionDirections.clear();
@@ -901,7 +1006,7 @@ export class ProcessConfigDialogComponent implements OnInit {
       // properties and connections come from the valid part, the problems become a hint.
       const result = loaded ? sanitizeProcessDiagram(loaded) : null;
       const fullDiagram = result?.diagram;
-      this.diagramIssueHint = result ? describeProcessDiagramIssues(result.issues) : '';
+      this.diagramIssues = result ? result.issues : [];
       if (this.diagramIssueHint) {
         console.warn(`[ProcessConfigDialog] ${this.diagramIssueHint}`);
       }
@@ -1031,10 +1136,11 @@ export class ProcessConfigDialogComponent implements OnInit {
   /** Binding names for the row's dropdown; an unknown stored name stays visible. */
   bindingOptionsFor(propertyId: string): { value: string; label: string }[] {
     const names = [...new Set(this.drafts.map(d => d.name.trim()).filter(n => !!n))];
-    const options = names.map(n => ({ value: n, label: bindingDisplayName(n) }));
+    const editorTexts = this.editorTexts();
+    const options = names.map(n => ({ value: n, label: bindingDisplayName(n, editorTexts) }));
     const current = this.mappingOf(propertyId) ? this.mappingBindingOf(propertyId) : undefined;
     if (current && !names.includes(current)) {
-      options.push({ value: current, label: `${bindingDisplayName(current)} (unknown binding)` });
+      options.push({ value: current, label: formatMeshBoardMessage(this.texts().unknownBinding, { name: bindingDisplayName(current, editorTexts) }) });
     }
     return options;
   }
@@ -1056,8 +1162,8 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   aggregateFixedHint(prop: TransformProperty): string {
     return prop.type !== 'number'
-      ? 'Only number properties can be aggregated.'
-      : 'A runtime-entity binding loads one entity; use a persistent query to aggregate.';
+      ? this.texts().aggregateNumberOnly
+      : this.texts().aggregateEntityBinding;
   }
 
   mappingAggregateOf(prop: TransformProperty): ProcessValueAggregate {
@@ -1130,9 +1236,9 @@ export class ProcessConfigDialogComponent implements OnInit {
   directionOptionsFor(connection: ProcessDiagramConnection): { value: string | null; label: string }[] {
     const diagramProperty = connection.diagramPropertyId
       ? this.propertyName(connection.diagramPropertyId)
-      : 'several properties';
+      : this.texts().severalProperties;
     return [
-      { value: null, label: `As in diagram (${diagramProperty})` },
+      { value: null, label: formatMeshBoardMessage(this.texts().asInDiagram, { property: diagramProperty }) },
       ...this.diagramExposedProperties
         .filter(p => p.type === 'number')
         .map(p => ({ value: p.id, label: p.name }))
@@ -1151,17 +1257,23 @@ export class ProcessConfigDialogComponent implements OnInit {
   connectionSourceText(connection: ProcessDiagramConnection): string {
     const propertyId = this.connectionDirections.get(connection.id) ?? connection.diagramPropertyId;
     if (!propertyId) {
-      return 'Direction from several properties (as bound in the diagram).';
+      return this.texts().directionFromSeveral;
     }
     const mapping = this.mappingOf(propertyId);
     const name = this.propertyName(propertyId);
     if (!mapping?.sourcePath) {
-      return `Direction from ${name} — not mapped yet, the line shows no flow.`;
+      return formatMeshBoardMessage(this.texts().directionNotMapped, { property: name });
     }
     const aggregate = mapping.aggregate && mapping.aggregate !== 'first'
-      ? ` (${PROCESS_AGGREGATE_OPTIONS.find(o => o.value === mapping.aggregate)?.label ?? mapping.aggregate})`
+      ? formatMeshBoardMessage(this.texts().directionAggregate, {
+        aggregate: this.aggregateOptions.find(o => o.value === mapping.aggregate)?.label ?? mapping.aggregate
+      })
       : '';
-    return `Direction from ${name} ← ${bindingDisplayName(mappingBindingName(mapping))} · ${mapping.sourcePath}${aggregate}`;
+    return formatMeshBoardMessage(this.texts().directionFrom, {
+      property: name,
+      binding: bindingDisplayName(mappingBindingName(mapping), this.editorTexts()),
+      field: mapping.sourcePath
+    }) + aggregate;
   }
 
   private propertyName(propertyId: string): string {

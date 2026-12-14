@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Signal, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogRef, DialogService, DialogModule } from '@progress/kendo-angular-dialog';
@@ -21,7 +21,51 @@ import { firstValueFrom } from 'rxjs';
 
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { PersistedMeshBoard } from '../../services/meshboard-persistence.service';
+import { MESHBOARD_TEXT_RESOLVER, resolveMeshBoardText } from '../../utils/meshboard-labels';
 import { MESHBOARD_DESCRIPTION_MARKER, readMeshBoardNavigation } from '../../utils/meshboard-description-codec';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the MeshBoard manager dialog: keys `MM.OCTO_MESHBOARD.MESHBOARD_MANAGER.<member>`. */
+export const MESHBOARD_MANAGER_I18N_AREA = 'MESHBOARD_MANAGER';
+/** English defaults of the MeshBoard manager dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_MESHBOARD_MANAGER_MESSAGES = {
+  description: 'Manage your MeshBoards',
+  importAction: 'Import',
+  newMeshBoard: 'New MeshBoard',
+  createTitle: 'Create New MeshBoard',
+  namePlaceholder: 'MeshBoard name',
+  descriptionPlaceholder: 'Description (optional)',
+  cancel: 'Cancel',
+  create: 'Create',
+  save: 'Save',
+  close: 'Close',
+  loading: 'Loading...',
+  activeBadge: 'Active',
+  pinnedBadge: 'Pinned',
+  pinnedTooltip: 'Shown on Home',
+  pinToHome: 'Pin to Home',
+  removeFromHome: 'Remove from Home',
+  pinToHomeAria: 'Pin to Home {name}',
+  removeFromHomeAria: 'Remove from Home {name}',
+  exportAction: 'Export',
+  exportAria: 'Export {name}',
+  duplicate: 'Duplicate',
+  duplicateAria: 'Duplicate {name}',
+  edit: 'Edit',
+  editAria: 'Edit {name}',
+  deleteMeshBoard: 'Delete MeshBoard',
+  deleteAria: 'Delete MeshBoard {name}',
+  deleteTitle: 'Delete MeshBoard {name}?',
+  deleteConsequence: 'The MeshBoard with its widgets, variables and time filter is deleted. This cannot be undone.',
+  deleteContent: 'The MeshBoard "{name}" with its widgets, variables and time filter is deleted. This cannot be undone.',
+  emptyTitle: 'No MeshBoards',
+  emptyText: 'Create your first MeshBoard to get started.',
+  exportJobTitle: 'Export MeshBoard',
+  exportJobProgress: 'Exporting "{name}"',
+  importJobTitle: 'Import MeshBoard',
+  importJobProgress: 'Importing "{name}"',
+};
 
 /**
  * Dialog for managing multiple MeshBoards.
@@ -45,12 +89,38 @@ import { MESHBOARD_DESCRIPTION_MARKER, readMeshBoardNavigation } from '../../uti
 })
 export class MeshBoardManagerDialogComponent implements OnInit {
   private readonly dialogRef = inject(DialogRef);
+  private readonly textResolver = inject(MESHBOARD_TEXT_RESOLVER, { optional: true });
   private readonly stateService = inject(MeshBoardStateService);
   private readonly dialogService = inject(DialogService);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
   private readonly assetRepoService = inject(AssetRepoService);
   private readonly jobManagementService = inject(JobManagementService);
   private readonly importStrategyDialogService = inject(ImportStrategyDialogService);
+
+  /** Texts of the dialog in the host's language. */
+  protected readonly texts: Signal<typeof DEFAULT_MESHBOARD_MANAGER_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(MESHBOARD_MANAGER_I18N_AREA, DEFAULT_MESHBOARD_MANAGER_MESSAGES);
+  }
+
+  /**
+   * The board name as listed: the host's `MESHBOARD_TEXT_RESOLVER` may show a text it knows (a seeded
+   * board) in the current language; editing always starts from the stored name.
+   */
+  protected shownName(meshBoard: PersistedMeshBoard): string {
+    return resolveMeshBoardText(this.textResolver, { kind: 'boardName', rtId: meshBoard.rtId, text: meshBoard.name });
+  }
+
+  /** The board description as listed, like {@link shownName}. */
+  protected shownDescription(meshBoard: PersistedMeshBoard): string {
+    return resolveMeshBoardText(this.textResolver, { kind: 'boardDescription', rtId: meshBoard.rtId, text: this.getDisplayDescription(meshBoard) });
+  }
+
+  /** A dialog text with `{name}` filled in (template helper). */
+  protected withName(text: string, name: string): string {
+    return formatMeshBoardMessage(text, { name });
+  }
 
   // Try to get provider from DI first
   private readonly injectedTenantIdProvider = inject(TENANT_ID_PROVIDER, { optional: true });
@@ -301,30 +371,31 @@ export class MeshBoardManagerDialogComponent implements OnInit {
    * Shows a confirmation dialog before deleting.
    */
   private async confirmDelete(meshBoardName: string): Promise<boolean> {
+    const texts = this.texts();
     // AB#5580: danger confirmation naming the MeshBoard (Cancel left and focused, danger right).
     if (this.confirmationService) {
       return this.confirmationService.showDangerConfirm({
-        title: `Delete MeshBoard ${meshBoardName}?`,
+        title: this.withName(texts.deleteTitle, meshBoardName),
         targetName: meshBoardName,
-        consequence: 'The MeshBoard with its widgets, variables and time filter is deleted. This cannot be undone.',
-        confirmText: 'Delete MeshBoard',
+        consequence: texts.deleteConsequence,
+        confirmText: texts.deleteMeshBoard,
       });
     }
 
     // Fallback for hosts without ConfirmationService (provideMmSharedUi).
     const dialogRef = this.dialogService.open({
-      title: `Delete MeshBoard ${meshBoardName}?`,
-      content: `The MeshBoard "${meshBoardName}" with its widgets, variables and time filter is deleted. This cannot be undone.`,
+      title: this.withName(texts.deleteTitle, meshBoardName),
+      content: this.withName(texts.deleteContent, meshBoardName),
       actions: [
-        { text: 'Cancel', fillMode: 'flat' },
-        { text: 'Delete MeshBoard', themeColor: 'error', primary: true }
+        { text: texts.cancel, fillMode: 'flat' },
+        { text: texts.deleteMeshBoard, themeColor: 'error', primary: true }
       ],
       width: 450
     });
 
     try {
       const result = await firstValueFrom(dialogRef.result);
-      return !!result && typeof result === 'object' && 'text' in result && result.text === 'Delete MeshBoard';
+      return !!result && typeof result === 'object' && 'text' in result && result.text === texts.deleteMeshBoard;
     } catch {
       // Dialog was closed without action
       return false;
@@ -413,14 +484,14 @@ export class MeshBoardManagerDialogComponent implements OnInit {
       );
 
       if (!jobId) {
-        throw new Error('Failed to start export job');
+        throw new Error('Failed to start export job'); // i18n-raw-ok: logged to the console only
       }
 
       // Wait for job to complete with progress dialog
       const success = await this.jobManagementService.waitForJob(
         jobId,
-        'Export MeshBoard',
-        `Exporting "${meshBoard.name}"`
+        this.texts().exportJobTitle,
+        this.withName(this.texts().exportJobProgress, meshBoard.name)
       );
 
       if (success) {
@@ -467,7 +538,7 @@ export class MeshBoardManagerDialogComponent implements OnInit {
       return;
     }
 
-    const strategy = await this.importStrategyDialogService.showImportStrategyDialog('Import MeshBoard');
+    const strategy = await this.importStrategyDialogService.showImportStrategyDialog(this.texts().importJobTitle);
     if (strategy === null) return;
 
     this.isImporting.set(true);
@@ -476,14 +547,14 @@ export class MeshBoardManagerDialogComponent implements OnInit {
       const jobId = await this.assetRepoService.importRtModel(tenantId, file, strategy);
 
       if (!jobId) {
-        throw new Error('Failed to start import job');
+        throw new Error('Failed to start import job'); // i18n-raw-ok: logged to the console only
       }
 
       // Wait for job to complete with progress dialog
       const success = await this.jobManagementService.waitForJob(
         jobId,
-        'Import MeshBoard',
-        `Importing "${file.name}"`
+        this.texts().importJobTitle,
+        this.withName(this.texts().importJobProgress, file.name)
       );
 
       if (success) {

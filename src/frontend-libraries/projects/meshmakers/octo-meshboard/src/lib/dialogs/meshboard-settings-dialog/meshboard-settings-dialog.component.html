@@ -1,55 +1,55 @@
 <div class="meshboard-settings-dialog">
   <kendo-tabstrip [animate]="false">
     <!-- General Tab -->
-    <kendo-tabstrip-tab [title]="'General'" [selected]="true">
+    <kendo-tabstrip-tab [title]="texts().tabGeneral" [selected]="true">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <form class="settings-form">
             <!-- Name Field -->
             <kendo-formfield>
-              <kendo-label [for]="nameInput" text="Name *"></kendo-label>
+              <kendo-label [for]="nameInput" [text]="texts().nameLabel"></kendo-label>
               <kendo-textbox
                 #nameInput
                 [(ngModel)]="name"
                 name="name"
-                placeholder="Enter MeshBoard name"
+                [placeholder]="texts().namePlaceholder"
                 required>
               </kendo-textbox>
               @if (name.trim().length === 0) {
-                <kendo-formerror>Name is required</kendo-formerror>
+                <kendo-formerror>{{ texts().nameRequired }}</kendo-formerror>
               }
             </kendo-formfield>
 
             <!-- Description Field -->
             <kendo-formfield>
-              <kendo-label [for]="descriptionInput" text="Description"></kendo-label>
+              <kendo-label [for]="descriptionInput" [text]="texts().descriptionLabel"></kendo-label>
               <kendo-textarea
                 #descriptionInput
                 [(ngModel)]="description"
                 name="description"
-                placeholder="Enter MeshBoard description (optional)"
+                [placeholder]="texts().descriptionPlaceholder"
                 [rows]="3">
               </kendo-textarea>
             </kendo-formfield>
 
             <!-- Well-Known Name Field -->
             <kendo-formfield>
-              <kendo-label [for]="wellKnownNameInput" text="Well-Known Name"></kendo-label>
+              <kendo-label [for]="wellKnownNameInput" [text]="texts().wellKnownNameLabel"></kendo-label>
               <kendo-textbox
                 #wellKnownNameInput
                 [(ngModel)]="rtWellKnownName"
                 name="rtWellKnownName"
-                placeholder="e.g., cockpit, dashboard-main">
+                [placeholder]="texts().wellKnownNamePlaceholder">
               </kendo-textbox>
-              <kendo-formhint>Unique identifier for routing. Use lowercase with hyphens (e.g., 'cockpit', 'sales-dashboard').</kendo-formhint>
+              <kendo-formhint>{{ texts().wellKnownNameHint }}</kendo-formhint>
             </kendo-formfield>
 
             <!-- Layout Settings -->
-            <div class="section-title">Layout Settings</div>
+            <div class="section-title">{{ texts().layoutSettings }}</div>
 
             <!-- Columns Field -->
             <kendo-formfield>
-              <kendo-label [for]="columnsInput" text="Columns *"></kendo-label>
+              <kendo-label [for]="columnsInput" [text]="texts().columnsLabel"></kendo-label>
               <kendo-numerictextbox
                 #columnsInput
                 [(ngModel)]="columns"
@@ -61,15 +61,15 @@
                 [spinners]="true"
                 required>
               </kendo-numerictextbox>
-              <kendo-formhint>Number of columns in the grid (1-12)</kendo-formhint>
+              <kendo-formhint>{{ texts().columnsHint }}</kendo-formhint>
               @if (columns < 1 || columns > 12) {
-                <kendo-formerror>Columns must be between 1 and 12</kendo-formerror>
+                <kendo-formerror>{{ texts().columnsError }}</kendo-formerror>
               }
             </kendo-formfield>
 
             <!-- Row Height Field -->
             <kendo-formfield>
-              <kendo-label [for]="rowHeightInput" text="Row Height *"></kendo-label>
+              <kendo-label [for]="rowHeightInput" [text]="texts().rowHeightLabel"></kendo-label>
               <kendo-numerictextbox
                 #rowHeightInput
                 [(ngModel)]="rowHeight"
@@ -81,15 +81,15 @@
                 [spinners]="true"
                 required>
               </kendo-numerictextbox>
-              <kendo-formhint>Height of each row in pixels (100-1000)</kendo-formhint>
+              <kendo-formhint>{{ texts().rowHeightHint }}</kendo-formhint>
               @if (rowHeight < 100 || rowHeight > 1000) {
-                <kendo-formerror>Row height must be between 100 and 1000</kendo-formerror>
+                <kendo-formerror>{{ texts().rowHeightError }}</kendo-formerror>
               }
             </kendo-formfield>
 
             <!-- Gap Field -->
             <kendo-formfield>
-              <kendo-label [for]="gapInput" text="Gap *"></kendo-label>
+              <kendo-label [for]="gapInput" [text]="texts().gapLabel"></kendo-label>
               <kendo-numerictextbox
                 #gapInput
                 [(ngModel)]="gap"
@@ -101,15 +101,15 @@
                 [spinners]="true"
                 required>
               </kendo-numerictextbox>
-              <kendo-formhint>Space between widgets in pixels (0-100)</kendo-formhint>
+              <kendo-formhint>{{ texts().gapHint }}</kendo-formhint>
               @if (gap < 0 || gap > 100) {
-                <kendo-formerror>Gap must be between 0 and 100</kendo-formerror>
+                <kendo-formerror>{{ texts().gapError }}</kendo-formerror>
               }
             </kendo-formfield>
 
             <!-- Auto-Refresh Field -->
             <kendo-formfield>
-              <kendo-label [for]="autoRefreshInput" text="Auto-refresh"></kendo-label>
+              <kendo-label [for]="autoRefreshInput" [text]="texts().autoRefreshLabel"></kendo-label>
               <kendo-numerictextbox
                 #autoRefreshInput
                 [(ngModel)]="autoRefreshSeconds"
@@ -120,9 +120,9 @@
                 [format]="'n0'"
                 [spinners]="true">
               </kendo-numerictextbox>
-              <kendo-formhint>Refresh interval in seconds (0 = disabled, max 3600). Pauses while the tab is hidden.</kendo-formhint>
+              <kendo-formhint>{{ texts().autoRefreshHint }}</kendo-formhint>
               @if (autoRefreshSeconds < 0 || autoRefreshSeconds > 3600) {
-                <kendo-formerror>Auto-refresh must be between 0 and 3600 seconds</kendo-formerror>
+                <kendo-formerror>{{ texts().autoRefreshError }}</kendo-formerror>
               }
             </kendo-formfield>
           </form>
@@ -131,7 +131,7 @@
     </kendo-tabstrip-tab>
 
     <!-- Variables Tab -->
-    <kendo-tabstrip-tab [title]="'Variables'">
+    <kendo-tabstrip-tab [title]="texts().tabVariables">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <mm-variables-editor
@@ -142,12 +142,12 @@
     </kendo-tabstrip-tab>
 
     <!-- Time Filter Tab -->
-    <kendo-tabstrip-tab [title]="'Time Filter'">
+    <kendo-tabstrip-tab [title]="texts().tabTimeFilter">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <form class="settings-form">
             <kendo-formfield>
-              <kendo-label text="Timezone"></kendo-label>
+              <kendo-label [text]="texts().timeZoneLabel"></kendo-label>
               <div class="radio-group">
                 <div class="radio-wrapper">
                   <input
@@ -158,7 +158,7 @@
                     name="timeZoneMode"
                     value="local"
                     id="timeZoneModeLocal"/>
-                  <kendo-label [for]="tzLocal" text="Local time (browser)" class="radio-label"></kendo-label>
+                  <kendo-label [for]="tzLocal" [text]="texts().timeZoneLocal" class="radio-label"></kendo-label>
                 </div>
                 <div class="radio-wrapper">
                   <input
@@ -169,7 +169,7 @@
                     name="timeZoneMode"
                     value="utc"
                     id="timeZoneModeUtc"/>
-                  <kendo-label [for]="tzUtc" text="UTC" class="radio-label"></kendo-label>
+                  <kendo-label [for]="tzUtc" [text]="texts().timeZoneUtc" class="radio-label"></kendo-label>
                 </div>
                 <div class="radio-wrapper">
                   <input
@@ -180,7 +180,7 @@
                     name="timeZoneMode"
                     [value]="zoneSelection"
                     id="timeZoneModeZone"/>
-                  <kendo-label [for]="tzZone" text="Specific time zone" class="radio-label"></kendo-label>
+                  <kendo-label [for]="tzZone" [text]="texts().timeZoneSpecific" class="radio-label"></kendo-label>
                   <kendo-dropdownlist
                     class="tz-zone-select"
                     [data]="commonTimeZones"
@@ -188,15 +188,11 @@
                     (valueChange)="onZoneSelectionChange($event)"
                     [disabled]="!isSpecificZone"
                     [filterable]="true"
-                    aria-label="IANA time zone">
+                    [attr.aria-label]="texts().timeZoneSelectAria">
                   </kendo-dropdownlist>
                 </div>
               </div>
-              <kendo-formhint>
-                Basis for the time filter and for how all widgets display dates and times. Local time is the default.
-                A specific time zone resolves civil days (today / yesterday / this month) DST-correctly in that
-                zone and selects matching calendar rollups.
-              </kendo-formhint>
+              <kendo-formhint>{{ texts().timeZoneHint }}</kendo-formhint>
             </kendo-formfield>
 
             <kendo-formfield>
@@ -210,23 +206,21 @@
                   id="timeFilterEnabled"/>
                 <kendo-label
                   [for]="timeFilterCheckbox"
-                  text="Enable Time Filter"
+                  [text]="texts().enableTimeFilter"
                   class="checkbox-label">
                 </kendo-label>
               </div>
-              <kendo-formhint>
-                Shows a time range picker in the toolbar. Sets $timeRangeFrom and $timeRangeTo variables.
-              </kendo-formhint>
+              <kendo-formhint>{{ texts().enableTimeFilterHint }}</kendo-formhint>
             </kendo-formfield>
 
             @if (timeFilterEnabled) {
               <kendo-formfield>
-                <kendo-label text="Default Selection"></kendo-label>
+                <kendo-label [text]="texts().defaultSelectionLabel"></kendo-label>
                 <mm-time-range-picker
                   [initialSelection]="initialDefaultSelection"
                   (selectionChange)="onDefaultSelectionChange($event)">
                 </mm-time-range-picker>
-                <kendo-formhint>Initial time filter shown when no URL parameters are set. Note: User-selected filters override this default. Use the reset button in the toolbar to revert to the default.</kendo-formhint>
+                <kendo-formhint>{{ texts().defaultSelectionHint }}</kendo-formhint>
               </kendo-formfield>
             }
           </form>
@@ -235,7 +229,7 @@
     </kendo-tabstrip-tab>
 
     <!-- Entity Selectors Tab -->
-    <kendo-tabstrip-tab [title]="'Entity Selectors'">
+    <kendo-tabstrip-tab [title]="texts().tabEntitySelectors">
       <ng-template kendoTabContent>
         <div class="tab-content">
           <mm-entity-selector-editor
@@ -253,14 +247,14 @@
   @if (!entitySelectorEditing) {
     <div class="dialog-actions mm-dialog-actions">
       <button kendoButton (click)="cancel()" fillMode="flat">
-        Cancel
+        {{ texts().cancel }}
       </button>
       <button
         kendoButton
         (click)="save()"
         [disabled]="!isValid"
         themeColor="primary">
-        Save
+        {{ texts().save }}
       </button>
     </div>
   }

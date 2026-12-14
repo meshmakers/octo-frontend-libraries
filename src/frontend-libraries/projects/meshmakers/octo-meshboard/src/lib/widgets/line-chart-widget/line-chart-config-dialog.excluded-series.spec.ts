@@ -68,7 +68,9 @@ describe('LineChartConfigDialogComponent — excluded series (AB#8128)', () => {
 
   /** The author picks a series group field in the combobox. */
   function pickGroupField(field: string): void {
-    fixture.debugElement.query(By.css('kendo-combobox[placeholder="Select grouping field..."]'))
+    // The placeholder is a bound (translated) input now, not a static attribute.
+    fixture.debugElement.queryAll(By.css('kendo-combobox'))
+      .find(combo => combo.componentInstance.placeholder === 'Select grouping field...')!
       .triggerEventHandler('ngModelChange', field);
   }
 
@@ -273,8 +275,7 @@ describe('LineChartConfigDialogComponent — excluded series (AB#8128)', () => {
     await open({ initialExcludedSeriesGroupValues: [G03R] });
     qe['fetchEntityGroups'].mockClear();
 
-    fixture.debugElement.query(By.css('kendo-combobox[placeholder="Select grouping field..."]'))
-      .triggerEventHandler('ngModelChange', 'unit');
+    pickGroupField('unit');
     await render();
 
     expect(cmp.form.seriesGroupField).toBe('unit');

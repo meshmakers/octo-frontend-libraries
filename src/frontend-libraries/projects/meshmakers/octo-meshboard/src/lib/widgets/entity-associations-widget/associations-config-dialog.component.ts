@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, signal, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -21,6 +21,49 @@ import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import { GetCkTypeAssociationRolesDtoGQL } from '../../graphQL/getCkTypeAssociationRoles';
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
 import { firstValueFrom } from 'rxjs';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the associations configuration dialog: keys `MM.OCTO_MESHBOARD.ASSOCIATIONS_CONFIG.<member>`. */
+export const ASSOCIATIONS_CONFIG_I18N_AREA = 'ASSOCIATIONS_CONFIG';
+/** English defaults of the associations configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_ASSOCIATIONS_CONFIG_MESSAGES = {
+  ckType: 'CK Type',
+  ckTypePlaceholder: 'Select a CK Type...',
+  ckTypeDialogTitle: 'Select CK Type',
+  ckTypeHint: 'Select the Construction Kit Type for the source entity.',
+  entity: 'Entity',
+  entityPlaceholder: 'Search for an entity...',
+  entityDialogTitle: 'Select Entity',
+  entityNeedsCkType: 'First select a CK Type...',
+  entityHint: 'Select the source entity whose associations to display.',
+  directionFilter: 'Direction Filter',
+  incoming: 'Incoming associations',
+  outgoing: 'Outgoing associations',
+  directionHint: 'Filter which direction of associations to show.',
+  roleFilter: 'Role Filter (optional)',
+  loadingRoles: 'Loading available roles...',
+  allRoles: 'All roles (no filter)',
+  noRoles: 'No roles available',
+  roleHint: 'Optionally filter to specific association roles.',
+  displayMode: 'Display Mode',
+  displayExpandable: 'Expandable groups',
+  displayCount: 'Count only',
+  displayHint: 'How to display association targets.',
+  entityAttributes: 'Entity Attributes (optional)',
+  loadingAttributes: 'Loading attributes...',
+  noAttributesSelected: 'No attributes selected',
+  noAttributes: 'No attributes available',
+  entityAttributesHint: 'Attributes of the source entity to display below the header.',
+  targetAttributes: 'Target Attributes (optional)',
+  noTargetAttributes: 'No target attributes available',
+  targetAttributesHint: 'Attributes of target entities to display inline in the expanded list.',
+  selectedEntity: 'Selected Entity',
+  previewCkType: 'CK Type:',
+  previewRtId: 'RT-ID:',
+  previewName: 'Name:',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /** Re-exported for host code that imported the dialog's own item type. */
 export type { RuntimeEntityItem };
@@ -77,27 +120,27 @@ export interface AssociationsConfigResult {
 
         <!-- CK Type Selection -->
         <div class="form-field">
-          <label>CK Type</label>
+          <label>{{ texts().ckType }}</label>
           <mm-ck-type-selector-input
-            placeholder="Select a CK Type..."
+            [placeholder]="texts().ckTypePlaceholder"
             [minSearchLength]="2"
-            dialogTitle="Select CK Type"
+            [dialogTitle]="texts().ckTypeDialogTitle"
             [ngModel]="selectedCkType"
             (ckTypeSelected)="onCkTypeSelected($event)"
             (ckTypeCleared)="onCkTypeCleared()">
           </mm-ck-type-selector-input>
-          <p class="field-hint">Select the Construction Kit Type for the source entity.</p>
+          <p class="field-hint">{{ texts().ckTypeHint }}</p>
         </div>
 
         <!-- Entity Selection -->
         <div class="form-field" [class.disabled]="!selectedCkType">
-          <label>Entity</label>
+          <label>{{ texts().entity }}</label>
           @if (selectedCkType && entityDataSource) {
             <mm-entity-select-input
               [dataSource]="entityDataSource"
               [dialogDataSource]="entityDialogDataSource"
-              placeholder="Search for an entity..."
-              dialogTitle="Select Entity"
+              [placeholder]="texts().entityPlaceholder"
+              [dialogTitle]="texts().entityDialogTitle"
               [minSearchLength]="1"
               [ngModel]="selectedEntity"
               (entitySelected)="onEntitySelected($event)"
@@ -106,73 +149,73 @@ export interface AssociationsConfigResult {
           } @else {
             <kendo-textbox
               [disabled]="true"
-              placeholder="First select a CK Type...">
+              [placeholder]="texts().entityNeedsCkType">
             </kendo-textbox>
           }
-          <p class="field-hint">Select the source entity whose associations to display.</p>
+          <p class="field-hint">{{ texts().entityHint }}</p>
         </div>
 
         <!-- Direction Filters -->
         <div class="form-field">
-          <label>Direction Filter</label>
+          <label>{{ texts().directionFilter }}</label>
           <div class="checkbox-group">
             <label class="checkbox-label">
               <input type="checkbox" kendoCheckBox [(ngModel)]="showIncoming" />
-              <span>Incoming associations</span>
+              <span>{{ texts().incoming }}</span>
             </label>
             <label class="checkbox-label">
               <input type="checkbox" kendoCheckBox [(ngModel)]="showOutgoing" />
-              <span>Outgoing associations</span>
+              <span>{{ texts().outgoing }}</span>
             </label>
           </div>
-          <p class="field-hint">Filter which direction of associations to show.</p>
+          <p class="field-hint">{{ texts().directionHint }}</p>
         </div>
 
         <!-- Role Filter -->
         <div class="form-field" [class.disabled]="!selectedCkType || availableRoles().length === 0">
-          <label>Role Filter (optional)</label>
+          <label>{{ texts().roleFilter }}</label>
           @if (isLoadingRoles()) {
-            <div class="loading-roles">Loading available roles...</div>
+            <div class="loading-roles">{{ texts().loadingRoles }}</div>
           } @else if (availableRoles().length > 0) {
             <kendo-multiselect
               [data]="filteredRoles()"
               [textField]="'displayName'"
               [valueField]="'roleId'"
               [(ngModel)]="selectedRoles"
-              placeholder="All roles (no filter)"
+              [placeholder]="texts().allRoles"
               [filterable]="true"
               (filterChange)="onRoleFilterChange($event)">
             </kendo-multiselect>
           } @else {
             <kendo-textbox
               [disabled]="true"
-              placeholder="No roles available">
+              [placeholder]="texts().noRoles">
             </kendo-textbox>
           }
-          <p class="field-hint">Optionally filter to specific association roles.</p>
+          <p class="field-hint">{{ texts().roleHint }}</p>
         </div>
 
         <!-- Display Mode -->
         <div class="form-field">
-          <label>Display Mode</label>
+          <label>{{ texts().displayMode }}</label>
           <div class="radio-group">
             <label class="radio-label">
               <input type="radio" name="displayMode" value="expandable" [(ngModel)]="displayMode" />
-              <span>Expandable groups</span>
+              <span>{{ texts().displayExpandable }}</span>
             </label>
             <label class="radio-label">
               <input type="radio" name="displayMode" value="count" [(ngModel)]="displayMode" />
-              <span>Count only</span>
+              <span>{{ texts().displayCount }}</span>
             </label>
           </div>
-          <p class="field-hint">How to display association targets.</p>
+          <p class="field-hint">{{ texts().displayHint }}</p>
         </div>
 
         <!-- Entity Attributes -->
         <div class="form-field" [class.disabled]="!selectedCkType || availableEntityAttributes().length === 0">
-          <label>Entity Attributes (optional)</label>
+          <label>{{ texts().entityAttributes }}</label>
           @if (isLoadingEntityAttributes()) {
-            <div class="loading-roles">Loading attributes...</div>
+            <div class="loading-roles">{{ texts().loadingAttributes }}</div>
           } @else if (availableEntityAttributes().length > 0) {
             <kendo-multiselect
               [data]="filteredEntityAttributes()"
@@ -180,24 +223,24 @@ export interface AssociationsConfigResult {
               [valueField]="'attributeName'"
               [(ngModel)]="selectedEntityAttributes"
               [valuePrimitive]="true"
-              placeholder="No attributes selected"
+              [placeholder]="texts().noAttributesSelected"
               [filterable]="true"
               (filterChange)="onEntityAttrFilterChange($event)">
             </kendo-multiselect>
           } @else {
             <kendo-textbox
               [disabled]="true"
-              placeholder="No attributes available">
+              [placeholder]="texts().noAttributes">
             </kendo-textbox>
           }
-          <p class="field-hint">Attributes of the source entity to display below the header.</p>
+          <p class="field-hint">{{ texts().entityAttributesHint }}</p>
         </div>
 
         <!-- Target Attributes -->
         <div class="form-field" [class.disabled]="!selectedCkType || availableTargetAttributes().length === 0">
-          <label>Target Attributes (optional)</label>
+          <label>{{ texts().targetAttributes }}</label>
           @if (isLoadingTargetAttributes()) {
-            <div class="loading-roles">Loading attributes...</div>
+            <div class="loading-roles">{{ texts().loadingAttributes }}</div>
           } @else if (availableTargetAttributes().length > 0) {
             <kendo-multiselect
               [data]="filteredTargetAttributes()"
@@ -205,28 +248,28 @@ export interface AssociationsConfigResult {
               [valueField]="'attributeName'"
               [(ngModel)]="selectedTargetAttributes"
               [valuePrimitive]="true"
-              placeholder="No attributes selected"
+              [placeholder]="texts().noAttributesSelected"
               [filterable]="true"
               (filterChange)="onTargetAttrFilterChange($event)">
             </kendo-multiselect>
           } @else {
             <kendo-textbox
               [disabled]="true"
-              placeholder="No target attributes available">
+              [placeholder]="texts().noTargetAttributes">
             </kendo-textbox>
           }
-          <p class="field-hint">Attributes of target entities to display inline in the expanded list.</p>
+          <p class="field-hint">{{ texts().targetAttributesHint }}</p>
         </div>
 
         <!-- Selection Preview -->
         @if (selectedEntity) {
           <div class="selection-preview">
-            <h4>Selected Entity</h4>
+            <h4>{{ texts().selectedEntity }}</h4>
             <div class="preview-content">
-              <p><strong>CK Type:</strong> {{ selectedCkType?.rtCkTypeId }}</p>
-              <p><strong>RT-ID:</strong> {{ selectedEntity.rtId }}</p>
+              <p><strong>{{ texts().previewCkType }}</strong> {{ selectedCkType?.rtCkTypeId }}</p>
+              <p><strong>{{ texts().previewRtId }}</strong> {{ selectedEntity.rtId }}</p>
               @if (selectedEntity.rtWellKnownName) {
-                <p><strong>Name:</strong> {{ selectedEntity.rtWellKnownName }}</p>
+                <p><strong>{{ texts().previewName }}</strong> {{ selectedEntity.rtWellKnownName }}</p>
               }
             </div>
           </div>
@@ -234,13 +277,13 @@ export interface AssociationsConfigResult {
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -330,6 +373,13 @@ export class AssociationsConfigDialogComponent implements OnInit {
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
   private readonly dataService = inject(MeshBoardDataService);
   private readonly windowRef = inject(WindowRef);
+
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_ASSOCIATIONS_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(ASSOCIATIONS_CONFIG_I18N_AREA, DEFAULT_ASSOCIATIONS_CONFIG_MESSAGES);
+  }
 
   @Input() initialCkTypeId?: string;
   @Input() initialRtId?: string;
@@ -567,6 +617,7 @@ export class AssociationsConfigDialogComponent implements OnInit {
           direction: 'in',
           targetCkTypeId: assoc.rtTargetCkTypeId,
           multiplicity: assoc.multiplicity,
+          // i18n-raw-ok: role id and CK type id with a direction marker
           displayName: `[IN] ${assoc.rtRoleId} (${assoc.rtTargetCkTypeId})`
         });
       }
@@ -581,6 +632,7 @@ export class AssociationsConfigDialogComponent implements OnInit {
           direction: 'out',
           targetCkTypeId: assoc.rtTargetCkTypeId,
           multiplicity: assoc.multiplicity,
+          // i18n-raw-ok: role id and CK type id with a direction marker
           displayName: `[OUT] ${assoc.rtRoleId} (${assoc.rtTargetCkTypeId})`
         });
       }

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, signal, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -7,6 +7,25 @@ import { InputsModule } from '@progress/kendo-angular-inputs';
 import { LazyMarkdownComponent } from '../../components/lazy-markdown/lazy-markdown.component';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
 import { MarkdownTextAlign } from '../../models/meshboard.models';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the Markdown configuration dialog: keys `MM.OCTO_MESHBOARD.MARKDOWN_CONFIG.<member>`. */
+export const MARKDOWN_CONFIG_I18N_AREA = 'MARKDOWN_CONFIG';
+/** English defaults of the Markdown configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_MARKDOWN_CONFIG_MESSAGES = {
+  edit: 'Edit',
+  preview: 'Preview',
+  editorPlaceholder: 'Enter markdown content here...\n\n# Heading 1\n## Heading 2\n\n**Bold text** and *italic text*\n\n- List item 1\n- List item 2\n\n[Link text](https://example.com)\n\n> Blockquote\n\n```\nCode block\n```\n\nVariables: $variableName or ${variableName}',
+  resolveVariables: 'Resolve MeshBoard Variables',
+  resolveVariablesHint: 'Replace $variableName with MeshBoard variable values.',
+  textAlignment: 'Text Alignment',
+  alignLeft: 'Left',
+  alignCenter: 'Center',
+  alignRight: 'Right',
+  padding: 'Padding',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /**
  * Result from the Markdown config dialog.
@@ -38,13 +57,13 @@ export interface MarkdownConfigResult extends WidgetConfigResult {
             [fillMode]="showPreview() ? 'outline' : 'solid'"
             [themeColor]="showPreview() ? 'base' : 'primary'"
             (click)="showPreview.set(false)">
-            Edit
+            {{ texts().edit }}
           </button>
           <button kendoButton
             [fillMode]="showPreview() ? 'solid' : 'outline'"
             [themeColor]="showPreview() ? 'primary' : 'base'"
             (click)="showPreview.set(true)">
-            Preview
+            {{ texts().preview }}
           </button>
         </div>
 
@@ -54,25 +73,7 @@ export interface MarkdownConfigResult extends WidgetConfigResult {
             <textarea
               class="markdown-editor"
               [(ngModel)]="content"
-              placeholder="Enter markdown content here...
-
-# Heading 1
-## Heading 2
-
-**Bold text** and *italic text*
-
-- List item 1
-- List item 2
-
-[Link text](https://example.com)
-
-> Blockquote
-
-\`\`\`
-Code block
-\`\`\`
-
-Variables: $variableName or \${variableName}">
+              [placeholder]="texts().editorPlaceholder">
             </textarea>
           } @else {
             <div class="markdown-preview mm-prose">
@@ -87,32 +88,30 @@ Variables: $variableName or \${variableName}">
             <div class="form-field">
               <label>
                 <input type="checkbox" kendoCheckBox [(ngModel)]="resolveVariables" />
-                Resolve MeshBoard Variables
+                {{ texts().resolveVariables }}
               </label>
-              <p class="field-hint">
-                Replace $variableName with MeshBoard variable values.
-              </p>
+              <p class="field-hint">{{ texts().resolveVariablesHint }}</p>
             </div>
           </div>
 
           <div class="form-row">
             <div class="form-field">
-              <label>Text Alignment</label>
+              <label>{{ texts().textAlignment }}</label>
               <kendo-buttongroup selection="single">
                 <button kendoButton
                   [selected]="textAlign === 'left'"
-                  (click)="textAlign = 'left'">Left</button>
+                  (click)="textAlign = 'left'">{{ texts().alignLeft }}</button>
                 <button kendoButton
                   [selected]="textAlign === 'center'"
-                  (click)="textAlign = 'center'">Center</button>
+                  (click)="textAlign = 'center'">{{ texts().alignCenter }}</button>
                 <button kendoButton
                   [selected]="textAlign === 'right'"
-                  (click)="textAlign = 'right'">Right</button>
+                  (click)="textAlign = 'right'">{{ texts().alignRight }}</button>
               </kendo-buttongroup>
             </div>
 
             <div class="form-field">
-              <label>Padding</label>
+              <label>{{ texts().padding }}</label>
               <kendo-textbox
                 [(ngModel)]="padding"
                 placeholder="16px">
@@ -123,8 +122,8 @@ Variables: $variableName or \${variableName}">
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
-        <button kendoButton themeColor="primary" (click)="onSave()">Save</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
+        <button kendoButton themeColor="primary" (click)="onSave()">{{ texts().save }}</button>
       </div>
     </div>
   `,
@@ -303,6 +302,13 @@ Variables: $variableName or \${variableName}">
 })
 export class MarkdownConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
+
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_MARKDOWN_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(MARKDOWN_CONFIG_I18N_AREA, DEFAULT_MARKDOWN_CONFIG_MESSAGES);
+  }
 
   @Input() initialContent?: string;
   @Input() initialResolveVariables?: boolean;

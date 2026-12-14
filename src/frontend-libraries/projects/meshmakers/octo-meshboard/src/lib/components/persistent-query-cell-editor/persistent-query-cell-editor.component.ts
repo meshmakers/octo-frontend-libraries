@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InputsModule } from '@progress/kendo-angular-inputs';
@@ -9,6 +9,25 @@ import { EntitySelectorConfig, PersistentQueryCellMode, PersistentQueryCellSourc
 import { QueryFamily, queryFamily } from '../../utils/query-family';
 import { SdTimeFilterToggleComponent } from '../sd-time-filter-toggle/sd-time-filter-toggle.component';
 import { EntitySelectorScopePickerComponent } from '../entity-selector-scope-picker/entity-selector-scope-picker.component';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the persistent-query cell editor: keys `MM.OCTO_MESHBOARD.PERSISTENT_QUERY_CELL_EDITOR.<member>`. */
+export const PERSISTENT_QUERY_CELL_EDITOR_I18N_AREA = 'PERSISTENT_QUERY_CELL_EDITOR';
+/** English defaults of the persistent-query cell editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_PERSISTENT_QUERY_CELL_EDITOR_MESSAGES = {
+  persistentQuery: 'Persistent Query',
+  selectQuery: 'Select a query...',
+  queryMode: 'Query Mode',
+  modeSimpleCount: 'Simple (total count)',
+  modeAggregation: 'Aggregation (single value)',
+  modeGroupedAggregation: 'Grouped aggregation',
+  valueField: 'Value Field',
+  valueFieldPlaceholder: 'e.g. amountvalue_sum',
+  categoryField: 'Category Field',
+  categoryFieldPlaceholder: 'e.g. operatingstatus',
+  categoryValue: 'Category Value',
+  categoryValuePlaceholder: 'value to match',
+};
 
 /**
  * Persistent-query item for the combobox. `ckTypeId` is the query's own CK type
@@ -39,7 +58,7 @@ interface QueryItem {
   template: `
     <div class="pq-editor">
       <div class="pq-field">
-        <label>Persistent Query <span class="required">*</span></label>
+        <label>{{ texts().persistentQuery }} <span class="required">*</span></label>
         <kendo-combobox
           [data]="queries"
           [textField]="'name'"
@@ -50,7 +69,7 @@ interface QueryItem {
           (filterChange)="onFilter($event)"
           (valueChange)="onQuerySelected($event)"
           [loading]="isLoading"
-          placeholder="Select a query...">
+          [placeholder]="texts().selectQuery">
         </kendo-combobox>
       </div>
 
@@ -68,32 +87,33 @@ interface QueryItem {
       </mm-entity-selector-scope-picker>
 
       <div class="pq-field">
-        <label>Query Mode</label>
+        <label>{{ texts().queryMode }}</label>
         <kendo-dropdownlist
-          [data]="queryModeOptions"
+          [data]="queryModeOptions()"
           textField="label"
           valueField="value"
           [valuePrimitive]="true"
           [(ngModel)]="queryMode"
           (valueChange)="emit()">
+          <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
         </kendo-dropdownlist>
       </div>
 
       @if (queryMode === 'aggregation' || queryMode === 'groupedAggregation') {
         <div class="pq-field">
-          <label>Value Field</label>
-          <kendo-textbox [(ngModel)]="queryValueField" (valueChange)="emit()" placeholder="e.g. amountvalue_sum"></kendo-textbox>
+          <label>{{ texts().valueField }}</label>
+          <kendo-textbox [(ngModel)]="queryValueField" (valueChange)="emit()" [placeholder]="texts().valueFieldPlaceholder"></kendo-textbox>
         </div>
       }
 
       @if (queryMode === 'groupedAggregation') {
         <div class="pq-field">
-          <label>Category Field</label>
-          <kendo-textbox [(ngModel)]="queryCategoryField" (valueChange)="emit()" placeholder="e.g. operatingstatus"></kendo-textbox>
+          <label>{{ texts().categoryField }}</label>
+          <kendo-textbox [(ngModel)]="queryCategoryField" (valueChange)="emit()" [placeholder]="texts().categoryFieldPlaceholder"></kendo-textbox>
         </div>
         <div class="pq-field">
-          <label>Category Value</label>
-          <kendo-textbox [(ngModel)]="queryCategoryValue" (valueChange)="emit()" placeholder="value to match"></kendo-textbox>
+          <label>{{ texts().categoryValue }}</label>
+          <kendo-textbox [(ngModel)]="queryCategoryValue" (valueChange)="emit()" [placeholder]="texts().categoryValuePlaceholder"></kendo-textbox>
         </div>
       }
     </div>
@@ -123,11 +143,21 @@ export class PersistentQueryCellEditorComponent implements OnInit {
   queryCategoryField?: string;
   queryCategoryValue?: string;
 
-  readonly queryModeOptions = [
-    { value: 'simpleCount', label: 'Simple (total count)' },
-    { value: 'aggregation', label: 'Aggregation (single value)' },
-    { value: 'groupedAggregation', label: 'Grouped aggregation' }
-  ];
+  protected readonly texts: Signal<typeof DEFAULT_PERSISTENT_QUERY_CELL_EDITOR_MESSAGES>;
+  /** Query mode options in the host's language (labels follow a language switch). */
+  readonly queryModeOptions: Signal<{ value: PersistentQueryCellMode; label: string }[]>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(PERSISTENT_QUERY_CELL_EDITOR_I18N_AREA, DEFAULT_PERSISTENT_QUERY_CELL_EDITOR_MESSAGES);
+    this.queryModeOptions = computed<{ value: PersistentQueryCellMode; label: string }[]>(() => {
+      const texts = this.texts();
+      return [
+        { value: 'simpleCount', label: texts.modeSimpleCount },
+        { value: 'aggregation', label: texts.modeAggregation },
+        { value: 'groupedAggregation', label: texts.modeGroupedAggregation }
+      ];
+    });
+  }
 
   /** Family of the picked query, derived from its own CK type. */
   get family(): QueryFamily | undefined {

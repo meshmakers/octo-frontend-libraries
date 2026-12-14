@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, computed, Signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -25,10 +25,85 @@ import { normalizeTimeShift } from '../../utils/time-shift';
 import { EntitySelectorScopePickerComponent } from '../../components/entity-selector-scope-picker/entity-selector-scope-picker.component';
 import { withStreamDataRowFields } from '../../utils/stream-data-row-fields';
 import { columnProbeWindow } from '../../utils/column-probe-window';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 import { LineChartSeriesEditorComponent } from './line-chart-series-editor.component';
 import { distinctSeriesGroupValues, querySeriesErrors } from './line-chart-multi-source';
 import { ValueLabelsEditorComponent } from '../../components/value-labels-editor/value-labels-editor.component';
 import { fromValueLabelRows, toValueLabelRows, ValueLabelRow } from '../../utils/chart-value-labels';
+
+/** Translation area of the line chart configuration dialog: keys `MM.OCTO_MESHBOARD.LINE_CHART_CONFIG.<member>`. */
+export const LINE_CHART_CONFIG_I18N_AREA = 'LINE_CHART_CONFIG';
+/** English defaults of the line chart configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_LINE_CHART_CONFIG_MESSAGES = {
+  dataSource: 'Data Source',
+  selectQueryPlaceholder: 'Select a Query...',
+  selectValueFieldPlaceholder: 'Select value field...',
+  filters: 'Filters',
+  filtersHint: 'Define filters to narrow down the data.',
+  cancel: 'Cancel',
+  save: 'Save',
+  queryLabel: 'Query',
+  queryHint: 'Select a stream-data query on the archive you want to chart — a simple one is enough. The widget picks the rollup rung and downsamples itself; the fields below group the rows into series.',
+  resolutionAware: 'Resolution-aware archive selection',
+  resolutionAwareHint: 'Picks the coarsest rollup that still yields the target point count for the visible time range, then downsamples against it. Each scoped source entity renders as its own line.',
+  aggregation: 'Aggregation',
+  aggregationHintBefore: 'How the',
+  aggregationHintValueField: 'Value Field',
+  aggregationHintAfter: 'is reduced across buckets. Energy registers are additive → Sum. Never guessed.',
+  fieldMapping: 'Field Mapping',
+  categoryFieldXAxis: 'Category Field (X-Axis)',
+  selectDateTimeFieldPlaceholder: 'Select date/time field...',
+  categoryFieldHint: 'Date/time field used for the X-axis (e.g., timeRange_from).',
+  seriesGroupField: 'Series Group Field',
+  selectGroupingFieldPlaceholder: 'Select grouping field...',
+  seriesGroupFieldHint: 'Each unique value becomes a separate line (e.g., OBIS code).',
+  excludedSeries: 'Excluded series',
+  excludedSeriesPlaceholder: 'No series excluded - pick or type a value',
+  seriesGroupValuesFailed: 'Could not load the values of {field} - type a value and press Enter.',
+  seriesGroupValuesIncomplete: 'Only {read} of {total} source entities were read, so the list may miss values of {field} - type a missing value and press Enter.',
+  excludedSeriesHint: 'Values of {field} whose line is left out. Exact match on the stored value.',
+  valueFieldYAxis: 'Value Field (Y-Axis)',
+  valueFieldHint: 'Numeric field for Y-axis values (e.g., sum).',
+  unitField: 'Unit Field',
+  selectUnitFieldPlaceholder: 'Select unit field (optional)...',
+  unitFieldHint: 'Optional unit field (e.g., kWh, m3). Creates separate Y-axes per unit.',
+  seriesNames: 'Series Names',
+  series: 'Series',
+  seriesHint: 'The primary query\'s series come first, then the series below in this order (in a stacked area chart: bottom to top). All series share one time axis; each query can follow its own entity selector.',
+  chartOptions: 'Chart Options',
+  chartType: 'Chart Type',
+  chartTypeLine: 'Line',
+  chartTypeArea: 'Area',
+  stacked: 'Stacked',
+  stackedHint: 'Series stack in their order; a bucket without data stays a gap.',
+  bucketSize: 'Bucket size',
+  bucketSizeHint: 'Automatic follows the chart width. A fixed size gives one point per bucket of the time range, aligned on the board\'s time zone (a day of 15 minutes has 96 points).',
+  bucketAutomatic: 'Automatic (chart width)',
+  bucketOneHour: '1 hour',
+  bucketMinutes: '{minutes} min',
+  showLegend: 'Show Legend',
+  showMarkers: 'Show Markers',
+  showDataBadge: 'Show data badge',
+  legendPosition: 'Legend Position',
+  legendTop: 'Top',
+  legendBottom: 'Bottom',
+  legendLeft: 'Left',
+  legendRight: 'Right',
+  referenceLines: 'Reference Lines',
+  referenceLinesHint: 'Add horizontal threshold lines to the chart.',
+  referenceValue: 'Value',
+  referenceLabel: 'Label (e.g. Limit)',
+  referenceColor: 'Color (#ef4444)',
+  remove: 'Remove',
+  addReferenceLine: '+ Add Reference Line',
+  aggregationSum: 'Sum (additive, e.g. energy)',
+  aggregationAvg: 'Average (instantaneous)',
+  aggregationMax: 'Max (e.g. demand)',
+  aggregationMin: 'Min',
+  aggregationCount: 'Count',
+  aggregationTimeWeightedAvg: 'Time-weighted average (event-based duty cycle)',
+};
 
 /**
  * Configuration result from the Line Chart dialog
@@ -101,16 +176,16 @@ export interface LineChartConfigResult extends WidgetConfigResult {
 
         <!-- Data Source Section -->
         <div class="config-section">
-          <h3 class="section-title">Data Source</h3>
+          <h3 class="section-title">{{ texts().dataSource }}</h3>
 
           <div class="form-field">
-            <label>Query <span class="required">*</span></label>
+            <label>{{ texts().queryLabel }} <span class="required">*</span></label>
             <mm-query-selector
               #querySelector
               [(ngModel)]="selectedPersistentQuery"
               (querySelected)="onQuerySelected($event)"
-              placeholder="Select a Query..."
-              hint="Select a stream-data query on the archive you want to chart — a simple one is enough. The widget picks the rollup rung and downsamples itself; the fields below group the rows into series.">
+              [placeholder]="texts().selectQueryPlaceholder"
+              [hint]="texts().queryHint">
             </mm-query-selector>
           </div>
 
@@ -135,22 +210,23 @@ export interface LineChartConfigResult extends WidgetConfigResult {
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="resolutionAware" kendoCheckBox />
-                Resolution-aware archive selection
+                {{ texts().resolutionAware }}
               </label>
             </div>
-            <p class="field-hint">Picks the coarsest rollup that still yields the target point count for the visible time range, then downsamples against it. Each scoped source entity renders as its own line.</p>
+            <p class="field-hint">{{ texts().resolutionAwareHint }}</p>
 
             @if (resolutionAware) {
               <div class="form-field">
-                <label>Aggregation <span class="required">*</span></label>
+                <label>{{ texts().aggregation }} <span class="required">*</span></label>
                 <kendo-dropdownlist
-                  [data]="aggregationOptions"
+                  [data]="aggregationOptions()"
                   [textField]="'label'"
                   [valueField]="'value'"
                   [valuePrimitive]="true"
                   [(ngModel)]="requiredAggregation">
+                  <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                 </kendo-dropdownlist>
-                <p class="field-hint">How the <strong>Value Field</strong> is reduced across buckets. Energy registers are additive → Sum. Never guessed.</p>
+                <p class="field-hint">{{ texts().aggregationHintBefore }} <strong>{{ texts().aggregationHintValueField }}</strong> {{ texts().aggregationHintAfter }}</p>
               </div>
             }
           }
@@ -159,17 +235,17 @@ export interface LineChartConfigResult extends WidgetConfigResult {
         <!-- Field Mapping Section -->
         @if (selectedPersistentQuery && queryColumns.length > 0) {
           <div class="config-section">
-            <h3 class="section-title">Field Mapping</h3>
+            <h3 class="section-title">{{ texts().fieldMapping }}</h3>
 
             <div class="form-field">
-              <label>Category Field (X-Axis) <span class="required">*</span></label>
+              <label>{{ texts().categoryFieldXAxis }} <span class="required">*</span></label>
               <kendo-combobox
                 [data]="queryColumns"
                 [textField]="'attributePath'"
                 [valueField]="'attributePath'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.categoryField"
-                placeholder="Select date/time field...">
+                [placeholder]="texts().selectDateTimeFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -177,11 +253,11 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Date/time field used for the X-axis (e.g., timeRange_from).</p>
+              <p class="field-hint">{{ texts().categoryFieldHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Series Group Field <span class="required">*</span></label>
+              <label>{{ texts().seriesGroupField }} <span class="required">*</span></label>
               <kendo-combobox
                 [data]="nonNumericColumns"
                 [textField]="'attributePath'"
@@ -189,7 +265,7 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                 [valuePrimitive]="true"
                 [(ngModel)]="form.seriesGroupField"
                 (ngModelChange)="onSeriesGroupFieldChange()"
-                placeholder="Select grouping field...">
+                [placeholder]="texts().selectGroupingFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -197,12 +273,12 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Each unique value becomes a separate line (e.g., OBIS code).</p>
+              <p class="field-hint">{{ texts().seriesGroupFieldHint }}</p>
             </div>
 
             @if (form.seriesGroupField) {
               <div class="form-field">
-                <label for="line-chart-excluded-series">Excluded series</label>
+                <label for="line-chart-excluded-series">{{ texts().excludedSeries }}</label>
                 <kendo-multiselect
                   focusableId="line-chart-excluded-series"
                   data-chart-option="excludedSeriesGroupValues"
@@ -212,27 +288,27 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                   (filterChange)="seriesGroupValueFilter = $event"
                   [loading]="isLoadingSeriesGroupValues"
                   [(ngModel)]="excludedSeriesGroupValues"
-                  placeholder="No series excluded - pick or type a value">
+                  [placeholder]="texts().excludedSeriesPlaceholder">
                 </kendo-multiselect>
                 @if (seriesGroupValuesFailed) {
-                  <p class="field-hint" data-hint="series-group-values-failed">Could not load the values of {{ form.seriesGroupField }} - type a value and press Enter.</p>
+                  <p class="field-hint" data-hint="series-group-values-failed">{{ fmt(texts().seriesGroupValuesFailed, { field: form.seriesGroupField }) }}</p>
                 } @else if (seriesGroupValuesIncomplete; as incomplete) {
-                  <p class="field-hint" data-hint="series-group-values-incomplete">Only {{ incomplete.read }} of {{ incomplete.total }} source entities were read, so the list may miss values of {{ form.seriesGroupField }} - type a missing value and press Enter.</p>
+                  <p class="field-hint" data-hint="series-group-values-incomplete">{{ fmt(texts().seriesGroupValuesIncomplete, { read: incomplete.read, total: incomplete.total, field: form.seriesGroupField }) }}</p>
                 } @else {
-                  <p class="field-hint">Values of {{ form.seriesGroupField }} whose line is left out. Exact match on the stored value.</p>
+                  <p class="field-hint">{{ fmt(texts().excludedSeriesHint, { field: form.seriesGroupField }) }}</p>
                 }
               </div>
             }
 
             <div class="form-field">
-              <label>Value Field (Y-Axis) <span class="required">*</span></label>
+              <label>{{ texts().valueFieldYAxis }} <span class="required">*</span></label>
               <kendo-combobox
                 [data]="numericColumns"
                 [textField]="'attributePath'"
                 [valueField]="'attributePath'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.valueField"
-                placeholder="Select value field...">
+                [placeholder]="texts().selectValueFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -240,11 +316,11 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Numeric field for Y-axis values (e.g., sum).</p>
+              <p class="field-hint">{{ texts().valueFieldHint }}</p>
             </div>
 
             <div class="form-field">
-              <label>Unit Field</label>
+              <label>{{ texts().unitField }}</label>
               <kendo-combobox
                 [data]="nonNumericColumns"
                 [textField]="'attributePath'"
@@ -252,7 +328,7 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                 [valuePrimitive]="true"
                 [(ngModel)]="form.unitField"
                 [clearButton]="true"
-                placeholder="Select unit field (optional)...">
+                [placeholder]="texts().selectUnitFieldPlaceholder">
                 <ng-template kendoComboBoxItemTemplate let-dataItem>
                   <div class="column-item">
                     <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -260,22 +336,22 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                   </div>
                 </ng-template>
               </kendo-combobox>
-              <p class="field-hint">Optional unit field (e.g., kWh, m3). Creates separate Y-axes per unit.</p>
+              <p class="field-hint">{{ texts().unitFieldHint }}</p>
             </div>
           </div>
         }
 
         <!-- Series names (AB#7235) -->
         <div class="config-section" data-line-series-labels>
-          <h3 class="section-title">Series Names</h3>
+          <h3 class="section-title">{{ texts().seriesNames }}</h3>
           <mm-value-labels-editor [(rows)]="seriesLabelRows" subject="series"></mm-value-labels-editor>
         </div>
 
         <!-- Series Section (AB#7951): query series from other stream-data queries on one time grid -->
         @if (selectedQueryFamily === 'streamData') {
           <div class="config-section">
-            <h3 class="section-title">Series</h3>
-            <p class="section-hint">The primary query's series come first, then the series below in this order (in a stacked area chart: bottom to top). All series share one time axis; each query can follow its own entity selector.</p>
+            <h3 class="section-title">{{ texts().series }}</h3>
+            <p class="section-hint">{{ texts().seriesHint }}</p>
             <mm-line-chart-series-editor
               [series]="additionalSeries"
               [selectors]="availableEntitySelectors"
@@ -291,8 +367,8 @@ export interface LineChartConfigResult extends WidgetConfigResult {
         <!-- Filters Section -->
         @if (selectedPersistentQuery?.queryCkTypeId) {
           <div class="config-section">
-            <h3 class="section-title">Filters</h3>
-            <p class="section-hint">Define filters to narrow down the data.</p>
+            <h3 class="section-title">{{ texts().filters }}</h3>
+            <p class="section-hint">{{ texts().filtersHint }}</p>
             <mm-field-filter-editor
               [ckTypeId]="selectedPersistentQuery?.queryCkTypeId ?? undefined"
               [filters]="filters"
@@ -305,10 +381,10 @@ export interface LineChartConfigResult extends WidgetConfigResult {
 
         <!-- Chart Options Section -->
         <div class="config-section">
-          <h3 class="section-title">Chart Options</h3>
+          <h3 class="section-title">{{ texts().chartOptions }}</h3>
 
           <div class="form-field">
-            <label>Chart Type</label>
+            <label>{{ texts().chartType }}</label>
             <div class="chart-type-grid">
               <label class="radio-label">
                 <input type="radio"
@@ -316,7 +392,7 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                        value="line"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Line</span>
+                <span>{{ texts().chartTypeLine }}</span>
               </label>
               <label class="radio-label">
                 <input type="radio"
@@ -324,7 +400,7 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                        value="area"
                        [(ngModel)]="form.chartType"
                        kendoRadioButton />
-                <span>Area</span>
+                <span>{{ texts().chartTypeArea }}</span>
               </label>
             </div>
           </div>
@@ -333,15 +409,15 @@ export interface LineChartConfigResult extends WidgetConfigResult {
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.stacked" kendoCheckBox />
-                Stacked
+                {{ texts().stacked }}
               </label>
             </div>
-            <p class="field-hint">Series stack in their order; a bucket without data stays a gap.</p>
+            <p class="field-hint">{{ texts().stackedHint }}</p>
           }
 
           @if (selectedQueryFamily === 'streamData') {
             <div class="form-field">
-              <label for="line-chart-bucket-size">Bucket size</label>
+              <label for="line-chart-bucket-size">{{ texts().bucketSize }}</label>
               <kendo-dropdownlist
                 id="line-chart-bucket-size"
                 data-chart-option="bucketMinutes"
@@ -350,71 +426,73 @@ export interface LineChartConfigResult extends WidgetConfigResult {
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.bucketMinutes">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
             </div>
-            <p class="field-hint">Automatic follows the chart width. A fixed size gives one point per bucket of the time range, aligned on the board's time zone (a day of 15 minutes has 96 points).</p>
+            <p class="field-hint">{{ texts().bucketSizeHint }}</p>
           }
 
           <div class="form-row">
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.showLegend" kendoCheckBox />
-                Show Legend
+                {{ texts().showLegend }}
               </label>
             </div>
 
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.showMarkers" kendoCheckBox />
-                Show Markers
+                {{ texts().showMarkers }}
               </label>
             </div>
 
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.showDataBadge" kendoCheckBox />
-                Show data badge
+                {{ texts().showDataBadge }}
               </label>
             </div>
           </div>
 
           @if (form.showLegend) {
             <div class="form-field">
-              <label>Legend Position</label>
+              <label>{{ texts().legendPosition }}</label>
               <kendo-dropdownlist
-                [data]="legendPositions"
+                [data]="legendPositions()"
                 [textField]="'label'"
                 [valueField]="'value'"
                 [valuePrimitive]="true"
                 [(ngModel)]="form.legendPosition">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
               </kendo-dropdownlist>
             </div>
           }
         </div>
 
         <div class="form-section">
-          <h4>Reference Lines</h4>
-          <p class="section-hint">Add horizontal threshold lines to the chart.</p>
+          <h4>{{ texts().referenceLines }}</h4>
+          <p class="section-hint">{{ texts().referenceLinesHint }}</p>
           @for (refLine of form.referenceLines; track $index) {
             <div class="reference-line-row">
-              <kendo-numerictextbox [(ngModel)]="refLine.value" [format]="'n0'" [placeholder]="'Value'" [spinners]="false" style="width: 100px;"></kendo-numerictextbox>
-              <kendo-textbox [(ngModel)]="refLine.label" [placeholder]="'Label (e.g. Limit)'" style="flex: 1;"></kendo-textbox>
-              <kendo-textbox [(ngModel)]="refLine.color" [placeholder]="'Color (#ef4444)'" style="width: 110px;"></kendo-textbox>
-              <button kendoButton fillMode="flat" (click)="removeReferenceLine($index)">Remove</button>
+              <kendo-numerictextbox [(ngModel)]="refLine.value" [format]="'n0'" [placeholder]="texts().referenceValue" [spinners]="false" style="width: 100px;"></kendo-numerictextbox>
+              <kendo-textbox [(ngModel)]="refLine.label" [placeholder]="texts().referenceLabel" style="flex: 1;"></kendo-textbox>
+              <kendo-textbox [(ngModel)]="refLine.color" [placeholder]="texts().referenceColor" style="width: 110px;"></kendo-textbox>
+              <button kendoButton fillMode="flat" (click)="removeReferenceLine($index)">{{ texts().remove }}</button>
             </div>
           }
-          <button kendoButton fillMode="flat" (click)="addReferenceLine()">+ Add Reference Line</button>
+          <button kendoButton fillMode="flat" (click)="addReferenceLine()">{{ texts().addReferenceLine }}</button>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -559,6 +637,19 @@ export class LineChartConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
   private readonly expressionEvaluator = inject(ExpressionEvaluatorService);
 
+  /** Texts in the host's language (English without a host translation). */
+  protected readonly texts: Signal<typeof DEFAULT_LINE_CHART_CONFIG_MESSAGES>;
+
+  constructor() {
+    // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
+    this.texts = injectMeshBoardTexts(LINE_CHART_CONFIG_I18N_AREA, DEFAULT_LINE_CHART_CONFIG_MESSAGES);
+  }
+
+  /** Fills the `{name}` placeholders of a text (template helper). */
+  protected fmt(text: string, values: Record<string, string | number>): string {
+    return formatMeshBoardMessage(text, values);
+  }
+
   @ViewChild('querySelector') querySelector?: QuerySelectorComponent;
 
   // Initial values for editing
@@ -593,9 +684,10 @@ export class LineChartConfigDialogComponent implements OnInit {
 
   /** Options of the bucket size dropdown (AB#8046): automatic (`null`) plus the fixed sizes. */
   get bucketSizeOptions(): { value: number | null; label: string }[] {
+    const t = this.texts();
     return [
-      { value: null, label: 'Automatic (chart width)' },
-      ...LINE_CHART_BUCKET_MINUTES.map(m => ({ value: m, label: m === 60 ? '1 hour' : `${m} min` }))
+      { value: null, label: t.bucketAutomatic },
+      ...LINE_CHART_BUCKET_MINUTES.map(m => ({ value: m, label: m === 60 ? t.bucketOneHour : formatMeshBoardMessage(t.bucketMinutes, { minutes: m }) }))
     ];
   }
 
@@ -645,14 +737,17 @@ export class LineChartConfigDialogComponent implements OnInit {
   requiredAggregation: SeriesAggregationFunction = 'SUM';
 
   /** Aggregation options for the resolution-aware reducer dropdown. */
-  readonly aggregationOptions: { value: SeriesAggregationFunction; label: string }[] = [
-    { value: 'SUM', label: 'Sum (additive, e.g. energy)' },
-    { value: 'AVG', label: 'Average (instantaneous)' },
-    { value: 'MAX', label: 'Max (e.g. demand)' },
-    { value: 'MIN', label: 'Min' },
-    { value: 'COUNT', label: 'Count' },
-    { value: 'TIME_WEIGHTED_AVG', label: 'Time-weighted average (event-based duty cycle)' }
-  ];
+  readonly aggregationOptions = computed<{ value: SeriesAggregationFunction; label: string }[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'SUM', label: t.aggregationSum },
+      { value: 'AVG', label: t.aggregationAvg },
+      { value: 'MAX', label: t.aggregationMax },
+      { value: 'MIN', label: t.aggregationMin },
+      { value: 'COUNT', label: t.aggregationCount },
+      { value: 'TIME_WEIGHTED_AVG', label: t.aggregationTimeWeightedAvg }
+    ];
+  });
 
   /** Entity selectors available on the current MeshBoard (for the scope picker). */
   get availableEntitySelectors(): EntitySelectorConfig[] {
@@ -669,12 +764,15 @@ export class LineChartConfigDialogComponent implements OnInit {
   filterVariables: FilterVariable[] = [];
 
   // Legend position options
-  legendPositions = [
-    { value: 'top', label: 'Top' },
-    { value: 'bottom', label: 'Bottom' },
-    { value: 'left', label: 'Left' },
-    { value: 'right', label: 'Right' }
-  ];
+  readonly legendPositions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'top', label: t.legendTop },
+      { value: 'bottom', label: t.legendBottom },
+      { value: 'left', label: t.legendLeft },
+      { value: 'right', label: t.legendRight }
+    ];
+  });
 
   // Form
   form = {
@@ -870,6 +968,7 @@ export class LineChartConfigDialogComponent implements OnInit {
       let incomplete: { read: number; total: number } | null = null;
       if (family === 'streamData') {
         const ckTypeId = (await this.queryExecutor.fetchQueryArchive(query.rtId))?.ckTypeId;
+        // i18n-raw-ok: internal error, only logged (the hint shows the translated failure text)
         if (!ckTypeId) throw new Error('The query archive has no CK type.');
         const read = await this.queryExecutor.fetchEntityGroupsWithInfo(ckTypeId, field);
         values = [...read.groups.keys()].sort();

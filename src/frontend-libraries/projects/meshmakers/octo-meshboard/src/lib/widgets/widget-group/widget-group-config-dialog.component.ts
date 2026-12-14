@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, signal, computed, Signal, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -26,6 +26,67 @@ import { LoadingOverlayComponent } from '../../components/loading-overlay/loadin
 import { KPI_MAX_DECIMAL_PLACES, normalizeKpiDecimalPlaces } from '../../utils/kpi-decimal-places';
 import { columnProbeWindow } from '../../utils/column-probe-window';
 import { localizedItemTexts } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+
+/** Translation area of the widget group configuration dialog: keys `MM.OCTO_MESHBOARD.WIDGET_GROUP_CONFIG.<member>`. */
+export const WIDGET_GROUP_CONFIG_I18N_AREA = 'WIDGET_GROUP_CONFIG';
+/** English defaults of the widget group configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_WIDGET_GROUP_CONFIG_MESSAGES = {
+  dataSourceSection: 'Data Source',
+  sourceType: 'Source Type',
+  sourceQuery: 'Query',
+  sourceRuntimeEntities: 'Runtime Entities',
+  query: 'Query',
+  queryPlaceholder: 'Select a Query...',
+  queryHint: 'The query results will be used to render child widgets.',
+  runtimeEntities: 'Runtime Entities',
+  runtimeEntitiesPlaceholder: 'Select Runtime Entities...',
+  runtimeEntitiesDialogTitle: 'Select Runtime Entities',
+  runtimeEntitiesHint: 'Entities of this type will be used to render child widgets.',
+  filters: 'Filters',
+  maxItems: 'Max Items',
+  maxItemsHint: 'Maximum number of child widgets to render (1-100).',
+  childWidgetSection: 'Child Widget',
+  widgetType: 'Widget Type',
+  widgetTypeKpi: 'KPI',
+  widgetTypeGauge: 'Gauge',
+  widgetTypeEntityCard: 'Entity Card',
+  titleTemplate: 'Title Template',
+  titleTemplatePlaceholder: 'e.g., $rtWellKnownName Status',
+  titleTemplateHint: 'Use $rtWellKnownName, $rtId, or $attributeName for dynamic values.',
+  valueAttribute: 'Value Attribute',
+  valueAttributePlaceholder: 'Select value attribute...',
+  loadingAttributes: 'Loading attributes...',
+  attributePathPlaceholder: 'Enter attribute path...',
+  valueAttributeHint: 'The attribute to display as the widget value.',
+  gaugeType: 'Gauge Type',
+  gaugeTypeArc: 'Arc',
+  gaugeTypeCircular: 'Circular',
+  gaugeTypeLinear: 'Linear',
+  gaugeTypeRadial: 'Radial',
+  min: 'Min',
+  max: 'Max',
+  prefix: 'Prefix',
+  prefixPlaceholder: 'e.g., $',
+  suffix: 'Suffix',
+  suffixPlaceholder: 'e.g., %',
+  decimalPlaces: 'Decimal Places',
+  decimalPlacesPlaceholder: 'Automatic',
+  decimalPlacesHint: 'Fixed number of decimal places for numeric values (0-3). Leave empty for automatic (two for a fractional value, none for a whole number).',
+  layoutSection: 'Layout',
+  layoutType: 'Layout Type',
+  layoutGrid: 'Grid',
+  layoutHorizontal: 'Horizontal',
+  layoutVertical: 'Vertical',
+  gridColumns: 'Grid Columns',
+  gap: 'Gap (px)',
+  minChildWidth: 'Min Child Width (px)',
+  emptyMessage: 'Empty Message',
+  emptyMessagePlaceholder: 'No data available',
+  emptyMessageHint: 'Message shown when no items are returned.',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 /**
  * Data source type selection
@@ -85,25 +146,25 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
         <!-- TAB 1: Data Source -->
         <!-- ============================================================ -->
         <div class="form-section">
-          <h4>Data Source</h4>
+          <h4>{{ texts().dataSourceSection }}</h4>
 
           <!-- Data Source Mode Selection -->
           <div class="form-field">
-            <label>Source Type</label>
+            <label>{{ texts().sourceType }}</label>
             <div class="mode-toggle">
               <button
                 kendoButton
                 [fillMode]="dataSourceMode === 'persistentQuery' ? 'solid' : 'outline'"
                 [themeColor]="dataSourceMode === 'persistentQuery' ? 'primary' : 'base'"
                 (click)="onDataSourceModeChange('persistentQuery')">
-                Query
+                {{ texts().sourceQuery }}
               </button>
               <button
                 kendoButton
                 [fillMode]="dataSourceMode === 'ckType' ? 'solid' : 'outline'"
                 [themeColor]="dataSourceMode === 'ckType' ? 'primary' : 'base'"
                 (click)="onDataSourceModeChange('ckType')">
-                Runtime Entities
+                {{ texts().sourceRuntimeEntities }}
               </button>
             </div>
           </div>
@@ -111,13 +172,13 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
           <!-- Query Selection -->
           @if (dataSourceMode === 'persistentQuery') {
             <div class="form-field">
-              <label>Query <span class="required">*</span></label>
+              <label>{{ texts().query }} <span class="required">*</span></label>
               <mm-query-selector
                 #querySelector
                 [(ngModel)]="selectedPersistentQuery"
                 (querySelected)="onQuerySelected($event)"
-                placeholder="Select a Query..."
-                hint="The query results will be used to render child widgets.">
+                [placeholder]="texts().queryPlaceholder"
+                [hint]="texts().queryHint">
               </mm-query-selector>
             </div>
           }
@@ -125,22 +186,22 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
           <!-- Runtime Entities Selection -->
           @if (dataSourceMode === 'ckType') {
             <div class="form-field">
-              <label>Runtime Entities <span class="required">*</span></label>
+              <label>{{ texts().runtimeEntities }} <span class="required">*</span></label>
               <mm-ck-type-selector-input
-                placeholder="Select Runtime Entities..."
+                [placeholder]="texts().runtimeEntitiesPlaceholder"
                 [minSearchLength]="2"
-                dialogTitle="Select Runtime Entities"
+                [dialogTitle]="texts().runtimeEntitiesDialogTitle"
                 [ngModel]="selectedCkType"
                 (ckTypeSelected)="onCkTypeSelected($event)"
                 (ckTypeCleared)="onCkTypeCleared()">
               </mm-ck-type-selector-input>
-              <p class="field-hint">Entities of this type will be used to render child widgets.</p>
+              <p class="field-hint">{{ texts().runtimeEntitiesHint }}</p>
             </div>
 
             <!-- Filters for CK Type mode -->
             @if (selectedCkType?.rtCkTypeId) {
               <div class="form-field">
-                <label>Filters</label>
+                <label>{{ texts().filters }}</label>
                 <mm-field-filter-editor
                   [ckTypeId]="$safeNavigationMigration(selectedCkType?.rtCkTypeId)"
                   [filters]="filters"
@@ -154,7 +215,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
 
           <!-- Max Items -->
           <div class="form-field">
-            <label>Max Items</label>
+            <label>{{ texts().maxItems }}</label>
             <kendo-numerictextbox
               [(ngModel)]="form.maxItems"
               [min]="1"
@@ -163,7 +224,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
               [decimals]="0"
               format="n0">
             </kendo-numerictextbox>
-            <p class="field-hint">Maximum number of child widgets to render (1-100).</p>
+            <p class="field-hint">{{ texts().maxItemsHint }}</p>
           </div>
         </div>
 
@@ -171,36 +232,37 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
         <!-- TAB 2: Child Widget Template -->
         <!-- ============================================================ -->
         <div class="form-section">
-          <h4>Child Widget</h4>
+          <h4>{{ texts().childWidgetSection }}</h4>
 
           <!-- Widget Type Selection -->
           <div class="form-field">
-            <label>Widget Type <span class="required">*</span></label>
+            <label>{{ texts().widgetType }} <span class="required">*</span></label>
             <kendo-dropdownlist
-              [data]="childWidgetTypeOptions"
+              [data]="childWidgetTypeOptions()"
               textField="label"
               valueField="value"
               [valuePrimitive]="true"
               [(ngModel)]="form.childWidgetType">
+              <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
             </kendo-dropdownlist>
           </div>
 
           <!-- Title Template -->
           <div class="form-field">
-            <label>Title Template</label>
+            <label>{{ texts().titleTemplate }}</label>
             <kendo-textbox
               [(ngModel)]="form.titleTemplate"
-              placeholder="e.g., $rtWellKnownName Status">
+              [placeholder]="texts().titleTemplatePlaceholder">
             </kendo-textbox>
             <p class="field-hint">
-              Use $rtWellKnownName, $rtId, or $attributeName for dynamic values.
+              {{ texts().titleTemplateHint }}
             </p>
           </div>
 
           <!-- Value Attribute (for KPI/Gauge) -->
           @if (form.childWidgetType === 'kpi' || form.childWidgetType === 'gauge') {
             <div class="form-field">
-              <label>Value Attribute <span class="required">*</span></label>
+              <label>{{ texts().valueAttribute }} <span class="required">*</span></label>
               @if (!isLoadingColumns && availableColumns.length > 0) {
                 <kendo-combobox
                   [data]="filteredColumns()"
@@ -211,7 +273,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
                   [(ngModel)]="form.valueAttribute"
                   [filterable]="true"
                   (filterChange)="onColumnFilter($event)"
-                  placeholder="Select value attribute...">
+                  [placeholder]="texts().valueAttributePlaceholder">
                   <ng-template kendoComboBoxItemTemplate let-dataItem>
                     <div class="column-item">
                       <span class="column-path">{{ dataItem.attributePath }}</span>
@@ -220,14 +282,14 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
                   </ng-template>
                 </kendo-combobox>
               } @else if (isLoadingColumns) {
-                <kendo-textbox [disabled]="true" placeholder="Loading attributes..."></kendo-textbox>
+                <kendo-textbox [disabled]="true" [placeholder]="texts().loadingAttributes"></kendo-textbox>
               } @else {
                 <kendo-textbox
                   [(ngModel)]="form.valueAttribute"
-                  placeholder="Enter attribute path...">
+                  [placeholder]="texts().attributePathPlaceholder">
                 </kendo-textbox>
               }
-              <p class="field-hint">The attribute to display as the widget value.</p>
+              <p class="field-hint">{{ texts().valueAttributeHint }}</p>
             </div>
           }
 
@@ -235,17 +297,18 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
           @if (form.childWidgetType === 'gauge') {
             <div class="form-row">
               <div class="form-field flex-1">
-                <label>Gauge Type</label>
+                <label>{{ texts().gaugeType }}</label>
                 <kendo-dropdownlist
-                  [data]="gaugeTypeOptions"
+                  [data]="gaugeTypeOptions()"
                   textField="label"
                   valueField="value"
                   [valuePrimitive]="true"
                   [(ngModel)]="form.gaugeType">
+                  <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                 </kendo-dropdownlist>
               </div>
               <div class="form-field flex-1">
-                <label>Min</label>
+                <label>{{ texts().min }}</label>
                 <kendo-numerictextbox
                   [(ngModel)]="form.gaugeMin"
                   [decimals]="0"
@@ -253,7 +316,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
                 </kendo-numerictextbox>
               </div>
               <div class="form-field flex-1">
-                <label>Max</label>
+                <label>{{ texts().max }}</label>
                 <kendo-numerictextbox
                   [(ngModel)]="form.gaugeMax"
                   [decimals]="0"
@@ -267,22 +330,22 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
           @if (form.childWidgetType === 'kpi') {
             <div class="form-row">
               <div class="form-field flex-1">
-                <label>Prefix</label>
+                <label>{{ texts().prefix }}</label>
                 <kendo-textbox
                   [(ngModel)]="form.prefix"
-                  placeholder="e.g., $">
+                  [placeholder]="texts().prefixPlaceholder">
                 </kendo-textbox>
               </div>
               <div class="form-field flex-1">
-                <label>Suffix</label>
+                <label>{{ texts().suffix }}</label>
                 <kendo-textbox
                   [(ngModel)]="form.suffix"
-                  placeholder="e.g., %">
+                  [placeholder]="texts().suffixPlaceholder">
                 </kendo-textbox>
               </div>
             </div>
             <div class="form-field">
-              <label>Decimal Places</label>
+              <label>{{ texts().decimalPlaces }}</label>
               <kendo-numerictextbox
                 [(ngModel)]="form.decimalPlaces"
                 [min]="0"
@@ -290,9 +353,9 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
                 [step]="1"
                 [decimals]="0"
                 format="n0"
-                placeholder="Automatic">
+                [placeholder]="texts().decimalPlacesPlaceholder">
               </kendo-numerictextbox>
-              <p class="field-hint">Fixed number of decimal places for numeric values (0-3). Leave empty for automatic (two for a fractional value, none for a whole number).</p>
+              <p class="field-hint">{{ texts().decimalPlacesHint }}</p>
             </div>
           }
         </div>
@@ -301,32 +364,32 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
         <!-- TAB 3: Layout Options -->
         <!-- ============================================================ -->
         <div class="form-section">
-          <h4>Layout</h4>
+          <h4>{{ texts().layoutSection }}</h4>
 
           <!-- Layout Type -->
           <div class="form-field">
-            <label>Layout Type</label>
+            <label>{{ texts().layoutType }}</label>
             <div class="mode-toggle">
               <button
                 kendoButton
                 [fillMode]="form.layout === 'grid' ? 'solid' : 'outline'"
                 [themeColor]="form.layout === 'grid' ? 'primary' : 'base'"
                 (click)="form.layout = 'grid'">
-                Grid
+                {{ texts().layoutGrid }}
               </button>
               <button
                 kendoButton
                 [fillMode]="form.layout === 'horizontal' ? 'solid' : 'outline'"
                 [themeColor]="form.layout === 'horizontal' ? 'primary' : 'base'"
                 (click)="form.layout = 'horizontal'">
-                Horizontal
+                {{ texts().layoutHorizontal }}
               </button>
               <button
                 kendoButton
                 [fillMode]="form.layout === 'vertical' ? 'solid' : 'outline'"
                 [themeColor]="form.layout === 'vertical' ? 'primary' : 'base'"
                 (click)="form.layout = 'vertical'">
-                Vertical
+                {{ texts().layoutVertical }}
               </button>
             </div>
           </div>
@@ -334,7 +397,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
           @if (form.layout === 'grid') {
             <div class="form-row">
               <div class="form-field flex-1">
-                <label>Grid Columns</label>
+                <label>{{ texts().gridColumns }}</label>
                 <kendo-numerictextbox
                   [(ngModel)]="form.gridColumns"
                   [min]="1"
@@ -345,7 +408,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
                 </kendo-numerictextbox>
               </div>
               <div class="form-field flex-1">
-                <label>Gap (px)</label>
+                <label>{{ texts().gap }}</label>
                 <kendo-numerictextbox
                   [(ngModel)]="form.gap"
                   [min]="0"
@@ -361,7 +424,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
           @if (form.layout === 'horizontal') {
             <div class="form-row">
               <div class="form-field flex-1">
-                <label>Min Child Width (px)</label>
+                <label>{{ texts().minChildWidth }}</label>
                 <kendo-numerictextbox
                   [(ngModel)]="form.minChildWidth"
                   [min]="50"
@@ -372,7 +435,7 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
                 </kendo-numerictextbox>
               </div>
               <div class="form-field flex-1">
-                <label>Gap (px)</label>
+                <label>{{ texts().gap }}</label>
                 <kendo-numerictextbox
                   [(ngModel)]="form.gap"
                   [min]="0"
@@ -387,24 +450,24 @@ export interface WidgetGroupConfigResult extends WidgetConfigResult {
 
           <!-- Empty Message -->
           <div class="form-field">
-            <label>Empty Message</label>
+            <label>{{ texts().emptyMessage }}</label>
             <kendo-textbox
               [(ngModel)]="form.emptyMessage"
-              placeholder="No data available">
+              [placeholder]="texts().emptyMessagePlaceholder">
             </kendo-textbox>
-            <p class="field-hint">Message shown when no items are returned.</p>
+            <p class="field-hint">{{ texts().emptyMessageHint }}</p>
           </div>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -526,6 +589,13 @@ export class WidgetGroupConfigDialogComponent implements OnInit {
   private readonly meshBoardStateService = inject(MeshBoardStateService);
   private readonly windowRef = inject(WindowRef);
 
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_WIDGET_GROUP_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(WIDGET_GROUP_CONFIG_I18N_AREA, DEFAULT_WIDGET_GROUP_CONFIG_MESSAGES);
+  }
+
   @ViewChild('querySelector') querySelector?: QuerySelectorComponent;
 
   // Initial values for editing
@@ -587,18 +657,24 @@ export class WidgetGroupConfigDialogComponent implements OnInit {
   };
 
   // Options
-  childWidgetTypeOptions = [
-    { value: 'kpi' as GroupChildWidgetType, label: 'KPI' },
-    { value: 'gauge' as GroupChildWidgetType, label: 'Gauge' },
-    { value: 'entityCard' as GroupChildWidgetType, label: 'Entity Card' }
-  ];
+  readonly childWidgetTypeOptions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'kpi' as GroupChildWidgetType, label: t.widgetTypeKpi },
+      { value: 'gauge' as GroupChildWidgetType, label: t.widgetTypeGauge },
+      { value: 'entityCard' as GroupChildWidgetType, label: t.widgetTypeEntityCard }
+    ];
+  });
 
-  gaugeTypeOptions = [
-    { value: 'arc' as GaugeType, label: 'Arc' },
-    { value: 'circular' as GaugeType, label: 'Circular' },
-    { value: 'linear' as GaugeType, label: 'Linear' },
-    { value: 'radial' as GaugeType, label: 'Radial' }
-  ];
+  readonly gaugeTypeOptions = computed(() => {
+    const t = this.texts();
+    return [
+      { value: 'arc' as GaugeType, label: t.gaugeTypeArc },
+      { value: 'circular' as GaugeType, label: t.gaugeTypeCircular },
+      { value: 'linear' as GaugeType, label: t.gaugeTypeLinear },
+      { value: 'radial' as GaugeType, label: t.gaugeTypeRadial }
+    ];
+  });
 
   /**
    * Computed: Filtered columns based on search

@@ -1,7 +1,7 @@
 <div class="meshboard-manager-dialog">
   <!-- Header with Create/Import Buttons -->
   <div class="dialog-header">
-    <p class="dialog-description">Manage your MeshBoards</p>
+    <p class="dialog-description">{{ texts().description }}</p>
     <div class="header-actions">
       @if (canExport) {
         <button
@@ -10,7 +10,7 @@
           (click)="triggerImport()"
           [disabled]="isCreating() || isLoading() || isImporting()"
           fillMode="outline">
-          Import
+          {{ texts().importAction }}
         </button>
       }
       <button
@@ -19,7 +19,7 @@
         (click)="startCreate()"
         [disabled]="isCreating() || isLoading()"
         themeColor="primary">
-        New MeshBoard
+        {{ texts().newMeshBoard }}
       </button>
     </div>
   </div>
@@ -27,16 +27,16 @@
   <!-- Create New MeshBoard Form -->
   @if (isCreating()) {
     <div class="create-form">
-      <h4 class="form-title">Create New MeshBoard</h4>
+      <h4 class="form-title">{{ texts().createTitle }}</h4>
       <div class="form-fields">
         <kendo-textbox
           [(ngModel)]="newName"
-          placeholder="MeshBoard name"
+          [placeholder]="texts().namePlaceholder"
           [disabled]="isLoading()">
         </kendo-textbox>
         <kendo-textarea
           [(ngModel)]="newDescription"
-          placeholder="Description (optional)"
+          [placeholder]="texts().descriptionPlaceholder"
           [rows]="2"
           [disabled]="isLoading()">
         </kendo-textarea>
@@ -49,7 +49,7 @@
           [disabled]="isLoading()"
           fillMode="flat"
           size="small">
-          Cancel
+          {{ texts().cancel }}
         </button>
         <button
           kendoButton
@@ -58,7 +58,7 @@
           [disabled]="newName().trim().length === 0 || isLoading()"
           themeColor="primary"
           size="small">
-          Create
+          {{ texts().create }}
         </button>
       </div>
     </div>
@@ -68,7 +68,7 @@
   <div class="meshboards-list">
     @if (isLoading()) {
       <div class="loading-state">
-        <span class="k-loading-text">Loading...</span>
+        <span class="k-loading-text">{{ texts().loading }}</span>
       </div>
     } @else if (hasMeshBoards()) {
       @for (item of meshBoards(); track item.rtId) {
@@ -85,16 +85,16 @@
                 </div>
                 <div class="item-info">
                   <h4 class="item-name">
-                    {{ item.name }}
+                    {{ shownName(item) }}
                     @if (isActive(item)) {
-                      <span class="active-badge">Active</span>
+                      <span class="active-badge">{{ texts().activeBadge }}</span>
                     }
                     @if (isPinned(item)) {
-                      <span class="pinned-badge" title="Shown on Home">Pinned</span>
+                      <span class="pinned-badge" [title]="texts().pinnedTooltip">{{ texts().pinnedBadge }}</span>
                     }
                   </h4>
                   @if (getDisplayDescription(item)) {
-                    <p class="item-description">{{ getDisplayDescription(item) }}</p>
+                    <p class="item-description">{{ shownDescription(item) }}</p>
                   }
                 </div>
                 <div class="item-actions">
@@ -106,8 +106,8 @@
                     [disabled]="isLoading() || isPinning()"
                     fillMode="flat"
                     size="small"
-                    [title]="isPinned(item) ? 'Remove from Home' : 'Pin to Home'"
-                    [attr.aria-label]="(isPinned(item) ? 'Remove from Home ' : 'Pin to Home ') + item.name">
+                    [title]="isPinned(item) ? texts().removeFromHome : texts().pinToHome"
+                    [attr.aria-label]="withName(isPinned(item) ? texts().removeFromHomeAria : texts().pinToHomeAria, shownName(item))">
                   </button>
                   @if (canExport) {
                     <button
@@ -117,8 +117,8 @@
                       [disabled]="isLoading() || isExporting()"
                       fillMode="flat"
                       size="small"
-                      title="Export"
-                      [attr.aria-label]="'Export ' + item.name">
+                      [title]="texts().exportAction"
+                      [attr.aria-label]="withName(texts().exportAria, shownName(item))">
                     </button>
                   }
                   <button
@@ -128,8 +128,8 @@
                     [disabled]="isLoading() || isDuplicating()"
                     fillMode="flat"
                     size="small"
-                    title="Duplicate"
-                    [attr.aria-label]="'Duplicate ' + item.name">
+                    [title]="texts().duplicate"
+                    [attr.aria-label]="withName(texts().duplicateAria, shownName(item))">
                   </button>
                   <button
                     kendoButton
@@ -138,8 +138,8 @@
                     [disabled]="isLoading()"
                     fillMode="flat"
                     size="small"
-                    title="Edit"
-                    [attr.aria-label]="'Edit ' + item.name">
+                    [title]="texts().edit"
+                    [attr.aria-label]="withName(texts().editAria, shownName(item))">
                   </button>
                   <button
                     kendoButton
@@ -149,8 +149,8 @@
                     fillMode="flat"
                     size="small"
                     themeColor="error"
-                    title="Delete MeshBoard"
-                    [attr.aria-label]="'Delete MeshBoard ' + item.name">
+                    [title]="texts().deleteMeshBoard"
+                    [attr.aria-label]="withName(texts().deleteAria, shownName(item))">
                   </button>
                 </div>
               </div>
@@ -160,12 +160,12 @@
                 <div class="edit-fields">
                   <kendo-textbox
                     [(ngModel)]="editingName"
-                    placeholder="MeshBoard name"
+                    [placeholder]="texts().namePlaceholder"
                     [disabled]="isLoading()">
                   </kendo-textbox>
                   <kendo-textarea
                     [(ngModel)]="editingDescription"
-                    placeholder="Description (optional)"
+                    [placeholder]="texts().descriptionPlaceholder"
                     [rows]="2"
                     [disabled]="isLoading()">
                   </kendo-textarea>
@@ -178,7 +178,7 @@
                     [disabled]="isLoading()"
                     fillMode="flat"
                     size="small">
-                    Cancel
+                    {{ texts().cancel }}
                   </button>
                   <button
                     kendoButton
@@ -187,7 +187,7 @@
                     [disabled]="editingName().trim().length === 0 || isLoading()"
                     themeColor="primary"
                     size="small">
-                    Save
+                    {{ texts().save }}
                   </button>
                 </div>
               </div>
@@ -197,8 +197,8 @@
     } @else {
       <div class="empty-state">
         <kendo-svg-icon [icon]="gridLayoutIcon" size="xlarge"></kendo-svg-icon>
-        <h3>No MeshBoards</h3>
-        <p>Create your first MeshBoard to get started.</p>
+        <h3>{{ texts().emptyTitle }}</h3>
+        <p>{{ texts().emptyText }}</p>
       </div>
     }
   </div>
@@ -206,7 +206,7 @@
   <!-- Dialog Actions -->
   <div class="dialog-actions mm-dialog-actions">
     <button kendoButton (click)="close()" fillMode="flat">
-      Close
+      {{ texts().close }}
     </button>
   </div>
 </div>

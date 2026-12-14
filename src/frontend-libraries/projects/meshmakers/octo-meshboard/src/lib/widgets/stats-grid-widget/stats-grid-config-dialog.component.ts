@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -11,6 +11,48 @@ import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { PersistentQueryCellEditorComponent } from '../../components/persistent-query-cell-editor/persistent-query-cell-editor.component';
 import { MM_ACTION_ICONS } from '@meshmakers/shared-ui';
 import { ItemLocalizedTexts, localizedItemTexts } from '../../utils/meshboard-language';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the stats grid configuration dialog: keys `MM.OCTO_MESHBOARD.STATS_GRID_CONFIG.<member>`. */
+export const STATS_GRID_CONFIG_I18N_AREA = 'STATS_GRID_CONFIG';
+/** English defaults of the stats grid configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_STATS_GRID_CONFIG_MESSAGES = {
+  gridColumns: 'Grid Columns',
+  gridColumnsHint: 'Number of columns in the grid (1-6).',
+  statistics: 'Statistics',
+  addStat: 'Add Stat',
+  emptyState: 'No statistics configured. Click "Add Stat" to add one.',
+  removeStat: 'Remove statistic',
+  removeStatAria: 'Remove statistic {index}',
+  label: 'Label',
+  labelPlaceholder: 'e.g., Types',
+  color: 'Color',
+  colorMint: 'Mint',
+  colorCyan: 'Cyan',
+  colorViolet: 'Violet',
+  colorToffee: 'Toffee',
+  colorLilac: 'Lilac',
+  colorBubblegum: 'Bubblegum',
+  colorDefault: 'Default',
+  dataSource: 'Data Source',
+  sourceAggregation: 'Runtime aggregation',
+  sourcePersistentQuery: 'Persistent query',
+  ckType: 'CK Type',
+  ckModels: 'CK Models',
+  ckTypes: 'CK Types',
+  ckAttributes: 'CK Attributes',
+  ckAssociationRoles: 'CK Association Roles',
+  ckEnums: 'CK Enums',
+  ckRecords: 'CK Records',
+  aggregation: 'Aggregation',
+  prefix: 'Prefix',
+  prefixPlaceholder: 'e.g., $',
+  suffix: 'Suffix',
+  suffixPlaceholder: 'e.g., %',
+  cancel: 'Cancel',
+  save: 'Save',
+};
 
 export interface StatsGridConfigResult extends WidgetConfigResult {
   ckTypeId: string;
@@ -62,7 +104,7 @@ interface EditableStat {
       <div class="config-form">
         <!-- Grid Columns -->
         <div class="form-field">
-          <label>Grid Columns</label>
+          <label>{{ texts().gridColumns }}</label>
           <kendo-numerictextbox
             [(ngModel)]="form.columns"
             [min]="1"
@@ -70,19 +112,19 @@ interface EditableStat {
             [step]="1"
             [format]="'n0'">
           </kendo-numerictextbox>
-          <p class="field-hint">Number of columns in the grid (1-6).</p>
+          <p class="field-hint">{{ texts().gridColumnsHint }}</p>
         </div>
 
         <!-- Stats List -->
         <div class="form-section">
           <div class="section-header">
-            <h4>Statistics</h4>
-            <button kendoButton [icon]="'plus'" (click)="addStat()">Add Stat</button>
+            <h4>{{ texts().statistics }}</h4>
+            <button kendoButton [icon]="'plus'" (click)="addStat()">{{ texts().addStat }}</button>
           </div>
 
           @if (form.stats.length === 0) {
             <div class="empty-state">
-              No statistics configured. Click "Add Stat" to add one.
+              {{ texts().emptyState }}
             </div>
           }
 
@@ -95,8 +137,8 @@ interface EditableStat {
                   [svgIcon]="deleteIcon"
                   [fillMode]="'flat'"
                   [themeColor]="'error'"
-                  title="Remove statistic"
-                  [attr.aria-label]="'Remove statistic ' + (i + 1)"
+                  [title]="texts().removeStat"
+                  [attr.aria-label]="format(texts().removeStatAria, { index: i + 1 })"
                   (click)="removeStat(i)">
                 </button>
               </div>
@@ -104,16 +146,16 @@ interface EditableStat {
               <div class="stat-form">
                 <div class="form-row">
                   <div class="form-field flex-2">
-                    <label>Label <span class="required">*</span></label>
+                    <label>{{ texts().label }} <span class="required">*</span></label>
                     <kendo-textbox
                       [(ngModel)]="stat.label"
-                      placeholder="e.g., Types">
+                      [placeholder]="texts().labelPlaceholder">
                     </kendo-textbox>
                   </div>
                   <div class="form-field flex-1">
-                    <label>Color</label>
+                    <label>{{ texts().color }}</label>
                     <kendo-dropdownlist
-                      [data]="colorOptions"
+                      [data]="colorOptions()"
                       textField="label"
                       valueField="value"
                       [valuePrimitive]="true"
@@ -138,13 +180,14 @@ interface EditableStat {
 
                 <div class="form-row">
                   <div class="form-field flex-1">
-                    <label>Data Source</label>
+                    <label>{{ texts().dataSource }}</label>
                     <kendo-dropdownlist
-                      [data]="sourceTypeOptions"
+                      [data]="sourceTypeOptions()"
                       textField="label"
                       valueField="value"
                       [valuePrimitive]="true"
                       [(ngModel)]="stat.sourceType">
+                      <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                     </kendo-dropdownlist>
                   </div>
                 </div>
@@ -152,19 +195,20 @@ interface EditableStat {
                 @if (stat.sourceType !== 'persistentQuery') {
                   <div class="form-row">
                     <div class="form-field flex-2">
-                      <label>CK Type <span class="required">*</span></label>
+                      <label>{{ texts().ckType }} <span class="required">*</span></label>
                       <kendo-dropdownlist
-                        [data]="ckTypeOptions"
+                        [data]="ckTypeOptions()"
                         textField="label"
                         valueField="value"
                         [valuePrimitive]="true"
                         [(ngModel)]="stat.ckTypeId"
                         [filterable]="true"
                         (filterChange)="onCkTypeFilter($event)">
+                        <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                       </kendo-dropdownlist>
                     </div>
                     <div class="form-field flex-1">
-                      <label>Aggregation</label>
+                      <label>{{ texts().aggregation }}</label>
                       <kendo-dropdownlist
                         [data]="aggregationOptions"
                         [valuePrimitive]="true"
@@ -186,17 +230,17 @@ interface EditableStat {
 
                 <div class="form-row">
                   <div class="form-field flex-1">
-                    <label>Prefix</label>
+                    <label>{{ texts().prefix }}</label>
                     <kendo-textbox
                       [(ngModel)]="stat.prefix"
-                      placeholder="e.g., $">
+                      [placeholder]="texts().prefixPlaceholder">
                     </kendo-textbox>
                   </div>
                   <div class="form-field flex-1">
-                    <label>Suffix</label>
+                    <label>{{ texts().suffix }}</label>
                     <kendo-textbox
                       [(ngModel)]="stat.suffix"
-                      placeholder="e.g., %">
+                      [placeholder]="texts().suffixPlaceholder">
                     </kendo-textbox>
                   </div>
                 </div>
@@ -207,13 +251,13 @@ interface EditableStat {
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -340,35 +384,53 @@ export class StatsGridConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
   private readonly stateService = inject(MeshBoardStateService);
 
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_STATS_GRID_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(STATS_GRID_CONFIG_I18N_AREA, DEFAULT_STATS_GRID_CONFIG_MESSAGES);
+  }
+
+  /** Fills the `{name}` placeholders of a text (template helper). */
+  protected format(text: string, values: Record<string, string | number>): string {
+    return formatMeshBoardMessage(text, values);
+  }
+
   @Input() initialStats?: StatItem[];
   @Input() initialQueries?: AggregationQuery[];
   @Input() initialColumns?: number;
 
   entitySelectors: EntitySelectorConfig[] = [];
 
-  sourceTypeOptions = [
-    { value: 'aggregation' as StatSourceType, label: 'Runtime aggregation' },
-    { value: 'persistentQuery' as StatSourceType, label: 'Persistent query' }
-  ];
+  readonly sourceTypeOptions = computed(() => [
+    { value: 'aggregation' as StatSourceType, label: this.texts().sourceAggregation },
+    { value: 'persistentQuery' as StatSourceType, label: this.texts().sourcePersistentQuery }
+  ]);
 
-  colorOptions: ColorOption[] = [
-    { value: 'mint', label: 'Mint', color: '#98d9c2' },
-    { value: 'cyan', label: 'Cyan', color: '#5bc0be' },
-    { value: 'violet', label: 'Violet', color: '#9b5de5' },
-    { value: 'toffee', label: 'Toffee', color: '#f4a261' },
-    { value: 'lilac', label: 'Lilac', color: '#c9b1ff' },
-    { value: 'bubblegum', label: 'Bubblegum', color: '#ff99c8' },
-    { value: 'default', label: 'Default', color: '#6c757d' }
-  ];
+  readonly colorOptions = computed<ColorOption[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'mint', label: t.colorMint, color: '#98d9c2' },
+      { value: 'cyan', label: t.colorCyan, color: '#5bc0be' },
+      { value: 'violet', label: t.colorViolet, color: '#9b5de5' },
+      { value: 'toffee', label: t.colorToffee, color: '#f4a261' },
+      { value: 'lilac', label: t.colorLilac, color: '#c9b1ff' },
+      { value: 'bubblegum', label: t.colorBubblegum, color: '#ff99c8' },
+      { value: 'default', label: t.colorDefault, color: '#6c757d' }
+    ];
+  });
 
-  ckTypeOptions: CkTypeOption[] = [
-    { value: 'ConstructionKit/CkModel', label: 'CK Models' },
-    { value: 'ConstructionKit/CkType', label: 'CK Types' },
-    { value: 'ConstructionKit/CkAttribute', label: 'CK Attributes' },
-    { value: 'ConstructionKit/CkAssociationRole', label: 'CK Association Roles' },
-    { value: 'ConstructionKit/CkEnum', label: 'CK Enums' },
-    { value: 'ConstructionKit/CkRecord', label: 'CK Records' }
-  ];
+  readonly ckTypeOptions = computed<CkTypeOption[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'ConstructionKit/CkModel', label: t.ckModels },
+      { value: 'ConstructionKit/CkType', label: t.ckTypes },
+      { value: 'ConstructionKit/CkAttribute', label: t.ckAttributes },
+      { value: 'ConstructionKit/CkAssociationRole', label: t.ckAssociationRoles },
+      { value: 'ConstructionKit/CkEnum', label: t.ckEnums },
+      { value: 'ConstructionKit/CkRecord', label: t.ckRecords }
+    ];
+  });
 
   filteredCkTypeOptions: CkTypeOption[] = [];
 
@@ -392,7 +454,7 @@ export class StatsGridConfigDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.filteredCkTypeOptions = [...this.ckTypeOptions];
+    this.filteredCkTypeOptions = [...this.ckTypeOptions()];
     this.form.columns = this.initialColumns ?? 3;
     this.entitySelectors = this.stateService.getEntitySelectors();
 
@@ -418,7 +480,7 @@ export class StatsGridConfigDialogComponent implements OnInit {
 
   onCkTypeFilter(filter: string): void {
     const filterLower = filter.toLowerCase();
-    this.filteredCkTypeOptions = this.ckTypeOptions.filter(opt =>
+    this.filteredCkTypeOptions = this.ckTypeOptions().filter(opt =>
       opt.label.toLowerCase().includes(filterLower) ||
       opt.value.toLowerCase().includes(filterLower)
     );

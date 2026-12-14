@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -38,6 +38,59 @@ import { EntitySelectorScopePickerComponent } from '../../components/entity-sele
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { QueryExecutorService } from '../../services/query-executor.service';
 import { GetRuntimeQueryColumnsDtoGQL } from '../../graphQL/getRuntimeQueryColumns';
+import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+
+/** Translation area of the table configuration dialog: keys `MM.OCTO_MESHBOARD.TABLE_CONFIG.<member>`. */
+export const TABLE_CONFIG_I18N_AREA = 'TABLE_CONFIG';
+/** English defaults of the table configuration dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_TABLE_CONFIG_MESSAGES = {
+  dataSource: 'Data Source',
+  sourceRuntimeEntity: 'Runtime Entity',
+  sourceQuery: 'Query',
+  runtimeEntities: 'Runtime Entities',
+  ckTypePlaceholder: 'Select a CK Type...',
+  ckTypeDialogTitle: 'Select CK Type',
+  ckTypeHint: 'Select the type of runtime entities for the table data.',
+  columns: 'Columns',
+  configureColumns: 'Configure Columns...',
+  sorting: 'Sorting',
+  configureSorting: 'Configure Sorting...',
+  filters: 'Filters',
+  query: 'Query',
+  queryPlaceholder: 'Select a Query...',
+  queryHint: 'Select a query to provide data for this table.',
+  queryInfo: 'Query Info',
+  infoName: 'Name:',
+  infoDescription: 'Description:',
+  infoTargetCkType: 'Target CK Type:',
+  options: 'Options',
+  pageSize: 'Page Size',
+  sortable: 'Sortable',
+  rowAction: 'Row Action',
+  rowActionEnabled: 'Offer an action per row',
+  actionLabel: 'Action Label',
+  actionLabelPlaceholder: 'e.g. Details',
+  rowActionHint: 'The app that shows the board handles the action and receives the row\'s values. Apps without a handler do not offer it.',
+  valueMarkers: 'Value Markers',
+  markerFieldAria: 'Marker column field',
+  markerFieldPlaceholder: 'Column field',
+  markerTooltipAria: 'Marker tooltip',
+  markerTooltipPlaceholder: 'Tooltip',
+  markerIcon: 'Marker icon',
+  markerShowValue: 'Show value',
+  removeMarker: 'Remove marker',
+  addMarker: 'Add Marker',
+  markersHint: 'A marker shows the icon with its tooltip when the column\'s value is above zero; otherwise the cell stays empty.',
+  cancel: 'Cancel',
+  save: 'Save',
+  selectCkTypeFirst: 'Please select a CK Type first',
+  selectColumnsTitle: 'Select Columns',
+  configureSortingTitle: 'Configure Sorting',
+  noColumnsSelected: 'No columns selected',
+  columnsMore: '{columns} +{count} more',
+  noSortingConfigured: 'No sorting configured',
+};
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
 import { mergePersistentQueryColumns, mergeRuntimeEntityColumns } from './table-column-labels';
 import { columnProbeWindow } from '../../utils/column-probe-window';
@@ -116,7 +169,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
 
         <!-- Data Source Type Selection -->
         <div class="form-field data-source-type">
-          <label>Data Source <span class="required">*</span></label>
+          <label>{{ texts().dataSource }} <span class="required">*</span></label>
           <div class="radio-group">
             <label class="radio-label">
               <input type="radio"
@@ -125,7 +178,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
                      [(ngModel)]="dataSourceType"
                      (change)="onDataSourceTypeChange()"
                      kendoRadioButton />
-              <span>Runtime Entity</span>
+              <span>{{ texts().sourceRuntimeEntity }}</span>
             </label>
             <label class="radio-label">
               <input type="radio"
@@ -134,7 +187,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
                      [(ngModel)]="dataSourceType"
                      (change)="onDataSourceTypeChange()"
                      kendoRadioButton />
-              <span>Query</span>
+              <span>{{ texts().sourceQuery }}</span>
             </label>
           </div>
         </div>
@@ -143,24 +196,24 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
         @if (dataSourceType === 'runtimeEntity') {
           <!-- CK Type Selection -->
           <div class="form-field">
-            <label>Runtime Entities <span class="required">*</span></label>
+            <label>{{ texts().runtimeEntities }} <span class="required">*</span></label>
             <mm-ck-type-selector-input
               #ckTypeSelector
-              placeholder="Select a CK Type..."
+              [placeholder]="texts().ckTypePlaceholder"
               [minSearchLength]="2"
-              dialogTitle="Select CK Type"
+              [dialogTitle]="texts().ckTypeDialogTitle"
               [ngModel]="selectedCkType"
               (ckTypeSelected)="onCkTypeSelected($event)"
               (ckTypeCleared)="onCkTypeCleared()">
             </mm-ck-type-selector-input>
-            <p class="field-hint">Select the type of runtime entities for the table data.</p>
+            <p class="field-hint">{{ texts().ckTypeHint }}</p>
           </div>
 
           <!-- Columns Configuration -->
           <div class="config-card">
             <div class="card-header">
               <kendo-svgicon [icon]="columnsIcon"></kendo-svgicon>
-              <span class="card-title">Columns</span>
+              <span class="card-title">{{ texts().columns }}</span>
               <span class="card-count">({{ selectedColumns.length }})</span>
             </div>
             <div class="card-content">
@@ -169,7 +222,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
                       fillMode="flat"
                       (click)="openColumnSelector()"
                       [disabled]="!selectedCkType">
-                Configure Columns...
+                {{ texts().configureColumns }}
               </button>
             </div>
           </div>
@@ -178,7 +231,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
           <div class="config-card">
             <div class="card-header">
               <kendo-svgicon [icon]="sortIcon"></kendo-svgicon>
-              <span class="card-title">Sorting</span>
+              <span class="card-title">{{ texts().sorting }}</span>
               <span class="card-count">({{ sorting.length }})</span>
             </div>
             <div class="card-content">
@@ -187,7 +240,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
                       fillMode="flat"
                       (click)="openSortSelector()"
                       [disabled]="!selectedCkType">
-                Configure Sorting...
+                {{ texts().configureSorting }}
               </button>
             </div>
           </div>
@@ -196,7 +249,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
           <div class="config-card filters-card">
             <div class="card-header">
               <kendo-svgicon [icon]="filterIcon"></kendo-svgicon>
-              <span class="card-title">Filters</span>
+              <span class="card-title">{{ texts().filters }}</span>
               <span class="card-count">({{ filters.length }})</span>
             </div>
             <div class="card-content filter-content">
@@ -215,13 +268,13 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
         <!-- Query Configuration -->
         @if (dataSourceType === 'persistentQuery') {
           <div class="form-field">
-            <label>Query <span class="required">*</span></label>
+            <label>{{ texts().query }} <span class="required">*</span></label>
             <mm-query-selector
               #querySelector
               [(ngModel)]="selectedPersistentQuery"
               (querySelected)="onQuerySelected($event)"
-              placeholder="Select a Query..."
-              hint="Select a query to provide data for this table.">
+              [placeholder]="texts().queryPlaceholder"
+              [hint]="texts().queryHint">
             </mm-query-selector>
           </div>
 
@@ -246,22 +299,22 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
             <div class="config-card">
               <div class="card-header">
                 <kendo-svgicon [icon]="searchIcon"></kendo-svgicon>
-                <span class="card-title">Query Info</span>
+                <span class="card-title">{{ texts().queryInfo }}</span>
               </div>
               <div class="card-content query-info">
                 <div class="info-row">
-                  <span class="info-label">Name:</span>
+                  <span class="info-label">{{ texts().infoName }}</span>
                   <span class="info-value">{{ selectedPersistentQuery.name }}</span>
                 </div>
                 @if (selectedPersistentQuery.description) {
                   <div class="info-row">
-                    <span class="info-label">Description:</span>
+                    <span class="info-label">{{ texts().infoDescription }}</span>
                     <span class="info-value">{{ selectedPersistentQuery.description }}</span>
                   </div>
                 }
                 @if (selectedPersistentQuery.queryCkTypeId) {
                   <div class="info-row">
-                    <span class="info-label">Target CK Type:</span>
+                    <span class="info-label">{{ texts().infoTargetCkType }}</span>
                     <span class="info-value">{{ selectedPersistentQuery.queryCkTypeId }}</span>
                   </div>
                 }
@@ -272,7 +325,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
             <div class="config-card filters-card">
                 <div class="card-header">
                   <kendo-svgicon [icon]="filterIcon"></kendo-svgicon>
-                  <span class="card-title">Filters</span>
+                  <span class="card-title">{{ texts().filters }}</span>
                   <span class="card-count">({{ filters.length }})</span>
                 </div>
                 <div class="card-content filter-content">
@@ -291,11 +344,11 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
         <!-- Table Options (common for both types) -->
         <div class="config-card options-card">
           <div class="card-header">
-            <span class="card-title">Options</span>
+            <span class="card-title">{{ texts().options }}</span>
           </div>
           <div class="card-content options-content">
             <div class="form-field">
-              <label>Page Size</label>
+              <label>{{ texts().pageSize }}</label>
               <kendo-numerictextbox
                 [(ngModel)]="form.pageSize"
                 [min]="5"
@@ -307,7 +360,7 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" [(ngModel)]="form.sortable" kendoCheckBox />
-                Sortable
+                {{ texts().sortable }}
               </label>
             </div>
           </div>
@@ -316,29 +369,29 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
         <!-- Row Action (AB#7728) -->
         <div class="config-card row-action-card">
           <div class="card-header">
-            <span class="card-title">Row Action</span>
+            <span class="card-title">{{ texts().rowAction }}</span>
           </div>
           <div class="card-content stacked-content">
             <div class="form-field checkbox-field">
               <label>
                 <input type="checkbox" name="rowActionEnabled" [(ngModel)]="rowActionEnabled" kendoCheckBox />
-                Offer an action per row
+                {{ texts().rowActionEnabled }}
               </label>
             </div>
             @if (rowActionEnabled) {
               <div class="form-field">
-                <label>Action Label <span class="required">*</span></label>
-                <kendo-textbox name="rowActionLabel" [(ngModel)]="rowActionLabel" placeholder="e.g. Details"></kendo-textbox>
+                <label>{{ texts().actionLabel }} <span class="required">*</span></label>
+                <kendo-textbox name="rowActionLabel" [(ngModel)]="rowActionLabel" [placeholder]="texts().actionLabelPlaceholder"></kendo-textbox>
               </div>
             }
-            <p class="field-hint">The app that shows the board handles the action and receives the row's values. Apps without a handler do not offer it.</p>
+            <p class="field-hint">{{ texts().rowActionHint }}</p>
           </div>
         </div>
 
         <!-- Value Markers (AB#7728) -->
         <div class="config-card markers-card">
           <div class="card-header">
-            <span class="card-title">Value Markers</span>
+            <span class="card-title">{{ texts().valueMarkers }}</span>
             <span class="card-count">({{ valueMarkers.length }})</span>
           </div>
           <div class="card-content stacked-content">
@@ -350,47 +403,47 @@ export const TABLE_VALUE_MARKER_ICONS: readonly string[] = [
                   [allowCustom]="true"
                   [(ngModel)]="marker.field"
                   [ngModelOptions]="{ standalone: true }"
-                  [inputAttributes]="{ 'aria-label': 'Marker column field' }"
-                  placeholder="Column field">
+                  [inputAttributes]="{ 'aria-label': texts().markerFieldAria }"
+                  [placeholder]="texts().markerFieldPlaceholder">
                 </kendo-combobox>
                 <kendo-textbox
                   class="marker-tooltip"
                   [(ngModel)]="marker.tooltip"
                   [ngModelOptions]="{ standalone: true }"
-                  [inputAttributes]="{ 'aria-label': 'Marker tooltip' }"
-                  placeholder="Tooltip">
+                  [inputAttributes]="{ 'aria-label': texts().markerTooltipAria }"
+                  [placeholder]="texts().markerTooltipPlaceholder">
                 </kendo-textbox>
                 <kendo-dropdownlist
                   class="marker-icon"
-                  aria-label="Marker icon"
-                  title="Marker icon"
+                  [attr.aria-label]="texts().markerIcon"
+                  [title]="texts().markerIcon"
                   [data]="markerIcons"
                   [(ngModel)]="marker.icon"
                   [ngModelOptions]="{ standalone: true }">
                 </kendo-dropdownlist>
                 <label class="marker-show-value">
                   <input type="checkbox" [(ngModel)]="marker.showValue" [ngModelOptions]="{ standalone: true }" kendoCheckBox />
-                  Show value
+                  {{ texts().markerShowValue }}
                 </label>
-                <button kendoButton fillMode="flat" [svgIcon]="removeIcon" title="Remove marker" aria-label="Remove marker" (click)="removeValueMarker(i)"></button>
+                <button kendoButton fillMode="flat" [svgIcon]="removeIcon" [title]="texts().removeMarker" [attr.aria-label]="texts().removeMarker" (click)="removeValueMarker(i)"></button>
               </div>
             }
             <div>
-              <button kendoButton fillMode="flat" [svgIcon]="addIcon" (click)="addValueMarker()">Add Marker</button>
+              <button kendoButton fillMode="flat" [svgIcon]="addIcon" (click)="addValueMarker()">{{ texts().addMarker }}</button>
             </div>
-            <p class="field-hint">A marker shows the icon with its tooltip when the column's value is above zero; otherwise the cell stays empty.</p>
+            <p class="field-hint">{{ texts().markersHint }}</p>
           </div>
         </div>
       </div>
 
       <div class="action-bar mm-dialog-actions">
-        <button kendoButton fillMode="flat" (click)="onCancel()">Cancel</button>
+        <button kendoButton fillMode="flat" (click)="onCancel()">{{ texts().cancel }}</button>
         <button
           kendoButton
           themeColor="primary"
           [disabled]="!isValid"
           (click)="onSave()">
-          Save
+          {{ texts().save }}
         </button>
       </div>
     </div>
@@ -587,6 +640,13 @@ export class TableConfigDialogComponent implements OnInit {
   private readonly windowRef = inject(WindowRef);
   private readonly getRuntimeQueryColumnsGQL = inject(GetRuntimeQueryColumnsDtoGQL);
   private readonly queryExecutor = inject(QueryExecutorService);
+
+  /** Dialog texts in the host language; they follow a language switch. */
+  protected readonly texts: Signal<typeof DEFAULT_TABLE_CONFIG_MESSAGES>;
+
+  constructor() {
+    this.texts = injectMeshBoardTexts(TABLE_CONFIG_I18N_AREA, DEFAULT_TABLE_CONFIG_MESSAGES);
+  }
   /** Fields the saved query returns now, loaded once per query rtId (AB#7655, kept explicit columns). */
   private queryFieldsLoad?: { rtId: string; fields: Promise<string[] | null> };
 
@@ -811,7 +871,7 @@ export class TableConfigDialogComponent implements OnInit {
   async openColumnSelector(): Promise<void> {
     if (!this.selectedCkType?.fullName) {
       this.notificationService.show({
-        content: 'Please select a CK Type first',
+        content: this.texts().selectCkTypeFirst,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -823,7 +883,7 @@ export class TableConfigDialogComponent implements OnInit {
     const result = await this.attributeSelectorDialog.openAttributeSelector(
       this.selectedCkType.fullName,
       this.selectedColumns,
-      'Select Columns'
+      this.texts().selectColumnsTitle
     );
 
     if (result?.confirmed && result.selectedAttributes) {
@@ -834,7 +894,7 @@ export class TableConfigDialogComponent implements OnInit {
   async openSortSelector(): Promise<void> {
     if (!this.selectedCkType?.fullName) {
       this.notificationService.show({
-        content: 'Please select a CK Type first',
+        content: this.texts().selectCkTypeFirst,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -852,7 +912,7 @@ export class TableConfigDialogComponent implements OnInit {
     const result = await this.attributeSortSelectorDialog.openAttributeSortSelector(
       this.selectedCkType.fullName,
       preSelected,
-      'Configure Sorting'
+      this.texts().configureSortingTitle
     );
 
     if (result?.confirmed && result.selectedAttributes) {
@@ -897,13 +957,16 @@ export class TableConfigDialogComponent implements OnInit {
   }
 
   getColumnsSummary(): string {
-    if (this.selectedColumns.length === 0) return 'No columns selected';
+    if (this.selectedColumns.length === 0) return this.texts().noColumnsSelected;
     if (this.selectedColumns.length <= 3) return this.selectedColumns.join(', ');
-    return `${this.selectedColumns.slice(0, 3).join(', ')} +${this.selectedColumns.length - 3} more`;
+    return formatMeshBoardMessage(this.texts().columnsMore, {
+      columns: this.selectedColumns.slice(0, 3).join(', '),
+      count: this.selectedColumns.length - 3
+    });
   }
 
   getSortingSummary(): string {
-    if (this.sorting.length === 0) return 'No sorting configured';
+    if (this.sorting.length === 0) return this.texts().noSortingConfigured;
     return this.sorting.map(s =>
       `${s.attributePath} ${s.sortOrder === SortOrdersDto.AscendingDto ? '↑' : '↓'}`
     ).join(', ');
