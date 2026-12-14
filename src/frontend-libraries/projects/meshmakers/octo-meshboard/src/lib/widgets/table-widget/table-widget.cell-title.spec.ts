@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
+import { TableColumn } from '@meshmakers/shared-ui';
 import { TableWidgetComponent } from './table-widget.component';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { TableWidgetConfig } from '../../models/meshboard.models';
@@ -32,7 +33,7 @@ function create(language: WritableSignal<string>, extra: Partial<TableWidgetConf
 
 /** The column's `cellTitle` (shared-ui `TableColumn`). */
 const titleOf = (column: unknown): ((item: unknown) => string | null | undefined) | undefined =>
-  column.cellTitle;
+  (column as TableColumn).cellTitle;
 
 /** AB#6168: an enum cell shows the label; the original identifier is its tooltip. */
 describe('TableWidgetComponent - enum cell title (AB#6168)', () => {
