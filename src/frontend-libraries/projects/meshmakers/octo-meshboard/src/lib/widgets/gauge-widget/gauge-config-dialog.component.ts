@@ -16,7 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { GaugeType, GaugeRange, KpiQueryMode, WidgetFilterConfig, EntitySelectorConfig, MeshBoardVariable } from '../../models/meshboard.models';
 import { WidgetConfigResult } from '../../services/widget-registry.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
-import { RuntimeEntityItem, PersistentQueryItem, QueryColumnItem, CategoryValueItem, RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource } from '../../utils/runtime-entity-data-sources';
+import { RuntimeEntityItem, PersistentQueryItem, QueryColumnItem, CategoryValueItem, RuntimeEntitySelectDataSource, RuntimeEntityDialogDataSource, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES, RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA } from '../../utils/runtime-entity-data-sources';
 import { QueryFamily, queryFamily } from '../../utils/query-family';
 import { QuerySelectorComponent } from '../../components/query-selector/query-selector.component';
 import { SdTimeFilterToggleComponent } from '../../components/sd-time-filter-toggle/sd-time-filter-toggle.component';
@@ -810,10 +810,12 @@ export class GaugeConfigDialogComponent implements OnInit {
 
   /** Texts in the host's language (English without a host translation). */
   protected readonly texts: Signal<typeof DEFAULT_GAUGE_CONFIG_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
 
   constructor() {
     // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
     this.texts = injectMeshBoardTexts(GAUGE_CONFIG_I18N_AREA, DEFAULT_GAUGE_CONFIG_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
   }
 
   @ViewChild('ckTypeSelector') ckTypeSelectorInput?: CkTypeSelectorInputComponent;
@@ -1139,7 +1141,8 @@ export class GaugeConfigDialogComponent implements OnInit {
     );
     this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
       this.getEntitiesByCkTypeGQL,
-      ckType.rtCkTypeId
+      ckType.rtCkTypeId,
+      () => this.columnTexts()
     );
 
     // Load available attributes for this CK type (fullName is required for the GraphQL query)

@@ -13,7 +13,9 @@ import { firstValueFrom } from 'rxjs';
 import {
   RuntimeEntityItem,
   RuntimeEntitySelectDataSource,
-  RuntimeEntityDialogDataSource
+  RuntimeEntityDialogDataSource,
+  DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES,
+  RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA
 } from '../../utils/runtime-entity-data-sources';
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
@@ -336,11 +338,13 @@ export class EntityCardConfigDialogComponent implements OnInit {
 
   /** Dialog texts in the host language; they follow a language switch. */
   protected readonly texts: Signal<typeof DEFAULT_ENTITY_CARD_CONFIG_MESSAGES>;
+  private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
   /** Empty entry of the selector dropdown; its label follows a language switch. */
   protected readonly selectorDefaultItem: Signal<{ id: string; label: string }>;
 
   constructor() {
     this.texts = injectMeshBoardTexts(ENTITY_CARD_CONFIG_I18N_AREA, DEFAULT_ENTITY_CARD_CONFIG_MESSAGES);
+    this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
     this.selectorDefaultItem = computed(() => ({ id: '', label: this.texts().selectOption }));
   }
 
@@ -484,7 +488,8 @@ export class EntityCardConfigDialogComponent implements OnInit {
     );
     this.entityDialogDataSource = new RuntimeEntityDialogDataSource(
       this.getEntitiesByCkTypeGQL,
-      ckType.rtCkTypeId
+      ckType.rtCkTypeId,
+      () => this.columnTexts()
     );
   }
 

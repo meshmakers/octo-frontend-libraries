@@ -350,6 +350,19 @@ describe('KpiConfigDialogComponent — language', () => {
     expect(component.form.prefix).toBe('EUR ');
   });
 
+  it('gives the entity search dialog column headers that follow the language', async () => {
+    const component = setup(true);
+    Object.assign(component, { initialWidgetId: 'self', initialDataSourceType: 'static' });
+    await component.ngOnInit();
+    vi.spyOn(component as unknown as { loadAvailableAttributes: () => void }, 'loadAvailableAttributes').mockImplementation(() => undefined);
+    component.onCkTypeSelected({ rtCkTypeId: 'Test/Machine', fullName: 'Test/Machine-1' } as never);
+    const headers = (): string[] => component.entityDialogDataSource!.getColumns().map(c => (typeof c === 'string' ? c : c.displayName ?? ''));
+
+    expect(headers()).toEqual(['Name', 'Description', 'RT-ID', 'CK Type']);
+    language.set('de');
+    expect(headers()).toEqual(['Name', 'Beschreibung', 'RT-ID', 'CK-Typ']);
+  });
+
   it('fills placeholders of German validation messages', async () => {
     const component = setup(true);
     Object.assign(component, { initialWidgetId: 'self', initialDataSourceType: 'static' });
