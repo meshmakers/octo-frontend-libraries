@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui, octo-meshboard: table cells follow a language switch without a refetch (AB#6156).** `mm-list-view`
+  re-renders its visible cells on every change of the host's `MM_LANGUAGE` (before: only when `MM_LIST_VIEW_MESSAGES`
+  was a function) and when its `messages` input changes, so cell texts a column `formatter`, a badge or status mapping
+  or the Yes / No messages derive in the current language relabel at once. The MeshBoard table widget's enum cells
+  ask `MESHBOARD_LABEL_RESOLVER` at render time and follow too. No API change.
+
 - **shared-ui, octo-ui, shared-services: three texts follow the host language (AB#6082).**
   - `mm-list-view` names its pager from the new optional `ListViewMessages.pagerLabel` (default "Page navigation,
     page {currentPage} of {totalPages}") and writes it again after every render: Kendo sets the pager's `aria-label`

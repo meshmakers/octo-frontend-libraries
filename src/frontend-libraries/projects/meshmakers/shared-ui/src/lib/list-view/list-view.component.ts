@@ -928,6 +928,8 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
   @Input() public set messages(value: Partial<ListViewMessages> | null | undefined) {
     this._ownMessages = withoutUnset(value);
     this._messages = resolveListViewMessages({ ...this.readAppMessages(), ...this._ownMessages });
+    // New texts re-render the visible cells (Yes / No, labels), also when set from code (AB#6156).
+    this.messagesCdr.markForCheck();
   }
 
   public get messages(): Required<ListViewMessages> {
@@ -971,13 +973,17 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
     super(commandSettingsService, router);
 
     // A list created before the host switched its language (e.g. on a direct page load, before the
-    // language setting is read) follows the switch (AB#8806).
+    // language setting is read) follows the switch (AB#8806). Every language change also re-renders the
+    // visible cells, so texts a column formatter, a badge or status mapping or the Yes / No messages derive
+    // in the current language relabel without a refetch (AB#6156).
     const language = this.appLanguage;
-    if (language && typeof this.appMessages === 'function') {
+    if (language) {
       effect(() => {
         language();
         untracked(() => {
-          this._messages = resolveListViewMessages({ ...this.readAppMessages(), ...this._ownMessages });
+          if (typeof this.appMessages === 'function') {
+            this._messages = resolveListViewMessages({ ...this.readAppMessages(), ...this._ownMessages });
+          }
           this.messagesCdr.markForCheck();
         });
       });
