@@ -935,10 +935,7 @@ export class FieldFilterEditorComponent implements OnChanges {
   }
 
   public getValuePlaceholder(filter: FieldFilterItem): string {
-    if (this.isArrayOperator(filter.operator)) {
-      return 'Values: A,B,C or "value,with,comma"';
-    }
-    return 'Enter value';
+    return this.isArrayOperator(filter.operator) ? this.m().valueListPlaceholder : this.m().valuePlaceholder;
   }
 
   public isArrayOperator(operator: FieldFilterOperatorsDto): boolean {

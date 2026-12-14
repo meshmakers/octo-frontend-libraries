@@ -287,7 +287,7 @@ export const routes: Routes = [
 
 | Method | Parameters | Description |
 |--------|------------|-------------|
-| `updateBreadcrumbLabels(data)` | `data: any` | Update dynamic labels with data |
+| `updateBreadcrumbLabels(data)` | `data: any` | Update dynamic labels with data; a placeholder the data does not fill shows `…` |
 
 #### Usage Example
 

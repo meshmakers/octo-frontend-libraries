@@ -122,6 +122,8 @@ export class BreadCrumbService {
               resolvedLabel = resolvedLabel.replace('{{' + labelParam + '}}', value);
             }
           }
+          // A placeholder the data does not fill shows an ellipsis, as on the first build, never the raw template
+          resolvedLabel = resolvedLabel.replace(/\{\{[^}]+}}/g, '\u2026');
           breadCrumbDataItem.title = resolvedLabel;
           breadCrumbDataItem.text = resolvedLabel;
         }

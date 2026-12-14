@@ -1222,7 +1222,9 @@
         "operatorNotIn": "Not In",
         "operatorAnyEquals": "Any Equals",
         "operatorAnyLike": "Any Like",
-        "operatorMatchRegEx": "Match RegEx"
+        "operatorMatchRegEx": "Match RegEx",
+        "valuePlaceholder": "Enter value",
+        "valueListPlaceholder": "Values: A,B,C or \"value,with,comma\""
       },
       "DATA_MAPPING_OVERVIEW": {
         "total": "Total",

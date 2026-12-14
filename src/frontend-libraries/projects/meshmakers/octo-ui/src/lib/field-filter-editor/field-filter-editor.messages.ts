@@ -32,6 +32,10 @@ export interface FieldFilterEditorMessages {
   operatorAnyEquals: string;
   operatorAnyLike: string;
   operatorMatchRegEx: string;
+  /** Placeholder of the value input. */
+  valuePlaceholder: string;
+  /** Placeholder of the value input of a list operator (In, Not In); the quote syntax is literal. */
+  valueListPlaceholder: string;
 }
 
 export const DEFAULT_FIELD_FILTER_EDITOR_MESSAGES: FieldFilterEditorMessages = {
@@ -61,6 +65,8 @@ export const DEFAULT_FIELD_FILTER_EDITOR_MESSAGES: FieldFilterEditorMessages = {
   operatorAnyEquals: 'Any Equals',
   operatorAnyLike: 'Any Like',
   operatorMatchRegEx: 'Match RegEx',
+  valuePlaceholder: 'Enter value',
+  valueListPlaceholder: 'Values: A,B,C or "value,with,comma"',
 };
 
 /** Translation area of {@link FieldFilterEditorMessages}. */

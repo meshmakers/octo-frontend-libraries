@@ -350,7 +350,7 @@ describe('BreadCrumbService', () => {
       });
     }));
 
-    it('should skip update when data value is undefined', fakeAsync(async () => {
+    it('shows an ellipsis for a placeholder the data does not fill', fakeAsync(async () => {
       const breadcrumbData: BreadCrumbRouteItem[] = [
         { label: '{{entityName}}', url: '/entity' }
       ];
@@ -364,8 +364,8 @@ describe('BreadCrumbService', () => {
       await service.updateBreadcrumbLabels({ otherField: 'value' });
 
       service.breadCrumbItems.subscribe(items => {
-        // Label should remain unchanged (still has placeholder)
-        expect(items[0].text).toBe('{{entityName}}');
+        // Never the raw template (AB#6082): the same ellipsis as on the first build
+        expect(items[0].text).toBe('\u2026');
       });
     }));
 
