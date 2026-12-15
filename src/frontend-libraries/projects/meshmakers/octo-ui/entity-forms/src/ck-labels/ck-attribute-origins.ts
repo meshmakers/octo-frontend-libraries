@@ -196,7 +196,17 @@ export function defaultCkAttributeOriginSource(): CkAttributeOriginSource | null
   }
   return createCkAttributeOriginSource(
     async (rtCkTypeId): Promise<CkAttributeOriginLoadResult> => {
-      const readTenant = async (): Promise<string> => (tenantIdProvider ? ((await tenantIdProvider()) ?? '') : '');
+      // A rejecting provider maps to '' (no tenant), as in `refresh`, so it cannot fail every origin load.
+      const readTenant = async (): Promise<string> => {
+        if (!tenantIdProvider) {
+          return '';
+        }
+        try {
+          return (await tenantIdProvider()) ?? '';
+        } catch {
+          return '';
+        }
+      };
       const before = await readTenant();
       const type = await forms.getCkType(rtCkTypeId);
       const after = await readTenant();

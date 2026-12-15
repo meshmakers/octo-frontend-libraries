@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: reviewed CK labels kept in the generator, drift guard (AB#6082 M8a follow-up).**
+  - `scripts/ck-labels/de-attributes.mjs` now holds the reviewed German texts of the `MM.OCTO_UI.CK_ATTR` /
+    `CK_ENUM` block, so `generate.mjs` reproduces the committed `de.json` byte for byte (a run no longer reverts
+    them). German text change: `poolMemberCpuRequest` "CPU-Request pro Pool-Mitglied".
+  - New `npm run check:ck-labels` (part of `npm run lint`): `generate.mjs --check` fails with `CK label drift` when
+    `en.json`, `de.json` or `ck-labels.generated.ts` differ from the generator output; tests in
+    `scripts/ck-labels/generate.test.mjs`.
+  - octo-ui/entity-forms: the default attribute-origin loader maps a rejecting `TENANT_ID_PROVIDER` to no tenant
+    (`''`), as the navigation refresh does, instead of failing every origin load.
+
 - **octo-ui, octo-meshboard: German review follow-ups (AB#6082 M8a).**
   - German texts only (no English change): line-by-line review of the `de.json` files of octo-meshboard, octo-ui,
     octo-process-diagrams, octo-services and shared-ui - grammar, Sie form, one term per concept (Entitätsselektor,
@@ -86,8 +96,7 @@ starts a new empty "Unreleased" section.
 - **octo-meshboard, octo-ui, octo-services: table headers and HTTP errors in the host language (AB#6082 F1/F2).**
   A MeshBoard table column whose stored title is still the generated English default of its field shows the CK
   label of the current language (new `MeshBoardLabelKind` `columnTitle`, answered by `injectCkValueLabelResolver`;
-  follows a live switch; titles the user changed, `titles` translations and English stay as stored; no data
-  migration). A GraphQL
+  follows a live switch; titles the user changed and `titles` translations stay as stored; no data migration). A GraphQL
   request that fails without GraphQL errors (e.g. HTTP 500) now toasts the frame `requestFailed` of
   `OCTO_SERVICES_MESSAGES` ("The request to the server failed." / "Die Anfrage an den Server ist fehlgeschlagen.")
   with Apollo's text as details, instead of the raw "Response not successful: …" (`OctoErrorLink`).
