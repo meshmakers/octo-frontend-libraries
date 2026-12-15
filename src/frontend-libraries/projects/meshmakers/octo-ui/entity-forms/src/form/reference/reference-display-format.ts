@@ -23,9 +23,11 @@ function isEmpty(value: unknown): boolean {
     || (Array.isArray(value) && value.length === 0);
 }
 
-function enumLabel(value: unknown, options: readonly { key: number; name: string }[] | undefined): string {
+function enumLabel(value: unknown, options: readonly { key: number; name: string; value?: string }[] | undefined): string {
+  // A relabelled option (AB#6168) still matches its CK value name (`value`), not only its display text.
   const found = (options ?? []).find((o) => o.key === value
-    || (typeof value === 'string' && (String(o.key) === value.trim() || o.name.toLowerCase() === value.trim().toLowerCase())));
+    || (typeof value === 'string' && (String(o.key) === value.trim()
+      || [o.name, o.value].some((n) => !!n && n.toLowerCase() === value.trim().toLowerCase()))));
   return found ? found.name : String(value);
 }
 

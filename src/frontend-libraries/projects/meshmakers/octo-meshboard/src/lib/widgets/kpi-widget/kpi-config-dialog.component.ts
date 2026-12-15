@@ -32,7 +32,7 @@ import { EntitySelectorScopePickerComponent } from '../../components/entity-sele
 import { matchesAttributePath } from '../../utils/widget-data-utils';
 import { KPI_MAX_DECIMAL_PLACES, normalizeKpiDecimalPlaces } from '../../utils/kpi-decimal-places';
 import { columnProbeWindow } from '../../utils/column-probe-window';
-import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { MeshBoardTextPart, injectMeshBoardTexts, meshBoardTextParts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 import { injectEntitySelectTexts } from '../../texts/entity-select-texts';
 
@@ -133,8 +133,7 @@ export const DEFAULT_KPI_CONFIG_MESSAGES = {
   numericValueFieldHint: 'The column containing the numeric value.',
   value: 'Value',
   staticValuePlaceholder: 'e.g., Fixed text or a variable reference',
-  staticValueHintBefore: 'Enter a static value or reference a MeshBoard variable using',
-  staticValueHintAfter: 'syntax.',
+  staticValueHint: 'Enter a static value or reference a MeshBoard variable using {syntax} syntax.',
   outputVariable: 'Output Variable',
   outputVariablePlaceholder: 'e.g., consumption',
   outputVariableHint: 'Optional. Publishes the displayed raw value as MeshBoard variable for formulas, texts and filters of other widgets.',
@@ -527,7 +526,15 @@ interface TrendOption {
               [(ngModel)]="form.staticValue"
               [placeholder]="texts().staticValuePlaceholder">
             </kendo-textbox>
-            <p class="field-hint">{{ texts().staticValueHintBefore }} <code>{{variableSyntaxHint}}</code> {{ texts().staticValueHintAfter }}</p>
+            <p class="field-hint">
+              @for (part of staticValueHintParts(); track $index) {
+                @if (part.slot === 'syntax') {
+                  <code>{{variableSyntaxHint}}</code>
+                } @else {
+                  <ng-container>{{ part.text }}</ng-container>
+                }
+              }
+            </p>
           </div>
         }
 
@@ -810,10 +817,13 @@ export class KpiConfigDialogComponent implements OnInit {
   /** Texts in the host's language (English without a host translation). */
   protected readonly texts: Signal<typeof DEFAULT_KPI_CONFIG_MESSAGES>;
   private readonly columnTexts: Signal<typeof DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES>;
+  /** The static value hint, split around `{syntax}` (rendered as code). */
+  protected readonly staticValueHintParts: Signal<MeshBoardTextPart[]>;
 
   constructor() {
     // Assigned here, not as a field initialiser (Vitest class-field snapshot of relative imports).
     this.texts = injectMeshBoardTexts(KPI_CONFIG_I18N_AREA, DEFAULT_KPI_CONFIG_MESSAGES);
+    this.staticValueHintParts = computed(() => meshBoardTextParts(this.texts().staticValueHint, ['syntax']));
     this.columnTexts = injectMeshBoardTexts(RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA, DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES);
   }
 

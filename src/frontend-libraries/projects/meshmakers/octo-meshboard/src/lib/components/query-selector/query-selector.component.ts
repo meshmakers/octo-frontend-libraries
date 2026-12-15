@@ -87,7 +87,7 @@ export const DEFAULT_QUERY_SELECTOR_MESSAGES = {
 })
 export class QuerySelectorComponent implements ControlValueAccessor, AfterViewInit, OnChanges {
   /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
-  readonly entitySelectTexts = injectEntitySelectTexts();
+  readonly entitySelectTexts = injectEntitySelectTexts(1);
   private readonly getSystemPersistentQueriesGQL = inject(GetSystemPersistentQueriesDtoGQL);
 
   @ViewChild('entitySelect') entitySelect!: EntitySelectInputComponent;

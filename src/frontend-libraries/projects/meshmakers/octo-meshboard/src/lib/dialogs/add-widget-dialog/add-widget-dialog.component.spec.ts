@@ -64,8 +64,32 @@ describe('AddWidgetDialogComponent texts', () => {
     expect(buttons(el)).toEqual(['Cancel', 'Add Widget']);
     expect(item(el, 'Line Chart')?.querySelector('.widget-description')?.textContent?.trim())
       .toBe('Display time-series data as a multi-series line chart with optional multiple Y-axes');
-    expect(item(el, 'Status List')?.querySelector('.widget-description')?.textContent?.trim()).toBe('Widget for displaying data');
-    expect(item(el, 'Host Gadget')).toBeTruthy();
+    expect(item(el, 'Status List')?.querySelector('.widget-description')?.textContent?.trim())
+      .toBe('Display a list of entities with a colored status per row');
+    // Only a host's own type without a description key gets the generic text.
+    expect(item(el, 'Host Gadget')?.querySelector('.widget-description')?.textContent?.trim()).toBe('Widget for displaying data');
+  });
+
+  it('every built-in widget type has its own description, in English and German', () => {
+    render(true);
+    const generic = new Set(['Widget for displaying data', 'Widget zur Anzeige von Daten']);
+    const descriptions = (): Map<string, string> => new Map(
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.widget-type-item'))
+        .map(row => [row.querySelector('.widget-label')?.textContent?.trim() ?? '', row.querySelector('.widget-description')?.textContent?.trim() ?? ''])
+    );
+
+    for (const lang of ['en', 'de']) {
+      language.set(lang);
+      fixture.detectChanges();
+      const shown = descriptions();
+      shown.delete('Host Gadget');
+      expect(shown.size, lang).toBeGreaterThan(0);
+      for (const [label, description] of shown) {
+        expect(generic.has(description), `${lang}: ${label}`).toBe(false);
+      }
+    }
+    expect(descriptions().get('KI-Einblicke')).toBe('Lässt die KI die Daten des MeshBoards zusammenfassen und erklären');
+    expect(descriptions().get('Übersichtskarte')).toBe('Fasst Werte mehrerer Entitäten in einer Karte zusammen (Anzahl, Summe, Durchschnitt, Minimum, Maximum)');
   });
 
   it('a German host lists German names and descriptions and relabels on a language switch, keeping the selection', () => {
@@ -84,7 +108,8 @@ describe('AddWidgetDialogComponent texts', () => {
     expect(pie?.querySelector('.widget-description')?.textContent?.trim()).toBe('Zeigt die Verteilung von Daten als Kreis- oder Ringdiagramm an');
     expect(pie?.classList.contains('selected')).toBe(true);
     expect(item(el, 'Tabelle')).toBeTruthy();
-    expect(item(el, 'Statusliste')?.querySelector('.widget-description')?.textContent?.trim()).toBe('Widget zur Anzeige von Daten');
+    expect(item(el, 'Statusliste')?.querySelector('.widget-description')?.textContent?.trim()).toBe('Zeigt eine Liste von Entitäten mit farbigem Status pro Zeile an');
+    expect(item(el, 'Host Gadget')?.querySelector('.widget-description')?.textContent?.trim()).toBe('Widget zur Anzeige von Daten');
     // The host's own type keeps its name.
     expect(item(el, 'Host Gadget')).toBeTruthy();
 

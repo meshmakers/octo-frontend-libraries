@@ -2527,7 +2527,7 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
     label: DEFAULT_WIDGET_TYPES_MESSAGES.aiInsightsLabel,
     component: AiInsightsWidgetComponent,
     configDialogComponent: AiInsightsConfigDialogComponent,
-    configDialogSize: { width: 600, height: 500, minWidth: 450, minHeight: 400 },
+    configDialogSize: { width: 600, height: 660, minWidth: 450, minHeight: 400 },
     configDialogTitle: DEFAULT_WIDGET_TYPES_MESSAGES.aiInsightsConfigTitle,
     defaultSize: { colSpan: 3, rowSpan: 2 },
     supportedDataSources: ['static'],
@@ -2538,6 +2538,8 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
         apiKey: aiWidget.apiKey,
         model: aiWidget.model ?? 'claude-sonnet-4-20250514',
         domainContext: aiWidget.domainContext ?? 'energy management',
+        // Only a prompt the user entered; empty = the default prompt in the UI language at request time.
+        systemPrompt: aiWidget.systemPrompt ?? '',
         refreshInterval: aiWidget.refreshInterval ?? 0,
         maxInsights: aiWidget.maxInsights ?? 4
       };
@@ -2547,6 +2549,7 @@ export function registerDefaultWidgets(registry: WidgetRegistryService): void {
       ...widget,
       apiKey: result.apiKey,
       model: result.model,
+      systemPrompt: result.systemPrompt,
       domainContext: result.domainContext,
       refreshInterval: result.refreshInterval,
       maxInsights: result.maxInsights,

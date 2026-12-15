@@ -135,22 +135,22 @@ export class EntityIdInfoComponent {
 
     return [
       {
-        label: 'RtId',
+        label: 'RtId', // i18n-raw-ok: technical identifier name
         value: this.rtId,
         displayText: this.truncateValue(this.rtId, 24)
       },
       {
-        label: 'CkTypeId',
+        label: 'CkTypeId', // i18n-raw-ok: technical identifier name
         value: fullCkTypeId,
         displayText: this.truncateValue(fullCkTypeId, 40)
       },
       {
-        label: 'RtCkTypeId',
+        label: 'RtCkTypeId', // i18n-raw-ok: technical identifier name
         value: this.rtCkTypeId,
         displayText: this.truncateValue(this.rtCkTypeId, 40)
       },
       {
-        label: 'RtEntityId',
+        label: 'RtEntityId', // i18n-raw-ok: technical identifier name
         value: rtEntityId,
         displayText: this.truncateValue(rtEntityId, 40)
       }

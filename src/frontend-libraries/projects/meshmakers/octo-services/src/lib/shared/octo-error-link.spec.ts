@@ -11,6 +11,8 @@ import {
   OctoErrorLink
 } from './octo-error-link';
 import { MessageService } from '@meshmakers/shared-services';
+import { signal } from '@angular/core';
+import { OCTO_SERVICES_MESSAGES } from '../texts/octo-services-texts';
 
 describe('OctoErrorLink', () => {
   let octoErrorLink: OctoErrorLink;
@@ -83,8 +85,9 @@ describe('OctoErrorLink', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       run({ [OCTO_SILENT_ERRORS]: true });
       expect(messageServiceMock.showError).not.toHaveBeenCalled();
+      expect(messageServiceMock.showErrorWithDetails).not.toHaveBeenCalled();
       run({});
-      expect(messageServiceMock.showError).toHaveBeenCalledWith('boom');
+      expect(messageServiceMock.showErrorWithDetails).toHaveBeenCalledWith('The request to the server failed.', 'boom');
     });
   });
 
@@ -209,6 +212,7 @@ describe('OctoErrorLink', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         runServerError({ [OCTO_HANDLES_PAGE_OUT_OF_RANGE]: true }, serverError({ data: null, errors: [outOfRange] }));
         expect(messageServiceMock.showError).not.toHaveBeenCalled();
+        expect(messageServiceMock.showErrorWithDetails).not.toHaveBeenCalled();
         expect(error).not.toHaveBeenCalled();
         expect(warn).toHaveBeenCalledTimes(1);
       });
@@ -216,7 +220,7 @@ describe('OctoErrorLink', () => {
       it('still logs and toasts it without the opt-out', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         runServerError({}, serverError({ data: null, errors: [outOfRange] }));
-        expect(messageServiceMock.showError).toHaveBeenCalledTimes(1);
+        expect(messageServiceMock.showErrorWithDetails).toHaveBeenCalledTimes(1);
       });
 
       it('still logs and toasts a body with other errors or no GraphQL response', () => {
@@ -224,7 +228,7 @@ describe('OctoErrorLink', () => {
         runServerError({ [OCTO_HANDLES_PAGE_OUT_OF_RANGE]: true }, serverError({ data: null, errors: [outOfRange, other] }));
         runServerError({ [OCTO_HANDLES_PAGE_OUT_OF_RANGE]: true }, serverError('<html>Bad Gateway</html>'));
         runServerError({ [OCTO_HANDLES_PAGE_OUT_OF_RANGE]: true }, serverError({ errors: [] }));
-        expect(messageServiceMock.showError).toHaveBeenCalledTimes(3);
+        expect(messageServiceMock.showErrorWithDetails).toHaveBeenCalledTimes(3);
       });
     });
 
@@ -295,6 +299,57 @@ describe('OctoErrorLink', () => {
 
       const [title] = vi.mocked(messageServiceMock.showErrorWithDetails).mock.lastCall!;
       expect(title).toBe('Plain error (× 2)');
+    });
+  });
+
+  describe('HTTP error without GraphQL errors (AB#6169)', () => {
+    const op = { operationName: 'getEntities', getContext: () => ({}) } as unknown as ApolloLink.Operation;
+    const status500 = (): ServerError => new ServerError('Response not successful: Received status code 500', {
+      response: new Response('Internal Server Error', { status: 500, headers: { 'content-type': 'text/plain' } }),
+      bodyText: 'Internal Server Error'
+    });
+    function run(link: OctoErrorLink): void {
+      const forward = (() => throwError(() => status500())) as unknown as ApolloLink.ForwardFunction;
+      link.request(op, forward).subscribe({ error: () => undefined });
+    }
+
+    it('shows the English frame with Apollo\'s text as the details, never the raw text as the toast', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      run(octoErrorLink);
+      expect(messageServiceMock.showError).not.toHaveBeenCalled();
+      expect(messageServiceMock.showErrorWithDetails).toHaveBeenCalledWith(
+        'The request to the server failed.', 'Response not successful: Received status code 500');
+    });
+
+    it('shows the host text of OCTO_SERVICES_MESSAGES, read when the toast is shown', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const language = signal('de');
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          OctoErrorLink,
+          { provide: MessageService, useValue: messageServiceMock },
+          {
+            provide: OCTO_SERVICES_MESSAGES,
+            useValue: () => ({ requestFailed: language() === 'de' ? 'Die Anfrage an den Server ist fehlgeschlagen.' : undefined })
+          }
+        ]
+      });
+      const link = TestBed.inject(OctoErrorLink);
+      run(link);
+      expect(vi.mocked(messageServiceMock.showErrorWithDetails).mock.lastCall).toEqual(
+        ['Die Anfrage an den Server ist fehlgeschlagen.', 'Response not successful: Received status code 500']);
+      language.set('en');
+      run(link);
+      expect(vi.mocked(messageServiceMock.showErrorWithDetails).mock.lastCall![0]).toBe('The request to the server failed.');
+    });
+
+    it('keeps suppressing status 0 (handled by the HTTP interceptor)', () => {
+      const offline = Object.assign(new Error('Http failure response: 0 Unknown Error'), { status: 0 });
+      const forward = (() => throwError(() => offline)) as unknown as ApolloLink.ForwardFunction;
+      octoErrorLink.request(op, forward).subscribe({ error: () => undefined });
+      expect(messageServiceMock.showErrorWithDetails).not.toHaveBeenCalled();
+      expect(messageServiceMock.showError).not.toHaveBeenCalled();
     });
   });
 });

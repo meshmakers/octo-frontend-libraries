@@ -776,6 +776,7 @@ export class IdentityService {
       const name = names.get(roleId);
       if (!name) {
         throw new IdentityMethodError({
+          // i18n-raw-ok: mirrors the REST endpoint's server message (shown as sent)
           code: ROLE_NOT_FOUND_CODE, message: `Role with id '${roleId}' not found.`, parameters: {}, details: []
         });
       }
@@ -3132,6 +3133,7 @@ export class IdentityService {
       if (!scope || !enforcementMode) {
         throw new IdentityMethodError({
           code: 'METHOD_VALIDATION_FAILED', parameters: {}, details: [],
+          // i18n-raw-ok: mirrors the REST endpoint's server message (shown as sent)
           message: 'Scope must be All|OwnedOnly, EnforcementMode must be Enforce|AuditOnly.'
         });
       }
@@ -3192,6 +3194,7 @@ export class IdentityService {
       const mode = enforcementModeOf(enforcementMode);
       if (!mode) {
         throw new IdentityMethodError({
+          // i18n-raw-ok: mirrors the REST endpoint's server message (shown as sent)
           code: 'METHOD_VALIDATION_FAILED', message: 'EnforcementMode must be Enforce|AuditOnly.', parameters: {},
           details: []
         });

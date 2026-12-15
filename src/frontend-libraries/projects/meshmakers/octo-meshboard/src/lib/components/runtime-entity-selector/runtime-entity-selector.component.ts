@@ -154,7 +154,7 @@ export interface RuntimeEntitySelectorValue {
 })
 export class RuntimeEntitySelectorComponent implements ControlValueAccessor {
   /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
-  readonly entitySelectTexts = injectEntitySelectTexts();
+  readonly entitySelectTexts = injectEntitySelectTexts(1);
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);
 

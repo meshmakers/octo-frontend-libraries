@@ -44,6 +44,11 @@ interface ChartDataItem {
    * category (`RESOLVE_FAILED` → error), else the theme palette colour of its position (AB#5622).
    */
   color?: string;
+  /**
+   * The raw category value (the original identifier, e.g. `DEPLOYED`) when the shown `category` is a
+   * label of it; the series tooltip names it next to the label (AB#6168).
+   */
+  id?: string;
 }
 
 /** Series label options of the pie / donut (one object per config, AB#5568). */
@@ -116,9 +121,9 @@ const PLOT_AREA_WITHOUT_LABELS: PieChartPlotArea = Object.freeze({ background: '
             [labels]="{ font: '12px sans-serif', color: chartTheme().text }">
           </kendo-chart-legend>
           <kendo-chart-tooltip>
-            <ng-template kendoChartSeriesTooltipTemplate let-value="value" let-category="category">
+            <ng-template kendoChartSeriesTooltipTemplate let-value="value" let-category="category" let-dataItem="dataItem">
               <div class="chart-tooltip">
-                <strong>{{ category }}</strong>: {{ formatValue(value) }}
+                <strong>{{ category }}</strong>@if (dataItem?.id) {<span class="chart-tooltip__id"> ({{ dataItem.id }})</span>}: {{ formatValue(value) }}
               </div>
             </ng-template>
           </kendo-chart-tooltip>
@@ -329,7 +334,7 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
     const color = this.configuredColor(rawCategory, hostLabel)
       ?? (status ? statusColor(status) : undefined)
       ?? (palette.length ? palette[index % palette.length] : undefined);
-    return { category, value, ...(color ? { color } : {}) };
+    return { category, value, ...(color ? { color } : {}), ...(category !== rawCategory ? { id: rawCategory } : {}) };
   }
 
   /** The `categoryColors` entry of a category (raw value, case-insensitive, then the label), resolved. */

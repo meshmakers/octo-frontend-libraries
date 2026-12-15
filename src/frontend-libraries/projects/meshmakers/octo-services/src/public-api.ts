@@ -14,6 +14,7 @@ export * from './lib/shared/rtAssociationMetaData';
 export * from './lib/shared/levelMetaData';
 export * from './lib/shared/secret-safe-attributes';
 export * from './lib/shared/secret-state';
+export * from './lib/texts/octo-services-texts';
 export * from './lib/shared/octo-error-link';
 export * from './lib/shared/identity-method-error';
 export * from './lib/shared/ck-method-error';
@@ -80,6 +81,7 @@ export * from './lib/graphQL/getCkMethodOperations';
 
 // Configuration (Interface and Token for app-specific implementations)
 export * from './lib/services/configuration.service';
+export * from './lib/services/tus-upload-error';
 export * from './lib/shared/addInConfiguration';
 
 // Business services

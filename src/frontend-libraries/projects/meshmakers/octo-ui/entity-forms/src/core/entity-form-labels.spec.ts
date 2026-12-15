@@ -109,10 +109,10 @@ describe('entity form labels (AB#5623)', () => {
     expect(s.description).toBe('Hauptfelder');
     expect(s.fields[0].label).toBe('Feld');
     expect(s.fields[0].help).toBe('Welches Feld');
-    expect(s.fields[0].enumOptions).toEqual([{ key: 0, name: 'Gegenpartei' }, { key: 1, name: 'PURPOSE' }]);
+    expect(s.fields[0].enumOptions).toEqual([{ key: 0, name: 'Gegenpartei', value: 'COUNTERPARTY' }, { key: 1, name: 'PURPOSE' }]);
     expect(s.fields[1].record?.columns).toEqual([{ path: 'amount', label: 'Betrag' }]);
     expect(out.listColumns.map((c) => c.label)).toEqual(['Feld (Liste)', 'Geändert']);
-    expect(out.listColumns[0].enumOptions).toEqual([{ key: 0, name: 'Gegenpartei' }]);
+    expect(out.listColumns[0].enumOptions).toEqual([{ key: 0, name: 'Gegenpartei', value: 'COUNTERPARTY' }]);
     // Keys, attribute names and enum keys are untouched; the input model is not mutated.
     expect(s.fields.map((f) => f.key)).toEqual(['matchField', 'lines', 'account']);
     expect(m.sections[0].fields[0].label).toBe('Match field');

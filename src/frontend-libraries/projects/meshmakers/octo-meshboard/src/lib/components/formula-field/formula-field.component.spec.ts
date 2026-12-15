@@ -1,10 +1,11 @@
-import { signal } from '@angular/core';
+import { Component, ViewChild, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormsModule, NgModel } from '@angular/forms';
 import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
 import DE from '../../../../i18n/de.json';
 import { MeshBoardVariable } from '../../models/meshboard.models';
-import { NON_FINITE_FORMULA_REASON } from '../../utils/meshboard-formula';
-import { FormulaFieldComponent } from './formula-field.component';
+import { FormulaValidationResult, NON_FINITE_FORMULA_REASON } from '../../utils/meshboard-formula';
+import { FormulaFieldComponent, FormulaValidityDirective } from './formula-field.component';
 
 describe('FormulaFieldComponent (AB#7950)', () => {
   let fixture: ComponentFixture<FormulaFieldComponent>;
@@ -236,5 +237,60 @@ describe('FormulaFieldComponent — language', () => {
     language.set('de');
     fixture.detectChanges();
     expect(text()).toContain('Keine Variablen definiert.');
+  });
+
+  it('shows a syntax error in the translated frame, the parser message only as detail, and switches live', () => {
+    fixture.componentRef.setInput('formula', '${a} *');
+    fixture.detectChanges();
+    const error = (): string => (fixture.nativeElement as HTMLElement).querySelector('.field-error')?.textContent?.trim() ?? '';
+    const detail = fixture.componentInstance.validation().detail;
+    expect(detail).toBeTruthy();
+    expect(error()).toBe(`Invalid formula (${detail})`);
+
+    language.set('de');
+    fixture.detectChanges();
+    expect(error()).toBe(`Ungültige Formel (${detail})`);
+
+    language.set('en');
+    fixture.detectChanges();
+    expect(error()).toBe(`Invalid formula (${detail})`);
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [FormsModule, FormulaValidityDirective],
+  template: `<input [(ngModel)]="value" [mmFormulaValidity]="result()">`
+})
+class FormulaValidityHostComponent {
+  value = 'x';
+  readonly result = signal<FormulaValidationResult | null>({ valid: false, unknownVariables: [] });
+  @ViewChild(NgModel, { static: true }) model!: NgModel;
+}
+
+describe('FormulaValidityDirective — language', () => {
+  const language = signal('en');
+
+  beforeEach(() => {
+    language.set('en');
+    TestBed.configureTestingModule({
+      imports: [FormulaValidityHostComponent],
+      providers: [
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) }
+      ]
+    });
+  });
+
+  it('gives the fallback error without a message in the current language', async () => {
+    const fixture = TestBed.createComponent(FormulaValidityHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const control = fixture.componentInstance.model.control;
+    expect(control.errors).toEqual({ formula: 'Invalid formula' });
+
+    language.set('de');
+    control.updateValueAndValidity();
+    expect(control.errors).toEqual({ formula: 'Ungültige Formel' });
   });
 });

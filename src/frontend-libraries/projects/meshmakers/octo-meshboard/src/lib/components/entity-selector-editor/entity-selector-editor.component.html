@@ -180,7 +180,15 @@
 
         @if (editScopeSourceSelectorId) {
           <span class="field-sublabel scope-source-path-title" data-test="scope-source-path-title">
-            {{ texts().pathFrom }} {{ scopeSourceLeaderLabel }} (<code>{{ scopeSourceLeaderCkTypeId || '?' }}</code>) {{ texts().pathTo }} {{ editName }} (<code>{{ editCkTypeId }}</code>)
+            @for (part of scopePathParts; track $index) {
+              @if (part.slot === 'leaderType') {
+                <code>{{ scopeSourceLeaderCkTypeId || '?' }}</code>
+              } @else if (part.slot === 'selectorType') {
+                <code>{{ editCkTypeId }}</code>
+              } @else {
+                <ng-container>{{ part.text }}</ng-container>
+              }
+            }
           </span>
           <mm-entity-selector-scope-path-editor
             [sourceCkTypeId]="scopeSourceLeaderCkTypeId"

@@ -4,6 +4,7 @@ import {MessageService} from '@meshmakers/shared-services';
 import {ApolloLink} from '@apollo/client/core';
 import { CombinedGraphQLErrors, ErrorLike } from '@apollo/client';
 import { CK_UPGRADE_BLOCKED_CODE } from './ck-model-catalog.dto';
+import { OCTO_SERVICES_MESSAGES, resolveOctoServicesMessage } from '../texts/octo-services-texts';
 
 /**
  * Operation context flag: errors of an operation with `context: { [OCTO_SILENT_ERRORS]: true }`
@@ -144,7 +145,13 @@ export class OctoErrorLink extends ApolloLink {
 
     console.error(error);
 
-    messageService.showError(error.message);
+    // Non-GraphQL failure (e.g. HTTP 500 without a GraphQL body, AB#6169): Apollo's own text
+    // ("Response not successful: Received status code 500") is English client wording. Show the
+    // host-language frame and keep that technical text as the details, like the other service errors.
+    // The source is read when the toast is shown, so a host source with getters follows a language switch.
+    const frame = resolveOctoServicesMessage(this.injector.get(OCTO_SERVICES_MESSAGES, null), 'requestFailed');
+    const detail = typeof error.message === 'string' ? error.message.trim() : '';
+    messageService.showErrorWithDetails(frame, detail);
   }
 
   private showError(

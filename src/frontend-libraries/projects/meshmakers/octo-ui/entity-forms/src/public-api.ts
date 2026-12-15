@@ -111,6 +111,8 @@ export {
   localizeEntityFormTitle,
   createDefaultEntityFormLabelResolver,
   injectDefaultEntityFormLabelResolver,
+  createCkEntityFormLabelResolver,
+  createDefaultEntityFormLabelChain,
   entityFormSeedLabelId,
   ENTITY_FORM_LABELS_I18N_PREFIX,
 } from './core/entity-form-labels';
@@ -131,3 +133,30 @@ export { toFormValue, toAttributeInputs, parseDefault } from './core/entity-form
 export { buildChangeSet, associationRoleName } from './core/change-set-builder';
 export type { BuildChangeSetOptions, EntityFormReferenceValue } from './core/change-set-builder';
 export { toCkTypeInfo, toCkRecordInfo, isSecretMetaData, secretMetaDataMarker } from './core/ck-metadata';
+// --- System CK labels (AB#6168): attribute and enum value labels with humanized fallback ---
+export {
+  CK_ATTRIBUTE_LABELS_I18N_PREFIX,
+  CK_ENUM_LABELS_I18N_PREFIX,
+  CK_DISPLAY_NAME_SOURCE,
+  ckModelIdOf,
+  normalizeCkEnumId,
+  normalizeCkEnumValue,
+  humanizeCkIdentifier,
+  ckAttributeLabelKey,
+  ckEnumIdOfAttribute,
+  uniqueCkEnumIdOfAttribute,
+  ckEnumValueLabelKey,
+  createCkLabels,
+  injectCkLabels,
+  createCkValueLabelResolver,
+  injectCkValueLabelResolver,
+} from './ck-labels/ck-labels';
+export type {
+  CkLabelKind,
+  CkLabelRequest,
+  CkLabels,
+  CkDisplayNameSource,
+  CkValueLabelRequest,
+  CkValueLabelResolver,
+} from './ck-labels/ck-labels';
+export { CK_LABEL_MODELS, CK_LABEL_ENUM_ATTRIBUTES } from './ck-labels/ck-labels.generated';

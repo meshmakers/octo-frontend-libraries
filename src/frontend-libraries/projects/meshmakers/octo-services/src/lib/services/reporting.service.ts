@@ -32,7 +32,7 @@ export class ReportingService {
    */
   async enableReporting(tenantId: string): Promise<void> {
     if (!this.reportingServicesUrl) {
-      throw new Error('Reporting services URL is not configured');
+      throw new Error('Reporting services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.reportingServicesUrl}${tenantId}/v1/reporting/enable`;
     await firstValueFrom(
@@ -49,7 +49,7 @@ export class ReportingService {
    */
   async disableReporting(tenantId: string): Promise<void> {
     if (!this.reportingServicesUrl) {
-      throw new Error('Reporting services URL is not configured');
+      throw new Error('Reporting services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.reportingServicesUrl}${tenantId}/v1/reporting/disable`;
     await firstValueFrom(

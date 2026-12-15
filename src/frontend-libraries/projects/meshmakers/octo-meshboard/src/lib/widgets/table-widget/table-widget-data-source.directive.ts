@@ -11,6 +11,7 @@ import { MeshBoardVariableService } from '../../services/meshboard-variable.serv
 import { QueryExecutorService, QueryResultRow, StreamDataExecutionArgs } from '../../services/query-executor.service';
 import { matchesAttributePath } from '../../utils/widget-data-utils';
 import { normalizeTimeShift } from '../../utils/time-shift';
+import { generatedQueryColumnTitle } from './table-column-labels';
 
 /**
  * Column info derived from a persistent query response
@@ -420,12 +421,7 @@ export class TableWidgetDataSourceDirective extends OctoGraphQlDataSource<Record
   private formatColumnTitle(field: string): string {
     // Convert camelCase/PascalCase to Title Case
     // Also handle underscore-separated paths (e.g., "contact_firstName" -> "Contact First Name")
-    return field
-      .replace(/_/g, ' ')
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
-      .replace(/\s+/g, ' ')
-      .trim();
+    return generatedQueryColumnTitle(field);
   }
 
   /**

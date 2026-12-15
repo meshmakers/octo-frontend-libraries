@@ -27,7 +27,8 @@ export interface CkAttributeInfo {
   isOptional: boolean;
   description?: string | null;
   defaultValues: unknown[];
-  enumOptions?: { key: number; name: string }[];
+  /** `name` = display text; `value` (AB#6168) = the enum value name of the CK model once a label resolver changed `name`. */
+  enumOptions?: { key: number; name: string; value?: string }[];
   /** Versioned record full name (usable with `records(ckId:)`). */
   ckRecordId?: string | null;
   /** True when the CK attribute metaData carries `secret = true`. */
@@ -196,7 +197,8 @@ export interface ResolvedField {
   pattern?: string;
   secret: boolean;
   visibleWhen?: VisibleWhenRule;
-  enumOptions?: { key: number; name: string }[];
+  /** `name` = display text; `value` (AB#6168) = the enum value name of the CK model once a label resolver changed `name`. */
+  enumOptions?: { key: number; name: string; value?: string }[];
   record?: { ckRecordId: string; single: boolean; columns: { path: string; label: string }[] };
   /** `role` absent means the attribute itself holds the target rtId. */
   reference?: {
@@ -239,8 +241,8 @@ export interface ResolvedListColumn {
    * cells by it like the reference display does: enum key → name, boolean → yes/no (AB#5547).
    */
   valueType?: string;
-  /** Options of an ENUM column (the API returns the key, e.g. `0`). */
-  enumOptions?: { key: number; name: string }[];
+  /** Options of an ENUM column (the API returns the key, e.g. `0`); `value` = the CK enum value name once `name` was relabelled (AB#6168). */
+  enumOptions?: { key: number; name: string; value?: string }[];
 }
 
 /**

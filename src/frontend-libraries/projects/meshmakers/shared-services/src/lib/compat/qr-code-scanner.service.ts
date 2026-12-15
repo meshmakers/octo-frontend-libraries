@@ -35,7 +35,7 @@ export class QrCodeScannerService {
   async scan(video: HTMLVideoElement): Promise<string> {
     const BarcodeDetectorClass = (window as unknown as WindowWithBarcodeDetector).BarcodeDetector;
     if (!BarcodeDetectorClass) {
-      throw new Error('BarcodeDetector is not supported');
+      throw new Error('BarcodeDetector is not supported'); // i18n-raw-ok: developer-facing capability error
     }
     const detector = new BarcodeDetectorClass({formats: ['qr_code']});
 

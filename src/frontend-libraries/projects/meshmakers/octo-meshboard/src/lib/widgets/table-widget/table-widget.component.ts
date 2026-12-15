@@ -13,7 +13,9 @@ import {
   TableColumnLabelProblems,
   emptyLabelProblems,
   formatUnlabelledValue,
+  generatedColumnTitle,
   hasLabelProblems,
+  isGeneratedColumnTitle,
   resolveColumnTitle,
   resolveValueLabels
 } from './table-column-labels';
@@ -57,6 +59,7 @@ function shortHash(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
+
 /** A row's value for a column field, read like `mm-list-view` does (flat key first, then nested path). */
 function readCellValue(item: unknown, field: string): unknown {
   if (item === null || typeof item !== 'object') {
@@ -83,6 +86,8 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
     ...column,
     dataType: 'component',
     formatter: undefined,
+    // The marker brings its own tooltip; no raw-value cell title over it (AB#6168).
+    cellTitle: undefined,
     format: undefined,
     cellComponent: TableValueMarkerCellComponent,
     cellInputs: (row: unknown) => ({
@@ -223,7 +228,7 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
       this._queryColumnValueTypes.set(new Map(columns.map(col => [col.attributePath, col.attributeValueType])));
       this._queryColumnsForView.set(columns.map(col => ({
         field: col.attributePath,
-        displayName: this.formatColumnTitle(col.attributePath),
+        displayName: generatedColumnTitle(col.attributePath),
         dataType: 'text' as const
       })));
     }
@@ -268,25 +273,36 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
       if (!translate) {
         return { ...column, formatter: (value: unknown) => formatTableCellValue(value, mode, locale) };
       }
+      // String cells as before; numeric cells when the query reports an enum value type
+      // (numeric enum codes, AB#7655) or the column opted in via `labelFields` (AB#7728).
+      // The resolver gets the number as string. `null` = the cell is not offered to the resolver.
+      const resolveLabel = (value: unknown, text: string): string | null => {
+        const isOfferedNumber = typeof value === 'number' && Number.isFinite(value) && (optedIn || (!!valueType && /ENUM/i.test(valueType)));
+        if (!isOfferedNumber && (typeof value !== 'string' || value === '')) {
+          return null;
+        }
+        return resolveMeshBoardLabel(resolver, {
+          kind: 'tableCell',
+          ...(ckTypeId ? { ckTypeId } : {}),
+          attribute: column.field,
+          value: String(value),
+          ...(valueType ? { valueType } : {}),
+          defaultText: text
+        });
+      };
       return {
         ...column,
         formatter: (value: unknown) => {
           const text = formatTableCellValue(value, mode, locale);
-          // String cells as before; numeric cells when the query reports an enum value type
-          // (numeric enum codes, AB#7655) or the column opted in via `labelFields` (AB#7728).
-          // The resolver gets the number as string.
-          const isOfferedNumber = typeof value === 'number' && Number.isFinite(value) && (optedIn || (!!valueType && /ENUM/i.test(valueType)));
-          if (!isOfferedNumber && (typeof value !== 'string' || value === '')) {
-            return text;
-          }
-          return resolveMeshBoardLabel(resolver, {
-            kind: 'tableCell',
-            ...(ckTypeId ? { ckTypeId } : {}),
-            attribute: column.field,
-            value: String(value),
-            ...(valueType ? { valueType } : {}),
-            defaultText: text
-          });
+          return resolveLabel(value, text) ?? text;
+        },
+        // The original identifier as tooltip (AB#6168) when the resolver shows a label for it.
+        // Evaluated on render like the formatter, so it stays the raw value across a language switch.
+        cellTitle: (item: unknown) => {
+          const value = readCellValue(item, column.field);
+          const text = formatTableCellValue(value, mode, locale);
+          const label = resolveLabel(value, text);
+          return label !== null && label !== text && label !== String(value) ? String(value) : null;
         }
       };
     };
@@ -310,7 +326,7 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
         const problems: TableColumnLabelProblems = emptyLabelProblems();
         const base: ListViewTableColumn = {
           field: col.field,
-          displayName: resolveColumnTitle(col, language, problems),
+          displayName: this.localizedColumnTitle(col.field, resolveColumnTitle(col, language, problems), col.title, ckTypeId),
           dataType: (col.dataType ?? 'text') as ListViewTableColumn['dataType'],
           width: col.width,
           ...(col.format ? { format: col.format } : {}),
@@ -352,7 +368,11 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
     if (this.config?.dataSource?.type === 'persistentQuery') {
       const queryColumns = this._queryColumnsForView();
       if (queryColumns.length > 0) {
-        return queryColumns.map(column => withMarker(withDateFormatter(column)));
+        // Derived headers are always the generated default: the CK label of the current language (AB#6168).
+        return queryColumns.map(column => withMarker(withDateFormatter({
+          ...column,
+          displayName: this.localizedColumnTitle(column.field, column.displayName ?? column.field, column.displayName ?? column.field)
+        })));
       }
       return [];
     }
@@ -472,11 +492,25 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
     );
   }
 
-  private formatColumnTitle(field: string): string {
-    return field
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
-      .trim();
+  /**
+   * Header of a column (AB#6168, seed-text rule): while the header is the stored `title` and that title is
+   * still the generated English default of the field, the host label resolver is asked for the attribute's
+   * label in the current language (`kind: 'columnTitle'`). A `titles` translation, a title the user changed,
+   * no resolver or no label keep the header as it is; so does a label that differs only in case (English).
+   * Called inside `listViewColumns`, so the header follows a language switch.
+   */
+  private localizedColumnTitle(field: string, header: string, storedTitle: string, ckTypeId?: string): string {
+    if (!this.labelResolver || header !== storedTitle || !isGeneratedColumnTitle(field, storedTitle)) {
+      return header;
+    }
+    const label = resolveMeshBoardLabel(this.labelResolver, {
+      kind: 'columnTitle',
+      ...(ckTypeId ? { ckTypeId } : {}),
+      attribute: field,
+      value: field,
+      defaultText: storedTitle
+    }).trim();
+    return label === '' || label.toLocaleLowerCase() === storedTitle.toLocaleLowerCase() ? header : label;
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -5,8 +5,14 @@ import { InjectionToken } from '@angular/core';
  * - `tableCell` — the text of a table widget cell (enum values such as `PAID`);
  * - `chartCategory` — a category of a pie / donut chart. The resolved text is the slice's name
  *   everywhere: data labels, legend items and tooltips.
+ * - `columnTitle` — the header of a table widget column whose stored title is still the generated
+ *   English default of its field (AB#6168; e.g. "Communication State" for `communicationState`).
+ *   `attribute` and `value` are the field, `defaultText` the stored title. The resolver returns the
+ *   attribute's label in the current language (e.g. "Kommunikationsstatus"); a title the user changed
+ *   is never offered. A label that differs from the stored title only in case is ignored, so English
+ *   headers stay as stored. Resolvers that only translate values should check `kind`.
  */
-export type MeshBoardLabelKind = 'tableCell' | 'chartCategory';
+export type MeshBoardLabelKind = 'tableCell' | 'chartCategory' | 'columnTitle';
 
 /** One label lookup of {@link MeshBoardLabelResolver}. */
 export interface MeshBoardLabelRequest {
@@ -15,7 +21,10 @@ export interface MeshBoardLabelRequest {
   ckTypeId?: string;
   /** The attribute (column field / category field) the value belongs to, as configured on the widget. */
   attribute: string;
-  /** The raw value as delivered by the query (e.g. the enum value name `PAID`); numbers of `labelFields` columns as text. */
+  /**
+   * The raw value as delivered by the query (e.g. the enum value name `PAID`); numbers of `labelFields` columns as
+   * text; for `columnTitle` the field (same as `attribute`).
+   */
   value: string;
   /** CK value type of the column when the query reports it (`ENUM`, `STRING`, ...). */
   valueType?: string;
@@ -33,6 +42,17 @@ export interface MeshBoardLabelRequest {
  * ```ts
  * { provide: MESHBOARD_LABEL_RESOLVER, useValue: (r) => r.attribute === 'paymentState' ? i18n.enumLabel('PaymentState', r.value) : null }
  * ```
+ *
+ * System CK enum values (AB#6168): `injectCkValueLabelResolver` of `@meshmakers/octo-ui/entity-forms`
+ * has this request shape and plugs in with one provider — German labels for the System CK models,
+ * the humanized name for other `ENUM` values:
+ *
+ * ```ts
+ * { provide: MESHBOARD_LABEL_RESOLVER, useFactory: injectCkValueLabelResolver }
+ * ```
+ *
+ * A pie slice whose name is a label of its raw value names the raw value (the original identifier)
+ * in the series tooltip.
  */
 export type MeshBoardLabelResolver = (request: MeshBoardLabelRequest) => string | null | undefined;
 

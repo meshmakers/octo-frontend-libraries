@@ -73,6 +73,25 @@ shared-services/
 |-------------|-------------|
 | `MmHttpErrorInterceptor` | Handles HTTP errors (network errors, 403 access denied, API 400/409 errors with details, 403 `application/problem+json` refusals shown with their `title`/`detail`); callers that show their own error toast check `MmHttpErrorInterceptor.reportsToUser(error)` first |
 
+## Translation assets
+
+The package ships `i18n/en.json` and `i18n/de.json` (namespace `MM.SHARED_SERVICES.*`). shared-services builds
+before shared-ui and has no translation dependency: the generic toasts of `MmHttpErrorInterceptor` (backend not
+reachable, access denied, request rejected) come from the optional token `SHARED_SERVICES_MESSAGES`
+(`SharedServicesMessages`, every member optional; English defaults `DEFAULT_SHARED_SERVICES_MESSAGES`, mirrored in
+`en.json`). A message the server sends (problem title, the middleware's denial reason, an API error message) is
+always shown as sent; the texts are only the fallbacks. The token takes a messages object (plain or with getters)
+or a function / signal; it is read when a toast is shown, so a language switch applies to the next toast.
+
+```ts
+{ provide: SHARED_SERVICES_MESSAGES, useFactory: () => {
+    const translate = inject(TranslateService);
+    return liveMessages(SHARED_SERVICES_MESSAGE_KEYS, (k) => translate.instant(k) as string);
+} }
+```
+
+Without the token the texts stay English. Spec: `src/lib/shared/shared-services-messages.spec.ts`.
+
 ## Models
 
 | Model | Description |

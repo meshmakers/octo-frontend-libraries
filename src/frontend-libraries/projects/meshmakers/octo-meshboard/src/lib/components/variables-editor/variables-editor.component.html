@@ -125,6 +125,13 @@
   }
 
   <div class="usage-hint">
-    <strong>{{ texts().usageLabel }}</strong> {{ texts().usageText }} <code>{{ '${variableName}' }}</code>
+    <strong>{{ texts().usageLabel }}</strong>{{ " " }}
+    @for (part of usageParts(); track $index) {
+      @if (part.slot === 'syntax') {
+        <code>{{ '${variableName}' }}</code>
+      } @else {
+        <ng-container>{{ part.text }}</ng-container>
+      }
+    }
   </div>
 </div>

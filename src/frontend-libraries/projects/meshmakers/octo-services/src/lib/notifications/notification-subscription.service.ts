@@ -12,6 +12,7 @@ import {
 import { GraphQL } from '../shared/graphQL';
 import { OCTO_SILENT_ERRORS } from '../shared/octo-error-link';
 import { CommunicationService } from '../services/communication.service';
+import { injectOctoServicesT } from '../texts/octo-services-texts';
 import { NotificationsGetSubscriptionsDtoGQL, NotificationsGetSubscriptionsQueryDto } from '../graphQL/notificationsGetSubscriptions';
 import { NotificationsGetSubscriptionDtoGQL } from '../graphQL/notificationsGetSubscription';
 import { NotificationsGetRecipientsDtoGQL, NotificationsGetRecipientsQueryDto } from '../graphQL/notificationsGetRecipients';
@@ -177,6 +178,7 @@ export class NotificationSubscriptionService {
   private readonly getTemplateSubscriptionsGQL = inject(NotificationsGetTemplateSubscriptionsDtoGQL);
   private readonly getQuerySampleGQL = inject(NotificationsGetQuerySampleDtoGQL);
   private readonly communication = inject(CommunicationService);
+  private readonly t = injectOctoServicesT();
   private readonly nextExecutions = inject(NOTIFICATION_NEXT_EXECUTIONS);
   private readonly candidates = inject(NOTIFICATION_RECIPIENT_CANDIDATES);
   private readonly tenantIdProvider = inject(TENANT_ID_PROVIDER, { optional: true });
@@ -297,7 +299,7 @@ export class NotificationSubscriptionService {
       }
     }));
     const rtId = result.data?.runtime?.systemNotificationNotificationPreferences?.create?.[0]?.rtId;
-    if (!rtId) throw new Error('The recipient was not created');
+    if (!rtId) throw new Error(this.t('recipientNotCreated'));
     return { rtId, scheduleSyncError: await this.syncSchedule(tenantId, [rtId]) };
   }
 

@@ -158,6 +158,14 @@ export interface TableColumn {
    */
   formatter?: (value: unknown, item: unknown) => string;
   /**
+   * Optional callback that produces a native `title` tooltip for the cell of a row (AB#6168), e.g. the
+   * raw identifier behind a translated enum label. Called on every render, like {@link formatter}, so
+   * the tooltip follows a language switch. A non-empty string wins over the `truncate` tooltip;
+   * `null`, `undefined` or `''` fall back to it (no `title` without `truncate`). Grid cells and card-mode
+   * lines show it; CSV, Excel and PDF exports ignore it.
+   */
+  cellTitle?: (item: unknown) => string | null | undefined;
+  /**
    * When true, cell content is rendered on a single line and clipped with an ellipsis.
    * The full value is exposed via a native `title` tooltip on hover, so long strings
    * (e.g. error messages, log lines) stay readable without bloating row heights.

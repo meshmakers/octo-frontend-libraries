@@ -56,7 +56,7 @@ import { EntitySelectorScopePathEditorComponent } from '../entity-selector-scope
 import { resolveScopePath } from '../../utils/entity-selector-scope-path';
 import { resolveScopeSource } from '../../utils/entity-selector-scope-source';
 import { MeshBoardDataService } from '../../services/meshboard-data.service';
-import { injectMeshBoardTexts, meshBoardCountText } from '../../texts/meshboard-texts';
+import { MeshBoardTextPart, injectMeshBoardTexts, meshBoardCountText, meshBoardTextParts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 import {
   DEFAULT_ENTITY_SELECTOR_SCOPE_SOURCE_MESSAGES,
@@ -111,8 +111,7 @@ export const DEFAULT_ENTITY_SELECTOR_EDITOR_MESSAGES = {
   scopeSourceNone: '(none)',
   scopeSourceLockedHint: '{dependents}. A selector with dependents cannot list only entities inside another one.',
   scopeSourceOptionalHint: 'Optional. Choose another selector to list only the {name} inside its pick.',
-  pathFrom: 'Path from',
-  pathTo: 'to',
+  scopePath: 'Path from {leader} ({leaderType}) to {selector} ({selectorType})',
   pathDescription: 'Path of associations from the entity picked in {leader} to the {name} it contains (1 to {max} hops).',
   pathSourceDescription: 'pick of {leader}',
   pathEmptyText: 'Add at least one hop.',
@@ -488,6 +487,14 @@ export class EntitySelectorEditorComponent {
   /** Source type of hop 1: the leader's CK type. */
   get scopeSourceLeaderCkTypeId(): string {
     return this.scopeSourceLeader?.ckTypeId ?? '';
+  }
+
+  /** Title of the scope path editor, split around the CK type ids (rendered as code). */
+  get scopePathParts(): MeshBoardTextPart[] {
+    return meshBoardTextParts(this.texts().scopePath, ['leaderType', 'selectorType'], {
+      leader: this.scopeSourceLeaderLabel,
+      selector: this.editName
+    });
   }
 
   /** "Room" — the edited selector in texts. */

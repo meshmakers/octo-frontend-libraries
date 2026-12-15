@@ -111,7 +111,7 @@ describe('EntitySelectorToolbarComponent — picker filter (AB#7724)', () => {
 
     const site = toolbar.inputMessages(SITE);
     expect(site.advancedSearchLabel).toBe('Advanced Search...');
-    expect(site.minCharactersHint).toBe('Type at least {0} characters to search...');
+    expect(site.minCharactersHint).toBe('Type at least 3 characters to search...');
     expect(toolbar.inputMessages(SITE)).toBe(site);
     const filtered = toolbar.inputMessages(FILTERED_SYSTEMS);
     expect(filtered.noEntitiesFound).toBe('No System found. This board only lists System that match its filter.');

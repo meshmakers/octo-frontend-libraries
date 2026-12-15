@@ -10,7 +10,7 @@ import { plusIcon } from '@progress/kendo-svg-icons';
 import { MM_ACTION_ICONS } from '@meshmakers/shared-ui';
 import { MeshBoardVariable, MeshBoardVariableType } from '../../models/meshboard.models';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
-import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { MeshBoardTextPart, injectMeshBoardTexts, meshBoardTextParts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
 
 /** Translation area of the variables editor: keys `MM.OCTO_MESHBOARD.VARIABLES_EDITOR.<member>`. */
@@ -35,7 +35,7 @@ export const DEFAULT_VARIABLES_EDITOR_MESSAGES = {
   emptyText: 'No variables defined.',
   emptyHint: 'Click "Add Variable" to create one. Use Entity Selectors for entity-based variables.',
   usageLabel: 'Usage:',
-  usageText: 'Reference variables in filter values as',
+  usageText: 'Reference variables in filter values as {syntax}',
 };
 
 interface VariableTypeOption {
@@ -82,8 +82,12 @@ export class VariablesEditorComponent {
   /** Variable type options; labels follow a language switch, the selected type stays. */
   protected readonly typeOptions: Signal<VariableTypeOption[]>;
 
+  /** The usage sentence, split around `{syntax}` (rendered as code). */
+  protected readonly usageParts: Signal<MeshBoardTextPart[]>;
+
   constructor() {
     this.texts = injectMeshBoardTexts(VARIABLES_EDITOR_I18N_AREA, DEFAULT_VARIABLES_EDITOR_MESSAGES);
+    this.usageParts = computed(() => meshBoardTextParts(this.texts().usageText, ['syntax']));
     this.typeOptions = computed<VariableTypeOption[]>(() => {
       const texts = this.texts();
       return [

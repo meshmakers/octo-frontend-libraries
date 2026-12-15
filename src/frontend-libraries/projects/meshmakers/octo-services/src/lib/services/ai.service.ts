@@ -34,7 +34,7 @@ export class AiService {
    */
   async enableAi(tenantId: string): Promise<void> {
     if (!this.aiServicesUrl) {
-      throw new Error('AI services URL is not configured');
+      throw new Error('AI services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.aiServicesUrl}${tenantId}/v1/aiservice/enable`;
     await firstValueFrom(
@@ -50,7 +50,7 @@ export class AiService {
    */
   async disableAi(tenantId: string): Promise<void> {
     if (!this.aiServicesUrl) {
-      throw new Error('AI services URL is not configured');
+      throw new Error('AI services URL is not configured'); // i18n-raw-ok: host misconfiguration
     }
     const uri = `${this.aiServicesUrl}${tenantId}/v1/aiservice/disable`;
     await firstValueFrom(

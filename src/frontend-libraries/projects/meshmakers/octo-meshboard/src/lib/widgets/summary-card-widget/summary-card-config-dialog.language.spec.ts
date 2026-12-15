@@ -61,14 +61,14 @@ describe('SummaryCardConfigDialogComponent — language switch', () => {
   }
 
   it('relabels the options of the open tiles and saves the stored values unchanged', async () => {
-    expect(shownValues()).toEqual(expect.arrayContaining(['warning', 'full', 'aggregation', 'success', 'normal', 'entity']));
+    expect(shownValues()).toEqual(expect.arrayContaining(['warning', 'full', 'aggregation', 'sum', 'success', 'normal', 'entity']));
 
     language.set('de');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(shownValues()).toEqual(expect.arrayContaining(['Warnung', 'Volle Breite', 'Aggregation', 'Erfolg', 'Normal', 'Entität']));
+    expect(shownValues()).toEqual(expect.arrayContaining(['Warnung', 'Volle Breite', 'Aggregation', 'Summe', 'Erfolg', 'Normal', 'Entität']));
     expect(text()).toContain('Kacheln');
     expect(text()).toContain('Rasterspalten');
     expect(text()).toContain('Speichern');

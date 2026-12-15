@@ -13,7 +13,15 @@
 //                    scripts/i18n-raw-strings.baseline.json (same heuristic as the Studio ratchet).
 //                    After externalising strings, lower the baseline with
 //                    `--update-baseline`. An area with baseline 0 accepts no raw string at all.
+//   7. locale      — more locale-less formatting calls in a library area than recorded under `locale`
+//                    in the same baseline file: a hard-coded 'en-US' literal, toLocaleString() /
+//                    toLocaleDateString() / toLocaleTimeString() without a locale argument, and
+//                    `Intl.*Format` / `Intl.Collator` / `Intl.PluralRules` without a locale (`()` or
+//                    `(undefined`). Format with the host language (MM_LANGUAGE) instead. The time
+//                    zone lookup `Intl.DateTimeFormat().resolvedOptions()` is not counted; a
+//                    deliberate exception carries `i18n-raw-ok` (same rule as the ratchet).
 // Usage: node scripts/i18n-check.mjs [--update-baseline] [--verbose]
+// `--verbose` lists the strings / locale hits of an area over its baseline.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -219,6 +227,32 @@ for (const { lib, rel, text } of libFiles) {
   strings.forEach((s) => perArea[area].add(s));
 }
 const counts = Object.fromEntries(Object.keys(perArea).sort().map((a) => [a, perArea[a].size]));
+
+// 7. locale check — formatting follows the host language, not the browser default or a fixed 'en-US'
+const LOCALE_PATTERNS = [
+  /['"`]en-US['"`]/g,
+  /\.toLocale(?:Date|Time)?String\(\s*(?:\)|undefined\b)/g,
+  /\bIntl\.(?:\w+Format|Collator|PluralRules)\(\s*(?:\)(?!\s*\.resolvedOptions\(\))|undefined\b)/g,
+];
+
+/** Blanks comments: block comments, and `//` comments at the start of a line or after whitespace. */
+function withoutComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1');
+}
+
+const localeHits = {};
+for (const { lib, rel, text } of libFiles) {
+  const lines = withoutComments(withoutMarkedLines(text)).split('\n');
+  lines.forEach((line, i) => {
+    for (const re of LOCALE_PATTERNS) {
+      for (const m of line.matchAll(re)) {
+        (localeHits[areaOf(lib, rel)] ??= []).push(`${rel}:${i + 1}: ${m[0]}`);
+      }
+    }
+  });
+}
+const localeCounts = Object.fromEntries(Object.keys(localeHits).sort().map((a) => [a, localeHits[a].length]));
+const localeTotal = Object.values(localeCounts).reduce((n, c) => n + c, 0);
 const total = Object.values(counts).reduce((n, c) => n + c, 0);
 
 if (updateBaseline) {
@@ -226,8 +260,12 @@ if (updateBaseline) {
   const previous = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')).areas ?? {} : {};
   const areas = { ...Object.fromEntries(Object.keys(previous).map((a) => [a, 0])), ...counts };
   const sorted = Object.fromEntries(Object.keys(areas).sort().map((a) => [a, areas[a]]));
-  writeFileSync(baselineFile, JSON.stringify({ total, areas: sorted }, null, 2) + '\n');
-  console.log(`i18n-check: baseline written (${total} raw strings in ${Object.keys(counts).length} areas)`);
+  const previousLocale = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')).locale?.areas ?? {} : {};
+  const localeAreas = { ...Object.fromEntries(Object.keys(previousLocale).map((a) => [a, 0])), ...localeCounts };
+  const localeSorted = Object.fromEntries(Object.keys(localeAreas).sort().map((a) => [a, localeAreas[a]]));
+  const locale = { total: localeTotal, areas: localeSorted };
+  writeFileSync(baselineFile, JSON.stringify({ total, areas: sorted, locale }, null, 2) + '\n');
+  console.log(`i18n-check: baseline written (${total} raw strings in ${Object.keys(counts).length} areas, ${localeTotal} locale-less formatting calls)`);
 } else if (!existsSync(baselineFile)) {
   errors.push(`ratchet: ${path.relative(root, baselineFile)} is missing (run with --update-baseline)`);
 } else {
@@ -241,6 +279,16 @@ if (updateBaseline) {
       warnings.push(`ratchet: ${area} dropped to ${count} (baseline ${allowed}) — lower it with --update-baseline`);
     }
   }
+  const localeBaseline = JSON.parse(readFileSync(baselineFile, 'utf8')).locale?.areas ?? {};
+  for (const [area, count] of Object.entries(localeCounts)) {
+    const allowed = localeBaseline[area] ?? 0;
+    if (count > allowed) {
+      errors.push(`locale: ${area} has ${count} locale-less formatting call(s), baseline ${allowed} — format with the host language (MM_LANGUAGE), not 'en-US' or no locale`);
+      if (verbose) localeHits[area].forEach((hit) => console.error(`      ${hit}`));
+    } else if (count < allowed) {
+      warnings.push(`locale: ${area} dropped to ${count} (baseline ${allowed}) — lower it with --update-baseline`);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -251,4 +299,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log(`i18n-check: OK (${checked} librar${checked === 1 ? 'y' : 'ies'} with translations, en = de; ${total} raw UI strings in the ratchet)`);
+console.log(`i18n-check: OK (${checked} librar${checked === 1 ? 'y' : 'ies'} with translations, en = de; ${total} raw UI strings in the ratchet; ${localeTotal} locale-less formatting calls)`);

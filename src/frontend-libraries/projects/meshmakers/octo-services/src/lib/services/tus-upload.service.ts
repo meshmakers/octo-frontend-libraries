@@ -1,3 +1,4 @@
+import { TusUploadError } from './tus-upload-error';
 import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
@@ -5,6 +6,7 @@ import {DetailedError, HttpRequest, Upload} from 'tus-js-client';
 import {AuthorizeService} from '@meshmakers/shared-auth';
 import {CONFIGURATION_SERVICE} from './configuration.service';
 import {JobResponseDto} from '../shared/jobResponseDto';
+import {injectOctoServicesT} from '../texts/octo-services-texts';
 
 /**
  * Builds the bot service's tus upload endpoint for a tenant.
@@ -54,6 +56,7 @@ export class TusUploadService {
   private readonly httpClient = inject(HttpClient);
   private readonly configurationService = inject(CONFIGURATION_SERVICE);
   private readonly authorizeService = inject(AuthorizeService);
+  private readonly t = injectOctoServicesT();
 
   /**
    * Delays between retries of a restore-job start that answered 403 (AB#5227). The bot service's
@@ -68,14 +71,14 @@ export class TusUploadService {
   public async startUpload(options: TusUploadOptions): Promise<TusUploadResult> {
     const botServicesUrl = this.configurationService.config?.botServices;
     if (!botServicesUrl) {
-      throw new Error('Bot services URL not configured');
+      throw new Error('Bot services URL not configured'); // i18n-raw-ok: host misconfiguration (developer-facing)
     }
 
     const tusFileId = await this.performTusUpload(botServicesUrl, options);
     const jobResponse = await this.startRestoreJobWithForbiddenRetry(botServicesUrl, tusFileId, options);
 
     if (!jobResponse?.jobId) {
-      throw new Error('Failed to start restore job');
+      throw new Error(this.t('restoreJobNotStarted'));
     }
 
     return {jobId: jobResponse.jobId};
@@ -138,14 +141,14 @@ export class TusUploadService {
         onSuccess: () => {
           const uploadUrl = upload.url;
           if (!uploadUrl) {
-            reject(new Error('Upload succeeded but no URL returned'));
+            reject(new Error(this.t('uploadWithoutUrl')));
             return;
           }
           const tusFileId = uploadUrl.substring(uploadUrl.lastIndexOf('/') + 1);
           resolve(tusFileId);
         },
         onError: (error: Error | DetailedError) => {
-          reject(new Error(`Upload failed: ${error.message}`));
+          reject(new TusUploadError(this.t('uploadFailed', {message: error.message}), error.message));
         }
       });
 

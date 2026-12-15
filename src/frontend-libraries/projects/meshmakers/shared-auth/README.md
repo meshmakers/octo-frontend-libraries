@@ -257,6 +257,32 @@ interface IUser {
 }
 ```
 
+## Translation assets
+
+The package ships `i18n/en.json` and `i18n/de.json` (namespace `MM.SHARED_AUTH.*`). shared-auth builds before
+shared-ui and has no translation dependency; a host translates through two optional tokens:
+
+| Token | Texts | Keys |
+|---|---|---|
+| `TENANT_MISMATCH_MESSAGES` | `mm-tenant-mismatch` (`TenantMismatchMessages`) | `TENANT_MISMATCH_MESSAGE_KEYS` → `MM.SHARED_AUTH.TENANT_MISMATCH.*` |
+| `LOGIN_APP_BAR_MESSAGES` | `mm-login-app-bar-section` (`LoginAppBarMessages`) | `LOGIN_APP_BAR_MESSAGE_KEYS` → `MM.SHARED_AUTH.LOGIN_APP_BAR.*` |
+
+Every member is optional; a missing or empty member keeps the English default (`DEFAULT_*_MESSAGES`, mirrored in
+`en.json`). Placeholders use `{tenant}`. A token takes a messages object (plain or with `liveMessages` getters) or a
+function / signal. The tenant mismatch screen is OnPush: provide a function that reads the language signal so it
+relabels on a switch:
+
+```ts
+{ provide: TENANT_MISMATCH_MESSAGES, useFactory: () => {
+    const language = inject(MM_LANGUAGE);
+    const translate = inject(TranslateService);
+    return () => { language(); return messagesFromTranslate(TENANT_MISMATCH_MESSAGE_KEYS, (k) => translate.instant(k) as string); };
+} }
+```
+
+Without the tokens every text stays English. The OIDC discovery error is developer-facing and not translated.
+Specs: `src/lib/shared-auth-messages.spec.ts`, `login-ui/src/mm-login-app-bar-section/login-app-bar-section.i18n.spec.ts`.
+
 ## Roles
 
 Pre-defined role constants:

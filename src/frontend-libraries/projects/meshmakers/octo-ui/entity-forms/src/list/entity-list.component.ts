@@ -136,6 +136,10 @@ function chipLabels(column: ResolvedListColumn, labels: EntityListCellLabels): B
     for (const option of column.enumOptions) {
       table[String(option.key)] = { label: option.name };
       table[option.name] = { label: option.name };
+      if (option.value) {
+        // A relabelled option (AB#6168): a cell holding the CK value name shows the label too.
+        table[option.value] = { label: option.name };
+      }
     }
     return table;
   }

@@ -3,5 +3,12 @@
   "dest": "../../../dist/meshmakers/shared-services",
   "lib": {
     "entryFile": "src/public-api.ts"
-  }
+  },
+  "assets": [
+    {
+      "input": "i18n",
+      "glob": "*.json",
+      "output": "i18n"
+    }
+  ]
 }

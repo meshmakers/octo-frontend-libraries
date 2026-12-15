@@ -1,0 +1,22 @@
+{
+  "MM": {
+    "OCTO_SERVICES": {
+      "SERVICES": {
+        "uploadFailed": "Upload failed: {message}",
+        "uploadWithoutUrl": "Upload succeeded but no URL returned",
+        "restoreJobNotStarted": "Failed to start restore job",
+        "pipelineStatusNotFound": "No pipeline status found",
+        "pipelineStatusFailed": "An error occurred",
+        "rotationWithoutResult": "The rotation answered without a result; check the adapter's service account before retrying.",
+        "downloadInitialized": "Operation completed. Download has been initialized.",
+        "jobNotFound": "{operation}: Job not found",
+        "jobProgress": "Operation '{status}'. Please wait...",
+        "unknownError": "Unknown error",
+        "requestFailed": "The request to the server failed."
+      },
+      "NOTIFICATIONS": {
+        "recipientNotCreated": "The recipient was not created"
+      }
+    }
+  }
+}

@@ -338,7 +338,7 @@ export class MeshBoardManagerDialogComponent implements OnInit {
    * Deletes a MeshBoard after confirmation.
    */
   async delete(meshBoard: PersistedMeshBoard): Promise<void> {
-    const confirmed = await this.confirmDelete(meshBoard.name);
+    const confirmed = await this.confirmDelete(this.shownName(meshBoard));
     if (!confirmed) {
       return;
     }
@@ -491,7 +491,7 @@ export class MeshBoardManagerDialogComponent implements OnInit {
       const success = await this.jobManagementService.waitForJob(
         jobId,
         this.texts().exportJobTitle,
-        this.withName(this.texts().exportJobProgress, meshBoard.name)
+        this.withName(this.texts().exportJobProgress, this.shownName(meshBoard))
       );
 
       if (success) {

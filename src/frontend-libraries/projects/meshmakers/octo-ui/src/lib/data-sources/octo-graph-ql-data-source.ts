@@ -179,7 +179,7 @@ export abstract class OctoGraphQlDataSource<TDto> extends DataSourceTyped<TDto |
       fieldFilters = state.filter.filters.map((f) => {
 
         if (isCompositeFilterDescriptor(f)) {
-          throw new Error('Composite filter descriptor not supported');
+          throw new Error('Composite filter descriptor not supported'); // i18n-raw-ok: developer-facing
         }
 
         const {operator, value} = OctoGraphQlDataSource.getOperatorAndValue(f.operator as FilterOperator, f.value);
@@ -275,7 +275,7 @@ export abstract class OctoGraphQlDataSource<TDto> extends DataSourceTyped<TDto |
       case 'isnotempty':
         return {operator: FieldFilterOperatorsDto.NotEqualsDto, value: ''};
       default:
-        throw new Error('The filter operator is not supported');
+        throw new Error('The filter operator is not supported'); // i18n-raw-ok: developer-facing
     }
   }
 }

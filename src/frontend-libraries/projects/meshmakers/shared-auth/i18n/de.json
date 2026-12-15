@@ -1,0 +1,24 @@
+{
+  "MM": {
+    "SHARED_AUTH": {
+      "TENANT_MISMATCH": {
+        "accessDeniedChip": "Zugriff verweigert",
+        "title": "Kein Zugriff auf den Tenant {tenant}",
+        "signedInTo": "Sie sind bei {tenant} angemeldet.",
+        "signedInElsewhere": "Sie sind bei einem anderen Tenant angemeldet.",
+        "notMember": "Ihr Konto ist kein Mitglied von {tenant}. Wenden Sie sich an Ihren Administrator, um Zugriff zu erhalten.",
+        "sessionNotUsable": "Diese Sitzung kann nicht für {tenant} verwendet werden. Melden Sie sich erneut an, um zu wechseln, oder kehren Sie zu einem Tenant zurück, den Sie verwenden können.",
+        "signIn": "Bei {tenant} anmelden",
+        "backTo": "Zurück zu {tenant}",
+        "noOtherTenants": "Für dieses Konto sind keine anderen Tenants verfügbar.",
+        "allowedTenants": "Ihre zugelassenen Tenants:"
+      },
+      "LOGIN_APP_BAR": {
+        "register": "Registrieren",
+        "login": "Anmelden",
+        "logout": "Abmelden",
+        "manageProfile": "Profil verwalten"
+      }
+    }
+  }
+}

@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthorizeService } from './authorize.service';
+import {
+  DEFAULT_TENANT_MISMATCH_MESSAGES,
+  TENANT_MISMATCH_MESSAGES,
+  TenantMismatchMessages,
+  formatSharedAuthMessage,
+  resolveSharedAuthMessages,
+} from './shared-auth-messages';
 
 /**
  * Blocking screen shown when the signed-in token belongs to another tenant than the route
@@ -12,6 +19,8 @@ import { AuthorizeService } from './authorize.service';
  *   flow, see {@link AuthorizeService.retryTenantSignIn}).
  * - After that retry the mismatch is final: "not a member, contact your administrator" and only
  *   the way back to a usable tenant remains. There is never an automatic redirect.
+ *
+ * Texts: {@link TENANT_MISMATCH_MESSAGES} (host language), English by default.
  */
 @Component({
   selector: 'mm-tenant-mismatch',
@@ -20,31 +29,32 @@ import { AuthorizeService } from './authorize.service';
   template: `
     <div class="mm-tenant-mismatch">
       <section class="mm-tenant-mismatch__panel" aria-labelledby="mm-tenant-mismatch-title">
-        <span class="mm-tenant-mismatch__chip">Access denied</span>
-        <h1 id="mm-tenant-mismatch-title">No access to tenant {{ routeTenantId() }}</h1>
+        @let m = texts();
+        <span class="mm-tenant-mismatch__chip">{{ m.accessDeniedChip }}</span>
+        <h1 id="mm-tenant-mismatch-title">{{ format(m.title, routeTenantId()) }}</h1>
         @if (retried()) {
+          @let notMember = tenantParts(m.notMember);
           <p>
-            {{ signedInAs() }} Your account is not a member of <code>{{ routeTenantId() }}</code>.
-            Contact your administrator to request access.
+            {{ signedInAs() }} {{ notMember[0] }}<code>{{ routeTenantId() }}</code>{{ notMember[1] }}
           </p>
         } @else {
+          @let notUsable = tenantParts(m.sessionNotUsable);
           <p>
-            {{ signedInAs() }} This session cannot be used for <code>{{ routeTenantId() }}</code>.
-            Sign in again to switch, or go back to a tenant you can use.
+            {{ signedInAs() }} {{ notUsable[0] }}<code>{{ routeTenantId() }}</code>{{ notUsable[1] }}
           </p>
           <button #signInButton type="button" class="k-button k-button-solid k-button-solid-primary" (click)="signIn()">
-            Sign in to {{ routeTenantId() }}
+            {{ format(m.signIn, routeTenantId()) }}
           </button>
         }
         @if (tokenTenantId(); as current) {
-          <a class="mm-tenant-mismatch__link" [routerLink]="['/', current]">Back to {{ current }}</a>
+          <a class="mm-tenant-mismatch__link" [routerLink]="['/', current]">{{ format(m.backTo, current) }}</a>
         }
         @if (otherTenants().length === 0 && retried()) {
-          <p class="mm-tenant-mismatch__hint">No other tenants available for this account.</p>
+          <p class="mm-tenant-mismatch__hint">{{ m.noOtherTenants }}</p>
         }
         @if (otherTenants().length > 0) {
           <div class="mm-tenant-mismatch__tenants">
-            <span>Your allowed tenants:</span>
+            <span>{{ m.allowedTenants }}</span>
             @for (tenant of otherTenants(); track tenant) {
               <a class="mm-tenant-mismatch__link" [routerLink]="['/', tenant]">{{ tenant }}</a>
             }
@@ -74,14 +84,16 @@ import { AuthorizeService } from './authorize.service';
 export class TenantMismatchComponent {
   private readonly authorizeService = inject(AuthorizeService);
   private readonly route = inject(ActivatedRoute);
+  private readonly messages = inject(TENANT_MISMATCH_MESSAGES, { optional: true });
 
   protected readonly routeTenantId = computed(() => this.route.snapshot.paramMap.get('tenantId') ?? '');
   protected readonly tokenTenantId = this.authorizeService.tokenTenantId;
   protected readonly signInButton = viewChild<ElementRef<HTMLButtonElement>>('signInButton');
-  protected readonly signedInAs = computed(() => {
+  protected signedInAs(): string {
     const current = this.tokenTenantId();
-    return current ? `You are signed in to ${current}.` : 'You are signed in to a different tenant.';
-  });
+    const m = this.texts();
+    return current ? this.format(m.signedInTo, current) : m.signedInElsewhere;
+  }
   protected readonly retried = computed(() => this.authorizeService.isTenantSignInRetried(this.routeTenantId()));
   protected readonly otherTenants = computed(() =>
     this.authorizeService
@@ -91,6 +103,24 @@ export class TenantMismatchComponent {
   constructor() {
     // The primary action gets keyboard focus when it is offered.
     effect(() => this.signInButton()?.nativeElement.focus());
+  }
+
+  /**
+   * The texts in the host language. A method on purpose, not a `computed`: a host source with
+   * getters (`liveMessages`) is read again on every render; a signal source is tracked by the template.
+   */
+  protected texts(): Required<TenantMismatchMessages> {
+    return resolveSharedAuthMessages<TenantMismatchMessages>(this.messages, DEFAULT_TENANT_MISMATCH_MESSAGES);
+  }
+
+  protected format(text: string, tenant: string): string {
+    return formatSharedAuthMessage(text, { tenant });
+  }
+
+  /** The text before and after `{tenant}`, so the template renders the tenant id as `<code>`. */
+  protected tenantParts(text: string): [string, string] {
+    const at = text.indexOf('{tenant}');
+    return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + '{tenant}'.length)];
   }
 
   protected signIn(): void {

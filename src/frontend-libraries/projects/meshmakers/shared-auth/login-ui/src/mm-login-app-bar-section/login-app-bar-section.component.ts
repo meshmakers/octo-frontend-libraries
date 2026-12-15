@@ -1,5 +1,11 @@
 import { Component, computed, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, Signal, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
-import { AuthorizeService } from '@meshmakers/shared-auth';
+import {
+  AuthorizeService,
+  DEFAULT_LOGIN_APP_BAR_MESSAGES,
+  LOGIN_APP_BAR_MESSAGES,
+  LoginAppBarMessages,
+  resolveSharedAuthMessages,
+} from '@meshmakers/shared-auth';
 import { AvatarComponent } from '@progress/kendo-angular-layout';
 import { ButtonComponent } from '@progress/kendo-angular-buttons';
 import { PopupComponent } from '@progress/kendo-angular-popup';
@@ -19,6 +25,7 @@ import { LoaderComponent } from '@progress/kendo-angular-indicators';
 })
 export class LoginAppBarSectionComponent implements OnInit {
   protected readonly authorizeService = inject(AuthorizeService);
+  private readonly messages = inject(LOGIN_APP_BAR_MESSAGES, { optional: true });
 
   private readonly _register = new EventEmitter();
   private _showRegister = false;
@@ -49,6 +56,14 @@ export class LoginAppBarSectionComponent implements OnInit {
     }
     return null;
   });
+
+  /**
+   * Button texts in the host language ({@link LOGIN_APP_BAR_MESSAGES}), English by default. Read on
+   * every render, so a host source with getters or a signal follows a language switch.
+   */
+  protected texts(): Required<LoginAppBarMessages> {
+    return resolveSharedAuthMessages<LoginAppBarMessages>(this.messages, DEFAULT_LOGIN_APP_BAR_MESSAGES);
+  }
 
   @ViewChild('user', { read: ElementRef })
   private anchor: ElementRef | null = null;

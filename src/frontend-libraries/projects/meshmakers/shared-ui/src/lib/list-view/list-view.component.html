@@ -440,7 +440,7 @@
       <ng-template kendoGridCellTemplate let-dataItem>
         <span
           [class.mm-cell-truncate]="column.truncate"
-          [attr.title]="column.truncate ? getCellTitle(dataItem, column) : null">
+          [attr.title]="resolveCellTitle(dataItem, column)">
           <ng-container
             [ngTemplateOutlet]="cellContent"
             [ngTemplateOutletContext]="{ element: dataItem, column: column }"
@@ -469,7 +469,7 @@
         <div class="mm-card">
           <div class="mm-card-header">
             @if (cardTitleColumn; as titleColumn) {
-              <span class="mm-card-title">
+              <span class="mm-card-title" [attr.title]="resolveCellTitle(dataItem, titleColumn, false)">
                 <ng-container
                   [ngTemplateOutlet]="cellContent"
                   [ngTemplateOutletContext]="{ element: dataItem, column: titleColumn }"
@@ -488,7 +488,7 @@
               @if (hasCardValue(dataItem, column)) {
                 <div class="mm-card-field">
                   <span class="mm-card-label">{{ getDisplayName(column) | pascalCase }}</span>
-                  <span class="mm-card-value">
+                  <span class="mm-card-value" [attr.title]="resolveCellTitle(dataItem, column, false)">
                     <ng-container
                       [ngTemplateOutlet]="cellContent"
                       [ngTemplateOutletContext]="{ element: dataItem, column: column }"

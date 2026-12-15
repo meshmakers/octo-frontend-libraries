@@ -485,7 +485,7 @@ All optional; without them the components behave as before.
 | Extra page actions (Export, Prefill, ...) | `<ng-template mmEntityPageActions let-ctx>` inside `mm-entity-page` — rendered in the list header and in the form's action bar; `ctx` = `EntityPageActionsContext` (`view`, `mode`, `rtId`, `ckTypeId`, `model`, `saving`, `page`) |
 | Extra list actions | `mm-entity-list` `toolbarActions` / `rowActions` (icon buttons) / `rowMenuActions` (context menu); on the page `listToolbarActions` / `listRowActions` / `listRowMenuActions`. Plain `CommandItem`s; `onClick` gets the row as `e.data` |
 | Default list order | `listDefaultSort` in a host fallback form, or `defaultSort` on list / page (route option `defaultSort`). A user sort (also a remembered one) wins; the header shows no marker for the default order |
-| Translated labels / enum texts | `ENTITY_FORM_LABEL_RESOLVER` or the `labelResolver` input: `(request) => string \| null`; `request.kind` = `field`, `help`, `placeholder`, `section`, `sectionDescription`, `formTitle`, `formDescription`, `listColumn`, `recordColumn`, `enumOption`. Read a signal (language) inside to re-render on change; controls are not rebuilt. Not provided = the language-aware default for the seeded forms, see [Seeded form texts](#seeded-form-texts-ende) |
+| Translated labels / enum texts | `ENTITY_FORM_LABEL_RESOLVER` or the `labelResolver` input: `(request) => string \| null`; `request.kind` = `field`, `help`, `placeholder`, `section`, `sectionDescription`, `formTitle`, `formDescription`, `listColumn`, `recordColumn`, `enumOption`. Read a signal (language) inside to re-render on change; controls are not rebuilt. Not provided = the language-aware default for the seeded forms and the System CK attribute and enum labels, see [Seeded form texts](#seeded-form-texts-ende) and [System CK labels](#system-ck-labels-attribute-names-and-enum-values-ab6168) |
 | Fixed texts incl. Copy ID | `messages` (`copyId`, `copyIdTooltip`, `copiedId`, `copyFailed`, ...); `mm-entity-id-info` has `buttonText` / `tooltip` / `copiedMessage` / `copyFailedMessage` |
 | Prefill a create form | `mm-entity-form [initialValues]` / `mm-entity-page [initialValues]` (object or `({ ckTypeId }) => values`; route option `initialValues`), or `entityFormPrefillState(values)` as `state` |
 | Normalise / veto before saving | `beforeSave` on `mm-entity-page` / `mm-entity-form`, route option `beforeSave`, or `ENTITY_FORM_BEFORE_SAVE` — see [Before-save hook](#before-save-hook-beforesave-ab5623) |
@@ -514,7 +514,7 @@ a change to the seed:
   `injectDefaultEntityFormLabelResolver()`): it translates a text through `MM_TRANSLATE` only while
   the text shown is still exactly the seeded English text. A tenant that edited a seeded form, a
   tenant form of its own and the humanized title of a derived type keep their wording; enum options
-  and record columns are not translated by it. A list column without a seeded title of its own is
+  and record columns are left to the CK labels step of the chain (next section). A list column without a seeded title of its own is
   translated like the field of the same key while it shows that field's seeded text. A host without `MM_TRANSLATE` sees the English texts
   unchanged. A host key `MM.OCTO_UI.ENTITY_FORM_LABELS.<id>` in the host's own file wins over the
   package file.
@@ -529,6 +529,71 @@ a change to the seed:
   the English default, and `localizeEntityForm(model, resolver, messages)` /
   `localizeEntityListColumns(model, resolver, messages)` show the current message (host language or
   `messages` override) while the text is still that default. A label of the form definition stays.
+
+### System CK labels (attribute names and enum values, AB#6168)
+
+Attribute names and enum values of the System CK models (`System`, `System.UI`,
+`System.Communication`, `System.Identity`, `System.Reporting`, `System.Bot`) show labels in the host
+language. Identifiers never change: queries, filters, change sets and stored values keep
+`deploymentState` / `DEPLOYED`; only the text a person reads changes. **CK descriptions are not
+translated: they stay English.**
+
+The chain for one label (`createCkLabels(t, source)`, `injectCkLabels()`):
+
+1. `CK_DISPLAY_NAME_SOURCE` (optional token, not provided today) — the extension point for a display
+   name that comes with the CK model itself (a later CK YAML `displayName`); it wins over the map.
+2. The translation map in `octo-ui/i18n/en.json` + `de.json`, read through `MM_TRANSLATE` in the
+   current language:
+   - attributes: `MM.OCTO_UI.CK_ATTR.<model id, dots as _>.<camelCase attribute name>`
+     (`MM.OCTO_UI.CK_ATTR.System_Communication.deploymentState`). One entry per name **per model**
+     (inherited attributes included), so a type's model alone selects the label; the same name in two
+     models may read differently;
+   - enum values: `MM.OCTO_UI.CK_ENUM.<model id, dots as _>.<EnumName>.<VALUE>`
+     (`MM.OCTO_UI.CK_ENUM.System_Communication.DeploymentState.DEPLOYED`), keyed by the model that
+     defines the enum, values in the GraphQL form (`ResolveFailed` and `Resolve-failed` are looked up
+     as `RESOLVE_FAILED`). For a type + attribute request the generated index
+     `CK_LABEL_ENUM_ATTRIBUTES` names the enum.
+3. The humanized identifier (`humanizeCkIdentifier`, the entity forms' `humanize`): customer and
+   unknown CK models, names the map does not hold, and the English text of every entry
+   (`en.json` holds exactly the humanized name, so English output is unchanged). Never the raw
+   constant, never an error; a throwing display-name source is ignored. The value resolver of
+   MeshBoard tables and charts (`createCkValueLabelResolver`) humanizes only values of an `ENUM`
+   column; a value without that value type (pie categories) gets an exact System enum label or keeps
+   its text, so customer values such as `OK` are never rewritten.
+
+Everything reads the language signal, so `computed`s and templates relabel on a switch.
+
+Where it is used:
+
+- **Entity forms** — the default `ENTITY_FORM_LABEL_RESOLVER` is the seeded-text resolver followed
+  by `createCkEntityFormLabelResolver(labels)` (`createDefaultEntityFormLabelChain`): a field, list
+  column or record column whose text is still the humanized attribute name shows the attribute
+  label; an enum option whose text is still the CK value name shows its label (other models: the
+  humanized name, e.g. `NOT_PAID` → "Not paid"). Labels of a form definition stay. A relabelled
+  enum option keeps the CK value name in `value` (`{ key, name, value }`), which name matching
+  (`visibleWhen`, list chips, reference display) also accepts. Tooltips: the field label shows the
+  attribute name, an enum option in the drop-down its CK value name. List column headers have no
+  tooltip yet (the shared-ui `TableColumn` has no header tooltip).
+- **MeshBoard / grids** — `injectCkValueLabelResolver()` returns a resolver in the shape of
+  MeshBoard's `MeshBoardLabelRequest` (`{ ckTypeId?, attribute, value, valueType?, defaultText }`):
+  a System CK enum value shows its label; without a type, an attribute name that only one System
+  enum uses still finds it (`uniqueCkEnumIdOfAttribute`); another `ENUM` value its humanized name;
+  any other value `null` (the caller's text). A table header request (`kind: 'columnTitle'`, AB#6168) gets the
+  translated attribute label of the field (with a type from its model; without one the label all System models with
+  that attribute agree on), `null` for paths, customer attributes and untranslated names. Host wiring:
+  `{ provide: MESHBOARD_LABEL_RESOLVER, useFactory: injectCkValueLabelResolver }`.
+- **Hosts** (Studio explorer, query builder): `injectCkLabels()` gives
+  `attribute(ckTypeId, name)`, `enumValue(ckTypeId, attribute, value, ckEnumId?)`, `label(request)`
+  and `translated(request)` (no humanized fallback, `null` when the map has no entry).
+
+**Regenerating the map.** The block is generated from the System CK YAML (types, records and
+interfaces with their inherited attributes; enums) by a small Node script that writes the
+`CK_ATTR` / `CK_ENUM` block of `en.json` / `de.json` as one contiguous block at the end of
+`MM.OCTO_UI` (sorted keys, the rest of the file untouched) and `ck-labels/ck-labels.generated.ts`.
+German texts follow the Studio glossary (`docs/i18n-glossary.md` of the Refinery Studio). When a
+System CK model gains attributes or enum values, regenerate both files together; `ck-labels.spec.ts`
+checks en/de parity, the German text of every entry, that English equals the humanized name, and
+that every enum the index names exists in the map.
 
 ### Dialog mode (`editMode: 'dialog'`, AB#5623)
 

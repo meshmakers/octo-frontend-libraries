@@ -1,0 +1,24 @@
+{
+  "MM": {
+    "SHARED_AUTH": {
+      "TENANT_MISMATCH": {
+        "accessDeniedChip": "Access denied",
+        "title": "No access to tenant {tenant}",
+        "signedInTo": "You are signed in to {tenant}.",
+        "signedInElsewhere": "You are signed in to a different tenant.",
+        "notMember": "Your account is not a member of {tenant}. Contact your administrator to request access.",
+        "sessionNotUsable": "This session cannot be used for {tenant}. Sign in again to switch, or go back to a tenant you can use.",
+        "signIn": "Sign in to {tenant}",
+        "backTo": "Back to {tenant}",
+        "noOtherTenants": "No other tenants available for this account.",
+        "allowedTenants": "Your allowed tenants:"
+      },
+      "LOGIN_APP_BAR": {
+        "register": "Register",
+        "login": "Login",
+        "logout": "Logout",
+        "manageProfile": "Manage Profile"
+      }
+    }
+  }
+}

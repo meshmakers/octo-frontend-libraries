@@ -5,9 +5,9 @@
 @if (!authorizeService.sessionLoading() && !authorizeService.isAuthenticated()) {
   <div>
     @if (showRegister) {
-      <button kendoButton size="large" class="login-button" (click)='onRegister()'>Register</button>
+      <button kendoButton size="large" class="login-button" (click)='onRegister()'>{{ texts().register }}</button>
     }
-    <button kendoButton size="large" themeColor="primary" class="login-button" (click)='onLogin()'>Login</button>
+    <button kendoButton size="large" themeColor="primary" class="login-button" (click)='onLogin()'>{{ texts().login }}</button>
   </div>
 }
 
@@ -38,11 +38,11 @@
 
           <div class="buttons">
             <button kendoButton themeColor="primary" (click)="onLogout()">
-              Logout
+              {{ texts().logout }}
             </button>
             @if (profileUri(); as uri) {
               <a class="k-button k-button-md k-rounded-md k-button-solid" [href]="uri" target="_blank">
-                Manage Profile
+                {{ texts().manageProfile }}
               </a>
             }
           </div>

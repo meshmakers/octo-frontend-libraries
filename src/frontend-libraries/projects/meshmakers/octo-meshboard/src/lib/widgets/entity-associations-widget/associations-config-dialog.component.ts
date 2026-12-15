@@ -376,7 +376,7 @@ export interface AssociationsConfigResult {
 })
 export class AssociationsConfigDialogComponent implements OnInit {
   /** Texts of the entity search input and its dialog in the host language (follow a language switch). */
-  readonly entitySelectTexts = injectEntitySelectTexts();
+  readonly entitySelectTexts = injectEntitySelectTexts(1);
   private readonly getEntitiesByCkTypeGQL = inject(GetEntitiesByCkTypeDtoGQL);
   private readonly getCkTypeAssociationRolesGQL = inject(GetCkTypeAssociationRolesDtoGQL);
   private readonly ckTypeSelectorService = inject(CkTypeSelectorService);

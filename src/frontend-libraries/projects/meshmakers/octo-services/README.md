@@ -139,6 +139,36 @@ export class MyComponent {
 }
 ```
 
+## Translation assets
+
+The package ships `i18n/en.json` and `i18n/de.json` (namespace `MM.OCTO_SERVICES.*`, copied into the package by
+`ng-package.json` → `assets`). Texts the services show or raise for users — upload and restore failures, the
+job download and "job not found" toasts, the job progress text, the pipeline status errors, the adapter secret
+rotation error, the notification recipient error — come from the optional token `OCTO_SERVICES_MESSAGES`
+(`OctoServicesMessages`, every member optional; English defaults `DEFAULT_OCTO_SERVICES_MESSAGES` in
+`src/lib/texts/octo-services-texts.ts`, mirrored in `en.json`; keys `OCTO_SERVICES_MESSAGE_KEYS`). octo-services
+must not import `@meshmakers/shared-ui` at runtime (AB#9650), so it does not use `MM_TRANSLATE`. The services read
+the token when a text is shown, so a host source with getters or a signal follows a language switch. A message
+the server sends is passed as `{message}` and shown as sent inside the translated frame. A consumer without the
+token keeps the English texts unchanged.
+
+Host wiring: copy `node_modules/@meshmakers/octo-services/i18n` into the app's assets (Refinery Studio:
+`/i18n/octo-services`), add the package to the app's translation loader (`LIB_TRANSLATION_PACKAGES`) and provide
+
+```ts
+{ provide: OCTO_SERVICES_MESSAGES, useFactory: () => {
+    const translate = inject(TranslateService);
+    return liveMessages(OCTO_SERVICES_MESSAGE_KEYS, (k) => translate.instant(k) as string);
+} }
+```
+
+Spec: `src/lib/texts/octo-services-texts.spec.ts`.
+
+Not translated on purpose (`i18n-raw-ok`): host misconfiguration errors ("… services URL is not configured"),
+caller bugs, and the identity method-path errors that mirror the REST endpoint's server message.
+`formatSecretStatus` formats the timestamp with the formatter the caller passes (host language); its default
+formats in English, never in the browser's locale.
+
 ## Detailed Documentation
 
 See [docs/README.md](docs/README.md) for complete API reference with all method signatures and usage examples.

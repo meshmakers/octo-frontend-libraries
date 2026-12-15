@@ -8,7 +8,8 @@ import {
   ResolvedListColumn,
   ResolvedSection,
 } from '../models/entity-form.models';
-import { DEFAULT_GENERATED_SECTION_TITLE, GENERATED_SECTION_KEY, SYSTEM_DEFAULT_LABEL_MESSAGES } from './entity-form-resolver';
+import { DEFAULT_GENERATED_SECTION_TITLE, GENERATED_SECTION_KEY, SYSTEM_DEFAULT_LABEL_MESSAGES, humanize } from './entity-form-resolver';
+import { CkLabels, injectCkLabels } from '../ck-labels/ck-labels';
 import { DEFAULT_ENTITY_FORM_SEED_LABELS } from './entity-form-seed-labels';
 
 /**
@@ -122,21 +123,69 @@ export function createDefaultEntityFormLabelResolver(t: MmTranslate): EntityForm
 }
 
 /**
- * {@link createDefaultEntityFormLabelResolver} on the shared-ui translation hook (`MM_TRANSLATE`,
+ * {@link EntityFormLabelResolver} for the CK-derived texts of a form (AB#6168), over {@link CkLabels}:
+ * - a field, list column or record column whose text is still the humanized attribute name (no
+ *   label in the form definition) shows the attribute label of the System CK models in the current
+ *   language; a customer or unknown CK keeps the humanized name;
+ * - an enum option whose text is still the CK value name shows its label — the translated one, else
+ *   the humanized name (`RESOLVE_FAILED` → "Resolve failed"), never the raw constant.
+ * Texts a form definition or an earlier resolver set are left alone (`null`).
+ */
+export function createCkEntityFormLabelResolver(labels: CkLabels): EntityFormLabelResolver {
+  return (request) => {
+    switch (request.kind) {
+      case 'field':
+      case 'listColumn':
+      case 'recordColumn': {
+        const name = request.key;
+        if (SYSTEM_FIELD_KEYS.has(name) || name.includes(':') || name.includes('.') || request.defaultText !== humanize(name)) {
+          return null;
+        }
+        return labels.translated({ kind: 'attribute', ckTypeId: request.rtCkTypeId, attributeName: name });
+      }
+      case 'enumOption':
+        if (request.defaultText !== request.key) {
+          return null;
+        }
+        return labels.enumValue(request.rtCkTypeId, request.attributeName, request.key);
+      default:
+        return null;
+    }
+  };
+}
+
+/** Field keys of the system properties: their labels come from the entity-form messages, not the CK model. */
+const SYSTEM_FIELD_KEYS = new Set(['rtWellKnownName', 'rtId', 'ckTypeId', 'rtCreationDateTime', 'rtChangedDateTime']);
+
+/**
+ * The default chain of the entity forms: the seeded form texts
+ * ({@link createDefaultEntityFormLabelResolver}), then the CK attribute and enum labels
+ * ({@link createCkEntityFormLabelResolver}).
+ */
+export function createDefaultEntityFormLabelChain(t: MmTranslate, labels: CkLabels): EntityFormLabelResolver {
+  const seeded = createDefaultEntityFormLabelResolver(t);
+  const ck = createCkEntityFormLabelResolver(labels);
+  return (request) => seeded(request) ?? ck(request);
+}
+
+/**
+ * {@link createDefaultEntityFormLabelChain} on the shared-ui translation hook (`MM_TRANSLATE`,
  * `MM_LANGUAGE`; injection context only). It reads the language signal, so forms relabel on a
  * language switch. A host resolver can fall back to it:
  * `const seeded = injectDefaultEntityFormLabelResolver(); return (r) => mine(r) ?? seeded(r);`
  */
 export function injectDefaultEntityFormLabelResolver(): EntityFormLabelResolver {
-  return createDefaultEntityFormLabelResolver(injectMmT());
+  const t = injectMmT();
+  return createDefaultEntityFormLabelChain(t, injectCkLabels());
 }
 
 /**
  * App-wide {@link EntityFormLabelResolver} for `mm-entity-form`, `mm-entity-list` and
  * `mm-entity-page`. Their `labelResolver` input wins over this token. Not provided = the
  * language-aware default ({@link injectDefaultEntityFormLabelResolver}): the seeded forms follow
- * the host language, every other text of the form definition / CK model is shown unchanged; a
- * host without a translation hook sees the English texts unchanged.
+ * the host language, CK attribute names and enum values of the System CK models show their labels
+ * (AB#6168; enum values of other models their humanized name), every other text of the form
+ * definition is shown unchanged; a host without a translation hook sees the English texts.
  */
 export const ENTITY_FORM_LABEL_RESOLVER = new InjectionToken<EntityFormLabelResolver>('ENTITY_FORM_LABEL_RESOLVER', {
   providedIn: 'root',
@@ -211,15 +260,17 @@ function systemDefaultText(ctx: LabelContext, key: string, text: string): string
 function localizeEnumOptions(
   ctx: LabelContext,
   attributeName: string | undefined,
-  options: { key: number; name: string }[] | undefined,
-): { key: number; name: string }[] | undefined {
+  options: { key: number; name: string; value?: string }[] | undefined,
+): { key: number; name: string; value?: string }[] | undefined {
   if (!options) {
     return options;
   }
-  return options.map((o) => ({
-    key: o.key,
-    name: label(ctx, 'enumOption', o.name, o.name, { enumKey: o.key, ...(attributeName ? { attributeName } : {}) }),
-  }));
+  return options.map((o) => {
+    const value = o.value ?? o.name;
+    const name = label(ctx, 'enumOption', value, o.name, { enumKey: o.key, ...(attributeName ? { attributeName } : {}) });
+    // Keep the CK value name next to a changed display text: name matching and the tooltip use it (AB#6168).
+    return name === value ? { key: o.key, name } : { key: o.key, name, value };
+  });
 }
 
 function localizeAttributeInfo(ctx: LabelContext, info: CkAttributeInfo[] | undefined): CkAttributeInfo[] | undefined {

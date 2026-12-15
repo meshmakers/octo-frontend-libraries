@@ -39,7 +39,7 @@ import { DEFAULT_MESHBOARD_MESSAGES, MESHBOARD_MESSAGES, MESHBOARD_MESSAGES_I18N
 import { DEFAULT_RUNTIME_ENTITY_DIALOG_COLUMNS_MESSAGES, RUNTIME_ENTITY_DIALOG_COLUMNS_I18N_AREA } from '../utils/runtime-entity-data-sources';
 import { AI_INSIGHTS_CONFIG_I18N_AREA, DEFAULT_AI_INSIGHTS_CONFIG_MESSAGES } from '../widgets/ai-insights-widget/ai-insights-config-dialog.component';
 import { AI_INSIGHTS_WIDGET_I18N_AREA, DEFAULT_AI_INSIGHTS_WIDGET_MESSAGES } from '../widgets/ai-insights-widget/ai-insights-widget.component';
-import { AI_INSIGHTS_I18N_AREA, DEFAULT_AI_INSIGHTS_MESSAGES } from '../widgets/ai-insights-widget/ai-insights.service';
+import { AI_INSIGHTS_I18N_AREA, AI_INSIGHTS_PROMPT_I18N_AREA, DEFAULT_AI_INSIGHTS_MESSAGES, DEFAULT_AI_INSIGHTS_PROMPT_MESSAGES } from '../widgets/ai-insights-widget/ai-insights.service';
 import { ALERT_BANNER_CONFIG_I18N_AREA, DEFAULT_ALERT_BANNER_CONFIG_MESSAGES } from '../widgets/alert-banner-widget/alert-banner-config-dialog.component';
 import { ALERT_BANNER_WIDGET_I18N_AREA, DEFAULT_ALERT_BANNER_WIDGET_MESSAGES } from '../widgets/alert-banner-widget/alert-banner-widget.component';
 import { ALERT_LIST_CONFIG_I18N_AREA, DEFAULT_ALERT_LIST_CONFIG_MESSAGES } from '../widgets/alert-list-widget/alert-list-config-dialog.component';
@@ -87,9 +87,9 @@ import { DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES, SUMMARY_CARD_WIDGET_I18N_AREA } f
 import { DEFAULT_TABLE_CONFIG_MESSAGES, TABLE_CONFIG_I18N_AREA } from '../widgets/table-widget/table-config-dialog.component';
 import { DEFAULT_WIDGET_GROUP_CONFIG_MESSAGES, WIDGET_GROUP_CONFIG_I18N_AREA } from '../widgets/widget-group/widget-group-config-dialog.component';
 import { DEFAULT_WIDGET_GROUP_MESSAGES, WIDGET_GROUP_I18N_AREA } from '../widgets/widget-group/widget-group.component';
-import { ENTITY_SELECT_DIALOG_I18N_AREA, ENTITY_SELECT_INPUT_I18N_AREA } from './entity-select-texts';
+import { DEFAULT_ENTITY_SEARCH_MESSAGES, ENTITY_SEARCH_I18N_AREA, ENTITY_SELECT_DIALOG_I18N_AREA, ENTITY_SELECT_INPUT_I18N_AREA } from './entity-select-texts';
 // AREAS-IMPORTS:end
-import { injectMeshBoardTexts, meshBoardCountText, meshBoardTextKey } from './meshboard-texts';
+import { injectMeshBoardTexts, meshBoardCountText, meshBoardTextKey, meshBoardTextParts } from './meshboard-texts';
 
 /**
  * Every text area of octo-meshboard with its English defaults. A new area is added here, so the spec
@@ -100,6 +100,7 @@ const AREAS: [string, object][] = [
   [ADD_WIDGET_DIALOG_I18N_AREA, DEFAULT_ADD_WIDGET_DIALOG_MESSAGES],
   [AI_INSIGHTS_I18N_AREA, DEFAULT_AI_INSIGHTS_MESSAGES],
   [AI_INSIGHTS_CONFIG_I18N_AREA, DEFAULT_AI_INSIGHTS_CONFIG_MESSAGES],
+  [AI_INSIGHTS_PROMPT_I18N_AREA, DEFAULT_AI_INSIGHTS_PROMPT_MESSAGES],
   [AI_INSIGHTS_WIDGET_I18N_AREA, DEFAULT_AI_INSIGHTS_WIDGET_MESSAGES],
   [ALERT_BANNER_CONFIG_I18N_AREA, DEFAULT_ALERT_BANNER_CONFIG_MESSAGES],
   [ALERT_BANNER_WIDGET_I18N_AREA, DEFAULT_ALERT_BANNER_WIDGET_MESSAGES],
@@ -116,6 +117,7 @@ const AREAS: [string, object][] = [
   [ENTITY_CARD_CONFIG_I18N_AREA, DEFAULT_ENTITY_CARD_CONFIG_MESSAGES],
   [ENTITY_CARD_WIDGET_I18N_AREA, DEFAULT_ENTITY_CARD_WIDGET_MESSAGES],
   [ENTITY_DETAIL_DIALOG_I18N_AREA, DEFAULT_ENTITY_DETAIL_DIALOG_MESSAGES],
+  [ENTITY_SEARCH_I18N_AREA, DEFAULT_ENTITY_SEARCH_MESSAGES],
   [ENTITY_SELECT_DIALOG_I18N_AREA, DEFAULT_ENTITY_SELECT_DIALOG_MESSAGES],
   [ENTITY_SELECT_INPUT_I18N_AREA, DEFAULT_ENTITY_SELECT_INPUT_MESSAGES],
   [ENTITY_SELECTOR_EDITOR_I18N_AREA, DEFAULT_ENTITY_SELECTOR_EDITOR_MESSAGES],
@@ -240,5 +242,53 @@ describe('octo-meshboard texts (AB#6166)', () => {
     const texts = { itemsOne: '{count} item in {name}', itemsOther: '{count} items in {name}' };
     expect(meshBoardCountText(texts, 'items', 1, { name: 'A' })).toBe('1 item in A');
     expect(meshBoardCountText(texts, 'items', 3, { name: 'A' })).toBe('3 items in A');
+  });
+});
+
+describe('meshBoardTextParts (whole sentences with embedded markup)', () => {
+  it('splits at the slot placeholders and keeps the text around them', () => {
+    expect(meshBoardTextParts('Go to the {link} page', ['link'])).toEqual([
+      { text: 'Go to the ' }, { text: '', slot: 'link' }, { text: ' page' }
+    ]);
+  });
+
+  it('keeps the translator\'s word order (slot first or last)', () => {
+    expect(meshBoardTextParts('Gehen Sie zur Seite {link}', ['link'])).toEqual([
+      { text: 'Gehen Sie zur Seite ' }, { text: '', slot: 'link' }
+    ]);
+    expect(meshBoardTextParts('{value} = raw value. Examples: {example1}, {example2}.', ['value', 'example1', 'example2']))
+      .toEqual([
+        { text: '', slot: 'value' }, { text: ' = raw value. Examples: ' }, { text: '', slot: 'example1' },
+        { text: ', ' }, { text: '', slot: 'example2' }, { text: '.' }
+      ]);
+  });
+
+  it('fills the other placeholders from the values and does not re-read placeholders inside a value', () => {
+    expect(meshBoardTextParts('Path from {leader} ({leaderType}) to {selector}', ['leaderType'], { leader: 'Site {x}', selector: 'Room' }))
+      .toEqual([{ text: 'Path from Site {x} (' }, { text: '', slot: 'leaderType' }, { text: ') to Room' }]);
+  });
+
+  it('keeps an unknown placeholder as written and gives a sentence without placeholders as one part', () => {
+    expect(meshBoardTextParts('A {b} c', [])).toEqual([{ text: 'A {b} c' }]);
+    expect(meshBoardTextParts('Plain', ['x'])).toEqual([{ text: 'Plain' }]);
+  });
+
+  it('every key changed from a split sentence to one message keeps its slots in English and German', () => {
+    const slotsOf = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
+    const en = EN.MM.OCTO_MESHBOARD;
+    const de = DE.MM.OCTO_MESHBOARD;
+    const pairs: [string, string][] = [
+      [en.VARIABLES_EDITOR.usageText, de.VARIABLES_EDITOR.usageText],
+      [en.LINE_CHART_CONFIG.aggregationHint, de.LINE_CHART_CONFIG.aggregationHint],
+      [en.ENTITY_SELECTOR_EDITOR.scopePath, de.ENTITY_SELECTOR_EDITOR.scopePath],
+      [en.MESHBOARD_VIEW.notFoundStepPage, de.MESHBOARD_VIEW.notFoundStepPage],
+      [en.MESHBOARD_VIEW.selectHint, de.MESHBOARD_VIEW.selectHint],
+      [en.KPI_CONFIG.staticValueHint, de.KPI_CONFIG.staticValueHint],
+      [en.PROCESS_CONFIG.expressionRawValue, de.PROCESS_CONFIG.expressionRawValue],
+    ];
+    for (const [english, german] of pairs) {
+      expect(slotsOf(english).length).toBeGreaterThan(0);
+      expect(slotsOf(german)).toEqual(slotsOf(english));
+    }
   });
 });

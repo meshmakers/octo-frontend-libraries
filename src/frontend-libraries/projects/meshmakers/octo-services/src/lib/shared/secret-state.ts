@@ -136,10 +136,14 @@ export const DEFAULT_SECRET_STATUS_LABELS: SecretStatusLabels = {
 /**
  * Human-readable status: "Set · set at …" / "Set" (legacy, no timestamp) / "Not set" /
  * "Key missing — re-enter".
+ *
+ * Pass `formatDate` in the host language (e.g. `(d) => d.toLocaleString(language())` with the
+ * `MM_LANGUAGE` signal); without it the timestamp is formatted in English, never in the browser's
+ * default locale.
  */
 export function formatSecretStatus(
   state: SecretState | null | undefined,
-  formatDate: (date: Date) => string = (d) => d.toLocaleString(),
+  formatDate: (date: Date) => string = (d) => d.toLocaleString('en'),
   labels: SecretStatusLabels = DEFAULT_SECRET_STATUS_LABELS,
 ): string {
   switch (secretStatusOf(state)) {

@@ -1,0 +1,11 @@
+{
+  "MM": {
+    "SHARED_SERVICES": {
+      "HTTP_ERRORS": {
+        "connectionLost": "Das OctoMesh-Backend ist nicht erreichbar. Bitte prüfen Sie Ihre Netzwerkverbindung oder wenden Sie sich an Ihren Administrator.",
+        "accessDenied": "Zugriff verweigert. Sie haben keine Berechtigung für diesen Tenant oder diese Ressource.",
+        "requestRejected": "Die Anfrage wurde vom Server abgelehnt."
+      }
+    }
+  }
+}
