@@ -516,7 +516,7 @@ value. A resolver that reads a signal re-labels the charts when it changes.
 **Numeric enum cells (AB#7655):** a cell that holds a number in a persistent-query column whose
 value type is an enum (`valueType` matches `ENUM`) is offered too, with `value` = the number as
 string (`2` → `'2'`) and `valueType`; numbers of other columns are not. A column's `valueLabels`
-(below) wins over the resolver — such a column never calls it.
+(below) wins over the resolver — such a column never calls it for its cells.
 **Raw value as tooltip (AB#6168):** a table cell whose resolved label differs from its raw value shows the raw
 value (e.g. `PAID` under "Bezahlt") as tooltip (`TableColumn.cellTitle` of `mm-list-view`); exports keep the label.
 **Generated column titles (AB#6168):** the table config dialog stores the English default title of a field

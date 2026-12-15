@@ -161,6 +161,9 @@ describe('TableWidgetComponent — value labels (AB#7655 AC 3, 4)', () => {
 });
 
 describe('TableWidgetComponent — resolver for numeric enum cells (AB#7655 AC 5)', () => {
+  /** Calls for cells; header requests (`kind: 'columnTitle'`, AB#6168) of generated titles are left out. */
+  const cellCalls = (resolver: { mock: { calls: unknown[][] } }): unknown[][] =>
+    resolver.mock.calls.filter(([r]) => (r as { kind?: string }).kind !== 'columnTitle');
   function createWithQuery(resolver: (r: unknown) => string | null | undefined): TableWidgetComponent {
     const cmp = create({}, { resolver });
     cmp.onQueryColumnsLoaded([
@@ -176,7 +179,7 @@ describe('TableWidgetComponent — resolver for numeric enum cells (AB#7655 AC 5
     expect(quality.formatter!(2, {})).toBe('L2');
     expect(resolver).toHaveBeenCalledWith({ kind: 'tableCell', attribute: 'quality', value: '2', valueType: 'ENUM', defaultText: '2' });
     expect(count.formatter!(2, {})).toBe('2');
-    expect(resolver).toHaveBeenCalledTimes(1);
+    expect(cellCalls(resolver)).toHaveLength(1);
   });
 
   it('keeps the raw value when the resolver returns an empty string', () => {
@@ -200,7 +203,7 @@ describe('TableWidgetComponent — resolver for numeric enum cells (AB#7655 AC 5
       columns: [{ field: 'state', title: 'State' }]
     }, { resolver });
     expect(cmp.listViewColumns()[0].formatter!(2, {})).toBe('2');
-    expect(resolver).not.toHaveBeenCalled();
+    expect(cellCalls(resolver)).toHaveLength(0);
   });
 
   it('valueLabels win over the resolver', () => {
@@ -209,7 +212,7 @@ describe('TableWidgetComponent — resolver for numeric enum cells (AB#7655 AC 5
     cmp.onQueryColumnsLoaded([{ attributePath: 'q', attributeValueType: 'ENUM' }]);
     expect(cell(cmp, 1).text).toBe('L1');
     expect(cell(cmp, 9).text).toBe('9');
-    expect(resolver).not.toHaveBeenCalled();
+    expect(cellCalls(resolver)).toHaveLength(0);
   });
 });
 

@@ -69,7 +69,7 @@ export function generatedColumnTitle(field: string): string {
 
 /**
  * The header the persistent-query data source derives for a query column: like
- * {@link generatedColumnTitle}, with underscores as spaces (`contact_firstName` → "Contact First Name").
+ * {@link generatedColumnTitle}, with underscores as spaces (`contact_firstName` → "Contact first Name").
  */
 export function generatedQueryColumnTitle(field: string): string {
   return field

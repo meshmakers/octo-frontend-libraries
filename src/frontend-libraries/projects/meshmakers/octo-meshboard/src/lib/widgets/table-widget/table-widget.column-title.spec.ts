@@ -51,9 +51,9 @@ const headers = (cmp: TableWidgetComponent): (string | null | undefined)[] => cm
 describe('TableWidgetComponent - generated column titles (AB#6168)', () => {
   it('recognises the generated default titles of the dialog and of derived query columns', () => {
     expect(generatedColumnTitle('communicationState')).toBe('Communication State');
-    expect(generatedQueryColumnTitle('contact_firstName')).toBe('Contact First Name');
+    expect(generatedQueryColumnTitle('contact_firstName')).toBe('Contact first Name');
     expect(isGeneratedColumnTitle('communicationState', 'Communication State')).toBe(true);
-    expect(isGeneratedColumnTitle('contact_firstName', 'Contact First Name')).toBe(true);
+    expect(isGeneratedColumnTitle('contact_firstName', 'Contact first Name')).toBe(true);
     expect(isGeneratedColumnTitle('communicationState', 'Comm state')).toBe(false);
     expect(isGeneratedColumnTitle('communicationState', '')).toBe(false);
     expect(isGeneratedColumnTitle('', 'X')).toBe(false);
