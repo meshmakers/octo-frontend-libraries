@@ -1,6 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { NavigationEnd, Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
+import { Subject } from 'rxjs';
+import { TENANT_ID_PROVIDER } from '@meshmakers/octo-services';
 import { MM_LANGUAGE, MM_TRANSLATE, MmTranslate, MmTranslationTable, lookupMmTable } from '@meshmakers/shared-ui';
 import EN from '../../../i18n/en.json';
 import DE from '../../../i18n/de.json';
@@ -127,20 +130,67 @@ describe('CK labels of inherited System attributes (AB#6082 M7)', () => {
       expect(load).not.toHaveBeenCalled();
       await flush();
       expect(load).toHaveBeenCalledTimes(1);
-      expect(load).toHaveBeenCalledWith(PUMP);
+      expect(load).toHaveBeenCalledWith(PUMP, '');
       expect(header()).toBe('Kommunikationsstatus');
       expect(origins(`Model.Plant-1.0.0/PumpAdapter-1`, 'flowRate')).toBe('Model.Plant');
       expect(origins(PUMP, 'unknown')).toBeNull();
       expect(load).toHaveBeenCalledTimes(1);
     });
 
-    it('treats a failed load as "no attributes" without retrying', async () => {
-      const load = vi.fn().mockRejectedValue(new Error('offline'));
-      const origins = createCkAttributeOriginSource(load);
+    it('does not cache a failed load: humanized meanwhile, loaded again after the retry delay', async () => {
+      let clock = 1_000;
+      const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(PUMP_ATTRIBUTES);
+      const origins = createCkAttributeOriginSource(load, { retryAfterMs: 5_000, now: () => clock });
+      const labels = createCkLabels(translateFrom(DE), null, origins);
+      const header = computed(() => labels.attribute(PUMP, 'communicationState'));
+
       expect(origins(PUMP, 'name')).toBeUndefined();
+      expect(header()).toBe('Communication state');
       await flush();
-      expect(origins(PUMP, 'name')).toBeNull();
       expect(load).toHaveBeenCalledTimes(1);
+      // Within the delay: no new request, the System label is not applied.
+      expect(origins(PUMP, 'name')).toBeNull();
+      await flush();
+      expect(load).toHaveBeenCalledTimes(1);
+
+      clock += 5_000;
+      expect(origins(PUMP, 'name')).toBeNull();
+      await flush();
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(origins(PUMP, 'name')).toBe('System');
+      expect(header()).toBe('Kommunikationsstatus');
+    });
+
+    it('keys the cache by tenant: a tenant switch never reuses another tenant\'s answer', async () => {
+      const tenant = signal<string | undefined>(undefined);
+      // Tenant b holds a newer System that declares flowRate itself; tenant a does not.
+      const load = vi.fn((_type: string, t: string) => Promise.resolve(t === 'b'
+        ? [...PUMP_ATTRIBUTES.filter((a) => a.attributeName !== 'flowRate'), { attributeName: 'flowRate', ckAttributeId: 'System-3.0.0/FlowRate' }]
+        : PUMP_ATTRIBUTES));
+      const origins = createCkAttributeOriginSource(load, { tenant });
+      const origin = computed(() => origins(PUMP, 'flowRate'));
+
+      // Unknown tenant: loading, nothing requested.
+      expect(origin()).toBeUndefined();
+      await flush();
+      expect(load).not.toHaveBeenCalled();
+
+      tenant.set('A');
+      expect(origin()).toBeUndefined();
+      await flush();
+      expect(load).toHaveBeenLastCalledWith(PUMP, 'a');
+      expect(origin()).toBe('Model.Plant');
+
+      tenant.set('b');
+      expect(origin()).toBeUndefined();
+      await flush();
+      expect(load).toHaveBeenLastCalledWith(PUMP, 'b');
+      expect(origin()).toBe('System');
+
+      // Back to a: its own cached answer, no new load.
+      tenant.set('a');
+      expect(origin()).toBe('Model.Plant');
+      expect(load).toHaveBeenCalledTimes(2);
     });
 
     it('normalizes type ids to the rtCkId form', () => {
@@ -154,6 +204,35 @@ describe('CK labels of inherited System attributes (AB#6082 M7)', () => {
   describe('CK_ATTRIBUTE_ORIGIN_SOURCE and the live language switch', () => {
     it('is off without an Apollo client (unit tests, hosts without GraphQL)', () => {
       expect(TestBed.inject(CK_ATTRIBUTE_ORIGIN_SOURCE)).toBeNull();
+    });
+
+    it('keys the default source by the TENANT_ID_PROVIDER tenant, read again after a navigation', async () => {
+      let current = 'tenant-a';
+      const events = new Subject<unknown>();
+      const getCkType = vi.fn().mockResolvedValue({ attributes: [{ attributeName: 'name', ckAttributeId: 'System-2.0.0/Name' }] });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: Apollo, useValue: {} },
+          { provide: EntityFormService, useValue: { getCkType } },
+          { provide: TENANT_ID_PROVIDER, useValue: () => Promise.resolve(current) },
+          { provide: Router, useValue: { events } },
+        ],
+      });
+      const origins = TestBed.inject(CK_ATTRIBUTE_ORIGIN_SOURCE) as CkAttributeOriginSource;
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      expect(origins(PUMP, 'name')).toBe('System');
+      expect(getCkType).toHaveBeenCalledTimes(1);
+
+      current = 'tenant-b';
+      events.next(new NavigationEnd(1, '/tenant-b', '/tenant-b'));
+      await flush();
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      expect(origins(PUMP, 'name')).toBe('System');
+      expect(getCkType).toHaveBeenCalledTimes(2);
     });
 
     it('reads the attribute ids through EntityFormService and follows EN -> DE -> EN', async () => {

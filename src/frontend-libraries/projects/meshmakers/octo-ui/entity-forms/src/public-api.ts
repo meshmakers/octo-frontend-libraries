@@ -166,4 +166,4 @@ export {
   defaultCkAttributeOriginSource,
   toRtCkTypeId,
 } from './ck-labels/ck-attribute-origins';
-export type { CkAttributeOriginSource, CkAttributeOriginEntry } from './ck-labels/ck-attribute-origins';
+export type { CkAttributeOriginSource, CkAttributeOriginEntry, CkAttributeOriginSourceOptions } from './ck-labels/ck-attribute-origins';

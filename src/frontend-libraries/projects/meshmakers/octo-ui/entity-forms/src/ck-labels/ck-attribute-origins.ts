@@ -1,5 +1,9 @@
-import { InjectionToken, inject, signal } from '@angular/core';
+import { DestroyRef, InjectionToken, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { TENANT_ID_PROVIDER } from '@meshmakers/octo-services';
 import { Apollo } from 'apollo-angular';
+import { filter } from 'rxjs';
 import { EntityFormService } from '../services/entity-form.service';
 
 /**
@@ -42,16 +46,39 @@ function attributeModel(ckAttributeId: string | null | undefined): string | null
   return slash > 0 ? id.substring(0, slash).replace(/-\d+(\.\d+)*$/, '') : null;
 }
 
+/** Options of {@link createCkAttributeOriginSource}. */
+export interface CkAttributeOriginSourceOptions {
+  /**
+   * Current tenant (read on every lookup; a signal read makes `computed`s follow a tenant switch).
+   * The cache is keyed by tenant and type, because a tenant may hold a newer System model than another
+   * one. `undefined` while the tenant is not known yet (every lookup answers "loading"). Default: one
+   * tenant (`''`).
+   */
+  tenant?: () => string | null | undefined;
+  /** Minimum time before a failed load of a type is tried again (default 10 s). */
+  retryAfterMs?: number;
+  /** Clock (tests). */
+  now?: () => number;
+}
+
 /**
- * A signal-backed {@link CkAttributeOriginSource} over a loader of a type's attributes. Each type is
- * loaded once (deferred to a microtask, never inside the caller's `computed`); a failed load counts as
- * "no attributes" (`null` for every name), it is not retried.
+ * A signal-backed {@link CkAttributeOriginSource} over a loader of a type's attributes, cached per tenant
+ * and type. Each type is loaded once per tenant (deferred to a microtask, never inside the caller's
+ * `computed`). A failed load is not cached: lookups answer `null` (humanized names) and the next lookup
+ * after `retryAfterMs` loads the type again.
  */
 export function createCkAttributeOriginSource(
-  load: (rtCkTypeId: string) => Promise<readonly CkAttributeOriginEntry[] | null | undefined>,
+  load: (rtCkTypeId: string, tenant: string) => Promise<readonly CkAttributeOriginEntry[] | null | undefined>,
+  options: CkAttributeOriginSourceOptions = {},
 ): CkAttributeOriginSource {
+  const currentTenant = options.tenant ?? (() => '');
+  const retryAfterMs = options.retryAfterMs ?? 10_000;
+  const now = options.now ?? (() => Date.now());
   const origins = signal<ReadonlyMap<string, ReadonlyMap<string, string>>>(new Map());
+  /** Bumped when a load fails, so readers that saw "loading" read again and get `null`. */
+  const failures = signal(0);
   const requested = new Set<string>();
+  const failedAt = new Map<string, number>();
   const store = (key: string, entries: readonly CkAttributeOriginEntry[] | null | undefined): void => {
     const byName = new Map<string, string>();
     for (const entry of entries ?? []) {
@@ -60,7 +87,13 @@ export function createCkAttributeOriginSource(
         byName.set(lowerFirst(entry.attributeName), model);
       }
     }
+    failedAt.delete(key);
     origins.update((current) => new Map(current).set(key, byName));
+  };
+  const fail = (key: string): void => {
+    requested.delete(key);
+    failedAt.set(key, now());
+    failures.update((n) => n + 1);
   };
   return (ckTypeId, attributeName) => {
     const rtCkTypeId = toRtCkTypeId(ckTypeId);
@@ -68,36 +101,63 @@ export function createCkAttributeOriginSource(
     if (!rtCkTypeId || !name) {
       return null;
     }
-    const key = rtCkTypeId.toLowerCase();
+    const tenant = currentTenant();
+    if (tenant === undefined) {
+      return undefined;
+    }
+    const tenantKey = (tenant ?? '').toLowerCase();
+    const key = `${tenantKey}::${rtCkTypeId.toLowerCase()}`;
     const known = origins().get(key);
     if (known) {
       return known.get(lowerFirst(name)) ?? null;
     }
+    failures();
+    const failed = failedAt.get(key);
+    if (failed !== undefined && now() - failed < retryAfterMs) {
+      return null;
+    }
     if (!requested.has(key)) {
       requested.add(key);
       void Promise.resolve()
-        .then(() => load(rtCkTypeId))
-        .then((entries) => store(key, entries), () => store(key, null));
+        .then(() => load(rtCkTypeId, tenantKey))
+        .then((entries) => store(key, entries), () => fail(key));
     }
-    return undefined;
+    return failed !== undefined ? null : undefined;
   };
 }
 
 /**
  * The default {@link CkAttributeOriginSource} of a host: the type's attributes from
- * `EntityFormService.getCkType` (cached per tenant, the query the entity forms use). `null` (no origin
- * lookup, customer types keep humanized names) when the host provides no Apollo client — e.g. in unit
- * tests — so `injectCkLabels()` stays usable without GraphQL.
+ * `EntityFormService.getCkType` (cached per tenant, the query the entity forms use), keyed by the
+ * tenant of `TENANT_ID_PROVIDER`, read again after every navigation. `null` (no origin lookup,
+ * customer types keep humanized names) when the host provides no Apollo client - e.g. in unit
+ * tests - so `injectCkLabels()` stays usable without GraphQL.
  */
 export function defaultCkAttributeOriginSource(): CkAttributeOriginSource | null {
   if (!inject(Apollo, { optional: true })) {
     return null;
   }
   const forms = inject(EntityFormService);
-  return createCkAttributeOriginSource(async (rtCkTypeId) => {
-    const type = await forms.getCkType(rtCkTypeId);
-    return type?.attributes.map((a) => ({ attributeName: a.attributeName, ckAttributeId: a.ckAttributeId ?? null })) ?? null;
-  });
+  const tenantIdProvider = inject(TENANT_ID_PROVIDER, { optional: true });
+  const tenant = signal<string | undefined>(tenantIdProvider ? undefined : '');
+  if (tenantIdProvider) {
+    const refresh = (): void => {
+      void Promise.resolve()
+        .then(() => tenantIdProvider())
+        .then((id) => tenant.set(id ?? ''), () => tenant.set(''));
+    };
+    refresh();
+    inject(Router, { optional: true })?.events
+      .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(refresh);
+  }
+  return createCkAttributeOriginSource(
+    async (rtCkTypeId) => {
+      const type = await forms.getCkType(rtCkTypeId);
+      return type?.attributes.map((a) => ({ attributeName: a.attributeName, ckAttributeId: a.ckAttributeId ?? null })) ?? null;
+    },
+    { tenant },
+  );
 }
 
 /**

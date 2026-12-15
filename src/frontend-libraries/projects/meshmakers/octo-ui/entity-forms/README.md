@@ -572,7 +572,10 @@ Everything reads the language signal, so `computed`s and templates relabel on a 
 `kind: 'columnTitle'`). Attributes the customer model declares itself keep their humanized name, also when a System
 model has an attribute of the same name. The declaring model comes from `CK_ATTRIBUTE_ORIGIN_SOURCE` (a root token,
 `createCkLabels(t, source, origins)`): by default the type's attributes from `EntityFormService.getCkType` (the
-query the entity forms use, cached per tenant), loaded once per type in a microtask; the source is a signal, so
+query the entity forms use, cached per tenant), loaded once per tenant and type in a microtask. The cache is keyed by
+the tenant of `TENANT_ID_PROVIDER` (read again after every navigation) as well as the type, because a tenant may hold
+a newer System model; a tenant switch never reuses another tenant's answer. A failed load is not cached: the labels
+stay humanized and the next lookup after 10 s (`retryAfterMs`) loads the type again. The source is a signal, so
 labels switch from the humanized name to the System label when the metadata arrives. Without an Apollo client
 (unit tests) the token is `null` and nothing is loaded; provide `null` to switch the lookup off. The metadata is
 requested only for a name some System model labels. `CkAttributeInfo.ckAttributeId` carries the CK attribute id.

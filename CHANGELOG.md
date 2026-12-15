@@ -14,7 +14,8 @@ starts a new empty "Unreleased" section.
   follow-up texts in the host language (AB#6082 M7).**
   - octo-ui/entity-forms: an attribute a customer type inherits from a System type gets the System CK label (new
     `CK_ATTRIBUTE_ORIGIN_SOURCE`, `createCkAttributeOriginSource`, `defaultCkAttributeOriginSource`, `toRtCkTypeId`,
-    types `CkAttributeOriginSource`, `CkAttributeOriginEntry`; optional third parameter of `createCkLabels`; optional
+    types `CkAttributeOriginSource`, `CkAttributeOriginEntry`, `CkAttributeOriginSourceOptions`; the origins are cached per
+    tenant and type and a failed load is retried; optional third parameter of `createCkLabels`; optional
     members `CkLabels.enumIdOfAttribute`, `CkAttributeInfo.ckAttributeId`, `EntityFormLabelRequest.ckRecordId`).
     Record fields (records grid, record row dialog) use the CK labels of the record's model; a switch keeps unsaved
     input.
