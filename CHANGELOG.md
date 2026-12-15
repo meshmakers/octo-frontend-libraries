@@ -22,7 +22,9 @@ starts a new empty "Unreleased" section.
   Intended English changes: German leftovers in the English UI get English defaults (binding anchors "Oben Links" …,
   "Scale (inkl. Border)", "Animation wählen...", particle labels, "Tipp", embedded image placeholder
   "(Embedded image)"); counts use the singular for 1 ("1 segment", "1 point"); the library detail SVG stats lose a stray
-  space; the circular-dependency alert always names the path with "(directly or indirectly)". Binding hints with code
+  space; the circular-dependency alert always names the path with "(directly or indirectly)"; the type badges of the
+  property inspector and the transform-property list show the type label ("Rectangle", "Number") instead of the raw
+  type id ("rectangle", "number"; an unknown type stays as it is). Binding hints with code
   render as text parts (new export `processDiagramTextParts`) instead of `innerHTML`.
 
 - **octo-meshboard, octo-ui, octo-services: table headers and HTTP errors in the host language (AB#6082 F1/F2).**

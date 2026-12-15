@@ -46,6 +46,8 @@ describe('TransformPropertyEditorComponent — language', () => {
     const deleteButton = () => host.querySelector('.property-actions button[themeColor="error"]') as HTMLElement;
     expect(details()).toEqual(['Default: 5', 'Range: 0 - 10', '1 binding']);
     expect(deleteButton().getAttribute('aria-label')).toBe('Delete property Speed');
+    const badge = () => host.querySelector('.property-type-badge')?.textContent?.trim();
+    expect(badge()).toBe('Number');
 
     fixture.componentInstance.propertyBindings = [binding, { ...binding, targetId: 'p2' }];
     fixture.detectChanges();
@@ -56,6 +58,7 @@ describe('TransformPropertyEditorComponent — language', () => {
 
     expect(details()).toEqual(['Standardwert: 5', 'Bereich: 0 - 10', '2 Bindungen']);
     expect(deleteButton().getAttribute('aria-label')).toBe('Eigenschaft Speed löschen');
+    expect(badge()).toBe('Zahl');
   });
 
   it('seeds the name of a new property in the current language', () => {

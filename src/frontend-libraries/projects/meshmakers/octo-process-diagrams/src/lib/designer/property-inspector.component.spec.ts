@@ -4,6 +4,9 @@ import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui'
 import DE from '../../../i18n/de.json';
 import { PropertyInspectorComponent } from './property-inspector.component';
 import { ProcessElement } from '../process-widget.models';
+import { createRectangle } from '../primitives';
+import { DEFAULT_DESIGNER_CREATION_MESSAGES, primitiveTypeLabel, processElementTypeLabel } from './services/designer-creation.service';
+import { DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES, transformPropertyTypeLabel } from './transform-property-editor.component';
 
 /** The property inspector texts follow the host language without a reload (AB#6082). */
 describe('PropertyInspectorComponent — language', () => {
@@ -44,5 +47,45 @@ describe('PropertyInspectorComponent — language', () => {
 
     expect(text()).toContain('2 Elemente ausgewählt');
     expect(text()).toContain('Wählen Sie ein einzelnes Element aus, um Eigenschaften zu bearbeiten.');
+  });
+
+  it('shows the type badge of a primitive as a label in the host language', () => {
+    const { fixture, language } = setup('en');
+    const badge = () => (fixture.nativeElement as HTMLElement).querySelector('.type-badge')?.textContent?.trim();
+    fixture.componentInstance.selectedPrimitives = [createRectangle('r1', 10, 10, 100, 50)];
+    fixture.detectChanges();
+    expect(badge()).toBe('Rectangle');
+
+    language.set('de');
+    fixture.detectChanges();
+    expect(badge()).toBe('Rechteck');
+  });
+
+  it('keeps an unknown element type as it is', () => {
+    const { fixture } = setup('de');
+    fixture.componentInstance.selectedElements = [{ id: 'e1', type: 'futureType', name: 'X', position: { x: 0, y: 0 }, size: { width: 10, height: 10 } }] as unknown as ProcessElement[];
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.type-badge')?.textContent?.trim()).toBe('futureType');
+  });
+});
+
+describe('type label helpers', () => {
+  const de = (area: string) => (DE as Record<string, Record<string, Record<string, Record<string, string>>>>)['MM']['OCTO_PROCESS_DIAGRAMS'][area];
+
+  it('label primitive, element and property types in German', () => {
+    const creation = de('DESIGNER_CREATION') as unknown as typeof DEFAULT_DESIGNER_CREATION_MESSAGES;
+    expect(primitiveTypeLabel(creation, 'polyline')).toBe('Polylinie');
+    expect(primitiveTypeLabel(creation, 'group')).toBe('Gruppe');
+    expect(processElementTypeLabel(creation, 'digitalDisplay')).toBe('Digitalanzeige');
+    expect(processElementTypeLabel(creation, 'customSvg')).toBe('SVG');
+    const editor = de('TRANSFORM_PROPERTY_EDITOR') as unknown as typeof DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES;
+    expect(transformPropertyTypeLabel(editor, 'number')).toBe('Zahl');
+    expect(transformPropertyTypeLabel(editor, 'string')).toBe('Zeichenkette');
+    expect(transformPropertyTypeLabel(editor, 'other')).toBe('other');
+  });
+
+  it('label them in English by default', () => {
+    expect(primitiveTypeLabel(DEFAULT_DESIGNER_CREATION_MESSAGES, 'rectangle')).toBe('Rectangle');
+    expect(transformPropertyTypeLabel(DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES, 'boolean')).toBe('Boolean');
   });
 });

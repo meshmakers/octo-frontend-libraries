@@ -66,6 +66,20 @@ export const DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES = {
   newPropertyName: 'New Property',
 };
 
+/**
+ * Display label of a transform property type (`number`, `color`, ...) in the language of `t`, the same words as the
+ * type select; an unknown type is shown as it is. Used by the property badges here and in the property inspector.
+ */
+export function transformPropertyTypeLabel(t: typeof DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES, type: string): string {
+  const labels: Record<TransformPropertyType, string> = {
+    number: t.typeNumber,
+    color: t.typeColor,
+    boolean: t.typeBoolean,
+    string: t.typeString,
+  };
+  return labels[type as TransformPropertyType] ?? type;
+}
+
 /** Unit examples of the unit input (unit symbols, not a UI text). */
 const UNIT_PLACEHOLDER = '°, %, px'; // i18n-raw-ok: unit symbols
 
@@ -295,7 +309,7 @@ export interface TransformPropertyChangeEvent {
               <div class="property-header">
                 <div class="property-info">
                   <span class="property-name">{{ property.name }}</span>
-                  <span class="property-type-badge">{{ property.type }}</span>
+                  <span class="property-type-badge">{{ propertyTypeLabel(property.type) }}</span>
                   @if (property.unit) {
                     <span class="property-unit">({{ property.unit }})</span>
                   }
@@ -562,6 +576,11 @@ export class TransformPropertyEditorComponent {
   protected readonly formatText = formatProcessDiagramText;
   protected readonly countText = processDiagramCountText;
   protected readonly unitPlaceholder = UNIT_PLACEHOLDER;
+
+  /** Badge text of a property type in the active language. */
+  protected propertyTypeLabel(type: string): string {
+    return transformPropertyTypeLabel(this.texts(), type);
+  }
 
   @Input() set transformProperties(value: TransformProperty[]) {
     this._properties.set(value ?? []);

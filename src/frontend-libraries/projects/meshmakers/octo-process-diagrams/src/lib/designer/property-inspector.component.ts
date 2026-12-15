@@ -18,6 +18,17 @@ import { PrimitiveBase, StyleClass } from '../primitives';
 import { SymbolInstance, SymbolDefinition } from '../primitives/models/symbol.model';
 import { TransformProperty } from '../primitives/models/transform-property.models';
 import { injectProcessDiagramTexts, processDiagramCountText } from '../texts/process-diagram-texts';
+import {
+  DEFAULT_DESIGNER_CREATION_MESSAGES,
+  DESIGNER_CREATION_I18N_AREA,
+  primitiveTypeLabel,
+  processElementTypeLabel,
+} from './services/designer-creation.service';
+import {
+  DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES,
+  TRANSFORM_PROPERTY_EDITOR_I18N_AREA,
+  transformPropertyTypeLabel,
+} from './transform-property-editor.component';
 
 export const PROPERTY_INSPECTOR_I18N_AREA = 'PROPERTY_INSPECTOR';
 
@@ -294,7 +305,7 @@ export interface PropertyChangeEvent {
                     <div class="property-row exposed-property">
                       <label>{{ prop.name }}</label>
                       <div class="exposed-value">
-                        <span class="type-badge small">{{ prop.type }}</span>
+                        <span class="type-badge small">{{ propertyTypeLabel(prop.type) }}</span>
                         <span class="default-value">{{ formatDefaultValue(prop) }}</span>
                       </div>
                     </div>
@@ -324,7 +335,7 @@ export interface PropertyChangeEvent {
               </div>
               <div class="property-row">
                 <label>{{ texts().type }}</label>
-                <span class="type-badge">{{ primitive.type }}</span>
+                <span class="type-badge">{{ primitiveTypeLabel(primitive.type) }}</span>
               </div>
               <div class="property-row">
                 <label>{{ texts().visible }}</label>
@@ -722,7 +733,7 @@ export interface PropertyChangeEvent {
               </div>
               <div class="property-row">
                 <label>{{ texts().type }}</label>
-                <span class="type-badge">{{ element.type }}</span>
+                <span class="type-badge">{{ elementTypeLabel(element.type) }}</span>
               </div>
               <div class="property-row">
                 <label>{{ texts().visible }}</label>
@@ -1422,6 +1433,27 @@ export interface PropertyChangeEvent {
 export class PropertyInspectorComponent {
 
   protected readonly texts = injectProcessDiagramTexts(PROPERTY_INSPECTOR_I18N_AREA, DEFAULT_PROPERTY_INSPECTOR_MESSAGES);
+  /** Type names of primitives, elements and exposed properties (shared with the palette and the property editor). */
+  private readonly creationTexts = injectProcessDiagramTexts(DESIGNER_CREATION_I18N_AREA, DEFAULT_DESIGNER_CREATION_MESSAGES);
+  private readonly propertyEditorTexts = injectProcessDiagramTexts(
+    TRANSFORM_PROPERTY_EDITOR_I18N_AREA,
+    DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES
+  );
+
+  /** Type badge of a primitive (`rectangle` -> "Rectangle" / "Rechteck") in the active language. */
+  protected primitiveTypeLabel(type: string): string {
+    return primitiveTypeLabel(this.creationTexts(), type);
+  }
+
+  /** Type badge of a process element in the active language. */
+  protected elementTypeLabel(type: string): string {
+    return processElementTypeLabel(this.creationTexts(), type);
+  }
+
+  /** Type badge of an exposed property (`number`, `color`, ...) in the active language. */
+  protected propertyTypeLabel(type: string): string {
+    return transformPropertyTypeLabel(this.propertyEditorTexts(), type);
+  }
 
   /** A counted text of the table (`<base>One` / `<base>Other`) in the host language. */
   protected countText(base: 'symbolsSelected' | 'elementsSelected' | 'pointCount', count: number): string {

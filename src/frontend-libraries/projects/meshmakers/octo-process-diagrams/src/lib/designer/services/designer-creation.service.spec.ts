@@ -685,4 +685,15 @@ describe('DesignerCreationService — language', () => {
     // A created element keeps the text it was created with (user content from then on)
     expect(english.config).toEqual({ text: 'Label' });
   });
+
+  it('names a new primitive after its type label of the current language and keeps the name after a switch', () => {
+    const service = TestBed.inject(DesignerCreationService);
+    const english = service.createDefaultPrimitive(PrimitiveType.Rectangle, { x: 0, y: 0 }, 'prim-abcd');
+    expect(english.name).toBe('Rectangle-abcd');
+
+    language.set('de');
+
+    expect(service.createDefaultPrimitive(PrimitiveType.Polyline, { x: 0, y: 0 }, 'prim-wxyz').name).toBe('Polylinie-wxyz');
+    expect(english.name).toBe('Rectangle-abcd');
+  });
 });
