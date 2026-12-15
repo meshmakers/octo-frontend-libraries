@@ -965,7 +965,7 @@
             "system": "System"
           },
           "help": {
-            "environment": "Cloud-Pools stellt der zentrale Communication Operator bereit („Bereitstellungsort bereitstellen“); Edge-Pools installiert und betreibt ein externer Operator."
+            "environment": "Cloud-Bereitstellungsorte stellt der zentrale Communication Operator bereit („Bereitstellungsort bereitstellen“); Edge-Bereitstellungsorte installiert und betreibt ein externer Operator."
           },
           "field": {
             "rtblueprintsource": "Blueprint-Quelle",

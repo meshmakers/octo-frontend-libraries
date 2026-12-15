@@ -529,7 +529,7 @@
         "co2Title": "CO2-Budget im Zeitplan",
         "co2Description": "Mit 489 t von 680 t Budget (72 %) und 9 Monaten verbleibend liegt der Verbrauch 4 % unter Plan. Die Zertifikatsbeschaffung kann verschoben werden.",
         "unavailableTitle": "Analyse nicht verfügbar",
-        "unavailableDescription": "Die KI-Analyse konnte nicht durchgeführt werden. Bitte prüfen Sie den API-Schlüssel in den Widget-Einstellungen."
+        "unavailableDescription": "Die KI-Analyse konnte nicht durchgeführt werden. Bitte prüfen Sie den API-Key in den Widget-Einstellungen."
       },
       "AI_INSIGHTS_WIDGET": {
         "loadFailed": "Einblicke konnten nicht erzeugt werden",
@@ -1503,8 +1503,8 @@
         "save": "Speichern"
       },
       "AI_INSIGHTS_CONFIG": {
-        "apiKey": "Anthropic-API-Schlüssel (optional für die Demo)",
-        "apiKeyHint": "Ohne API-Schlüssel werden simulierte Einblicke angezeigt.",
+        "apiKey": "Anthropic-API-Key (optional für die Demo)",
+        "apiKeyHint": "Ohne API-Key werden simulierte Einblicke angezeigt.",
         "model": "Modell",
         "domainContext": "Fachlicher Kontext",
         "domainContextPlaceholder": "z. B. Energiemanagement",

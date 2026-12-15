@@ -524,8 +524,10 @@ value (e.g. `PAID` under "Bezahlt") as tooltip (`TableColumn.cellTitle` of `mm-l
 default a persistent query derives) and no `titles` entry matches the language, the header asks the resolver with
 `kind: 'columnTitle'` (`attribute` = `value` = the field, `ckTypeId` of a runtime-entity table, `defaultText` = the
 stored title) and shows its answer, e.g. "Kommunikationsstatus"; it is evaluated on render, so it follows a language
-switch. A title the user changed is never offered and shows as stored; an answer that differs only in case is
-ignored, so English headers stay as stored. Nothing is migrated: the dialog keeps storing the English default.
+switch. A title the user changed is never offered and shows as stored. English shows the answer too: the CK label
+in sentence case ("Communication state"), the same text as the query builder, instead of the stored Title Case
+(AB#6082 M8), so existing boards change the casing of their generated English headers. Nothing is migrated: the
+dialog keeps storing the English default.
 Resolvers that translate only values should check `kind`.
 
 **Column titles per language and value labels (AB#7655).** Board authors configure both in the

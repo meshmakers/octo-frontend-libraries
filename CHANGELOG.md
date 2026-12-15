@@ -25,6 +25,10 @@ starts a new empty "Unreleased" section.
     which the tenant changed, and follows the provider when its navigation refresh lags behind.
   - octo-meshboard: the table configuration dialog lists column and sorting labels in its summaries instead of raw
     attribute paths (the same `columnTitle` labels as the widget headers).
+  - shared-ui/list-view: every column header shows its title as tooltip (`kendoGridHeaderTemplate`, same
+    `k-column-title` span), so a header cut with an ellipsis - long German titles in narrow columns - can be read.
+  - German texts: MeshBoard AI insights use "API-Key" (glossary); the octo-ui pool environment help says
+    "Bereitstellungsorte" instead of "Cloud-/Edge-Pools".
   - Intended English changes:
     - CK labels of the System blueprint attributes: "Blueprint source", "Blueprint locked", "Blueprint applied at"
       (were "Rt blueprint …"); `scripts/ck-labels` has `EN_ATTRIBUTE_OVERRIDES` for them.

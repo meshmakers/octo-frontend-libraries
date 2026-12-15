@@ -360,6 +360,10 @@
                        [class]="alignClass(column)"
                        [headerClass]="alignClass(column)"
                        [title]="getDisplayName(column) | pascalCase">
+      <!-- The header text as tooltip: long (e.g. German) titles are cut with an ellipsis (AB#6082 M8a). -->
+      <ng-template kendoGridHeaderTemplate>
+        <span class="k-column-title" [title]="getDisplayName(column) | pascalCase">{{ getDisplayName(column) | pascalCase }}</span>
+      </ng-template>
       <ng-template kendoGridFilterCellTemplate let-filter let-gridColumn="column">
         @if (hasFilterOptions(column)) {
           <kendo-dropdownlist

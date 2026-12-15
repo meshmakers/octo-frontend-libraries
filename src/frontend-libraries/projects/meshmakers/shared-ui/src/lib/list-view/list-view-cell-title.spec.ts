@@ -129,6 +129,18 @@ describe('ListViewComponent cellTitle (AB#6168)', () => {
     expect(cells(['a very long note'])).toEqual([{ text: 'a very long note', title: 'a very long note' }]);
   });
 
+  it('every column header shows its title as tooltip, so a cut header can be read (AB#6082 M8a)', async () => {
+    await render();
+
+    const headers = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('thead .k-column-title'))
+      .map((span) => ({ text: (span.textContent ?? '').trim(), title: span.getAttribute('title') }));
+    expect(headers).toEqual(expect.arrayContaining([
+      { text: 'Name', title: 'Name' },
+      { text: 'State', title: 'State' },
+      { text: 'Note', title: 'Note' },
+    ]));
+  });
+
   it('after a language switch the text changes while the title stays the raw identifier', async () => {
     await render();
     await switchTo('de');
