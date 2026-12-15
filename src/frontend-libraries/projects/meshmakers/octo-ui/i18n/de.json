@@ -22,21 +22,21 @@
         "clear": "Leeren",
         "secretSetPlaceholder": "Leer lassen, um den Wert zu behalten",
         "secretNotSetPlaceholder": "Nicht gesetzt",
-        "secretBadge": "Geheim",
+        "secretBadge": "Secret",
         "secretHelp": "Nur schreibbar. Der gespeicherte Wert wird nie angezeigt; geben Sie einen neuen Wert ein, um ihn zu ersetzen.",
         "secretStatusSet": "Gesetzt",
         "secretStatusSetAt": "Gesetzt · am {setAt}",
         "secretStatusNotSet": "Nicht gesetzt",
         "secretStatusKeyMissing": "Schlüssel fehlt – neu eingeben",
-        "secretStatusNeedsReEntry": "Neu eingeben",
+        "secretStatusNeedsReEntry": "Neueingabe erforderlich",
         "secretStatusClearStaged": "Wird geleert",
         "secretClear": "Leeren",
         "secretUndoClear": "Rückgängig",
         "secretClearStagedNote": "Der gespeicherte Wert wird beim Speichern entfernt.",
         "secretShow": "Anzeigen",
         "secretHide": "Ausblenden",
-        "secretWritesDisabled": "Geheimnisse können nicht geändert werden: Für diese Umgebung ist kein Verschlüsselungs-Schlüsselbund konfiguriert.",
-        "secretRequiredWritesDisabled": "Anlegen nicht möglich: {fields} muss gesetzt sein, aber ohne Verschlüsselungs-Schlüsselbund können keine Geheimnisse geschrieben werden.",
+        "secretWritesDisabled": "Secrets können nicht geändert werden: Für diese Umgebung ist kein Verschlüsselungs-Schlüsselbund konfiguriert.",
+        "secretRequiredWritesDisabled": "Anlegen nicht möglich: {fields} muss gesetzt sein, aber ohne Verschlüsselungs-Schlüsselbund können keine Secrets geschrieben werden.",
         "secretMultilineMasked": "Maskiert · {lines} Zeile(n) eingegeben. Prüfen Sie den Wert mit „Anzeigen“.",
         "secretRecordMemberKeep": "Leer lassen, um den gespeicherten Wert zu behalten",
         "secretRecordMemberNewValue": "Neuer Wert (nicht gespeichert)",
@@ -197,7 +197,7 @@
         "missingRequiredRelations": "Erforderliche Beziehungen fehlen: {relations}",
         "requiredRelationsLoading": "Die Beziehungen dieses Typs werden geladen…",
         "requiredRelationsLoadFailed": "Die Beziehungen dieses Typs konnten nicht geladen werden, daher kann die Entität nicht angelegt werden. Wählen Sie den Typ erneut aus, um es noch einmal zu versuchen.",
-        "noRelationCandidates": "Es gibt noch kein(e) {type}. Legen Sie zuerst eine(n) an.",
+        "noRelationCandidates": "Es gibt noch keine Entität vom Typ {type}. Legen Sie zuerst eine an.",
         "relationCandidatesTruncated": "Die ersten {count} von {total} werden angezeigt.",
         "relationCandidatesLoadFailed": "Die Entitäten für diese Beziehung konnten nicht geladen werden.",
         "addRelatedEntity": "Verknüpfte Entität hinzufügen",
@@ -693,7 +693,7 @@
           },
           "help": {
             "rtwellknownname": "Eindeutiger Name der Repository-Konfiguration. Kann nach dem Anlegen nicht mehr geändert werden.",
-            "channel": "Dev oder Release; nur eine Bezeichnung, der Operator leitet daraus kein Verhalten ab.",
+            "channel": "Entwicklung oder Release; nur eine Bezeichnung, der Operator leitet daraus kein Verhalten ab.",
             "password": "Wird verschlüsselt gespeichert. Leer lassen, um das aktuelle Passwort zu behalten.",
             "assoc:system_communication/helmrepository": "Adapter und Anwendungen, die ihr Chart aus diesem Repository laden. Ändern Sie die Verknüpfung am Adapter oder an der Anwendung."
           },
@@ -730,12 +730,12 @@
             "legacy": "Legacy"
           },
           "sectionDescription": {
-            "legacy": "Aus Kompatibilitätsgründen erhalten, nicht empfohlen: Verwenden Sie Endpoint-URL und API-Key oben und MCP-Konfigurationen für MCP-Server."
+            "legacy": "Aus Kompatibilitätsgründen erhalten, nicht empfohlen: Verwenden Sie Endpunkt-URL und API-Key oben und MCP-Konfigurationen für MCP-Server."
           },
           "field": {
             "rtwellknownname": "Name",
             "apikey": "API-Key",
-            "baseurl": "Endpoint-URL",
+            "baseurl": "Endpunkt-URL",
             "aimodel": "Modell-ID oder Deployment-Name",
             "maxtokens": "Max. Ausgabe-Tokens",
             "temperature": "Temperatur",
@@ -744,12 +744,12 @@
           },
           "help": {
             "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipeline-Nodes referenzieren sie als apiKeyConfigurationName. Kann nach dem Anlegen nicht mehr geändert werden.",
-            "apikey": "Wird als API-Key an die Endpoint-URL gesendet, oder an den Standard-Endpunkt von Anthropic, wenn die Endpoint-URL leer ist. Für ein lokales Modell ohne Key (z. B. Ollama) leer lassen.",
+            "apikey": "Wird als API-Key an die Endpunkt-URL oder, wenn die Endpunkt-URL leer ist, an den Standard-Endpunkt von Anthropic gesendet. Für ein lokales Modell ohne Key (z. B. Ollama) leer lassen.",
             "baseurl": "Leer = Standard-Endpunkt von Anthropic (api.anthropic.com). Für jeden anderen Endpunkt erforderlich (OpenAI-kompatibel: OpenRouter, Azure OpenAI/Foundry, Ollama), z. B. https://openrouter.ai/api/v1. Muss mit https:// beginnen; http:// nur für localhost, 127.0.0.1 oder [::1]. Kein Benutzername (@), keine Query (?) und kein Fragment (#). Der API-Key wird an diese URL gesendet; die Option provider des Pipeline-Nodes muss zur API des Endpunkts passen (LlmQuery@1; AnthropicAiQuery@1 verwendet immer den Standard-Endpunkt von Anthropic mit dem API-Key).",
             "aimodel": "Zum Beispiel claude-sonnet-4-6; auf Azure OpenAI/Foundry der Deployment-Name.",
             "maxtokens": "Höchstzahl der Tokens in der Antwort (einschließlich Reasoning-Tokens). Standard 4000.",
             "temperature": "Standard 0.1. Anthropic akzeptiert 0–1, OpenAI-kompatible Endpunkte 0–2. Neuere Claude-Modelle lehnen eine Temperatur ab; LlmQuery wiederholt den Aufruf dann ohne sie.",
-            "providerendpoint": "Legacy, aus Kompatibilitätsgründen erhalten; besser Endpoint-URL + API-Key. Endpunkt und Key als ein JSON-Wert: {\"baseUrl\":\"https://…\",\"apiKey\":\"…\"} (apiKey darf bei einem lokalen Endpunkt ohne Key leer sein). Wenn gesetzt, hat er Vorrang vor Endpoint-URL und API-Key (LlmQuery@1; AnthropicAiQuery@1 verwendet immer den Standard-Endpunkt von Anthropic mit dem API-Key).",
+            "providerendpoint": "Legacy, aus Kompatibilitätsgründen erhalten; besser Endpunkt-URL + API-Key. Endpunkt und Key als ein JSON-Wert: {\"baseUrl\":\"https://…\",\"apiKey\":\"…\"} (apiKey darf bei einem lokalen Endpunkt ohne Key leer sein). Wenn gesetzt, hat er Vorrang vor Endpunkt-URL und API-Key (LlmQuery@1; AnthropicAiQuery@1 verwendet immer den Standard-Endpunkt von Anthropic mit dem API-Key).",
             "mcpserverurl": "Legacy, besser MCP-Konfigurationen (Node-Option mcpConfigurationNames). Wird nur verwendet, wenn der Node keine mcpConfigurationNames setzt; Tenant-ID und /mcp werden angehängt."
           },
           "placeholder": {
@@ -773,7 +773,7 @@
             "name": "Name",
             "defaultmodel": "Standardmodell",
             "authmode": "Auth-Modus",
-            "subscriptionscope": "Subscription-Bereich",
+            "subscriptionscope": "Subscription-Scope",
             "workspacemode": "Workspace-Modus",
             "hibernationidleminutes": "Ruhezustand nach Leerlauf (Minuten)",
             "workerimagetag": "Tag des Worker-Images",
@@ -832,7 +832,7 @@
             "rtwellknownname": "Name",
             "serverurl": "MCP-Server-URL",
             "serviceaccountconfigurationname": "Dienstkonto",
-            "accesstoken": "Zugriffstoken",
+            "accesstoken": "Access-Token",
             "allowcallerdelegation": "Aufrufer-Delegation erlauben",
             "allowalltools": "Alle Tools erlauben",
             "allowedtoolnames": "Erlaubte Tool-Namen"
@@ -840,9 +840,9 @@
           "help": {
             "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipeline-Nodes referenzieren sie in mcpConfigurationNames. Kann nach dem Anlegen nicht mehr geändert werden.",
             "serverurl": "Vollständige URL des MCP-Endpunkts, z. B. https://<host>/<tenant>/mcp für den OctoMesh-MCP-Server oder https://mcp.deepwiki.com/mcp. Muss mit https:// beginnen; http:// nur für localhost, 127.0.0.1 oder [::1]. Kein Benutzername (@), keine Query (?) und kein Fragment (#).",
-            "serviceaccountconfigurationname": "Name der ServiceAccountConfiguration, mit der ein OctoMesh-Token für den OctoMesh-MCP-Server geholt wird. Auch die Aufrufer-Delegation braucht sie (das Token des Aufrufers wird über sie getauscht). Für öffentliche Server oder wenn ein Zugriffstoken gesetzt ist leer lassen; beides zu setzen ist ein Fehler.",
-            "accesstoken": "Wird als Bearer-Token an den MCP-Server gesendet (zum Beispiel ein API-Key). Für öffentliche Server oder wenn ein Dienstkonto gesetzt ist leer lassen.",
-            "allowcallerdelegation": "Ein: Ein Pipeline-Node mit der Identität \"Caller\" ruft diesen MCP-Server als der Benutzer auf, der die Pipeline ausgelöst hat, mit dessen Rechten statt denen des Dienstkontos. Braucht das Dienstkonto oben (das Token des Benutzers wird über es getauscht); nur für den OctoMesh-MCP-Server. Aus: Ein solcher Node ruft diesen Server nicht auf.",
+            "serviceaccountconfigurationname": "Name der ServiceAccountConfiguration, mit der ein OctoMesh-Token für den OctoMesh-MCP-Server geholt wird. Auch die Aufrufer-Delegation braucht sie (das Token des Aufrufers wird über sie getauscht). Für öffentliche Server oder wenn ein Access-Token gesetzt ist, leer lassen; beides zu setzen ist ein Fehler.",
+            "accesstoken": "Wird als Bearer-Token an den MCP-Server gesendet (zum Beispiel ein API-Key). Für öffentliche Server oder wenn ein Dienstkonto gesetzt ist, leer lassen.",
+            "allowcallerdelegation": "Ein: Ein Pipeline-Node mit der Identität „Caller“ ruft diesen MCP-Server als der Benutzer auf, der die Pipeline ausgelöst hat, mit dessen Rechten statt denen des Dienstkontos. Braucht das Dienstkonto oben (das Token des Benutzers wird darüber getauscht); nur für den OctoMesh-MCP-Server. Aus: Ein solcher Node ruft diesen Server nicht auf.",
             "allowalltools": "Ein: Jedes Tool des MCP-Servers ist erlaubt. Aus: nur die unten aufgeführten Tools. Ein Pipeline-Node kann die erlaubten Tools einschränken (mcpToolNames), aber nie erweitern.",
             "allowedtoolnames": "Die Tools des MCP-Servers, die die Nodes verwenden dürfen. Geben Sie einen Tool-Namen ein und drücken Sie Enter; wiederholen Sie das für jedes Tool, z. B. resolve-library-id. Leer = keine Tools; Pipeline-Läufe protokollieren dann eine Warnung."
           },
@@ -874,7 +874,7 @@
             "environmentmode": "Betriebsmodus des Tenants: Development, Testing, Staging oder Production. Production fragt vor zerstörenden Aktionen nach einer Bestätigung.",
             "maintenancelevel": "Off = voll betriebsbereit; UserApps = Benutzer-Apps nicht verfügbar; FullSystem = Tenant nicht betriebsbereit.",
             "publishckmodelobservability": "Veröffentlicht den Zustand der CK-Modelle dieses Tenants: fehlgeschlagene Auflösungen von Bibliotheken und Inkonsistenzen im Katalog.",
-            "publishworkloadobservability": "Veröffentlicht den Zustand der Workloads dieses Tenants: Deployment-Status, online/offline und Konfigurationsfehler von Adaptern, Pools und Anwendungen. Setzt eine aktivierte Kommunikation voraus; ohne sie wird der Tenant stillschweigend übersprungen."
+            "publishworkloadobservability": "Veröffentlicht den Zustand der Workloads dieses Tenants: Bereitstellungsstatus, online/offline und Konfigurationsfehler von Adaptern, Bereitstellungsorten und Anwendungen. Setzt eine aktivierte Kommunikation voraus; ohne sie wird der Tenant stillschweigend übersprungen."
           },
           "listColumn": {
             "rtwellknownname": "Name",
@@ -914,7 +914,7 @@
             "system": "System"
           },
           "sectionDescription": {
-            "resources": "CPU und Arbeitsspeicher des Workloads. Leere Felder verwenden den Standard des Charts; eine explizite values.yaml oder ein Value-Override hat Vorrang vor diesen Feldern."
+            "resources": "CPU und Arbeitsspeicher des Workloads. Leere Felder verwenden den Standard des Charts; eine explizite values.yaml oder eine Wertüberschreibung hat Vorrang vor diesen Feldern."
           },
           "field": {
             "configuration": "Konfiguration (JSON)",
@@ -934,20 +934,20 @@
             "rtblueprintappliedat": "Blueprint angewendet am"
           },
           "help": {
-            "configuration": "Konfigurationszeichenfolge des Adapters, die mit den Pipelines übertragen wird (\"Push configuration\").",
-            "lifecyclemode": "On demand skaliert den Adapter im Leerlauf auf null. Pipelines, die im Adapter abfragen (FromPolling, FromMicrosoftGraphEmail), laufen bei null Replikas nicht.",
-            "assoc:system_communication/manages": "Pool, dessen Operator diesen Adapter bereitstellt. Ändern Sie ihn später mit Move… in der Übersicht.",
+            "configuration": "Konfigurationszeichenfolge des Adapters, die mit den Pipelines übertragen wird („Konfiguration übertragen“).",
+            "lifecyclemode": "„Bei Bedarf“ skaliert den Adapter im Leerlauf auf null. Pipelines, die im Adapter abfragen (FromPolling, FromMicrosoftGraphEmail), laufen bei null Replikaten nicht.",
+            "assoc:system_communication/manages": "Pool, dessen Operator diesen Adapter bereitstellt. Ändern Sie ihn später mit „Verschieben …“ in der Übersicht.",
             "assoc:system_communication/hosts": "Bereitstellungsort, dessen Operator diesen Adapter bereitstellt. Ändern Sie ihn später mit „Verschieben …“ in der Übersicht.",
             "cpurequest": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
             "cpulimit": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
             "memoryrequest": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
             "memorylimit": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
-            "assoc:system_communication/helmrepository": "Repository, aus dem das Chart geladen wird. Für das Deployment erforderlich.",
-            "chartname": "Für das Deployment erforderlich.",
+            "assoc:system_communication/helmrepository": "Repository, aus dem das Chart geladen wird. Für die Bereitstellung erforderlich.",
+            "chartname": "Für die Bereitstellung erforderlich.",
             "chartversion": "Leer = das neueste Chart im Repository wird bereitgestellt.",
-            "valuesyaml": "Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt.",
-            "receivesclustersecrets": "Der Operator injiziert clusterinterne Zugangsdaten (MongoDB, CrateDB, RabbitMQ) als Secret-Value-Overrides. Für Edge- oder nicht vertrauenswürdige Workloads ausgeschaltet lassen.",
-            "hostname": "Öffentlicher Hostname des Ingress. Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt."
+            "valuesyaml": "Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden bei der Bereitstellung aufgelöst; die verfügbaren sind unter dem Formular aufgeführt.",
+            "receivesclustersecrets": "Der Operator injiziert clusterinterne Zugangsdaten (MongoDB, CrateDB, RabbitMQ) als geheime Wertüberschreibungen. Für Edge- oder nicht vertrauenswürdige Workloads ausgeschaltet lassen.",
+            "hostname": "Öffentlicher Hostname des Ingress. Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden bei der Bereitstellung aufgelöst; die verfügbaren sind unter dem Formular aufgeführt."
           },
           "placeholder": {
             "cpurequest": "Standard des Charts",
@@ -965,7 +965,7 @@
             "system": "System"
           },
           "help": {
-            "environment": "Cloud-Pools stellt der zentrale Communication Operator bereit (\"Deploy pool\"); Edge-Pools installiert und betreibt ein externer Operator."
+            "environment": "Cloud-Bereitstellungsorte stellt der zentrale Communication Operator bereit („Bereitstellungsort bereitstellen“); Edge-Bereitstellungsorte installiert und betreibt ein externer Operator."
           },
           "field": {
             "rtblueprintsource": "Blueprint-Quelle",
@@ -1002,7 +1002,7 @@
             "system": "System"
           },
           "sectionDescription": {
-            "resources": "CPU und Arbeitsspeicher des Workloads. Leere Felder verwenden den Standard des Charts; eine explizite values.yaml oder ein Value-Override hat Vorrang vor diesen Feldern."
+            "resources": "CPU und Arbeitsspeicher des Workloads. Leere Felder verwenden den Standard des Charts; eine explizite values.yaml oder eine Wertüberschreibung hat Vorrang vor diesen Feldern."
           },
           "field": {
             "assoc:system_communication/manages": "Pool",
@@ -1025,12 +1025,12 @@
             "cpulimit": "Kerne oder Millicores, z. B. 250m oder 0.5. Leer = Standard des Charts.",
             "memoryrequest": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
             "memorylimit": "Bytes mit Suffix, z. B. 512Mi oder 1Gi. Leer = Standard des Charts.",
-            "assoc:system_communication/helmrepository": "Repository, aus dem das Chart geladen wird. Für das Deployment erforderlich.",
-            "chartname": "Für das Deployment erforderlich.",
+            "assoc:system_communication/helmrepository": "Repository, aus dem das Chart geladen wird. Für die Bereitstellung erforderlich.",
+            "chartname": "Für die Bereitstellung erforderlich.",
             "chartversion": "Leer = das neueste Chart im Repository wird bereitgestellt.",
-            "valuesyaml": "Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt.",
-            "receivesclustersecrets": "Der Operator injiziert clusterinterne Zugangsdaten (MongoDB, CrateDB, RabbitMQ) als Secret-Value-Overrides. Für Edge- oder nicht vertrauenswürdige Workloads ausgeschaltet lassen.",
-            "hostname": "Öffentlicher Hostname des Ingress. Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden beim Deployment aufgelöst; die verfügbaren sind unter dem Formular aufgeführt."
+            "valuesyaml": "Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden bei der Bereitstellung aufgelöst; die verfügbaren sind unter dem Formular aufgeführt.",
+            "receivesclustersecrets": "Der Operator injiziert clusterinterne Zugangsdaten (MongoDB, CrateDB, RabbitMQ) als geheime Wertüberschreibungen. Für Edge- oder nicht vertrauenswürdige Workloads ausgeschaltet lassen.",
+            "hostname": "Öffentlicher Hostname des Ingress. Platzhalter wie {{context.tenantId}}, {{domain.NAME}} und {{service.NAME}} werden bei der Bereitstellung aufgelöst; die verfügbaren sind unter dem Formular aufgeführt."
           },
           "placeholder": {
             "cpurequest": "Standard des Charts",
@@ -1064,7 +1064,7 @@
         "maxDepth": "Max. Tiefe",
         "depthPlaceholder": "Tiefe",
         "includeMultiAssociations": "Mehrfach-Assoziationen einbeziehen",
-        "includeMultiAssociationsHint": "Bietet auch Wertspalten über eingehende und Zu-viele-Assoziationen an. Eine solche Spalte ergibt pro Zeile die erste passende Entität; mit dem Selektor-Editor legen Sie eine bestimmte fest.",
+        "includeMultiAssociationsHint": "Bietet auch Wertspalten über eingehende und 1:n-Assoziationen an. Eine solche Spalte wird pro Zeile auf die erste passende Entität aufgelöst; mit dem Selektor-Editor legen Sie eine bestimmte fest.",
         "availableAttributes": "Verfügbare Attribute",
         "selectedAttributes": "Ausgewählte Attribute ({count})",
         "selectedCount": "Ausgewählt ({count})",
@@ -1220,8 +1220,8 @@
         "operatorLike": "Enthält (Like)",
         "operatorIn": "In",
         "operatorNotIn": "Nicht in",
-        "operatorAnyEquals": "Beliebiges gleich",
-        "operatorAnyLike": "Beliebiges enthält",
+        "operatorAnyEquals": "Ein Element gleich",
+        "operatorAnyLike": "Ein Element enthält (Like)",
         "operatorMatchRegEx": "Passt zu RegEx",
         "valuePlaceholder": "Wert eingeben",
         "valueListPlaceholder": "Werte: A,B,C oder \"Wert,mit,Komma\""
@@ -1347,7 +1347,7 @@
         "unmatchedTitle": "Nicht zugeordnet: {names}",
         "countUnmatched": "{count} nicht zugeordnet",
         "generationCompletedNoStats": "Abgeschlossen {time} (keine Statistik in OutputData)",
-        "backupLabel": "Sicherung:",
+        "backupLabel": "Backup:",
         "exportTitle": "Export-Pipeline ausführen und das Mapping-Dokument als JSON herunterladen",
         "exporting": "Wird exportiert…",
         "export": "Exportieren",
@@ -1440,6 +1440,13 @@
         "deleteMappingFailed": "Das Mapping konnte nicht gelöscht werden.",
         "loadMappingsFailed": "Die Mappings konnten nicht geladen werden."
       },
+      "CK_META": {
+        "rtChangedDateTime": "Geändert am",
+        "rtCreatedBy": "Erstellt von",
+        "rtCreationDateTime": "Erstellt am",
+        "rtVersion": "Version",
+        "rtWellKnownName": "Well-known Name"
+      },
       "CK_ATTR": {
         "System": {
           "action": "Aktion",
@@ -1499,8 +1506,8 @@
           "periods": "Perioden",
           "previousBlueprintName": "Vorheriger Blueprint-Name",
           "previousVersion": "Vorherige Version",
-          "publishCkModelObservability": "CK-Modell-Überwachungsdaten veröffentlichen",
-          "publishWorkloadObservability": "Workload-Überwachungsdaten veröffentlichen",
+          "publishCkModelObservability": "Observability der CK-Modelle veröffentlichen",
+          "publishWorkloadObservability": "Observability der Workloads veröffentlichen",
           "queryCkTypeId": "CK-Typ-ID der Abfrage",
           "referenceRtId": "RtId der Referenz",
           "referenceTimeZone": "Referenzzeitzone",
@@ -1508,7 +1515,7 @@
           "releasedValues": "Freigegebene Werte",
           "resolvedDependencies": "Aufgelöste Abhängigkeiten",
           "rtBlueprintAppliedAt": "Blueprint angewendet am",
-          "rtBlueprintLocked": "Blueprint-gesperrt",
+          "rtBlueprintLocked": "Durch Blueprint gesperrt",
           "rtBlueprintSource": "Blueprint-Quelle",
           "rtIds": "RtIds",
           "rtSyncOrigin": "Synchronisationsursprung",
@@ -1553,7 +1560,7 @@
           "output": "Ausgabe",
           "rowCount": "Anzahl Zeilen",
           "rtBlueprintAppliedAt": "Blueprint angewendet am",
-          "rtBlueprintLocked": "Blueprint-gesperrt",
+          "rtBlueprintLocked": "Durch Blueprint gesperrt",
           "rtBlueprintSource": "Blueprint-Quelle",
           "rtSyncOrigin": "Synchronisationsursprung",
           "script": "Skript",
@@ -1564,15 +1571,15 @@
           "action": "Aktion",
           "adapterReferences": "Adapter-Referenzen",
           "adaptersRelinked": "Neu verknüpfte Adapter",
-          "adminPassword": "Administratorpasswort",
-          "adminUser": "Administratorbenutzer",
+          "adminPassword": "Admin-Passwort",
+          "adminUser": "Admin-Benutzer",
           "aiModel": "KI-Modell",
           "allowAllTools": "Alle Tools erlauben",
           "allowCallerDelegation": "Delegation durch Aufrufer erlauben",
           "allowDelegation": "Delegation erlauben",
           "allowedTenantIds": "Erlaubte Tenant-IDs",
           "allowedToolNames": "Erlaubte Tool-Namen",
-          "apiKey": "API-Schlüssel",
+          "apiKey": "API-Key",
           "apiUrl": "API-URL",
           "appHeading": "App-Überschrift",
           "appServerHost": "App-Server-Host",
@@ -1615,7 +1622,7 @@
           "consumerPrice": "Verbraucherpreis",
           "consumptionRecordRequestDelay": "Verzögerung der Verbrauchsdatenanforderung",
           "cpuLimit": "CPU-Limit",
-          "cpuRequest": "CPU-Anforderung",
+          "cpuRequest": "CPU-Request",
           "cronExpression": "Cron-Ausdruck",
           "currentValue": "Aktueller Wert",
           "database": "Datenbank",
@@ -1664,20 +1671,20 @@
           "isDebuggingEnabled": "Debugging aktiviert",
           "isNoOp": "Ohne Wirkung",
           "isSandbox": "Sandbox",
-          "isSecret": "Geheim",
+          "isSecret": "Secret",
           "isSslEnabled": "SSL aktiviert",
           "issuerUri": "Aussteller-URI",
           "key": "Schlüssel",
           "language": "Sprache",
-          "last12HoursAvgDurationMs": "Mittlere Dauer letzte 12 Stunden (ms)",
-          "last12HoursFailureCount": "Fehlschläge letzte 12 Stunden",
-          "last12HoursSuccessCount": "Erfolge letzte 12 Stunden",
-          "last24HoursAvgDurationMs": "Mittlere Dauer letzte 24 Stunden (ms)",
-          "last24HoursFailureCount": "Fehlschläge letzte 24 Stunden",
-          "last24HoursSuccessCount": "Erfolge letzte 24 Stunden",
-          "last30DaysAvgDurationMs": "Mittlere Dauer letzte 30 Tage (ms)",
-          "last30DaysFailureCount": "Fehlschläge letzte 30 Tage",
-          "last30DaysSuccessCount": "Erfolge letzte 30 Tage",
+          "last12HoursAvgDurationMs": "Durchschnittliche Dauer der letzten 12 Stunden (ms)",
+          "last12HoursFailureCount": "Fehlschläge der letzten 12 Stunden",
+          "last12HoursSuccessCount": "Erfolge der letzten 12 Stunden",
+          "last24HoursAvgDurationMs": "Durchschnittliche Dauer der letzten 24 Stunden (ms)",
+          "last24HoursFailureCount": "Fehlschläge der letzten 24 Stunden",
+          "last24HoursSuccessCount": "Erfolge der letzten 24 Stunden",
+          "last30DaysAvgDurationMs": "Durchschnittliche Dauer der letzten 30 Tage (ms)",
+          "last30DaysFailureCount": "Fehlschläge der letzten 30 Tage",
+          "last30DaysSuccessCount": "Erfolge der letzten 30 Tage",
           "lastActivityAt": "Letzte Aktivität",
           "lastConfigurationError": "Letzter Konfigurationsfehler",
           "lastConfigurationErrorTimestamp": "Zeitstempel des letzten Konfigurationsfehlers",
@@ -1686,9 +1693,9 @@
           "lastDeploymentWarning": "Letzte Bereitstellungswarnung",
           "lastError": "Letzter Fehler",
           "lastExecutionAt": "Letzte Ausführung",
-          "lastHourAvgDurationMs": "Mittlere Dauer letzte Stunde (ms)",
-          "lastHourFailureCount": "Fehlschläge letzte Stunde",
-          "lastHourSuccessCount": "Erfolge letzte Stunde",
+          "lastHourAvgDurationMs": "Durchschnittliche Dauer der letzten Stunde (ms)",
+          "lastHourFailureCount": "Fehlschläge der letzten Stunde",
+          "lastHourSuccessCount": "Erfolge der letzten Stunde",
           "lastProjectedAt": "Zuletzt projiziert am",
           "lastSuccessfulStatusAt": "Letzter erfolgreicher Status",
           "lastSyncedSequenceNumber": "Zuletzt synchronisierte Sequenznummer",
@@ -1709,15 +1716,15 @@
           "lendingMaxConcurrentLeasesPerTenant": "Maximale gleichzeitige Ausleihen pro Tenant",
           "lifecycleMode": "Lebenszyklusmodus",
           "lifecycleState": "Lebenszyklusstatus",
-          "mappingExpression": "Zuordnungsausdruck",
-          "mappingTargets": "Zuordnungsziele",
+          "mappingExpression": "Mapping-Ausdruck",
+          "mappingTargets": "Mapping-Ziele",
           "maxConcurrentConnections": "Maximale gleichzeitige Verbindungen",
           "maxReplicas": "Maximale Replikate",
           "maxTokens": "Maximale Tokens",
           "mcpServerUrl": "MCP-Server-URL",
           "memberId": "Mitglieds-ID",
-          "memoryLimit": "Speicherlimit",
-          "memoryRequest": "Speicheranforderung",
+          "memoryLimit": "Arbeitsspeicher-Limit",
+          "memoryRequest": "Arbeitsspeicher-Request",
           "message": "Nachricht",
           "minReplicas": "Minimale Replikate",
           "mirrorsCreatedOrUpdated": "Angelegte oder aktualisierte Spiegel",
@@ -1741,8 +1748,8 @@
           "pollIntervalSeconds": "Abfrageintervall (Sekunden)",
           "poolMemberCpuLimit": "CPU-Limit pro Pool-Mitglied",
           "poolMemberCpuRequest": "CPU-Anforderung pro Pool-Mitglied",
-          "poolMemberMemoryLimit": "Speicherlimit pro Pool-Mitglied",
-          "poolMemberMemoryRequest": "Speicheranforderung pro Pool-Mitglied",
+          "poolMemberMemoryLimit": "Arbeitsspeicher-Limit pro Pool-Mitglied",
+          "poolMemberMemoryRequest": "Arbeitsspeicher-Request pro Pool-Mitglied",
           "port": "Port",
           "primaryColor": "Primärfarbe",
           "privateKey": "Privater Schlüssel",
@@ -1762,7 +1769,7 @@
           "requiresPipelineRedeploy": "Erneute Pipeline-Bereitstellung erforderlich",
           "roleChangesSkipped": "Übersprungene Rollenänderungen",
           "rtBlueprintAppliedAt": "Blueprint angewendet am",
-          "rtBlueprintLocked": "Blueprint-gesperrt",
+          "rtBlueprintLocked": "Durch Blueprint gesperrt",
           "rtBlueprintSource": "Blueprint-Quelle",
           "rtSyncOrigin": "Synchronisationsursprung",
           "scaleUpPolicy": "Hochskalierungsrichtlinie",
@@ -1920,7 +1927,7 @@
           "outcome": "Ergebnis",
           "overlayName": "Overlay-Name",
           "pairWiseSubjectSalt": "Salt für paarweise Subjekte",
-          "parentClientId": "Übergeordnete Client-ID",
+          "parentClientId": "ID des übergeordneten Clients",
           "parentTenantId": "ID des übergeordneten Tenants",
           "passwordHash": "Passwort-Hash",
           "payload": "Nutzdaten",
@@ -1965,7 +1972,7 @@
           "roleNames": "Rollennamen",
           "roleRefused": "Rolle abgelehnt",
           "rtBlueprintAppliedAt": "Blueprint angewendet am",
-          "rtBlueprintLocked": "Blueprint-gesperrt",
+          "rtBlueprintLocked": "Durch Blueprint gesperrt",
           "rtBlueprintSource": "Blueprint-Quelle",
           "rtSyncOrigin": "Synchronisationsursprung",
           "scheme": "Schema",
@@ -2012,7 +2019,7 @@
           "connectionString": "Verbindungszeichenfolge",
           "provider": "Anbieter",
           "rtBlueprintAppliedAt": "Blueprint angewendet am",
-          "rtBlueprintLocked": "Blueprint-gesperrt",
+          "rtBlueprintLocked": "Durch Blueprint gesperrt",
           "rtBlueprintSource": "Blueprint-Quelle",
           "rtSyncOrigin": "Synchronisationsursprung"
         },
@@ -2038,7 +2045,7 @@
           "canvasWidth": "Breite der Zeichenfläche",
           "category": "Kategorie",
           "col": "Spalte",
-          "colSpan": "Spaltenbreite",
+          "colSpan": "Überspannte Spalten",
           "collapsed": "Eingeklappt",
           "columns": "Spalten",
           "config": "Konfiguration",
@@ -2105,9 +2112,9 @@
           "rootMode": "Wurzelmodus",
           "row": "Zeile",
           "rowHeight": "Zeilenhöhe",
-          "rowSpan": "Zeilenhöhe in Zellen",
+          "rowSpan": "Überspannte Zeilen",
           "rtBlueprintAppliedAt": "Blueprint angewendet am",
-          "rtBlueprintLocked": "Blueprint-gesperrt",
+          "rtBlueprintLocked": "Durch Blueprint gesperrt",
           "rtBlueprintSource": "Blueprint-Quelle",
           "rtSyncOrigin": "Synchronisationsursprung",
           "scope": "Scope",
@@ -2140,14 +2147,14 @@
       "CK_ENUM": {
         "System": {
           "AggregationTypes": {
-            "AVERAGE": "Mittelwert",
+            "AVERAGE": "Durchschnitt",
             "COUNT": "Anzahl",
             "INTEGRAL": "Integral",
             "MAXIMUM": "Maximum",
             "MINIMUM": "Minimum",
             "STATE_DURATION": "Zustandsdauer",
             "SUM": "Summe",
-            "TIME_WEIGHTED_AVERAGE": "Zeitgewichteter Mittelwert"
+            "TIME_WEIGHTED_AVERAGE": "Zeitgewichteter Durchschnitt"
           },
           "AutoIncrementPeriodKinds": {
             "FISCAL_YEAR": "Geschäftsjahr",
@@ -2166,14 +2173,14 @@
           },
           "FieldFilterOperator": {
             "ANY_EQ": "Ein Element gleich",
-            "ANY_LIKE": "Ein Element wie",
+            "ANY_LIKE": "Ein Element enthält (Like)",
             "EQUALS": "Gleich",
             "GREATER_EQUAL_THAN": "Größer oder gleich",
             "GREATER_THAN": "Größer als",
             "IN": "In",
             "LESS_EQUAL_THAN": "Kleiner oder gleich",
             "LESS_THAN": "Kleiner als",
-            "LIKE": "Wie",
+            "LIKE": "Enthält (Like)",
             "MATCH": "Entspricht",
             "MATCH_REG_EX": "Entspricht regulärem Ausdruck",
             "NOT_EQUALS": "Ungleich",
@@ -2277,7 +2284,7 @@
             "EVENT": "Ereignis",
             "MANUAL": "Manuell",
             "SCHEDULED": "Zeitgesteuert",
-            "STARTUP": "Start"
+            "STARTUP": "Beim Start"
           },
           "PoolScaleUpPolicy": {
             "QUEUE_DEPTH": "Warteschlangenlänge",
@@ -2328,7 +2335,7 @@
           "IdentifierSource": {
             "ADMIN": "Administrator",
             "IDENTITY_PROVIDER": "Identitätsanbieter",
-            "SELF_SERVICE": "Selbstbedienung"
+            "SELF_SERVICE": "Self-Service"
           },
           "TokenExpiration": {
             "ABSOLUTE": "Absolut",
@@ -2340,7 +2347,7 @@
           },
           "TokenUsage": {
             "ONE_TIME_ONLY": "Nur einmalig",
-            "RE_USE": "Wiederverwenden"
+            "RE_USE": "Wiederverwendbar"
           },
           "TrustLevel": {
             "NONE": "Keine",
@@ -2357,12 +2364,12 @@
       "RUNTIME_ENTITY_VARIABLE_DIALOG": {
         "windowTitle": "Laufzeit-Entitäts-Variablen",
         "ckTypeLabel": "CK-Typ",
-        "ckTypePlaceholder": "CK-Typ auswählen...",
+        "ckTypePlaceholder": "CK-Typ auswählen…",
         "entityLabel": "Entität",
-        "entityPlaceholder": "Entität auswählen...",
+        "entityPlaceholder": "Entität auswählen…",
         "entityDialogTitle": "Entität auswählen",
         "attributesLabel": "Attribute",
-        "selectAttributes": "Attribute auswählen...",
+        "selectAttributes": "Attribute auswählen…",
         "attributeSelectorTitle": "Attribute auswählen",
         "columnVariableName": "Variablenname",
         "columnAttributePath": "Attributpfad",
@@ -2380,8 +2387,8 @@
       },
       "TREE_NAVIGATION_SETTINGS": {
         "title": "Baumnavigation",
-        "description": "Tenant-spezifische Anpassungen der Entitätsbäume (Repository-Browser und Datenzuordnungen). Regeln gelten zusätzlich zu den automatisch erkannten Assoziationen. Ohne Regel wird eine Rolle mit ihrem Standardnamen gruppiert angezeigt (außer System/ParentChild, das flach dargestellt wird).",
-        "notInstalled": "Das Construction-Kit-Modell System.UI (>= 2.2.0) ist auf diesem Tenant nicht installiert, daher kann die Baumnavigation noch nicht konfiguriert werden.",
+        "description": "Tenant-spezifische Anpassungen der Entitätsbäume (Repository-Browser und Daten-Mappings). Regeln gelten zusätzlich zu den automatisch erkannten Assoziationen. Ohne Regel wird eine Rolle mit ihrem Standardnamen gruppiert angezeigt (außer System/ParentChild, das flach dargestellt wird).",
+        "notInstalled": "Das Construction-Kit-Modell System.UI (>= 2.2.0) ist in diesem Tenant nicht installiert, daher kann die Baumnavigation noch nicht konfiguriert werden.",
         "columnSourceType": "Quelltyp",
         "columnRole": "Rollen-ID",
         "columnDisplayName": "Bezeichnung",
@@ -2413,7 +2420,7 @@
         "importSuccess": "Import erfolgreich abgeschlossen.",
         "importError": "Die Konfiguration der Baumnavigation konnte nicht importiert werden.",
         "perspectivesTitle": "Baumperspektiven",
-        "perspectivesDescription": "Umschaltbare Baumwurzeln neben der eingebauten räumlichen Perspektive. Eine Typ-Perspektive wurzelt in allen Instanzen eines CK-Typs und zeigt auf der obersten Ebene nur dessen primäre und sekundäre Rollen (tiefere Ebenen verwenden die automatische Erkennung).",
+        "perspectivesDescription": "Umschaltbare Baumwurzeln neben der eingebauten räumlichen Perspektive. Eine Typ-Perspektive hat alle Instanzen eines CK-Typs als Wurzel und zeigt auf der obersten Ebene nur dessen primäre und sekundäre Rollen (tiefere Ebenen verwenden die automatische Erkennung).",
         "columnKey": "Schlüssel",
         "columnPerspectiveName": "Bezeichnung",
         "columnRootMode": "Wurzel",

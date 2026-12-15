@@ -649,7 +649,7 @@ export const DE_ENUMS = {
   'System.Identity/TokenType': { JWT: 'JWT', REFERENCE: 'Referenz' },
   'System.Identity/TokenUsage': { RE_USE: 'Wiederverwenden', ONE_TIME_ONLY: 'Nur einmalig' },
   'System.Identity/TrustLevel': { NONE: 'Keine', WEAK: 'Schwach', STRONG: 'Stark' },
-  'System/AggregationTypes': { COUNT: 'Anzahl', MINIMUM: 'Minimum', MAXIMUM: 'Maximum', AVERAGE: 'Mittelwert', SUM: 'Summe', TIME_WEIGHTED_AVERAGE: 'Zeitgewichteter Mittelwert', STATE_DURATION: 'Zustandsdauer', INTEGRAL: 'Integral' },
+  'System/AggregationTypes': { COUNT: 'Anzahl', MINIMUM: 'Minimum', MAXIMUM: 'Maximum', AVERAGE: 'Durchschnitt', SUM: 'Summe', TIME_WEIGHTED_AVERAGE: 'Zeitgewichteter Durchschnitt', STATE_DURATION: 'Zustandsdauer', INTEGRAL: 'Integral' },
   'System/AutoIncrementPeriodKinds': { NONE: 'Keine', FISCAL_YEAR: 'Geschäftsjahr' },
   'System/DocumentAuditActions': { RELEASE: 'Freigabe', STORNO: 'Storno', DENIED: 'Abgelehnt' },
   'System/EnvironmentModes': { DEVELOPMENT: 'Entwicklung', TESTING: 'Test', STAGING: 'Staging', PRODUCTION: 'Produktion' },
@@ -658,4 +658,15 @@ export const DE_ENUMS = {
   'System/NavigationFilterModes': { FILTER: 'Filtern', INCLUDE: 'Einschließen' },
   'System/QueryTypes': { FLAT: 'Flach', TREE: 'Baum' },
   'System/SortOrders': { DEFAULT: 'Standard', ASCENDING: 'Aufsteigend', DESCENDING: 'Absteigend' },
+};
+
+/**
+ * English labels that differ from the humanized identifier (AB#6082 M8, Ariadne O2): the `rt` prefix of the
+ * System blueprint attributes is a technical prefix, not a word ("Rt blueprint source" -> "Blueprint source").
+ * Every other English label stays the humanized identifier.
+ */
+export const EN_ATTRIBUTE_OVERRIDES = {
+  rtBlueprintAppliedAt: 'Blueprint applied at',
+  rtBlueprintLocked: 'Blueprint locked',
+  rtBlueprintSource: 'Blueprint source',
 };

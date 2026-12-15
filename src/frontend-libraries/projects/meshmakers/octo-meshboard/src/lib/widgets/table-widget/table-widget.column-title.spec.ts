@@ -73,7 +73,7 @@ describe('TableWidgetComponent - generated column titles (AB#6168)', () => {
       defaultText: 'Communication State'
     });
     language.set('en');
-    expect(headers(cmp)).toEqual(['Communication State']);
+    expect(headers(cmp)).toEqual(['Communication state']);
   });
 
   it('a title the user changed is shown as stored and never offered to the resolver', () => {
@@ -84,14 +84,15 @@ describe('TableWidgetComponent - generated column titles (AB#6168)', () => {
     expect(requests.some(r => r.kind === 'columnTitle')).toBe(false);
   });
 
-  it('English stays as stored: a label that differs only in case is ignored', () => {
+  it('English shows the CK label in sentence case, like the query builder (AB#6082 M8)', () => {
     const cmp = create(signal('en'), [
       { field: 'communicationState', title: 'Communication State' },
       { field: 'deploymentState', title: 'Deployment State' },
       { field: 'name', title: 'Name' }
     ]);
 
-    expect(headers(cmp)).toEqual(['Communication State', 'Deployment State', 'Name']);
+    // A field without a label keeps its stored default.
+    expect(headers(cmp)).toEqual(['Communication state', 'Deployment state', 'Name']);
   });
 
   it('an author translation in titles wins over the CK label', () => {
@@ -120,7 +121,7 @@ describe('TableWidgetComponent - generated column titles (AB#6168)', () => {
     expect(headers(cmp)).toEqual(['Kommunikationsstatus', 'Rt Id']);
     expect(requests.find(r => r.kind === 'columnTitle')?.ckTypeId).toBeUndefined();
     language.set('en');
-    expect(headers(cmp)).toEqual(['Communication State', 'Rt Id']);
+    expect(headers(cmp)).toEqual(['Communication state', 'Rt Id']);
   });
 });
 

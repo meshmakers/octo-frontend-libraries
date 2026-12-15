@@ -574,11 +574,21 @@ model has an attribute of the same name. The declaring model comes from `CK_ATTR
 `createCkLabels(t, source, origins)`): by default the type's attributes from `EntityFormService.getCkType` (the
 query the entity forms use, cached per tenant), loaded once per tenant and type in a microtask. The cache is keyed by
 the tenant of `TENANT_ID_PROVIDER` (read again after every navigation) as well as the type, because a tenant may hold
-a newer System model; a tenant switch never reuses another tenant's answer. A failed load is not cached: the labels
+a newer System model; a tenant switch never reuses another tenant's answer. A load is stored under the tenant it
+really read (AB#6082 M8): a loader may return `{ tenant, entries }` (`CkAttributeOriginLoadResult`), and the default
+source reads `TENANT_ID_PROVIDER` before and after `getCkType`, discards the result when the tenant changed during the
+load and follows the provider when the navigation refresh lags behind. A failed load is not cached: the labels
 stay humanized and the next lookup after 10 s (`retryAfterMs`) loads the type again. The source is a signal, so
 labels switch from the humanized name to the System label when the metadata arrives. Without an Apollo client
 (unit tests) the token is `null` and nothing is loaded; provide `null` to switch the lookup off. The metadata is
 requested only for a name some System model labels. `CkAttributeInfo.ckAttributeId` carries the CK attribute id.
+
+**Runtime meta fields (AB#6082 M8).** `rtCreationDateTime`, `rtChangedDateTime`, `rtWellKnownName`, `rtCreatedBy`
+and `rtVersion` are no CK attributes, so no `CK_ATTR` entry exists. Step 2 ends with their own labels
+`MM.OCTO_UI.CK_META.<name>` (`CK_RUNTIME_META_FIELDS`, `ckRuntimeMetaLabelKey`), for every type and without a type
+(MeshBoard columns, query builder): "Erstellt am" / "Created at" and so on. Other `rt*` names stay humanized.
+English CK labels are the humanized identifiers except `EN_ATTRIBUTE_OVERRIDES` of `scripts/ck-labels`
+(the System blueprint attributes: "Blueprint source", "Blueprint locked", "Blueprint applied at").
 
 **Records (AB#6082 M7).** `mm-entity-form-records-field` (derived grid columns, enum cells) and its row dialog
 (field labels, enum drop-down) use the same labels, looked up under the record's model (`ckRecordId`): System record

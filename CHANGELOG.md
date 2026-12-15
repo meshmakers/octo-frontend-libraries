@@ -10,6 +10,34 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui, octo-meshboard: German review follow-ups (AB#6082 M8a).**
+  - German texts only (no English change): line-by-line review of the `de.json` files of octo-meshboard, octo-ui,
+    octo-process-diagrams, octo-services and shared-ui - grammar, Sie form, one term per concept (Entitätsselektor,
+    Reihe, Warnung, Access-Token, API-Key, Identitätsdienst, Wertüberschreibung), German quotes, "Strg"/"Umschalt" in
+    the process designer shortcut tooltips, lowercase ordinals in the cron builder. Keys and placeholders unchanged.
+  - octo-ui/entity-forms: the runtime meta fields `rtCreationDateTime`, `rtChangedDateTime`, `rtWellKnownName`,
+    `rtCreatedBy` and `rtVersion` get labels in every type (`MM.OCTO_UI.CK_META.*`; new exports
+    `CK_RUNTIME_META_FIELDS`, `CK_RUNTIME_META_LABELS_I18N_PREFIX`, `ckRuntimeMetaLabelKey`). DE "Erstellt am",
+    "Geändert am", "Well-known Name", "Erstellt von", "Version".
+  - octo-ui/entity-forms: the attribute-origin cache stores a load under the tenant the load really read
+    (`CkAttributeOriginLoadResult`, a loader may return `{ tenant, entries }`; `tenant: undefined` discards the
+    result). The default source reads `TENANT_ID_PROVIDER` before and after `getCkType`, discards a load during
+    which the tenant changed, and follows the provider when its navigation refresh lags behind.
+  - octo-meshboard: the table configuration dialog lists column and sorting labels in its summaries instead of raw
+    attribute paths (the same `columnTitle` labels as the widget headers).
+  - shared-ui/list-view: every column header shows its title as tooltip (`kendoGridHeaderTemplate`, same
+    `k-column-title` span), so a header cut with an ellipsis - long German titles in narrow columns - can be read.
+  - German texts: MeshBoard AI insights use "API-Key" (glossary); the octo-ui pool environment help says
+    "Bereitstellungsorte" instead of "Cloud-/Edge-Pools".
+  - Intended English changes:
+    - CK labels of the System blueprint attributes: "Blueprint source", "Blueprint locked", "Blueprint applied at"
+      (were "Rt blueprint …"); `scripts/ck-labels` has `EN_ATTRIBUTE_OVERRIDES` for them.
+    - MeshBoard table headers whose stored title is the generated default now show the CK label in English too,
+      in sentence case like the query builder ("Communication state", was "Communication State"). A title the
+      user changed, or a `titles` translation, is shown as before.
+    - Runtime meta field headers: "Created at", "Changed at", "Well-known name", "Created by", "Version" (were the
+      humanized "Rt creation date time" …).
+
 - **shared-ui, shared-ui-legacy, octo-ui, octo-ui-legacy, octo-meshboard, octo-process-diagrams, octo-services:
   follow-up texts in the host language (AB#6082 M7).**
   - octo-ui/entity-forms: an attribute a customer type inherits from a System type gets the System CK label (new

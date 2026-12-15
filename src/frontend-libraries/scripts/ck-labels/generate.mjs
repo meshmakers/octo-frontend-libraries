@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DE_ATTRIBUTES, DE_ATTRIBUTE_OVERRIDES, DE_ENUMS } from './de-attributes.mjs';
+import { DE_ATTRIBUTES, DE_ATTRIBUTE_OVERRIDES, DE_ENUMS, EN_ATTRIBUTE_OVERRIDES } from './de-attributes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const lib = process.argv[2];
@@ -34,10 +34,10 @@ for (const [model, info] of Object.entries(data.models)) {
   const e = {};
   const d = {};
   for (const name of info.attributes) {
-    e[name] = humanize(name);
+    e[name] = EN_ATTRIBUTE_OVERRIDES[name] ?? humanize(name);
     const text = DE_ATTRIBUTE_OVERRIDES[model]?.[name] ?? DE_ATTRIBUTES[name];
     if (!text) missing.push(`${model}.${name}`);
-    d[name] = text ?? e[name];
+    d[name] = text ?? humanize(name);
   }
   if (info.attributes.length) {
     en.CK_ATTR[modelKey(model)] = byKey(e);

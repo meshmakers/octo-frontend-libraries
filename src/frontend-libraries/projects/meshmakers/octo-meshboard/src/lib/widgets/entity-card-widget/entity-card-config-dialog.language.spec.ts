@@ -44,9 +44,9 @@ describe('EntityCardConfigDialogComponent — language', () => {
 
     language.set('de');
     expect(component.hints()).toEqual({
-      bindingMode: 'Wählen Sie eine feste Entität, folgen Sie einer Entitätsauswahl des Boards oder binden Sie Typ und rtId an MeshBoard-Variablen (z. B. $mp_rtCkTypeId / $mp_rtId).',
+      bindingMode: 'Wählen Sie eine feste Entität, folgen Sie einem Entitätsselektor des Boards oder binden Sie Typ und rtId an MeshBoard-Variablen (z. B. $mp_rtCkTypeId / $mp_rtId).',
       ckTypeVariable: 'CK-Typ-ID oder eine Variable wie $mp_rtCkTypeId.',
-      rtIdVariable: 'Runtime-ID oder eine Variable wie $mp_rtId.'
+      rtIdVariable: 'RT-ID oder eine Variable wie $mp_rtId.'
     });
   });
 

@@ -10,7 +10,7 @@
         "rotationWithoutResult": "Die Rotation hat kein Ergebnis geliefert; prüfen Sie das Dienstkonto des Adapters, bevor Sie es erneut versuchen.",
         "downloadInitialized": "Vorgang abgeschlossen. Das Herunterladen wurde gestartet.",
         "jobNotFound": "{operation}: Job nicht gefunden",
-        "jobProgress": "Vorgang '{status}'. Bitte warten...",
+        "jobProgress": "Vorgang „{status}“. Bitte warten …",
         "unknownError": "Unbekannter Fehler",
         "requestFailed": "Die Anfrage an den Server ist fehlgeschlagen."
       },

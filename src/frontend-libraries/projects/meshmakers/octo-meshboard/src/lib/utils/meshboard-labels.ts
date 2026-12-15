@@ -9,8 +9,8 @@ import { InjectionToken } from '@angular/core';
  *   English default of its field (AB#6168; e.g. "Communication State" for `communicationState`).
  *   `attribute` and `value` are the field, `defaultText` the stored title. The resolver returns the
  *   attribute's label in the current language (e.g. "Kommunikationsstatus"); a title the user changed
- *   is never offered. A label that differs from the stored title only in case is ignored, so English
- *   headers stay as stored. Resolvers that only translate values should check `kind`.
+ *   is never offered. English shows the label too, in sentence case (e.g. "Communication state"), the
+ *   same text as the query builder (AB#6082 M8). Resolvers that only translate values should check `kind`.
  */
 export type MeshBoardLabelKind = 'tableCell' | 'chartCategory' | 'columnTitle';
 

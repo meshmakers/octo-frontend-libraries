@@ -11,6 +11,8 @@ import { QueryExecutorService } from '../../services/query-executor.service';
 import { GetRuntimeQueryColumnsDtoGQL } from '../../graphQL/getRuntimeQueryColumns';
 import { GetSystemPersistentQueriesDtoGQL } from '../../graphQL/getSystemPersistentQueries';
 import { of } from 'rxjs';
+import { SortOrdersDto } from '@meshmakers/octo-services';
+import { MESHBOARD_LABEL_RESOLVER, MeshBoardLabelRequest } from '../../utils/meshboard-labels';
 
 describe('TableConfigDialogComponent — row action and value markers (AB#7728)', () => {
   let windowRef: { close: ReturnType<typeof vi.fn> };
@@ -137,5 +139,46 @@ describe('TableConfigDialogComponent — row action and value markers (AB#7728)'
     expect(row.querySelector('kendo-combobox.marker-field input')!.getAttribute('aria-label')).toBe('Marker column field');
     expect(row.querySelector('kendo-textbox.marker-tooltip input')!.getAttribute('aria-label')).toBe('Marker tooltip');
     expect(row.querySelector('button[title="Remove marker"]')!.getAttribute('aria-label')).toBe('Remove marker');
+  });
+});
+
+describe('TableConfigDialogComponent — summaries show labels (AB#6082 M8, O3)', () => {
+  it('lists the column and sorting labels of the host resolver, raw paths only without a label', async () => {
+    const labels: Record<string, string> = { rtCreationDateTime: 'Erstellt am', name: 'Name', rtChangedDateTime: 'Geändert am' };
+    const requests: { ckTypeId?: string; attribute: string }[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: WindowRef, useValue: { close: vi.fn() } },
+        { provide: NotificationService, useValue: { show: vi.fn() } },
+        { provide: AttributeSelectorDialogService, useValue: {} },
+        { provide: AttributeSortSelectorDialogService, useValue: {} },
+        { provide: CkTypeSelectorService, useValue: {} },
+        { provide: GetCkTypeAvailableQueryColumnsDtoGQL, useValue: {} },
+        { provide: MeshBoardStateService, useValue: { getVariables: () => [], getEntitySelectors: () => [] } },
+        { provide: GetSystemPersistentQueriesDtoGQL, useValue: { fetch: () => of({ data: null }) } },
+        { provide: GetRuntimeQueryColumnsDtoGQL, useValue: { fetch: vi.fn() } },
+        { provide: QueryExecutorService, useValue: { resolveFamily: vi.fn(async () => 'runtime'), fetchStreamDataColumns: vi.fn(async () => []) } },
+        {
+          provide: MESHBOARD_LABEL_RESOLVER,
+          useValue: (r: MeshBoardLabelRequest) => {
+            if (r.kind !== 'columnTitle') return null;
+            requests.push({ ckTypeId: r.ckTypeId, attribute: r.attribute });
+            return labels[r.attribute] ?? null;
+          }
+        }
+      ]
+    });
+    const component = TestBed.runInInjectionContext(() => new TableConfigDialogComponent());
+    component.dataSourceType = 'runtimeEntity';
+    component.selectedCkType = { rtCkTypeId: 'System.Communication/Adapter' } as never;
+    component.selectedColumns = ['rtCreationDateTime', 'name', 'rtChangedDateTime', 'customField'];
+    component.sorting = [{ attributePath: 'rtChangedDateTime', sortOrder: SortOrdersDto.DescendingDto }] as never;
+
+    expect(component.getColumnsSummary()).toBe('Erstellt am, Name, Geändert am +1 more');
+    expect(component.getSortingSummary()).toBe('Geändert am ↓');
+    expect(requests[0]).toEqual({ ckTypeId: 'System.Communication/Adapter', attribute: 'rtCreationDateTime' });
+
+    component.selectedColumns = ['customField'];
+    expect(component.getColumnsSummary()).toBe('customField');
   });
 });

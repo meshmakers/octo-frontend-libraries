@@ -193,6 +193,48 @@ describe('CK labels of inherited System attributes (AB#6082 M7)', () => {
       expect(load).toHaveBeenCalledTimes(2);
     });
 
+    it('stores a load under the tenant it really read, not the tenant of the lookup (AB#6082 M8)', async () => {
+      const tenant = signal<string | undefined>('a');
+      // The lookup still sees tenant a, but the host has already switched to b when the load runs.
+      let calls = 0;
+      const load = vi.fn((_type: string, _t: string) => Promise.resolve(++calls === 1
+        ? { tenant: 'B', entries: [{ attributeName: 'flowRate', ckAttributeId: 'System-3.0.0/FlowRate' }] }
+        : { tenant: 'a', entries: PUMP_ATTRIBUTES }));
+      const origins = createCkAttributeOriginSource(load, { tenant });
+      const origin = computed(() => origins(PUMP, 'flowRate'));
+
+      expect(origin()).toBeUndefined();
+      await flush();
+      // Nothing was stored under a: still loading, and a is requested again.
+      expect(origin()).toBeUndefined();
+      await flush();
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(origin()).toBe('Model.Plant');
+
+      // b's answer from the first load is cached under b.
+      tenant.set('b');
+      expect(origin()).toBe('System');
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('discards a load whose tenant changed while it ran and loads again', async () => {
+      const tenant = signal<string | undefined>('a');
+      let first = true;
+      const load = vi.fn(() => {
+        const result = first ? { tenant: undefined } : { tenant: 'a', entries: PUMP_ATTRIBUTES };
+        first = false;
+        return Promise.resolve(result);
+      });
+      const origins = createCkAttributeOriginSource(load, { tenant });
+      const origin = computed(() => origins(PUMP, 'flowRate'));
+      expect(origin()).toBeUndefined();
+      await flush();
+      expect(origin()).toBeUndefined();
+      await flush();
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(origin()).toBe('Model.Plant');
+    });
+
     it('normalizes type ids to the rtCkId form', () => {
       expect(toRtCkTypeId('System.Communication-4.28.0/Adapter-1')).toBe('System.Communication/Adapter');
       expect(toRtCkTypeId('Model.Plant/PumpAdapter')).toBe(PUMP);
@@ -230,6 +272,41 @@ describe('CK labels of inherited System attributes (AB#6082 M7)', () => {
       events.next(new NavigationEnd(1, '/tenant-b', '/tenant-b'));
       await flush();
       expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      expect(origins(PUMP, 'name')).toBe('System');
+      expect(getCkType).toHaveBeenCalledTimes(2);
+    });
+
+    it('never files a load under the old tenant when the tenant switches while it runs (AB#6082 M8)', async () => {
+      let current = 'tenant-a';
+      const getCkType = vi.fn()
+        .mockImplementationOnce(async () => {
+          // The host navigates to tenant-b while the first load is in flight.
+          current = 'tenant-b';
+          return { attributes: [{ attributeName: 'name', ckAttributeId: 'System.Bot-1.0.0/Name' }] };
+        })
+        .mockResolvedValue({ attributes: [{ attributeName: 'name', ckAttributeId: 'System-2.0.0/Name' }] });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: Apollo, useValue: {} },
+          { provide: EntityFormService, useValue: { getCkType } },
+          { provide: TENANT_ID_PROVIDER, useValue: () => Promise.resolve(current) },
+          { provide: Router, useValue: { events: new Subject<unknown>() } },
+        ],
+      });
+      const origins = TestBed.inject(CK_ATTRIBUTE_ORIGIN_SOURCE) as CkAttributeOriginSource;
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      // The lookup still sees tenant-a: the load starts for it.
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      // The tenant changed during the load: discarded (never stored under tenant-a), the signal follows.
+      expect(getCkType).toHaveBeenCalledTimes(1);
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      expect(getCkType).toHaveBeenCalledTimes(2);
+      expect(origins(PUMP, 'name')).toBe('System');
+      // No load loop: the answer stays cached.
       await flush();
       expect(origins(PUMP, 'name')).toBe('System');
       expect(getCkType).toHaveBeenCalledTimes(2);
