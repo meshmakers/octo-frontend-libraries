@@ -79,6 +79,9 @@ export function toCkAttributeInfo(raw: RawCkAttribute): CkAttributeInfo {
   if (marker !== undefined) {
     info.metaSecret = marker;
   }
+  if (raw.ckAttributeId?.fullName) {
+    info.ckAttributeId = raw.ckAttributeId.fullName;
+  }
   const values = raw.attribute?.ckEnum?.values;
   if (values?.length) {
     info.enumOptions = values

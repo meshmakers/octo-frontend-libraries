@@ -38,6 +38,11 @@ export interface CkAttributeInfo {
    * the credential-name rule) or `undefined` (no marker).
    */
   metaSecret?: boolean;
+  /**
+   * CK attribute id (`System-2.0.0/Name`, AB#6082 M7): its model declares the attribute, also for an
+   * attribute a customer type inherits from a System type. Absent when the CK API did not return it.
+   */
+  ckAttributeId?: string | null;
 }
 
 /** One association role a type takes part in. */

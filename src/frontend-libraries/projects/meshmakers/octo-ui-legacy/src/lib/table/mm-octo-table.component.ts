@@ -16,7 +16,8 @@ import {
   ContentChildren,
   QueryList,
   TemplateRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  inject
 } from '@angular/core';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
@@ -48,6 +49,7 @@ import { RouterLink } from '@angular/router';
 import { SearchFilterDto, SearchFilterTypesDto, SortDto, SortOrdersDto } from '@meshmakers/octo-services';
 import { AssetRepoGraphQlDataSource } from '@meshmakers/octo-services';
 import { ColumnDefinition, getDisplayName, getDataKey, TableColumn } from './mm-octo-table.model';
+import { MM_OCTO_TABLE_MESSAGES, MmOctoTableMessages, resolveMmOctoTableMessages } from './mm-octo-table.messages';
 
 export interface ActionColumn {
   displayText: string;
@@ -133,6 +135,16 @@ export class MmOctoTableComponent implements OnInit, AfterViewInit, AfterContent
   @Output() searchFilterStringUpdated = new EventEmitter<string>();
   @Input() selectedRowId = '';
 
+  /** Host texts (search label, action column header, options button); wins over {@link MM_OCTO_TABLE_MESSAGES}. */
+  @Input() messages: MmOctoTableMessages | null | undefined;
+
+  private readonly hostMessages = inject(MM_OCTO_TABLE_MESSAGES, { optional: true });
+
+  /** The texts in effect, read on every render (a getter source follows a language switch). */
+  get texts(): Required<MmOctoTableMessages> {
+    return resolveMmOctoTableMessages(this.hostMessages, this.messages);
+  }
+
 
   @Output() actionColumnClick = new EventEmitter<{ action: string; id: string; entry: any }>();
 
@@ -183,7 +195,7 @@ export class MmOctoTableComponent implements OnInit, AfterViewInit, AfterContent
     this.selectedPageSizeSubject.next(this.selectedPageSize);
 
     if (!this.dataSource) {
-      throw new Error('No dataSource provided');
+      throw new Error('No dataSource provided'); // i18n-raw-ok: developer-facing error of a misconfigured host
     }
 
     this.checkSelectedRow();

@@ -1,5 +1,23 @@
 import { SecretState, SecretStatusLabels, formatSecretStatus, isSecretStateObject, isSecretValueType, toSecretState } from '@meshmakers/octo-services';
 import type { CkAttributeInfo } from '../../models/entity-form.models';
+import type { CkLabels } from '../../ck-labels/ck-labels';
+import { humanize } from '../../core/entity-form-resolver';
+
+/** One enum option of a record sub-field; `value` = the CK value name once `name` shows a label (AB#6082 M7). */
+export interface RecordEnumOption {
+  key: number;
+  name: string;
+  value?: string;
+}
+
+/**
+ * CK labels of the sub-fields of one record (AB#6082 M7): the same System CK label map as the normal
+ * fields, looked up under the record's model (`ckRecordId`).
+ */
+export interface RecordLabelContext {
+  labels: CkLabels;
+  ckRecordId: string | null | undefined;
+}
 
 /**
  * Editor kinds of a record sub-field. A subset of `EntityFormEditor`, derived with the auto rules
@@ -16,7 +34,7 @@ export interface RecordFieldModel {
   editor: RecordFieldEditor;
   /** Nested records and unsupported types are shown, never edited; their value is kept as is. */
   readOnly: boolean;
-  enumOptions?: { key: number; name: string }[];
+  enumOptions?: RecordEnumOption[];
   /** True for INT/INTEGER arrays: chips are converted back to numbers. */
   numericChips?: boolean;
 }
@@ -68,21 +86,56 @@ export function humanizeAttributeName(name: string): string {
 }
 
 /**
+ * Label of a record sub-attribute (AB#6082 M7): the System CK label of the record's model in the current
+ * language, else {@link humanizeAttributeName}. The English map entry (the entity forms' humanized name)
+ * counts as "no translation", so the English labels of the records editor stay as they were.
+ */
+export function recordAttributeLabel(attributeName: string, context?: RecordLabelContext | null): string {
+  const fallback = humanizeAttributeName(attributeName);
+  if (!context) {
+    return fallback;
+  }
+  const text = context.labels.translated({ kind: 'attribute', ckTypeId: context.ckRecordId, attributeName });
+  return text && text !== humanize(attributeName) ? text : fallback;
+}
+
+/**
+ * Enum options of a record sub-field with their CK labels (AB#6082 M7), like the normal enum fields:
+ * the System CK label, else the humanized value name (`RESOLVE_FAILED` → "Resolve failed"), never the
+ * raw constant. A relabelled option keeps the CK value name in `value` (tooltip, name matching).
+ */
+export function recordEnumOptions(
+  options: readonly RecordEnumOption[] | undefined,
+  attributeName: string,
+  context?: RecordLabelContext | null,
+): RecordEnumOption[] {
+  if (!context) {
+    return [...(options ?? [])];
+  }
+  return (options ?? []).map(o => {
+    const value = o.value ?? o.name;
+    const name = context.labels.enumValue(context.ckRecordId, attributeName, value);
+    return name === value ? { key: o.key, name } : { key: o.key, name, value };
+  });
+}
+
+/**
  * Builds the sub-field models of a record. Record sub-fields are **always optional** in the UI:
  * the CK API reports `isOptional: false` for every record attribute (backend defect), so no
  * "required" state is derived from it; the server still enforces mandatory attributes.
+ * With `labels` (AB#6082 M7) labels and enum options show the CK labels of the current language.
  */
-export function buildRecordFieldModels(attributes: CkAttributeInfo[]): RecordFieldModel[] {
+export function buildRecordFieldModels(attributes: CkAttributeInfo[], labels?: RecordLabelContext | null): RecordFieldModel[] {
   return attributes.map(a => {
     const editor = recordFieldEditor(a.valueType);
     return {
       attributeName: a.attributeName,
       valueType: a.valueType,
-      label: humanizeAttributeName(a.attributeName),
+      label: recordAttributeLabel(a.attributeName, labels),
       description: a.description ?? null,
       editor,
       readOnly: editor === 'nested' || editor === 'unsupported',
-      enumOptions: editor === 'enum' ? (a.enumOptions ?? []) : undefined,
+      enumOptions: editor === 'enum' ? recordEnumOptions(a.enumOptions, a.attributeName, labels) : undefined,
       numericChips: editor === 'chips' && NUMERIC_ARRAYS.has((a.valueType ?? '').toUpperCase())
     };
   });
@@ -114,7 +167,7 @@ export function toControlValue(field: RecordFieldModel, value: unknown): unknown
       if (typeof value === 'number') {
         return value;
       }
-      const byName = field.enumOptions?.find(o => o.name.toLowerCase() === String(value).toLowerCase());
+      const byName = findEnumOption(field.enumOptions, String(value));
       if (byName) {
         return byName.key;
       }
@@ -210,13 +263,34 @@ export function formatRecordSecretCell(
   return state ? formatSecretStatus(state, formatDate, labels) : newValue;
 }
 
+/** The enum option of a stored value name: the CK value name (`value`) or the shown name, case-insensitive. */
+function findEnumOption(options: readonly RecordEnumOption[] | undefined, text: string): RecordEnumOption | undefined {
+  const wanted = text.toLowerCase();
+  return options?.find(o => (o.value ?? o.name).toLowerCase() === wanted) ?? options?.find(o => o.name.toLowerCase() === wanted);
+}
+
+/** The enum option a stored cell value (numeric key or value name) stands for. */
+function enumOptionOf(value: unknown, enumOptions: readonly RecordEnumOption[] | undefined): RecordEnumOption | undefined {
+  if (!enumOptions) {
+    return undefined;
+  }
+  if (typeof value === 'number') {
+    return enumOptions.find(o => o.key === value);
+  }
+  return typeof value === 'string' && value !== '' ? findEnumOption(enumOptions, value) : undefined;
+}
+
 /** Short, single-line text of a cell value for the records grid and read-only displays. */
-export function formatRecordCell(value: unknown, enumOptions?: { key: number; name: string }[]): string {
+export function formatRecordCell(value: unknown, enumOptions?: readonly RecordEnumOption[]): string {
   if (value === null || value === undefined) {
     return '';
   }
   if (enumOptions && typeof value === 'number') {
     return enumOptions.find(o => o.key === value)?.name ?? String(value);
+  }
+  if (enumOptions && typeof value === 'string') {
+    // A value stored by name shows the option's label, like a numeric key (AB#6082 M7).
+    return enumOptionOf(value, enumOptions)?.name ?? value;
   }
   if (value instanceof Date) {
     return value.toISOString();
@@ -231,4 +305,12 @@ export function formatRecordCell(value: unknown, enumOptions?: { key: number; na
     return '{…}';
   }
   return String(value);
+}
+
+/**
+ * Tooltip of an enum cell (AB#6082 M7): the CK value name behind a relabelled option, as the normal enum
+ * fields show it; `null` when the cell shows the value name itself or is no enum value.
+ */
+export function recordCellTitle(value: unknown, enumOptions?: readonly RecordEnumOption[]): string | null {
+  return enumOptionOf(value, enumOptions)?.value ?? null;
 }

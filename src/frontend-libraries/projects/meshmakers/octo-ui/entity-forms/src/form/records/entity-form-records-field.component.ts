@@ -10,7 +10,16 @@ import { MM_ACTION_ICONS } from '@meshmakers/shared-ui';
 import type { CkRecordInfo } from '../../models/entity-form.models';
 import { DEFAULT_ENTITY_FORMS_MESSAGES, EntityFormsMessages, formatEntityFormsMessage, injectEntityFormsMessages, secretStatusLabelsOf } from '../../entity-forms.messages';
 import { EntityFormService } from '../../services/entity-form.service';
-import { buildRecordFieldModels, formatRecordCell, formatRecordSecretCell, humanizeAttributeName } from './entity-form-record-row';
+import { injectCkLabels } from '../../ck-labels/ck-labels';
+import {
+  buildRecordFieldModels,
+  formatRecordCell,
+  formatRecordSecretCell,
+  RecordEnumOption,
+  RecordLabelContext,
+  recordAttributeLabel,
+  recordCellTitle,
+} from './entity-form-record-row';
 import { EntityFormRecordRowDialogComponent } from './entity-form-record-row-dialog.component';
 
 /** Grid column of the records editor. */
@@ -59,7 +68,7 @@ interface GridRow {
         @for (column of effectiveColumns(); track column.path) {
           <kendo-grid-column [title]="column.label">
             <ng-template kendoGridCellTemplate let-dataItem>
-              <span class="mm-efrec-cell">{{ cellText(dataItem.row, column.path) }}</span>
+              <span class="mm-efrec-cell" [attr.title]="cellTitle(dataItem.row, column.path)">{{ cellText(dataItem.row, column.path) }}</span>
             </ng-template>
           </kendo-grid-column>
         }
@@ -131,6 +140,13 @@ export class EntityFormRecordsFieldComponent implements ControlValueAccessor {
   /** CK metadata of the record, loaded per `ckRecordId`; `null` until loaded or when unknown. */
   readonly record = signal<CkRecordInfo | null>(null);
 
+  /** System CK labels (AB#6082 M7); they read the language signal, so the computeds below follow a switch. */
+  private readonly ckLabels = injectCkLabels();
+  private readonly labelContext = computed<RecordLabelContext>(() => ({
+    labels: this.ckLabels,
+    ckRecordId: this.record()?.ckRecordId ?? this.ckRecordId(),
+  }));
+
   protected readonly gridRows = computed<GridRow[]>(() => this.rows().map((row, index) => ({ index, row })));
   readonly canAdd = computed(() => !this.isDisabled() && (!this.single() || this.rows().length === 0));
 
@@ -140,14 +156,16 @@ export class EntityFormRecordsFieldComponent implements ControlValueAccessor {
     if (configured.length > 0) {
       return configured;
     }
+    const labels = this.labelContext();
     return (this.record()?.attributes ?? [])
       .slice(0, DERIVED_COLUMN_COUNT)
-      .map(a => ({ path: a.attributeName, label: humanizeAttributeName(a.attributeName) }));
+      .map(a => ({ path: a.attributeName, label: recordAttributeLabel(a.attributeName, labels) }));
   });
 
+  /** Enum options per lower-cased sub-attribute, with their CK labels in the current language (AB#6082 M7). */
   private readonly enumOptionsByAttribute = computed(() => {
-    const result = new Map<string, { key: number; name: string }[]>();
-    for (const field of buildRecordFieldModels(this.record()?.attributes ?? [])) {
+    const result = new Map<string, RecordEnumOption[]>();
+    for (const field of buildRecordFieldModels(this.record()?.attributes ?? [], this.labelContext())) {
       if (field.enumOptions) {
         result.set(field.attributeName.toLowerCase(), field.enumOptions);
       }
@@ -206,6 +224,15 @@ export class EntityFormRecordsFieldComponent implements ControlValueAccessor {
         (date) => formatDate(date, 'medium', this.locale));
     }
     return formatRecordCell(row[key], this.enumOptionsByAttribute().get(path.toLowerCase()));
+  }
+
+  /** Tooltip of a cell: the CK value name behind an enum label (AB#6082 M7), else none. */
+  protected cellTitle(row: Record<string, unknown>, path: string): string | null {
+    if (this.secretAttributes().has(path.toLowerCase())) {
+      return null;
+    }
+    const key = Object.keys(row).find(k => k.toLowerCase() === path.toLowerCase()) ?? path;
+    return recordCellTitle(row[key], this.enumOptionsByAttribute().get(path.toLowerCase()));
   }
 
   /** Opens the row dialog for a new row and appends the result. No-op when the limit is reached. */

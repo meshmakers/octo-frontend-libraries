@@ -200,6 +200,10 @@ checks that `en.json` equals the defaults and `de.json` translates every key.
   its language. A host without the hook keeps the English texts unchanged.
 - **Language switch.** Components read their texts through signals (`injectProcessDiagramTexts(area, defaults)`),
   so templates, menus, panel titles and option lists relabel at once without a reload; nothing translated is stored.
+  Texts rendered outside templates follow a switch too: the image placeholder inside groups, the dockview
+  "component not found" panel, and the dockview panel titles (only panels with a known id are retitled; a panel with
+  an unknown id keeps its title). The animation editor shows labels for the SVG repeat/rotate values and the
+  transform types while the stored value stays the raw SVG value.
 - **Helpers.** `formatProcessDiagramText(text, values)` fills `{name}` placeholders, `processDiagramCountText`
   picks `<base>One` / `<base>Other`. Both are exported with `processDiagramTextKey` and
   `translateProcessDiagramTexts` for hosts that need a key or a whole table.

@@ -3,7 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { DialogRef } from '@progress/kendo-angular-dialog';
 
+import { ChangeDetectorRef } from '@angular/core';
 import { ImportStrategyDialogComponent } from './import-strategy-dialog.component';
+import { IMPORT_STRATEGY_DIALOG_MESSAGE_KEYS } from './import-strategy-dialog.messages';
+import { liveMessages } from '../i18n/live-messages';
+import { lookupMmTable } from '../i18n/mm-translate';
+import EN from '../../../i18n/en.json';
+import DE from '../../../i18n/de.json';
 
 describe('ImportStrategyDialogComponent', () => {
   let component: ImportStrategyDialogComponent;
@@ -58,6 +64,22 @@ describe('ImportStrategyDialogComponent', () => {
     expect(texts('.strategy-label')).toEqual(['Nur einfügen', 'Upsert (empfohlen)']);
     expect(texts('.strategy-description')).toEqual(['Nur neue Entitäten einfügen.', 'Bestehende aktualisieren, neue einfügen.']);
     expect(texts('button')).toEqual(['Abbrechen', 'Importieren']);
+  });
+
+  it('follows a language switch of live host messages (getters over the translation, AB#6082)', () => {
+    let language: 'de' | 'en' = 'de';
+    component.messages = liveMessages(IMPORT_STRATEGY_DIALOG_MESSAGE_KEYS, (key) =>
+      lookupMmTable(language === 'de' ? DE : EN, key));
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(texts('.strategy-label')).toEqual(['Nur einfügen', 'Einfügen oder aktualisieren (empfohlen)']);
+    expect(texts('button')).toEqual(['Abbrechen', 'Importieren']);
+
+    language = 'en';
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(texts('.strategy-label')).toEqual(['Insert Only', 'Upsert (Recommended)']);
+    expect(texts('button')).toEqual(['Cancel', 'Import']);
   });
 
   it('prefers an explicit message over selectStrategy and keeps defaults for missing members', () => {

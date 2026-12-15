@@ -1,4 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, WritableSignal, signal } from '@angular/core';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import EN from '../../../../i18n/en.json';
+import DE from '../../../../i18n/de.json';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DialogCloseResult, DialogService } from '@progress/kendo-angular-dialog';
@@ -226,5 +229,71 @@ describe('EntityFormRecordsFieldComponent', () => {
       await pending;
       expect(keys()).toEqual(['a']);
     });
+  });
+});
+
+const SORT_RECORD: CkRecordInfo = {
+  ckRecordId: 'System-2.0.0/SortOrderEntry-1',
+  attributes: [
+    { attributeName: 'attributePath', valueType: 'STRING', isOptional: false, defaultValues: [], secret: false },
+    {
+      attributeName: 'sortOrder', valueType: 'ENUM', isOptional: false, defaultValues: [], secret: false,
+      enumOptions: [{ key: 0, name: 'ASCENDING' }, { key: 1, name: 'DESCENDING' }]
+    }
+  ]
+};
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, EntityFormRecordsFieldComponent],
+  template: `<mm-entity-form-records-field [formControl]="control" [ckRecordId]="recordId"></mm-entity-form-records-field>`
+})
+class SortHostComponent {
+  control = new FormControl<Row[]>([{ attributePath: 'name', sortOrder: 1 }, { attributePath: 'rtId', sortOrder: 'ASCENDING' }], { nonNullable: true });
+  recordId = 'System-2.0.0/SortOrderEntry-1';
+}
+
+/** Protected-member view used by the label spec. */
+interface LabelTestable {
+  cellText(row: Row, path: string): string;
+  cellTitle(row: Row, path: string): string | null;
+}
+
+describe('EntityFormRecordsFieldComponent - CK labels and language switch (AB#6082 M7)', () => {
+  it('labels derived columns and enum cells, the CK value name as cell title, EN -> DE -> EN', async () => {
+    const lang: WritableSignal<string> = signal('en');
+    await TestBed.configureTestingModule({
+      imports: [SortHostComponent],
+      providers: [
+        { provide: EntityFormService, useValue: { getCkRecord: vi.fn().mockResolvedValue(SORT_RECORD) } },
+        { provide: MM_LANGUAGE, useValue: lang },
+        { provide: MM_TRANSLATE, useValue: (key: string) => lookupMmTable(lang() === 'de' ? DE : EN, key) }
+      ]
+    })
+      .overrideProvider(DialogService, { useValue: { open: vi.fn() } })
+      .compileComponents();
+    const fixture = TestBed.createComponent(SortHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const field = fixture.debugElement.children[0].componentInstance as EntityFormRecordsFieldComponent;
+    const t = field as unknown as LabelTestable;
+    const cells = (): string[] => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-efrec-cell'))
+      .map(c => `${c.textContent?.trim()}|${c.getAttribute('title') ?? ''}`);
+
+    expect(field.effectiveColumns()).toEqual([{ path: 'attributePath', label: 'Attribute path' }, { path: 'sortOrder', label: 'Sort order' }]);
+    expect(t.cellText({ sortOrder: 1 }, 'sortOrder')).toBe('Descending');
+    expect(cells()).toEqual(['name|', 'Descending|DESCENDING', 'rtId|', 'Ascending|ASCENDING']);
+
+    lang.set('de');
+    fixture.detectChanges();
+    expect(field.effectiveColumns()).toEqual([{ path: 'attributePath', label: 'Attributpfad' }, { path: 'sortOrder', label: 'Sortierreihenfolge' }]);
+    expect(cells()).toEqual(['name|', 'Absteigend|DESCENDING', 'rtId|', 'Aufsteigend|ASCENDING']);
+    expect(t.cellTitle({ attributePath: 'x' }, 'attributePath')).toBeNull();
+
+    lang.set('en');
+    fixture.detectChanges();
+    expect(field.effectiveColumns()[1].label).toBe('Sort order');
+    expect(cells()).toEqual(['name|', 'Descending|DESCENDING', 'rtId|', 'Ascending|ASCENDING']);
   });
 });

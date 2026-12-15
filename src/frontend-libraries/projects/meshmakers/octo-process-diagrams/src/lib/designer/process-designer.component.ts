@@ -1708,7 +1708,8 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
   }
 
   /**
-   * Re-applies the titles of the host language to every open dockview panel. Dockview keeps the title a panel was
+   * Re-applies the titles of the host language to every open dockview panel with a known id; a panel with an
+   * unknown id keeps its title untouched. Dockview keeps the title a panel was
    * added (or restored) with, so this runs after a language switch, a count change and a layout creation/restore.
    */
   private applyDockviewPanelTitles(): void {
@@ -1716,7 +1717,10 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
       return;
     }
     for (const panel of this.dockviewApi.panels) {
-      panel.setTitle(this.dockviewPanelTitle(panel.id));
+      // A panel the designer does not know (e.g. one a host added) keeps the title it was given
+      if (this.layoutService.hasPanelTitle(panel.id)) {
+        panel.setTitle(this.dockviewPanelTitle(panel.id));
+      }
     }
   }
 
@@ -4958,12 +4962,14 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
           return `<image x="${localX}" y="${localY}" width="${width}" height="${height}" href="${safeSrc}" preserveAspectRatio="${preserveAspectRatio}"/>`;
         }
 
-        // Fallback: render placeholder if no source
+        // Fallback: render placeholder if no source. The label is read from the host-language texts here, so the
+        // template call that renders the group follows a language switch.
         const labelX = localX + width / 2;
         const labelY = localY + height / 2;
+        const placeholder = this.escapeXml(this.texts().imagePlaceholder);
         return `<g>` +
           `<rect x="${localX}" y="${localY}" width="${width}" height="${height}" fill="#f5f5f5" stroke="#ccc" stroke-width="1" stroke-dasharray="4 2"/>` +
-          `<text x="${labelX}" y="${labelY}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#999">Image</text>` +
+          `<text x="${labelX}" y="${labelY}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#999">${placeholder}</text>` +
           `</g>`;
       }
       case 'group': {

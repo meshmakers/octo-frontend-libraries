@@ -1,4 +1,9 @@
+import { signal } from '@angular/core';
+import { MmTranslate, lookupMmTable } from '@meshmakers/shared-ui';
+import EN from '../../../../i18n/en.json';
+import DE from '../../../../i18n/de.json';
 import type { CkAttributeInfo } from '../../models/entity-form.models';
+import { createCkLabels } from '../../ck-labels/ck-labels';
 import {
   buildRecordFieldModels,
   buildRow,
@@ -6,6 +11,10 @@ import {
   formatRecordSecretCell,
   fromControlValue,
   humanizeAttributeName,
+  RecordLabelContext,
+  recordAttributeLabel,
+  recordCellTitle,
+  recordEnumOptions,
   recordFieldEditor,
   toControlValue
 } from './entity-form-record-row';
@@ -129,5 +138,59 @@ describe('entity-form-record-row helpers', () => {
       expect(formatRecordSecretCell({ isSet: false, keyMissing: true }, labels, 'New')).toBe('Key missing — re-enter');
       expect(formatRecordSecretCell('s3cr3t', labels, 'New')).toBe('New');
     });
+  });
+});
+
+describe('entity-form-record-row CK labels (AB#6082 M7)', () => {
+  const lang = signal<'en' | 'de'>('de');
+  const translate: MmTranslate = (key, _params, fallback) => lookupMmTable(lang() === 'de' ? DE : EN, key) ?? fallback ?? key;
+  const context: RecordLabelContext = { labels: createCkLabels(translate), ckRecordId: 'System-2.0.0/SortOrderEntry-1' };
+  const customer: RecordLabelContext = { labels: createCkLabels(translate), ckRecordId: 'Model.Plant/Row-1' };
+
+  beforeEach(() => lang.set('de'));
+
+  it('labels System record sub-attributes in the current language, keeps the English wording of the editor', () => {
+    expect(recordAttributeLabel('sortOrder', context)).toBe('Sortierreihenfolge');
+    expect(recordAttributeLabel('attributePath', context)).toBe('Attributpfad');
+    lang.set('en');
+    expect(recordAttributeLabel('sortOrder', context)).toBe(humanizeAttributeName('sortOrder'));
+    lang.set('de');
+    expect(recordAttributeLabel('sortOrder', context)).toBe('Sortierreihenfolge');
+  });
+
+  it('keeps customer record attributes and works without labels', () => {
+    expect(recordAttributeLabel('flowRate', customer)).toBe('Flow rate');
+    expect(recordAttributeLabel('sortOrder')).toBe('Sort order');
+  });
+
+  it('labels enum options and keeps the CK value name; customer values are humanized, never raw', () => {
+    const options = [{ key: 0, name: 'ASCENDING' }, { key: 1, name: 'DESCENDING' }];
+    expect(recordEnumOptions(options, 'sortOrder', context)).toEqual([
+      { key: 0, name: 'Aufsteigend', value: 'ASCENDING' }, { key: 1, name: 'Absteigend', value: 'DESCENDING' },
+    ]);
+    expect(recordEnumOptions([{ key: 0, name: 'NOT_PAID' }], 'payment', customer)).toEqual([{ key: 0, name: 'Not paid', value: 'NOT_PAID' }]);
+    expect(recordEnumOptions(options, 'sortOrder')).toEqual(options);
+    lang.set('en');
+    expect(recordEnumOptions(options, 'sortOrder', context)[0]).toEqual({ key: 0, name: 'Ascending', value: 'ASCENDING' });
+  });
+
+  it('builds labelled field models; a stored value name still selects its option', () => {
+    const [field] = buildRecordFieldModels([attr('sortOrder', 'ENUM', { enumOptions: [{ key: 0, name: 'ASCENDING' }, { key: 1, name: 'DESCENDING' }] })], context);
+    expect(field.label).toBe('Sortierreihenfolge');
+    expect(field.enumOptions?.map(o => o.name)).toEqual(['Aufsteigend', 'Absteigend']);
+    expect(toControlValue(field, 'DESCENDING')).toBe(1);
+    expect(toControlValue(field, 'Absteigend')).toBe(1);
+  });
+
+  it('cells show the enum label (numeric key or value name) with the CK value name as tooltip', () => {
+    const options = recordEnumOptions([{ key: 0, name: 'ASCENDING' }, { key: 2, name: 'DEFAULT' }], 'sortOrder', context);
+    expect(formatRecordCell(0, options)).toBe('Aufsteigend');
+    expect(formatRecordCell('ascending', options)).toBe('Aufsteigend');
+    expect(formatRecordCell('OTHER', options)).toBe('OTHER');
+    expect(recordCellTitle(0, options)).toBe('ASCENDING');
+    expect(recordCellTitle('DEFAULT', options)).toBe('DEFAULT');
+    expect(recordCellTitle('OTHER', options)).toBeNull();
+    expect(recordCellTitle('x', undefined)).toBeNull();
+    expect(recordCellTitle(0, [{ key: 0, name: 'Same' }])).toBeNull();
   });
 });

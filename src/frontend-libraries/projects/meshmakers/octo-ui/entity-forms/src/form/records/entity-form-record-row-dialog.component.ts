@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DialogRef } from '@progress/kendo-angular-dialog';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
@@ -8,12 +8,14 @@ import { DateInputsModule } from '@progress/kendo-angular-dateinputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import type { CkRecordInfo } from '../../models/entity-form.models';
 import { EntityFormsMessages, injectEntityFormsMessages, secretStatusLabelsOf } from '../../entity-forms.messages';
+import { injectCkLabels } from '../../ck-labels/ck-labels';
 import {
   buildRecordFieldModels,
   buildRow,
   formatRecordCell,
   formatRecordSecretCell,
   RecordFieldModel,
+  recordCellTitle,
   recordSecretState,
   toControlValue
 } from './entity-form-record-row';
@@ -58,7 +60,14 @@ import {
             @case ('enum') {
               <kendo-dropdownlist [id]="'efr-' + field.attributeName" [formControlName]="field.attributeName"
                                   [data]="field.enumOptions ?? []" textField="name" valueField="key"
-                                  [valuePrimitive]="true" [defaultItem]="enumDefaultItem()"></kendo-dropdownlist>
+                                  [valuePrimitive]="true" [defaultItem]="enumDefaultItem()">
+                <ng-template kendoDropDownListItemTemplate let-item>
+                  <span class="mm-efr-enum-option" [attr.title]="item.key === null ? null : (item.value ?? item.name)">{{ item.name }}</span>
+                </ng-template>
+                <ng-template kendoDropDownListValueTemplate let-item>
+                  <span class="mm-efr-enum-option" [attr.title]="item?.key === null || item?.key === undefined ? null : (item.value ?? item.name)">{{ item?.name }}</span>
+                </ng-template>
+              </kendo-dropdownlist>
             }
             @case ('chips') {
               <kendo-multiselect [id]="'efr-' + field.attributeName" [formControlName]="field.attributeName"
@@ -79,7 +88,7 @@ import {
             }
             @default {
               <div class="mm-efr-readonly" [id]="'efr-' + field.attributeName">
-                <span class="mm-efr-readonly-value">{{ display(field) }}</span>
+                <span class="mm-efr-readonly-value" [attr.title]="displayTitle(field)">{{ display(field) }}</span>
                 <span class="mm-efr-hint">{{ field.editor === 'nested' ? msg().nestedRecordReadOnly : msg().unsupportedEditor }}</span>
               </div>
             }
@@ -125,11 +134,25 @@ export class EntityFormRecordRowDialogComponent {
 
   private readonly resolveMessages = injectEntityFormsMessages();
   protected readonly msg = computed(() => this.resolveMessages(this.messages()));
-  protected readonly fields = computed<RecordFieldModel[]>(() => buildRecordFieldModels(this.record()?.attributes ?? []));
+  /** System CK labels (AB#6082 M7): field labels and enum options like the normal fields, in the current language. */
+  private readonly ckLabels = injectCkLabels();
+  protected readonly fields = computed<RecordFieldModel[]>(() =>
+    buildRecordFieldModels(this.record()?.attributes ?? [], { labels: this.ckLabels, ckRecordId: this.record()?.ckRecordId }));
+  /**
+   * Field identities: the controls are rebuilt only when these change, so a language switch (new labels,
+   * same fields) keeps unsaved input.
+   */
+  private readonly fieldShape = computed(
+    () => this.fields().map(f => `${f.attributeName}:${f.editor}:${f.readOnly}`).join('|'),
+  );
   protected readonly enumDefaultItem = computed(() => ({ key: null, name: this.msg().enumPlaceholder }));
 
   /** Rebuilt whenever the record metadata, the row or the read-only state changes. */
-  readonly form = computed(() => this.buildForm(this.fields(), this.row(), this.readOnly(), this.secretWritesDisabled()));
+  readonly form = computed(() => {
+    this.fieldShape();
+    const fields = untracked(() => this.fields());
+    return this.buildForm(fields, this.row(), this.readOnly(), this.secretWritesDisabled());
+  });
 
   /** The row resulting from the current form state (original keys preserved). */
   result(): Record<string, unknown> {
@@ -155,6 +178,11 @@ export class EntityFormRecordRowDialogComponent {
 
   protected display(field: RecordFieldModel): string {
     return formatRecordCell(this.row()?.[field.attributeName], field.enumOptions);
+  }
+
+  /** Tooltip of a read-only value: the CK value name behind an enum label (AB#6082 M7). */
+  protected displayTitle(field: RecordFieldModel): string | null {
+    return recordCellTitle(this.row()?.[field.attributeName], field.enumOptions);
   }
 
   protected onApply(): void {

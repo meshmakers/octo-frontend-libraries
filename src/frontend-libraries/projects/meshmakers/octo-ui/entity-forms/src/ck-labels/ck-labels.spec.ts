@@ -194,6 +194,13 @@ describe('CK labels (AB#6168)', () => {
       expect(ck(req({ key: 'assoc:System_ParentChild', defaultText: 'Parent' }))).toBeNull();
     });
 
+    it('labels a record column by the model of its record, also on a customer type (AB#6082 M7)', () => {
+      const column = req({ kind: 'recordColumn', rtCkTypeId: 'TestModel/Report', key: 'sortOrder', defaultText: 'Sort order', attributeName: 'sorting' });
+      expect(ck(column)).toBeNull();
+      expect(ck({ ...column, ckRecordId: 'System-2.0.0/SortOrderEntry-1' })).toBe('Sortierreihenfolge');
+      expect(ck({ ...column, ckRecordId: 'TestModel/Row-1', key: 'flowRate', defaultText: 'Flow rate' })).toBeNull();
+    });
+
     it('labels raw enum options, humanized for other models', () => {
       expect(ck(req({ kind: 'enumOption', key: 'DEPLOYED', defaultText: 'DEPLOYED', attributeName: 'deploymentState' }))).toBe('Bereitgestellt');
       expect(ck(req({ kind: 'enumOption', rtCkTypeId: 'TestModel/Invoice', key: 'NOT_PAID', defaultText: 'NOT_PAID', attributeName: 'paymentState' }))).toBe('Not paid');

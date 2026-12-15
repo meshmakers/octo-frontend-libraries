@@ -148,6 +148,16 @@ export class DesignerLayoutService {
   }
 
   /**
+   * Whether {@link panelTitle} knows a translated title for a panel id (the designer's own panels). The designer
+   * re-applies titles only to these panels; a panel with another id (e.g. one a host added) keeps its title.
+   *
+   * @param panelId - Panel identifier
+   */
+  hasPanelTitle(panelId: string): boolean {
+    return Object.prototype.hasOwnProperty.call(PANEL_TITLE_MEMBERS, panelId);
+  }
+
+  /**
    * Get the storage key for a specific user and editor mode
    */
   private getStorageKey(userId: string, isSymbolEditor = false): string {

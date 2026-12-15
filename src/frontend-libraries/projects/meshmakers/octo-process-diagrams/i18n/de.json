@@ -46,6 +46,14 @@
         "transformTranslate": "Verschieben",
         "transformSkewX": "Neigen X",
         "transformSkewY": "Neigen Y",
+        "transformNameRotate": "Drehen",
+        "transformNameScale": "Skalieren",
+        "transformNameTranslate": "Verschieben",
+        "transformNameSkewX": "Neigen X",
+        "transformNameSkewY": "Neigen Y",
+        "repeatIndefinite": "Endlos",
+        "rotateAuto": "Automatisch",
+        "rotateAutoReverse": "Automatisch, umgekehrt",
         "animateAttribute": "{attribute} animieren",
         "animationFallback": "Animation",
         "anchorCenter": "Mitte",
@@ -372,6 +380,9 @@
         "simulation": "Simulation",
         "settings": "Einstellungen",
         "styles": "Stile"
+      },
+      "DOCKVIEW": {
+        "componentNotFound": "Komponente nicht gefunden"
       },
       "ELEMENT_PALETTE": {
         "searchPlaceholder": "Elemente suchen...",
@@ -700,7 +711,8 @@
         "deleteSymbol": "Symbol löschen",
         "circularDependency": "Zirkuläre Abhängigkeit erkannt. Ein Symbol, das sich selbst referenziert, kann nicht gespeichert werden.",
         "processTemplateText": "Prozess",
-        "circularDependencyPath": "Zirkuläre Abhängigkeit erkannt: Ein Symbol kann sich nicht (direkt oder indirekt) selbst enthalten. Pfad: {path}"
+        "circularDependencyPath": "Zirkuläre Abhängigkeit erkannt: Ein Symbol kann sich nicht (direkt oder indirekt) selbst enthalten. Pfad: {path}",
+        "circularDependencyDetail": "Zirkuläre Abhängigkeit erkannt. Ein Symbol, das sich selbst referenziert, kann nicht gespeichert werden. Details: {detail}"
       },
       "SYMBOL_LIBRARY_DETAIL": {
         "loading": "Wird geladen...",

@@ -1,5 +1,10 @@
+import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { DialogRef } from '@progress/kendo-angular-dialog';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import EN from '../../../../i18n/en.json';
+import DE from '../../../../i18n/de.json';
 import type { CkAttributeInfo, CkRecordInfo } from '../../models/entity-form.models';
 import { EntityFormRecordRowDialogComponent } from './entity-form-record-row-dialog.component';
 
@@ -129,5 +134,63 @@ describe('EntityFormRecordRowDialogComponent', () => {
       expect(component.form().controls['key'].enabled).toBe(true);
       expect(component.result()).toEqual({ key: 'a', token: stored });
     });
+  });
+});
+
+describe('EntityFormRecordRowDialogComponent - CK labels and language switch (AB#6082 M7)', () => {
+  const SORT_RECORD: CkRecordInfo = {
+    ckRecordId: 'System-2.0.0/SortOrderEntry-1',
+    attributes: [
+      attr('attributePath', 'STRING'),
+      attr('sortOrder', 'ENUM', { enumOptions: [{ key: 0, name: 'ASCENDING' }, { key: 1, name: 'DESCENDING' }] })
+    ]
+  };
+
+  async function setup(lang: WritableSignal<string>): Promise<ComponentFixture<EntityFormRecordRowDialogComponent>> {
+    await TestBed.configureTestingModule({
+      imports: [EntityFormRecordRowDialogComponent],
+      providers: [
+        provideNoopAnimations(),
+        { provide: DialogRef, useValue: { close: vi.fn() } },
+        { provide: MM_LANGUAGE, useValue: lang },
+        { provide: MM_TRANSLATE, useValue: (key: string) => lookupMmTable(lang() === 'de' ? DE : EN, key) }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(EntityFormRecordRowDialogComponent);
+    fixture.componentRef.setInput('record', SORT_RECORD);
+    return fixture;
+  }
+
+  const labels = (fixture: ComponentFixture<EntityFormRecordRowDialogComponent>): string[] =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-efr-label')).map(l => l.textContent?.trim() ?? '');
+  const options = (component: EntityFormRecordRowDialogComponent) =>
+    (component as unknown as { fields: () => { attributeName: string; enumOptions?: unknown[] }[] }).fields()
+      .find(f => f.attributeName === 'sortOrder')?.enumOptions;
+
+  it('shows System CK labels and enum labels, follows EN -> DE -> EN and keeps unsaved input', async () => {
+    const lang = signal('en');
+    const fixture = await setup(lang);
+    const component = fixture.componentInstance;
+    fixture.componentRef.setInput('row', { attributePath: 'name', sortOrder: 'DESCENDING' });
+    fixture.detectChanges();
+
+    expect(labels(fixture)).toEqual(['Attribute path', 'Sort order']);
+    expect(options(component)).toEqual([{ key: 0, name: 'Ascending', value: 'ASCENDING' }, { key: 1, name: 'Descending', value: 'DESCENDING' }]);
+    expect(component.form().controls['sortOrder'].value).toBe(1);
+
+    const form = component.form();
+    form.controls['attributePath'].setValue('typed');
+    lang.set('de');
+    fixture.detectChanges();
+    expect(labels(fixture)).toEqual(['Attributpfad', 'Sortierreihenfolge']);
+    expect(options(component)).toEqual([{ key: 0, name: 'Aufsteigend', value: 'ASCENDING' }, { key: 1, name: 'Absteigend', value: 'DESCENDING' }]);
+    // A language switch relabels; it does not rebuild the controls.
+    expect(component.form()).toBe(form);
+    expect(component.form().controls['attributePath'].value).toBe('typed');
+
+    lang.set('en');
+    fixture.detectChanges();
+    expect(labels(fixture)).toEqual(['Attribute path', 'Sort order']);
+    expect(component.result()).toEqual({ attributePath: 'typed', sortOrder: 1 });
   });
 });

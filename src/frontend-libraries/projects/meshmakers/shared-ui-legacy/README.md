@@ -69,6 +69,13 @@ shared-ui-legacy/
 | `CommonValidators` | Form validators: `phoneNumber()`, `httpUri()`, `ensureSameValue()`, `conditionalRequired()`, `dependentControls()` |
 | `MmSharedUiModule` | NgModule with `forRoot()` for legacy module-based apps |
 
+## Texts (host language)
+
+The progress window's Cancel text is `ProgressWindowMessages` with an English default
+(`DEFAULT_PROGRESS_WINDOW_MESSAGES`). A host passes optional `messages` per call (`ProgressWindowOptions`,
+`ProgressWindowConfig`, `ProgressWindowData`) or app-wide through the `PROGRESS_WINDOW_MESSAGES` token; members it
+leaves out keep English (AB#6082). The package ships no translation files.
+
 ## Models
 
 | Model | Description |

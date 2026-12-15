@@ -4,6 +4,7 @@ import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui'
 import DE from '../../../i18n/de.json';
 import { SymbolLibraryAdminComponent } from './symbol-library-admin.component';
 import { SymbolLibraryService } from '../services/symbol-library.service';
+import { CircularDependencyCheckResult } from '../primitives/models/symbol.model';
 
 /** The symbol library admin texts follow the host language without a reload (AB#6082). */
 describe('SymbolLibraryAdminComponent — language', () => {
@@ -46,5 +47,30 @@ describe('SymbolLibraryAdminComponent — language', () => {
     language.set('de');
 
     expect(parts()).toEqual(['Möchten Sie das Symbol ', ' wirklich löschen?']);
+  });
+
+  it('frames the circular-dependency message in the host language and keeps a raw message only as detail', async () => {
+    const { language, fixture } = await setup('en');
+    const message = (result: CircularDependencyCheckResult) =>
+      (fixture.componentInstance as unknown as { circularDependencyMessage(r: CircularDependencyCheckResult): string })
+        .circularDependencyMessage(result);
+    const withPath: CircularDependencyCheckResult = { hasCircularDependency: true, cyclePath: ['a', 'b', 'a'], errorMessage: 'raw' };
+    const withoutPath: CircularDependencyCheckResult = { hasCircularDependency: true, errorMessage: 'Raw check message' };
+    const bare: CircularDependencyCheckResult = { hasCircularDependency: true };
+
+    expect(message(withPath)).toBe('Circular dependency detected: Symbol cannot contain itself (directly or indirectly). Path: a → b → a');
+    expect(message(withoutPath)).toBe('Circular dependency detected. Cannot save symbol that references itself. Details: Raw check message');
+    expect(message(bare)).toBe('Circular dependency detected. Cannot save symbol that references itself.');
+
+    language.set('de');
+
+    expect(message(withPath)).toBe('Zirkuläre Abhängigkeit erkannt: Ein Symbol kann sich nicht (direkt oder indirekt) selbst enthalten. Pfad: a → b → a');
+    expect(message(withoutPath)).toBe(
+      'Zirkuläre Abhängigkeit erkannt. Ein Symbol, das sich selbst referenziert, kann nicht gespeichert werden. Details: Raw check message');
+    expect(message(withoutPath)).not.toBe('Raw check message');
+
+    language.set('en');
+
+    expect(message(bare)).toBe('Circular dependency detected. Cannot save symbol that references itself.');
   });
 });

@@ -46,6 +46,14 @@
         "transformTranslate": "Translate",
         "transformSkewX": "Skew X",
         "transformSkewY": "Skew Y",
+        "transformNameRotate": "rotate",
+        "transformNameScale": "scale",
+        "transformNameTranslate": "translate",
+        "transformNameSkewX": "skewX",
+        "transformNameSkewY": "skewY",
+        "repeatIndefinite": "indefinite",
+        "rotateAuto": "auto",
+        "rotateAutoReverse": "auto-reverse",
         "animateAttribute": "Animate {attribute}",
         "animationFallback": "Animation",
         "anchorCenter": "Center",
@@ -372,6 +380,9 @@
         "simulation": "Simulation",
         "settings": "Settings",
         "styles": "Styles"
+      },
+      "DOCKVIEW": {
+        "componentNotFound": "Component not found"
       },
       "ELEMENT_PALETTE": {
         "searchPlaceholder": "Search elements...",
@@ -700,7 +711,8 @@
         "deleteSymbol": "Delete symbol",
         "circularDependency": "Circular dependency detected. Cannot save symbol that references itself.",
         "processTemplateText": "Process",
-        "circularDependencyPath": "Circular dependency detected: Symbol cannot contain itself (directly or indirectly). Path: {path}"
+        "circularDependencyPath": "Circular dependency detected: Symbol cannot contain itself (directly or indirectly). Path: {path}",
+        "circularDependencyDetail": "Circular dependency detected. Cannot save symbol that references itself. Details: {detail}"
       },
       "SYMBOL_LIBRARY_DETAIL": {
         "loading": "Loading...",

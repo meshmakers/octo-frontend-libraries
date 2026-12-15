@@ -86,7 +86,17 @@ export const DEFAULT_ANIMATION_EDITOR_MESSAGES = {
   transformTranslate: 'Translate',
   transformSkewX: 'Skew X',
   transformSkewY: 'Skew Y',
-  animateAttribute: 'Animate {attribute}',
+  /* Names of a transform animation in the animation list (English keeps the SVG transform type as shown before) */
+  transformNameRotate: 'rotate',
+  transformNameScale: 'scale',
+  transformNameTranslate: 'translate',
+  transformNameSkewX: 'skewX',
+  transformNameSkewY: 'skewY',
+  /* Labels of the SVG values in the Repeat and Rotation dropdowns (the stored value stays the SVG value) */
+  repeatIndefinite: 'indefinite',
+  rotateAuto: 'auto',
+  rotateAutoReverse: 'auto-reverse',
+  animateAttribute:'Animate {attribute}',
   animationFallback: 'Animation',
   anchorCenter: 'Center',
   anchorTopLeft: 'Top Left',
@@ -121,6 +131,14 @@ interface AnimationTypeOption {
  */
 interface TransformTypeOption {
   value: 'rotate' | 'scale' | 'translate' | 'skewX' | 'skewY';
+  label: string;
+}
+
+/**
+ * Option of a dropdown that stores a raw SVG value (`repeatCount`, `rotate`) and shows a label in the host language
+ */
+interface SvgValueOption {
+  value: string;
   label: string;
 }
 
@@ -293,8 +311,11 @@ interface PresetGroup {
                       <div class="form-row">
                         <label>{{ texts().rotation }}</label>
                         <kendo-dropdownlist
-                          [data]="rotateOptions"
-                          [value]="$any(anim.animation).rotate ?? 'auto'"
+                          [data]="optionsWithValue(rotateOptions(), $any(anim.animation).rotate ?? 'auto')"
+                          [value]="svgValue($any(anim.animation).rotate ?? 'auto')"
+                          textField="label"
+                          valueField="value"
+                          [valuePrimitive]="true"
                           (valueChange)="updateAnimationProp(i, 'rotate', $event)">
                         </kendo-dropdownlist>
                       </div>
@@ -362,8 +383,11 @@ interface PresetGroup {
                     <div class="form-row half">
                       <label>{{ texts().repeat }}</label>
                       <kendo-dropdownlist
-                        [data]="repeatOptions"
-                        [value]="anim.animation.repeatCount ?? 'indefinite'"
+                        [data]="optionsWithValue(repeatOptions(), anim.animation.repeatCount ?? 'indefinite')"
+                        [value]="svgValue(anim.animation.repeatCount ?? 'indefinite')"
+                        textField="label"
+                        valueField="value"
+                        [valuePrimitive]="true"
                         (valueChange)="updateAnimationProp(i, 'repeatCount', $event)">
                       </kendo-dropdownlist>
                     </div>
@@ -852,9 +876,40 @@ export class AnimationEditorComponent {
     'x', 'y'
   ];
 
-  repeatOptions = ['indefinite', '1', '2', '3', '5', '10'];
+  /** Repeat dropdown: the value is the SVG `repeatCount`, the label follows the host language. */
+  readonly repeatOptions = computed<SvgValueOption[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'indefinite', label: t.repeatIndefinite },
+      ...['1', '2', '3', '5', '10'].map(value => ({ value, label: value }))
+    ];
+  });
 
-  rotateOptions = ['auto', 'auto-reverse', '0'];
+  /** Rotation dropdown of motion paths: the value is the SVG `rotate`, the label follows the host language. */
+  readonly rotateOptions = computed<SvgValueOption[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'auto', label: t.rotateAuto },
+      { value: 'auto-reverse', label: t.rotateAutoReverse },
+      { value: '0', label: '0' }
+    ];
+  });
+
+  /**
+   * The options of a dropdown that holds raw SVG values, with the current value added (labelled as stored) when
+   * it is not one of them, so a value set elsewhere is still shown.
+   */
+  optionsWithValue(options: SvgValueOption[], value: unknown): SvgValueOption[] {
+    if (value === undefined || value === null || options.some(option => option.value === String(value))) {
+      return options;
+    }
+    return [...options, { value: String(value), label: String(value) }];
+  }
+
+  /** A stored SVG value as the string value of its dropdown option (e.g. a numeric `rotate` of 0 -> '0'). */
+  svgValue(value: unknown): string {
+    return String(value);
+  }
 
   anchorOptions: AnimationAnchor[] = [
     'top-left', 'top', 'top-right',
@@ -1096,7 +1151,7 @@ export class AnimationEditorComponent {
       case 'animate':
         return formatProcessDiagramText(this.texts().animateAttribute, { attribute: (anim.animation as AttributeAnimation).attributeName });
       case 'animateTransform':
-        return `${(anim.animation as TransformAnimation).transformType}`;
+        return this.transformTypeName((anim.animation as TransformAnimation).transformType);
       case 'animateMotion':
         return this.texts().typeMotion;
       case 'flowParticles':
@@ -1104,6 +1159,19 @@ export class AnimationEditorComponent {
       default:
         return this.texts().animationFallback;
     }
+  }
+
+  /** The name of a transform type in the animation list in the host language; an unknown type is shown as stored. */
+  private transformTypeName(transformType: string): string {
+    const t = this.texts();
+    const names: Record<string, string> = {
+      rotate: t.transformNameRotate,
+      scale: t.transformNameScale,
+      translate: t.transformNameTranslate,
+      skewX: t.transformNameSkewX,
+      skewY: t.transformNameSkewY
+    };
+    return Object.prototype.hasOwnProperty.call(names, transformType) ? names[transformType] : `${transformType}`;
   }
 
   getAnimationInfo(anim: AnimationDefinition): string {

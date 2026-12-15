@@ -84,6 +84,13 @@ Material Autocomplete input implementing `ControlValueAccessor`, `MatFormFieldCo
 
 **Features:** Debounced search (300ms), min 3 chars before filtering, loading spinner, auto-select on blur with single result, prefix support for direct lookup.
 
+## Texts (host language)
+
+The table's user-facing texts (search, actions, options) are `MmOctoTableMessages` with English defaults
+(`DEFAULT_MM_OCTO_TABLE_MESSAGES`). A host translates them per table through the optional `messages` input or app-wide
+through the `MM_OCTO_TABLE_MESSAGES` token; members it leaves out keep English (AB#6082). The package ships no
+translation files.
+
 ## Models
 
 | Model | Description |

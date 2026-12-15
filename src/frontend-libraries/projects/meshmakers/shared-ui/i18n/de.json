@@ -106,6 +106,26 @@
         "presetMonthly15thHint": "Läuft am 15. jedes Monats um 00:00",
         "presetMonthlyLastDay": "Letzter Tag des Monats",
         "presetMonthlyLastDayHint": "Läuft am letzten Tag jedes Monats"
+      },
+      "NOTIFICATION_DISPLAY": {
+        "showDetails": "Details anzeigen"
+      },
+      "MESSAGE_DETAILS_DIALOG": {
+        "copyToClipboard": "In die Zwischenablage kopieren",
+        "close": "Schließen",
+        "closeTitle": "Schließen",
+        "minimizeTitle": "Minimieren",
+        "maximizeTitle": "Maximieren",
+        "restoreTitle": "Wiederherstellen"
+      },
+      "IMPORT_STRATEGY_DIALOG": {
+        "selectStrategy": "Importstrategie wählen:",
+        "insertOnly": "Nur einfügen",
+        "insertOnlyDescription": "Nur neue Entitäten einfügen. Schlägt fehl, wenn Entitäten bereits existieren.",
+        "upsert": "Einfügen oder aktualisieren (empfohlen)",
+        "upsertDescription": "Bestehende Entitäten aktualisieren und neue einfügen.",
+        "cancel": "Abbrechen",
+        "import": "Importieren"
       }
     }
   }

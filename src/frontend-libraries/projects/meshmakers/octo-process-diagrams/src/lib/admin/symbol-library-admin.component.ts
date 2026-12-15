@@ -18,6 +18,7 @@ import { SvgImportService } from '../services/svg-import.service';
 import {
   SymbolLibrary,
   SymbolDefinition,
+  CircularDependencyCheckResult,
   checkCircularDependencies
 } from '../primitives/models/symbol.model';
 import {
@@ -104,6 +105,7 @@ export const DEFAULT_SYMBOL_LIBRARY_ADMIN_MESSAGES = {
   deleteSymbol: 'Delete symbol',
   circularDependency: 'Circular dependency detected. Cannot save symbol that references itself.',
   circularDependencyPath: 'Circular dependency detected: Symbol cannot contain itself (directly or indirectly). Path: {path}',
+  circularDependencyDetail: 'Circular dependency detected. Cannot save symbol that references itself. Details: {detail}',
   processTemplateText: 'Process'
 };
 
@@ -1305,6 +1307,21 @@ export class SymbolLibraryAdminComponent implements OnInit {
     void this.saveSymbol();
   }
 
+  /**
+   * The message of a failed circular-dependency check in the host language: the translated sentence with the cycle
+   * path; without a path, the translated sentence with the check's own message as detail (never the bare message).
+   */
+  protected circularDependencyMessage(result: CircularDependencyCheckResult): string {
+    const t = this.texts();
+    if (result.cyclePath?.length) {
+      return formatProcessDiagramText(t.circularDependencyPath, { path: result.cyclePath.join(' → ') });
+    }
+    if (result.errorMessage) {
+      return formatProcessDiagramText(t.circularDependencyDetail, { detail: result.errorMessage });
+    }
+    return t.circularDependency;
+  }
+
   async saveSymbol(): Promise<void> {
     const editingSymbol = this._editingSymbol();
     const library = this._selectedLibrary();
@@ -1346,9 +1363,7 @@ export class SymbolLibraryAdminComponent implements OnInit {
         );
 
         if (circularCheck.hasCircularDependency) {
-          alert(circularCheck.cyclePath?.length
-            ? formatProcessDiagramText(this.texts().circularDependencyPath, { path: circularCheck.cyclePath.join(' → ') })
-            : this.texts().circularDependency);
+          alert(this.circularDependencyMessage(circularCheck));
           this._isSaving.set(false);
           return;
         }

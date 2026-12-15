@@ -11,6 +11,9 @@ export class TusUploadError extends Error {
 
   constructor(message: string, readonly tusMessage: string) {
     super(message);
+    // Keeps `instanceof TusUploadError` true where an Error subclass is transpiled to ES5-style
+    // constructors (the prototype chain would otherwise end at Error).
+    Object.setPrototypeOf(this, TusUploadError.prototype);
     this.name = 'TusUploadError';
   }
 }
