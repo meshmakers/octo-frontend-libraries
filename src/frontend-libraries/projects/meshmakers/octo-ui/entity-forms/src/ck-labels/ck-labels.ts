@@ -229,7 +229,32 @@ export interface CkValueLabelRequest {
 export type CkValueLabelResolver = (request: CkValueLabelRequest) => string | null | undefined;
 
 /**
- * {@link CkValueLabelResolver} over {@link CkLabels}: an enum value of a System CK attribute shows
+ * Label of a table column header (MeshBoard `kind: 'columnTitle'`, AB#6168): the translated attribute label of
+ * the column's field. With a type its model decides; without one (persistent queries) the one label all System
+ * CK models with that attribute agree on. `null` (keep the stored header) for paths, customer attributes and
+ * attribute names whose models disagree.
+ */
+function ckAttributeColumnTitle(labels: CkLabels, ckTypeId: string | undefined, attribute: string): string | null {
+  const attributeName = (attribute ?? '').trim();
+  if (!attributeName) {
+    return null;
+  }
+  if (ckTypeId) {
+    return labels.translated({ kind: 'attribute', ckTypeId, attributeName });
+  }
+  const texts = new Set<string>();
+  for (const model of CK_LABEL_MODELS) {
+    const text = labels.translated({ kind: 'attribute', ckTypeId: `${model}/_`, attributeName });
+    if (text) {
+      texts.add(text);
+    }
+  }
+  return texts.size === 1 ? [...texts][0] : null;
+}
+
+/**
+ * {@link CkValueLabelResolver} over {@link CkLabels}: a column header request (`kind: 'columnTitle'`) gets the
+ * attribute label ({@link ckAttributeColumnTitle}); an enum value of a System CK attribute shows
  * its translated label; any other value of an `ENUM` column (customer CK, unknown type) its
  * humanized name instead of the raw constant. A value without the `ENUM` value type (MeshBoard pie
  * categories, persistent queries) gets only an exact label of the System enum found for its
@@ -238,6 +263,9 @@ export type CkValueLabelResolver = (request: CkValueLabelRequest) => string | nu
  */
 export function createCkValueLabelResolver(labels: CkLabels): CkValueLabelResolver {
   return (request) => {
+    if (request.kind === 'columnTitle') {
+      return ckAttributeColumnTitle(labels, request.ckTypeId, request.attribute);
+    }
     const value = request.value;
     if (value === null || value === undefined || value === '') {
       return null;

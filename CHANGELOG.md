@@ -10,6 +10,15 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard, octo-ui, octo-services: table headers and HTTP errors in the host language (AB#6082 F1/F2).**
+  A MeshBoard table column whose stored title is still the generated English default of its field shows the CK
+  label of the current language (new `MeshBoardLabelKind` `columnTitle`, answered by `injectCkValueLabelResolver`;
+  follows a live switch; titles the user changed, `titles` translations and English stay as stored; no data
+  migration). A GraphQL
+  request that fails without GraphQL errors (e.g. HTTP 500) now toasts the frame `requestFailed` of
+  `OCTO_SERVICES_MESSAGES` ("The request to the server failed." / "Die Anfrage an den Server ist fehlgeschlagen.")
+  with Apollo's text as details, instead of the raw "Response not successful: …" (`OctoErrorLink`).
+
 - **octo-ui/entity-forms: System CK attribute and enum labels in English and German (AB#6082: AB#6168).** A resolver
   chain `CK_DISPLAY_NAME_SOURCE` (empty extension point for a later CK `displayName`) → translation map
   `MM.OCTO_UI.CK_ATTR.<Model>.<attribute>` / `MM.OCTO_UI.CK_ENUM.<Model>.<Enum>.<VALUE>` (System, System.UI,

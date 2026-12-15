@@ -11,7 +11,8 @@
         "downloadInitialized": "Vorgang abgeschlossen. Das Herunterladen wurde gestartet.",
         "jobNotFound": "{operation}: Job nicht gefunden",
         "jobProgress": "Vorgang '{status}'. Bitte warten...",
-        "unknownError": "Unbekannter Fehler"
+        "unknownError": "Unbekannter Fehler",
+        "requestFailed": "Die Anfrage an den Server ist fehlgeschlagen."
       },
       "NOTIFICATIONS": {
         "recipientNotCreated": "Der Empfänger wurde nicht angelegt."

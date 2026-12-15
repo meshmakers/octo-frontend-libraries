@@ -578,7 +578,9 @@ Where it is used:
   MeshBoard's `MeshBoardLabelRequest` (`{ ckTypeId?, attribute, value, valueType?, defaultText }`):
   a System CK enum value shows its label; without a type, an attribute name that only one System
   enum uses still finds it (`uniqueCkEnumIdOfAttribute`); another `ENUM` value its humanized name;
-  any other value `null` (the caller's text). Host wiring:
+  any other value `null` (the caller's text). A table header request (`kind: 'columnTitle'`, AB#6168) gets the
+  translated attribute label of the field (with a type from its model; without one the label all System models with
+  that attribute agree on), `null` for paths, customer attributes and untranslated names. Host wiring:
   `{ provide: MESHBOARD_LABEL_RESOLVER, useFactory: injectCkValueLabelResolver }`.
 - **Hosts** (Studio explorer, query builder): `injectCkLabels()` gives
   `attribute(ckTypeId, name)`, `enumValue(ckTypeId, attribute, value, ckEnumId?)`, `label(request)`

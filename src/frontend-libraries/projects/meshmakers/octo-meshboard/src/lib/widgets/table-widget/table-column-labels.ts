@@ -56,6 +56,43 @@ export function resolveColumnTitle(column: TableColumn, language: string | null,
 }
 
 /**
+ * The English header the table config dialog and the widget generate for a field (camelCase /
+ * PascalCase to Title Case): `communicationState` → "Communication State". The dialog stores it as
+ * the column `title`.
+ */
+export function generatedColumnTitle(field: string): string {
+  return field
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/^./, str => str.toUpperCase())
+    .trim();
+}
+
+/**
+ * The header the persistent-query data source derives for a query column: like
+ * {@link generatedColumnTitle}, with underscores as spaces (`contact_firstName` → "Contact First Name").
+ */
+export function generatedQueryColumnTitle(field: string): string {
+  return field
+    .replace(/_/g, ' ')
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/^./, str => str.toUpperCase())
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Whether a stored column title is still the generated English default of its field (AB#6168, seed-text
+ * rule): such a title may be shown as the CK label of the current language; a title the user changed
+ * is shown as stored.
+ */
+export function isGeneratedColumnTitle(field: string, title: string | null | undefined): boolean {
+  if (!field || typeof title !== 'string' || title === '') {
+    return false;
+  }
+  return title === generatedColumnTitle(field) || title === generatedQueryColumnTitle(field);
+}
+
+/**
  * Resolves a column's `valueLabels` for the current language into a lookup by raw value (`"1"`,
  * `"2"`, ...). A label given per language follows the language like `titles`; without a match that
  * entry is left out, so the cell shows the value in the column's normal rendering. Malformed

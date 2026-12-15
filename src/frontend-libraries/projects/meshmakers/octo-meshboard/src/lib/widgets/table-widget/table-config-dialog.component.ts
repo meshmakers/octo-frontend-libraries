@@ -92,7 +92,7 @@ export const DEFAULT_TABLE_CONFIG_MESSAGES = {
   noSortingConfigured: 'No sorting configured',
 };
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
-import { mergePersistentQueryColumns, mergeRuntimeEntityColumns } from './table-column-labels';
+import { generatedColumnTitle, mergePersistentQueryColumns, mergeRuntimeEntityColumns } from './table-column-labels';
 import { columnProbeWindow } from '../../utils/column-probe-window';
 
 /**
@@ -1080,11 +1080,8 @@ export class TableConfigDialogComponent implements OnInit {
   }
 
   private formatColumnTitle(field: string): string {
-    // Convert camelCase/PascalCase to Title Case
-    return field
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
-      .trim();
+    // Convert camelCase/PascalCase to Title Case; the widget recognises this default (AB#6168).
+    return generatedColumnTitle(field);
   }
 
   onCancel(): void {

@@ -519,6 +519,14 @@ string (`2` → `'2'`) and `valueType`; numbers of other columns are not. A colu
 (below) wins over the resolver — such a column never calls it.
 **Raw value as tooltip (AB#6168):** a table cell whose resolved label differs from its raw value shows the raw
 value (e.g. `PAID` under "Bezahlt") as tooltip (`TableColumn.cellTitle` of `mm-list-view`); exports keep the label.
+**Generated column titles (AB#6168):** the table config dialog stores the English default title of a field
+("Communication State" for `communicationState`). While a column's stored `title` still equals that default (or the
+default a persistent query derives) and no `titles` entry matches the language, the header asks the resolver with
+`kind: 'columnTitle'` (`attribute` = `value` = the field, `ckTypeId` of a runtime-entity table, `defaultText` = the
+stored title) and shows its answer, e.g. "Kommunikationsstatus"; it is evaluated on render, so it follows a language
+switch. A title the user changed is never offered and shows as stored; an answer that differs only in case is
+ignored, so English headers stay as stored. Nothing is migrated: the dialog keeps storing the English default.
+Resolvers that translate only values should check `kind`.
 
 **Column titles per language and value labels (AB#7655).** Board authors configure both in the
 board JSON/YAML (the table config dialog does not edit them):

@@ -150,6 +150,32 @@ describe('CK labels (AB#6168)', () => {
       expect(createCkValueLabelResolver(english)({ kind: 'pieCategory', attribute: 'deploymentState', value: 'OK', defaultText: 'OK' }))
         .toBeNull();
     });
+
+    describe('column titles (kind columnTitle, AB#6168 F1)', () => {
+      const title = (r: typeof resolver, attribute: string, ckTypeId?: string) =>
+        r({ kind: 'columnTitle', attribute, value: attribute, defaultText: attribute, ...(ckTypeId ? { ckTypeId } : {}) });
+
+      it('gives the attribute label of the System CK type, not an enum value label', () => {
+        expect(title(resolver, 'communicationState', ADAPTER)).toBe('Kommunikationsstatus');
+        expect(title(resolver, 'deploymentState', 'System.Communication-4.28.0/Adapter-1')).toBe('Bereitstellungsstatus');
+      });
+
+      it('without a type: the label all System models agree on, else none', () => {
+        expect(title(resolver, 'configurationState')).toBe('Konfigurationsstatus');
+        expect(title(resolver, 'name')).toBe('Name');
+        expect(title(resolver, 'notAnAttribute')).toBeNull();
+      });
+
+      it('keeps customer attributes, paths and empty names (null)', () => {
+        expect(title(resolver, 'communicationState', 'TestModel/Invoice')).toBeNull();
+        expect(title(resolver, 'address.city', ADAPTER)).toBeNull();
+        expect(title(resolver, '', ADAPTER)).toBeNull();
+      });
+
+      it('without a host translation nothing is offered', () => {
+        expect(title(createCkValueLabelResolver(noHost), 'communicationState', ADAPTER)).toBeNull();
+      });
+    });
   });
 
   describe('entity forms', () => {

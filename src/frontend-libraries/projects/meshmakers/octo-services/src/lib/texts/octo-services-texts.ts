@@ -2,7 +2,8 @@ import { InjectionToken, inject } from '@angular/core';
 
 /**
  * User-facing texts of the octo-services clients: upload and restore failures, job toasts and
- * progress, pipeline status errors, the adapter secret rotation error, the notification recipient
+ * progress, pipeline status errors, the frame of a failed GraphQL request without GraphQL errors
+ * (an HTTP status such as 500, `OctoErrorLink`), the adapter secret rotation error, the notification recipient
  * error. Every member is optional, so a host may override single texts. Placeholders use `{name}`.
  *
  * octo-services must not import `@meshmakers/shared-ui` at runtime (AB#9650, initial bundle of every
@@ -22,6 +23,7 @@ export interface OctoServicesMessages {
   jobProgress?: string;
   unknownError?: string;
   recipientNotCreated?: string;
+  requestFailed?: string;
 }
 
 /** English defaults, mirrored in `i18n/en.json`. */
@@ -37,6 +39,7 @@ export const DEFAULT_OCTO_SERVICES_MESSAGES: Required<OctoServicesMessages> = {
   jobProgress: 'Operation \'{status}\'. Please wait...',
   unknownError: 'Unknown error',
   recipientNotCreated: 'The recipient was not created',
+  requestFailed: 'The request to the server failed.',
 };
 
 /**
@@ -55,6 +58,7 @@ export const OCTO_SERVICES_MESSAGE_KEYS: Readonly<Record<keyof OctoServicesMessa
   jobProgress: 'MM.OCTO_SERVICES.SERVICES.jobProgress',
   unknownError: 'MM.OCTO_SERVICES.SERVICES.unknownError',
   recipientNotCreated: 'MM.OCTO_SERVICES.NOTIFICATIONS.recipientNotCreated',
+  requestFailed: 'MM.OCTO_SERVICES.SERVICES.requestFailed',
 };
 
 /**
