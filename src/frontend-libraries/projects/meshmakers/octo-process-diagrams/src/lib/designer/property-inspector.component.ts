@@ -17,6 +17,149 @@ import {
 import { PrimitiveBase, StyleClass } from '../primitives';
 import { SymbolInstance, SymbolDefinition } from '../primitives/models/symbol.model';
 import { TransformProperty } from '../primitives/models/transform-property.models';
+import { injectProcessDiagramTexts, processDiagramCountText } from '../texts/process-diagram-texts';
+
+export const PROPERTY_INSPECTOR_I18N_AREA = 'PROPERTY_INSPECTOR';
+
+/** English defaults of the property inspector texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROPERTY_INSPECTOR_MESSAGES = {
+  noSelection: 'No element selected',
+  noSelectionHint: 'Click on an element or connection to edit its properties',
+  unknown: 'Unknown',
+  exposedHint: 'These properties can be bound to data sources',
+  symbolsSelectedOne: '{count} symbol selected',
+  symbolsSelectedOther: '{count} symbols selected',
+  selectSingleSymbol: 'Select a single symbol to edit properties',
+  elementsSelectedOne: '{count} element selected',
+  elementsSelectedOther: '{count} elements selected',
+  selectSingleElement: 'Select a single element to edit properties',
+  imagePreviewAlt: 'Preview',
+  chooseFile: 'Choose File',
+  embeddedImagePlaceholder: '(Embedded image)',
+  pointCountOne: '{count} point',
+  pointCountOther: '{count} points',
+  closedYesPolygon: 'Yes (Polygon)',
+  closedNoOpenPath: 'No (Open path)',
+  name: 'Name',
+  symbol: 'Symbol',
+  visible: 'Visible',
+  scale: 'Scale',
+  rotation: 'Rotation',
+  size: 'Size',
+  description: 'Description',
+  type: 'Type',
+  styleClass: 'Style Class',
+  fillColor: 'Fill Color',
+  strokeColor: 'Stroke Color',
+  strokeWidth: 'Stroke Width',
+  lineType: 'Line Type',
+  width: 'Width',
+  height: 'Height',
+  cornerRadius: 'Corner Radius',
+  radiusX: 'Radius X',
+  radiusY: 'Radius Y',
+  content: 'Content',
+  fontSize: 'Font Size',
+  upload: 'Upload',
+  sourceType: 'Source Type',
+  startX: 'Start X',
+  startY: 'Start Y',
+  endX: 'End X',
+  endY: 'End Y',
+  startMarker: 'Start Marker',
+  endMarker: 'End Marker',
+  vertices: 'Vertices',
+  closed: 'Closed',
+  pathData: 'Path Data',
+  fillRule: 'Fill Rule',
+  opacity: 'Opacity',
+  shape: 'Shape',
+  showLevel: 'Show Level',
+  showPercentage: 'Show Percentage',
+  valveType: 'Valve Type',
+  openColor: 'Open Color',
+  closedColor: 'Closed Color',
+  showState: 'Show State',
+  pumpType: 'Pump Type',
+  runningColor: 'Running Color',
+  stoppedColor: 'Stopped Color',
+  showAnimation: 'Show Animation',
+  gaugeType: 'Gauge Type',
+  min: 'Min',
+  max: 'Max',
+  showValue: 'Show Value',
+  text: 'Text',
+  background: 'Background',
+  showBorder: 'Show Border',
+  onColor: 'On Color',
+  offColor: 'Off Color',
+  showGlow: 'Show Glow',
+  blinkWhenOn: 'Blink When On',
+  ckTypeId: 'CK Type ID',
+  rtId: 'RT ID',
+  attributePath: 'Attribute Path',
+  enabled: 'Enabled',
+  speed: 'Speed',
+  symbolInstance: 'Symbol Instance',
+  position: 'Position',
+  transform: 'Transform',
+  symbolInfo: 'Symbol Info',
+  exposedProperties: 'Exposed Properties',
+  general: 'General',
+  style: 'Style',
+  rectangleSettings: 'Rectangle Settings',
+  ellipseSettings: 'Ellipse Settings',
+  textSettings: 'Text Settings',
+  imageSettings: 'Image Settings',
+  lineSettings: 'Line Settings',
+  polygonSettings: 'Polygon Settings',
+  polylineSettings: 'Polyline Settings',
+  pathSettings: 'Path Settings',
+  positionAndSize: 'Position & Size',
+  tankSettings: 'Tank Settings',
+  valveSettings: 'Valve Settings',
+  pumpSettings: 'Pump Settings',
+  gaugeSettings: 'Gauge Settings',
+  labelSettings: 'Label Settings',
+  statusLightSettings: 'Status Light Settings',
+  dataBinding: 'Data Binding',
+  connection: 'Connection',
+  animation: 'Animation',
+  styleClassNone: 'None (Inline)',
+  lineSolid: 'Solid',
+  lineDashed: 'Dashed',
+  lineDotted: 'Dotted',
+  lineDashDot: 'Dash-Dot',
+  lineLongDash: 'Long Dash',
+  markerNone: 'None',
+  arrow: 'Arrow',
+  circle: 'Circle',
+  square: 'Square',
+  diamond: 'Diamond',
+  fillRuleNonZero: 'Non-Zero',
+  fillRuleEvenOdd: 'Even-Odd',
+  shapeCylindrical: 'Cylindrical',
+  shapeRectangular: 'Rectangular',
+  shapeConical: 'Conical',
+  valveGate: 'Gate',
+  valveBall: 'Ball',
+  valveButterfly: 'Butterfly',
+  valveCheck: 'Check',
+  valveGlobe: 'Globe',
+  pumpCentrifugal: 'Centrifugal',
+  pumpPositiveDisplacement: 'Positive Displacement',
+  pumpSubmersible: 'Submersible',
+  gaugeArc: 'Arc',
+  gaugeSemicircle: 'Semicircle',
+  gaugeLinear: 'Linear',
+  rectangle: 'Rectangle',
+  sourceStatic: 'Static',
+  sourceRuntimeEntity: 'Runtime Entity',
+  sourcePersistentQuery: 'Persistent Query',
+  animationFlow: 'Flow',
+  animationPulse: 'Pulse',
+  animationDash: 'Dash',
+};
 
 /**
  * Property change event
@@ -45,8 +188,8 @@ export interface PropertyChangeEvent {
       <div class="inspector-content">
         @if (selectedElements.length === 0 && selectedConnections.length === 0 && selectedPrimitives.length === 0 && selectedSymbolInstances.length === 0) {
           <div class="no-selection">
-            <p>No element selected</p>
-            <p class="hint">Click on an element or connection to edit its properties</p>
+            <p>{{ texts().noSelection }}</p>
+            <p class="hint">{{ texts().noSelectionHint }}</p>
           </div>
         } @else if (selectedSymbolInstances.length === 1) {
           <!-- Single symbol instance selected -->
@@ -54,20 +197,20 @@ export interface PropertyChangeEvent {
           @let symbolDef = getSymbolDefinition(symbolInstance);
 
           <div class="property-section">
-            <div class="section-header">Symbol Instance</div>
+            <div class="section-header">{{ texts().symbolInstance }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Name</label>
+                <label>{{ texts().name }}</label>
                 <input type="text"
                        [value]="symbolInstance.name ?? ''"
                        (change)="onSymbolInstancePropertyChange(symbolInstance.id, 'name', $any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Symbol</label>
-                <span class="type-badge">{{ symbolDef?.name ?? 'Unknown' }}</span>
+                <label>{{ texts().symbol }}</label>
+                <span class="type-badge">{{ symbolDef?.name ?? texts().unknown }}</span>
               </div>
               <div class="property-row">
-                <label>Visible</label>
+                <label>{{ texts().visible }}</label>
                 <input type="checkbox"
                        [checked]="symbolInstance.visible !== false"
                        (change)="onSymbolInstancePropertyChange(symbolInstance.id, 'visible', $any($event.target).checked)"/>
@@ -76,7 +219,7 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Position</div>
+            <div class="section-header">{{ texts().position }}</div>
             <div class="property-group">
               <div class="property-row two-col">
                 <div>
@@ -100,10 +243,10 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Transform</div>
+            <div class="section-header">{{ texts().transform }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Scale</label>
+                <label>{{ texts().scale }}</label>
                 <input type="number"
                        #symScaleInput
                        [value]="symbolInstance.scale ?? 1"
@@ -113,7 +256,7 @@ export interface PropertyChangeEvent {
                        (keydown.enter)="onSymbolInstanceNumericBlur(symbolInstance.id, 'scale', symScaleInput.value); symScaleInput.blur()"/>
               </div>
               <div class="property-row">
-                <label>Rotation</label>
+                <label>{{ texts().rotation }}</label>
                 <input type="number"
                        #symRotInput
                        [value]="symbolInstance.rotation ?? 0"
@@ -127,15 +270,15 @@ export interface PropertyChangeEvent {
 
           @if (symbolDef) {
             <div class="property-section">
-              <div class="section-header">Symbol Info</div>
+              <div class="section-header">{{ texts().symbolInfo }}</div>
               <div class="property-group">
                 <div class="property-row">
-                  <label>Size</label>
+                  <label>{{ texts().size }}</label>
                   <span class="info-value">{{ symbolDef.bounds.width | number:'1.0-0' }} × {{ symbolDef.bounds.height | number:'1.0-0' }}</span>
                 </div>
                 @if (symbolDef.description) {
                   <div class="property-row">
-                    <label>Description</label>
+                    <label>{{ texts().description }}</label>
                     <span class="info-value">{{ symbolDef.description }}</span>
                   </div>
                 }
@@ -145,7 +288,7 @@ export interface PropertyChangeEvent {
             <!-- Exposed Properties (Transform Properties) -->
             @if (symbolDef.transformProperties && symbolDef.transformProperties.length > 0) {
               <div class="property-section">
-                <div class="section-header">Exposed Properties</div>
+                <div class="section-header">{{ texts().exposedProperties }}</div>
                 <div class="property-group">
                   @for (prop of symbolDef.transformProperties; track prop.id) {
                     <div class="property-row exposed-property">
@@ -157,34 +300,34 @@ export interface PropertyChangeEvent {
                     </div>
                   }
                 </div>
-                <p class="hint exposed-hint">These properties can be bound to data sources</p>
+                <p class="hint exposed-hint">{{ texts().exposedHint }}</p>
               </div>
             }
           }
         } @else if (selectedSymbolInstances.length > 1) {
           <div class="multi-selection">
-            <p>{{ selectedSymbolInstances.length }} symbols selected</p>
-            <p class="hint">Select a single symbol to edit properties</p>
+            <p>{{ countText('symbolsSelected', selectedSymbolInstances.length) }}</p>
+            <p class="hint">{{ texts().selectSingleSymbol }}</p>
           </div>
         } @else if (selectedPrimitives.length === 1) {
           <!-- Single primitive selected -->
           @let primitive = selectedPrimitives[0];
 
           <div class="property-section">
-            <div class="section-header">General</div>
+            <div class="section-header">{{ texts().general }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Name</label>
+                <label>{{ texts().name }}</label>
                 <input type="text"
                        [value]="primitive.name ?? ''"
                        (change)="onPrimitivePropertyChange(primitive.id, 'name', $any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Type</label>
+                <label>{{ texts().type }}</label>
                 <span class="type-badge">{{ primitive.type }}</span>
               </div>
               <div class="property-row">
-                <label>Visible</label>
+                <label>{{ texts().visible }}</label>
                 <input type="checkbox"
                        [checked]="primitive.visible !== false"
                        (change)="onPrimitivePropertyChange(primitive.id, 'visible', $any($event.target).checked)"/>
@@ -193,7 +336,7 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Position</div>
+            <div class="section-header">{{ texts().position }}</div>
             <div class="property-group">
               <div class="property-row two-col">
                 <div>
@@ -217,14 +360,14 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Style</div>
+            <div class="section-header">{{ texts().style }}</div>
             <div class="property-group">
               @if (availableStyleClasses.length > 0) {
                 <div class="property-row">
-                  <label>Style Class</label>
+                  <label>{{ texts().styleClass }}</label>
                   <select class="style-class-select"
                           (change)="onPrimitivePropertyChange(primitive.id, 'styleClassId', $any($event.target).value || null)">
-                    <option value="" [selected]="!primitive.styleClassId">None (Inline)</option>
+                    <option value="" [selected]="!primitive.styleClassId">{{ texts().styleClassNone }}</option>
                     @for (styleClass of availableStyleClasses; track styleClass.id) {
                       <option [value]="styleClass.id" [selected]="primitive.styleClassId === styleClass.id">{{ styleClass.name }}</option>
                     }
@@ -232,7 +375,7 @@ export interface PropertyChangeEvent {
                 </div>
               }
               <div class="property-row">
-                <label>Fill Color</label>
+                <label>{{ texts().fillColor }}</label>
                 <div class="color-with-opacity">
                   <input type="color"
                          [value]="primitive.style?.fill?.color ?? '#e3f2fd'"
@@ -247,7 +390,7 @@ export interface PropertyChangeEvent {
                 </div>
               </div>
               <div class="property-row">
-                <label>Stroke Color</label>
+                <label>{{ texts().strokeColor }}</label>
                 <div class="color-with-opacity">
                   <input type="color"
                          [value]="primitive.style?.stroke?.color ?? '#666666'"
@@ -262,7 +405,7 @@ export interface PropertyChangeEvent {
                 </div>
               </div>
               <div class="property-row">
-                <label>Stroke Width</label>
+                <label>{{ texts().strokeWidth }}</label>
                 <input type="number"
                        [value]="primitive.style?.stroke?.width ?? 1"
                        min="0"
@@ -270,15 +413,15 @@ export interface PropertyChangeEvent {
                        (change)="onPrimitivePropertyChange(primitive.id, 'style.stroke.width', +$any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Line Type</label>
+                <label>{{ texts().lineType }}</label>
                 <select class="line-type-select"
                         [value]="getLineType($safeNavigationMigration(primitive.style?.stroke?.dashArray))"
                         (change)="onLineTypeChange(primitive.id, $any($event.target).value)">
-                  <option value="solid">Solid</option>
-                  <option value="dashed">Dashed</option>
-                  <option value="dotted">Dotted</option>
-                  <option value="dash-dot">Dash-Dot</option>
-                  <option value="long-dash">Long Dash</option>
+                  <option value="solid">{{ texts().lineSolid }}</option>
+                  <option value="dashed">{{ texts().lineDashed }}</option>
+                  <option value="dotted">{{ texts().lineDotted }}</option>
+                  <option value="dash-dot">{{ texts().lineDashDot }}</option>
+                  <option value="long-dash">{{ texts().lineLongDash }}</option>
                 </select>
                 <svg class="line-preview" viewBox="0 0 60 10" preserveAspectRatio="xMidYMid meet">
                   <line x1="0" y1="5" x2="60" y2="5"
@@ -294,11 +437,11 @@ export interface PropertyChangeEvent {
           @switch (primitive.type) {
             @case ('rectangle') {
               <div class="property-section">
-                <div class="section-header">Rectangle Settings</div>
+                <div class="section-header">{{ texts().rectangleSettings }}</div>
                 <div class="property-group">
                   <div class="property-row two-col">
                     <div>
-                      <label>Width</label>
+                      <label>{{ texts().width }}</label>
                       <input type="number"
                              #rectWidthInput
                              [value]="$any(primitive).config.width"
@@ -307,7 +450,7 @@ export interface PropertyChangeEvent {
                              (keydown.enter)="onNumericBlur(primitive.id, 'config.width', rectWidthInput.value); rectWidthInput.blur()"/>
                     </div>
                     <div>
-                      <label>Height</label>
+                      <label>{{ texts().height }}</label>
                       <input type="number"
                              #rectHeightInput
                              [value]="$any(primitive).config.height"
@@ -317,7 +460,7 @@ export interface PropertyChangeEvent {
                     </div>
                   </div>
                   <div class="property-row">
-                    <label>Corner Radius</label>
+                    <label>{{ texts().cornerRadius }}</label>
                     <input type="number"
                            #rectCornerInput
                            [value]="$any(primitive).config.cornerRadius ?? 0"
@@ -330,11 +473,11 @@ export interface PropertyChangeEvent {
             }
             @case ('ellipse') {
               <div class="property-section">
-                <div class="section-header">Ellipse Settings</div>
+                <div class="section-header">{{ texts().ellipseSettings }}</div>
                 <div class="property-group">
                   <div class="property-row two-col">
                     <div>
-                      <label>Radius X</label>
+                      <label>{{ texts().radiusX }}</label>
                       <input type="number"
                              #ellipseRxInput
                              [value]="$any(primitive).config.radiusX"
@@ -343,7 +486,7 @@ export interface PropertyChangeEvent {
                              (keydown.enter)="onNumericBlur(primitive.id, 'config.radiusX', ellipseRxInput.value); ellipseRxInput.blur()"/>
                     </div>
                     <div>
-                      <label>Radius Y</label>
+                      <label>{{ texts().radiusY }}</label>
                       <input type="number"
                              #ellipseRyInput
                              [value]="$any(primitive).config.radiusY"
@@ -357,16 +500,16 @@ export interface PropertyChangeEvent {
             }
             @case ('text') {
               <div class="property-section">
-                <div class="section-header">Text Settings</div>
+                <div class="section-header">{{ texts().textSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Content</label>
+                    <label>{{ texts().content }}</label>
                     <input type="text"
                            [value]="$any(primitive).config.content"
                            (change)="onPrimitivePropertyChange(primitive.id, 'config.content', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Font Size</label>
+                    <label>{{ texts().fontSize }}</label>
                     <input type="number"
                            [value]="$any(primitive).config.textStyle?.fontSize ?? 14"
                            min="8"
@@ -378,20 +521,20 @@ export interface PropertyChangeEvent {
             }
             @case ('image') {
               <div class="property-section">
-                <div class="section-header">Image Settings</div>
+                <div class="section-header">{{ texts().imageSettings }}</div>
                 <div class="property-group">
                   <!-- Image Preview -->
                   @if ($any(primitive).config.src) {
                     <div class="image-preview-container">
                       <img [src]="$any(primitive).config.src"
                            class="image-preview"
-                           alt="Preview"/>
+                           [alt]="texts().imagePreviewAlt"/>
                     </div>
                   }
 
                   <!-- File Upload -->
                   <div class="property-row">
-                    <label>Upload</label>
+                    <label>{{ texts().upload }}</label>
                     <div class="file-upload-row">
                       <input type="file"
                              #imageFileInput
@@ -401,15 +544,16 @@ export interface PropertyChangeEvent {
                       <button type="button"
                               class="file-upload-button"
                               (click)="imageFileInput.click()">
-                        Choose File
+                        {{ texts().chooseFile }}
                       </button>
+                      <!-- i18n-raw-ok: file format names -->
                       <span class="file-type-hint">PNG, JPG, GIF, SVG, WebP</span>
                     </div>
                   </div>
 
                   <!-- Source Type Info -->
                   <div class="property-row">
-                    <label>Source Type</label>
+                    <label>{{ texts().sourceType }}</label>
                     <span class="type-badge">{{ $any(primitive).config.sourceType ?? 'url' }}</span>
                   </div>
 
@@ -418,20 +562,20 @@ export interface PropertyChangeEvent {
                     <label>URL</label>
                     <input type="text"
                            [value]="isDataUrl($any(primitive).config.src) ? '' : $any(primitive).config.src"
-                           [placeholder]="isDataUrl($any(primitive).config.src) ? '(Eingebettetes Bild)' : 'https://...'"
+                           [placeholder]="isDataUrl($any(primitive).config.src) ? texts().embeddedImagePlaceholder : 'https://...'"
                            (change)="onPrimitivePropertyChange(primitive.id, 'config.src', $any($event.target).value)"/>
                   </div>
 
                   <div class="property-row two-col">
                     <div>
-                      <label>Width</label>
+                      <label>{{ texts().width }}</label>
                       <input type="number"
                              [value]="$any(primitive).config.width"
                              min="1"
                              (change)="onPrimitivePropertyChange(primitive.id, 'config.width', +$any($event.target).value)"/>
                     </div>
                     <div>
-                      <label>Height</label>
+                      <label>{{ texts().height }}</label>
                       <input type="number"
                              [value]="$any(primitive).config.height"
                              min="1"
@@ -443,11 +587,11 @@ export interface PropertyChangeEvent {
             }
             @case ('line') {
               <div class="property-section">
-                <div class="section-header">Line Settings</div>
+                <div class="section-header">{{ texts().lineSettings }}</div>
                 <div class="property-group">
                   <div class="property-row two-col">
                     <div>
-                      <label>Start X</label>
+                      <label>{{ texts().startX }}</label>
                       <input type="number"
                              #lineStartXInput
                              [value]="$any(primitive).config.start.x"
@@ -455,7 +599,7 @@ export interface PropertyChangeEvent {
                              (keydown.enter)="onNumericBlur(primitive.id, 'config.start.x', lineStartXInput.value); lineStartXInput.blur()"/>
                     </div>
                     <div>
-                      <label>Start Y</label>
+                      <label>{{ texts().startY }}</label>
                       <input type="number"
                              #lineStartYInput
                              [value]="$any(primitive).config.start.y"
@@ -465,7 +609,7 @@ export interface PropertyChangeEvent {
                   </div>
                   <div class="property-row two-col">
                     <div>
-                      <label>End X</label>
+                      <label>{{ texts().endX }}</label>
                       <input type="number"
                              #lineEndXInput
                              [value]="$any(primitive).config.end.x"
@@ -473,7 +617,7 @@ export interface PropertyChangeEvent {
                              (keydown.enter)="onNumericBlur(primitive.id, 'config.end.x', lineEndXInput.value); lineEndXInput.blur()"/>
                     </div>
                     <div>
-                      <label>End Y</label>
+                      <label>{{ texts().endY }}</label>
                       <input type="number"
                              #lineEndYInput
                              [value]="$any(primitive).config.end.y"
@@ -482,25 +626,25 @@ export interface PropertyChangeEvent {
                     </div>
                   </div>
                   <div class="property-row">
-                    <label>Start Marker</label>
+                    <label>{{ texts().startMarker }}</label>
                     <select [value]="$any(primitive).config.markerStart?.type ?? 'none'"
                             (change)="onPrimitivePropertyChange(primitive.id, 'config.markerStart.type', $any($event.target).value)">
-                      <option value="none">None</option>
-                      <option value="arrow">Arrow</option>
-                      <option value="circle">Circle</option>
-                      <option value="square">Square</option>
-                      <option value="diamond">Diamond</option>
+                      <option value="none">{{ texts().markerNone }}</option>
+                      <option value="arrow">{{ texts().arrow }}</option>
+                      <option value="circle">{{ texts().circle }}</option>
+                      <option value="square">{{ texts().square }}</option>
+                      <option value="diamond">{{ texts().diamond }}</option>
                     </select>
                   </div>
                   <div class="property-row">
-                    <label>End Marker</label>
+                    <label>{{ texts().endMarker }}</label>
                     <select [value]="$any(primitive).config.markerEnd?.type ?? 'none'"
                             (change)="onPrimitivePropertyChange(primitive.id, 'config.markerEnd.type', $any($event.target).value)">
-                      <option value="none">None</option>
-                      <option value="arrow">Arrow</option>
-                      <option value="circle">Circle</option>
-                      <option value="square">Square</option>
-                      <option value="diamond">Diamond</option>
+                      <option value="none">{{ texts().markerNone }}</option>
+                      <option value="arrow">{{ texts().arrow }}</option>
+                      <option value="circle">{{ texts().circle }}</option>
+                      <option value="square">{{ texts().square }}</option>
+                      <option value="diamond">{{ texts().diamond }}</option>
                     </select>
                   </div>
                 </div>
@@ -508,50 +652,50 @@ export interface PropertyChangeEvent {
             }
             @case ('polygon') {
               <div class="property-section">
-                <div class="section-header">Polygon Settings</div>
+                <div class="section-header">{{ texts().polygonSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Vertices</label>
-                    <span class="info-value">{{ $any(primitive).config.points?.length ?? 0 }} points</span>
+                    <label>{{ texts().vertices }}</label>
+                    <span class="info-value">{{ countText('pointCount', $any(primitive).config.points?.length ?? 0) }}</span>
                   </div>
                   <div class="property-row">
-                    <label>Closed</label>
-                    <span class="info-value">Yes (Polygon)</span>
+                    <label>{{ texts().closed }}</label>
+                    <span class="info-value">{{ texts().closedYesPolygon }}</span>
                   </div>
                 </div>
               </div>
             }
             @case ('polyline') {
               <div class="property-section">
-                <div class="section-header">Polyline Settings</div>
+                <div class="section-header">{{ texts().polylineSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Vertices</label>
-                    <span class="info-value">{{ $any(primitive).config.points?.length ?? 0 }} points</span>
+                    <label>{{ texts().vertices }}</label>
+                    <span class="info-value">{{ countText('pointCount', $any(primitive).config.points?.length ?? 0) }}</span>
                   </div>
                   <div class="property-row">
-                    <label>Closed</label>
-                    <span class="info-value">No (Open path)</span>
+                    <label>{{ texts().closed }}</label>
+                    <span class="info-value">{{ texts().closedNoOpenPath }}</span>
                   </div>
                 </div>
               </div>
             }
             @case ('path') {
               <div class="property-section">
-                <div class="section-header">Path Settings</div>
+                <div class="section-header">{{ texts().pathSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Path Data</label>
+                    <label>{{ texts().pathData }}</label>
                     <input type="text"
                            [value]="$any(primitive).config.d"
                            (change)="onPrimitivePropertyChange(primitive.id, 'config.d', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Fill Rule</label>
+                    <label>{{ texts().fillRule }}</label>
                     <select [value]="$any(primitive).config.fillRule ?? 'nonzero'"
                             (change)="onPrimitivePropertyChange(primitive.id, 'config.fillRule', $any($event.target).value)">
-                      <option value="nonzero">Non-Zero</option>
-                      <option value="evenodd">Even-Odd</option>
+                      <option value="nonzero">{{ texts().fillRuleNonZero }}</option>
+                      <option value="evenodd">{{ texts().fillRuleEvenOdd }}</option>
                     </select>
                   </div>
                 </div>
@@ -560,28 +704,28 @@ export interface PropertyChangeEvent {
           }
         } @else if (selectedElements.length > 1) {
           <div class="multi-selection">
-            <p>{{ selectedElements.length }} elements selected</p>
-            <p class="hint">Select a single element to edit properties</p>
+            <p>{{ countText('elementsSelected', selectedElements.length) }}</p>
+            <p class="hint">{{ texts().selectSingleElement }}</p>
           </div>
         } @else if (selectedElements.length === 1) {
           <!-- Single element selected -->
           @let element = selectedElements[0];
 
           <div class="property-section">
-            <div class="section-header">General</div>
+            <div class="section-header">{{ texts().general }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Name</label>
+                <label>{{ texts().name }}</label>
                 <input type="text"
                        [value]="element.name"
                        (change)="onPropertyChange(element.id, 'name', $any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Type</label>
+                <label>{{ texts().type }}</label>
                 <span class="type-badge">{{ element.type }}</span>
               </div>
               <div class="property-row">
-                <label>Visible</label>
+                <label>{{ texts().visible }}</label>
                 <input type="checkbox"
                        [checked]="element.visible !== false"
                        (change)="onPropertyChange(element.id, 'visible', $any($event.target).checked)"/>
@@ -590,7 +734,7 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Position & Size</div>
+            <div class="section-header">{{ texts().positionAndSize }}</div>
             <div class="property-group">
               <div class="property-row two-col">
                 <div>
@@ -608,14 +752,14 @@ export interface PropertyChangeEvent {
               </div>
               <div class="property-row two-col">
                 <div>
-                  <label>Width</label>
+                  <label>{{ texts().width }}</label>
                   <input type="number"
                          [value]="element.size.width"
                          min="10"
                          (change)="onPropertyChange(element.id, 'size.width', +$any($event.target).value)"/>
                 </div>
                 <div>
-                  <label>Height</label>
+                  <label>{{ texts().height }}</label>
                   <input type="number"
                          [value]="element.size.height"
                          min="10"
@@ -623,7 +767,7 @@ export interface PropertyChangeEvent {
                 </div>
               </div>
               <div class="property-row">
-                <label>Rotation</label>
+                <label>{{ texts().rotation }}</label>
                 <input type="number"
                        [value]="element.rotation ?? 0"
                        min="0"
@@ -634,22 +778,22 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Style</div>
+            <div class="section-header">{{ texts().style }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Fill Color</label>
+                <label>{{ texts().fillColor }}</label>
                 <input type="color"
                        [value]="element.style?.fillColor ?? '#e0e0e0'"
                        (change)="onPropertyChange(element.id, 'style.fillColor', $any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Stroke Color</label>
+                <label>{{ texts().strokeColor }}</label>
                 <input type="color"
                        [value]="element.style?.strokeColor ?? '#666666'"
                        (change)="onPropertyChange(element.id, 'style.strokeColor', $any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Stroke Width</label>
+                <label>{{ texts().strokeWidth }}</label>
                 <input type="number"
                        [value]="element.style?.strokeWidth ?? 1"
                        min="0"
@@ -657,7 +801,7 @@ export interface PropertyChangeEvent {
                        (change)="onPropertyChange(element.id, 'style.strokeWidth', +$any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Opacity</label>
+                <label>{{ texts().opacity }}</label>
                 <input type="number"
                        [value]="element.style?.opacity ?? 1"
                        min="0"
@@ -672,31 +816,31 @@ export interface PropertyChangeEvent {
           @switch (element.type) {
             @case ('tank') {
               <div class="property-section">
-                <div class="section-header">Tank Settings</div>
+                <div class="section-header">{{ texts().tankSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Shape</label>
+                    <label>{{ texts().shape }}</label>
                     <select [value]="$any(element).config.shape"
                             (change)="onPropertyChange(element.id, 'config.shape', $any($event.target).value)">
-                      <option value="cylindrical">Cylindrical</option>
-                      <option value="rectangular">Rectangular</option>
-                      <option value="conical">Conical</option>
+                      <option value="cylindrical">{{ texts().shapeCylindrical }}</option>
+                      <option value="rectangular">{{ texts().shapeRectangular }}</option>
+                      <option value="conical">{{ texts().shapeConical }}</option>
                     </select>
                   </div>
                   <div class="property-row">
-                    <label>Show Level</label>
+                    <label>{{ texts().showLevel }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.showLevel"
                            (change)="onPropertyChange(element.id, 'config.showLevel', $any($event.target).checked)"/>
                   </div>
                   <div class="property-row">
-                    <label>Show Percentage</label>
+                    <label>{{ texts().showPercentage }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.showPercentage"
                            (change)="onPropertyChange(element.id, 'config.showPercentage', $any($event.target).checked)"/>
                   </div>
                   <div class="property-row">
-                    <label>Fill Color</label>
+                    <label>{{ texts().fillColor }}</label>
                     <input type="color"
                            [value]="$any(element).config.fillColor ?? '#42a5f5'"
                            (change)="onPropertyChange(element.id, 'config.fillColor', $any($event.target).value)"/>
@@ -707,33 +851,33 @@ export interface PropertyChangeEvent {
 
             @case ('valve') {
               <div class="property-section">
-                <div class="section-header">Valve Settings</div>
+                <div class="section-header">{{ texts().valveSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Valve Type</label>
+                    <label>{{ texts().valveType }}</label>
                     <select [value]="$any(element).config.valveType"
                             (change)="onPropertyChange(element.id, 'config.valveType', $any($event.target).value)">
-                      <option value="gate">Gate</option>
-                      <option value="ball">Ball</option>
-                      <option value="butterfly">Butterfly</option>
-                      <option value="check">Check</option>
-                      <option value="globe">Globe</option>
+                      <option value="gate">{{ texts().valveGate }}</option>
+                      <option value="ball">{{ texts().valveBall }}</option>
+                      <option value="butterfly">{{ texts().valveButterfly }}</option>
+                      <option value="check">{{ texts().valveCheck }}</option>
+                      <option value="globe">{{ texts().valveGlobe }}</option>
                     </select>
                   </div>
                   <div class="property-row">
-                    <label>Open Color</label>
+                    <label>{{ texts().openColor }}</label>
                     <input type="color"
                            [value]="$any(element).config.openColor ?? '#4caf50'"
                            (change)="onPropertyChange(element.id, 'config.openColor', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Closed Color</label>
+                    <label>{{ texts().closedColor }}</label>
                     <input type="color"
                            [value]="$any(element).config.closedColor ?? '#f44336'"
                            (change)="onPropertyChange(element.id, 'config.closedColor', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Show State</label>
+                    <label>{{ texts().showState }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.showState"
                            (change)="onPropertyChange(element.id, 'config.showState', $any($event.target).checked)"/>
@@ -744,31 +888,31 @@ export interface PropertyChangeEvent {
 
             @case ('pump') {
               <div class="property-section">
-                <div class="section-header">Pump Settings</div>
+                <div class="section-header">{{ texts().pumpSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Pump Type</label>
+                    <label>{{ texts().pumpType }}</label>
                     <select [value]="$any(element).config.pumpType"
                             (change)="onPropertyChange(element.id, 'config.pumpType', $any($event.target).value)">
-                      <option value="centrifugal">Centrifugal</option>
-                      <option value="positive-displacement">Positive Displacement</option>
-                      <option value="submersible">Submersible</option>
+                      <option value="centrifugal">{{ texts().pumpCentrifugal }}</option>
+                      <option value="positive-displacement">{{ texts().pumpPositiveDisplacement }}</option>
+                      <option value="submersible">{{ texts().pumpSubmersible }}</option>
                     </select>
                   </div>
                   <div class="property-row">
-                    <label>Running Color</label>
+                    <label>{{ texts().runningColor }}</label>
                     <input type="color"
                            [value]="$any(element).config.runningColor ?? '#4caf50'"
                            (change)="onPropertyChange(element.id, 'config.runningColor', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Stopped Color</label>
+                    <label>{{ texts().stoppedColor }}</label>
                     <input type="color"
                            [value]="$any(element).config.stoppedColor ?? '#9e9e9e'"
                            (change)="onPropertyChange(element.id, 'config.stoppedColor', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Show Animation</label>
+                    <label>{{ texts().showAnimation }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.showAnimation"
                            (change)="onPropertyChange(element.id, 'config.showAnimation', $any($event.target).checked)"/>
@@ -779,33 +923,33 @@ export interface PropertyChangeEvent {
 
             @case ('gauge') {
               <div class="property-section">
-                <div class="section-header">Gauge Settings</div>
+                <div class="section-header">{{ texts().gaugeSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Gauge Type</label>
+                    <label>{{ texts().gaugeType }}</label>
                     <select [value]="$any(element).config.gaugeType"
                             (change)="onPropertyChange(element.id, 'config.gaugeType', $any($event.target).value)">
-                      <option value="arc">Arc</option>
-                      <option value="semicircle">Semicircle</option>
-                      <option value="linear">Linear</option>
+                      <option value="arc">{{ texts().gaugeArc }}</option>
+                      <option value="semicircle">{{ texts().gaugeSemicircle }}</option>
+                      <option value="linear">{{ texts().gaugeLinear }}</option>
                     </select>
                   </div>
                   <div class="property-row two-col">
                     <div>
-                      <label>Min</label>
+                      <label>{{ texts().min }}</label>
                       <input type="number"
                              [value]="$any(element).config.min"
                              (change)="onPropertyChange(element.id, 'config.min', +$any($event.target).value)"/>
                     </div>
                     <div>
-                      <label>Max</label>
+                      <label>{{ texts().max }}</label>
                       <input type="number"
                              [value]="$any(element).config.max"
                              (change)="onPropertyChange(element.id, 'config.max', +$any($event.target).value)"/>
                     </div>
                   </div>
                   <div class="property-row">
-                    <label>Show Value</label>
+                    <label>{{ texts().showValue }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.showValue"
                            (change)="onPropertyChange(element.id, 'config.showValue', $any($event.target).checked)"/>
@@ -816,22 +960,22 @@ export interface PropertyChangeEvent {
 
             @case ('label') {
               <div class="property-section">
-                <div class="section-header">Label Settings</div>
+                <div class="section-header">{{ texts().labelSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Text</label>
+                    <label>{{ texts().text }}</label>
                     <input type="text"
                            [value]="$any(element).config.text"
                            (change)="onPropertyChange(element.id, 'config.text', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Background</label>
+                    <label>{{ texts().background }}</label>
                     <input type="color"
                            [value]="$any(element).config.backgroundColor ?? '#ffffff'"
                            (change)="onPropertyChange(element.id, 'config.backgroundColor', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Show Border</label>
+                    <label>{{ texts().showBorder }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.showBorder"
                            (change)="onPropertyChange(element.id, 'config.showBorder', $any($event.target).checked)"/>
@@ -842,37 +986,37 @@ export interface PropertyChangeEvent {
 
             @case ('statusLight') {
               <div class="property-section">
-                <div class="section-header">Status Light Settings</div>
+                <div class="section-header">{{ texts().statusLightSettings }}</div>
                 <div class="property-group">
                   <div class="property-row">
-                    <label>Shape</label>
+                    <label>{{ texts().shape }}</label>
                     <select [value]="$any(element).config.shape"
                             (change)="onPropertyChange(element.id, 'config.shape', $any($event.target).value)">
-                      <option value="circle">Circle</option>
-                      <option value="square">Square</option>
-                      <option value="rectangle">Rectangle</option>
+                      <option value="circle">{{ texts().circle }}</option>
+                      <option value="square">{{ texts().square }}</option>
+                      <option value="rectangle">{{ texts().rectangle }}</option>
                     </select>
                   </div>
                   <div class="property-row">
-                    <label>On Color</label>
+                    <label>{{ texts().onColor }}</label>
                     <input type="color"
                            [value]="$any(element).config.onColor ?? '#4caf50'"
                            (change)="onPropertyChange(element.id, 'config.onColor', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Off Color</label>
+                    <label>{{ texts().offColor }}</label>
                     <input type="color"
                            [value]="$any(element).config.offColor ?? '#9e9e9e'"
                            (change)="onPropertyChange(element.id, 'config.offColor', $any($event.target).value)"/>
                   </div>
                   <div class="property-row">
-                    <label>Show Glow</label>
+                    <label>{{ texts().showGlow }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.showGlow"
                            (change)="onPropertyChange(element.id, 'config.showGlow', $any($event.target).checked)"/>
                   </div>
                   <div class="property-row">
-                    <label>Blink When On</label>
+                    <label>{{ texts().blinkWhenOn }}</label>
                     <input type="checkbox"
                            [checked]="$any(element).config.blinkWhenOn"
                            (change)="onPropertyChange(element.id, 'config.blinkWhenOn', $any($event.target).checked)"/>
@@ -884,33 +1028,33 @@ export interface PropertyChangeEvent {
 
           <!-- Data Binding section -->
           <div class="property-section">
-            <div class="section-header">Data Binding</div>
+            <div class="section-header">{{ texts().dataBinding }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Source Type</label>
+                <label>{{ texts().sourceType }}</label>
                 <select [value]="element.dataBinding?.sourceType ?? 'static'"
                         (change)="onPropertyChange(element.id, 'dataBinding.sourceType', $any($event.target).value)">
-                  <option value="static">Static</option>
-                  <option value="runtimeEntity">Runtime Entity</option>
-                  <option value="persistentQuery">Persistent Query</option>
+                  <option value="static">{{ texts().sourceStatic }}</option>
+                  <option value="runtimeEntity">{{ texts().sourceRuntimeEntity }}</option>
+                  <option value="persistentQuery">{{ texts().sourcePersistentQuery }}</option>
                 </select>
               </div>
               @if (element.dataBinding?.sourceType === 'runtimeEntity') {
                 <div class="property-row">
-                  <label>CK Type ID</label>
+                  <label>{{ texts().ckTypeId }}</label>
                   <input type="text"
                          [value]="element.dataBinding?.sourceConfig?.ckTypeId ?? ''"
                          (change)="onPropertyChange(element.id, 'dataBinding.sourceConfig.ckTypeId', $any($event.target).value)"/>
                 </div>
                 <div class="property-row">
-                  <label>RT ID</label>
+                  <label>{{ texts().rtId }}</label>
                   <input type="text"
                          [value]="element.dataBinding?.sourceConfig?.rtId ?? ''"
                          (change)="onPropertyChange(element.id, 'dataBinding.sourceConfig.rtId', $any($event.target).value)"/>
                 </div>
               }
               <div class="property-row">
-                <label>Attribute Path</label>
+                <label>{{ texts().attributePath }}</label>
                 <input type="text"
                        [value]="element.dataBinding?.attributePath ?? ''"
                        (change)="onPropertyChange(element.id, 'dataBinding.attributePath', $any($event.target).value)"/>
@@ -922,10 +1066,10 @@ export interface PropertyChangeEvent {
           @let connection = selectedConnections[0];
 
           <div class="property-section">
-            <div class="section-header">Connection</div>
+            <div class="section-header">{{ texts().connection }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Name</label>
+                <label>{{ texts().name }}</label>
                 <input type="text"
                        [value]="connection.name ?? ''"
                        (change)="onConnectionPropertyChange(connection.id, 'name', $any($event.target).value)"/>
@@ -934,16 +1078,16 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Style</div>
+            <div class="section-header">{{ texts().style }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Stroke Color</label>
+                <label>{{ texts().strokeColor }}</label>
                 <input type="color"
                        [value]="connection.style.strokeColor"
                        (change)="onConnectionPropertyChange(connection.id, 'style.strokeColor', $any($event.target).value)"/>
               </div>
               <div class="property-row">
-                <label>Stroke Width</label>
+                <label>{{ texts().strokeWidth }}</label>
                 <input type="number"
                        [value]="connection.style.strokeWidth"
                        min="1"
@@ -954,26 +1098,26 @@ export interface PropertyChangeEvent {
           </div>
 
           <div class="property-section">
-            <div class="section-header">Animation</div>
+            <div class="section-header">{{ texts().animation }}</div>
             <div class="property-group">
               <div class="property-row">
-                <label>Enabled</label>
+                <label>{{ texts().enabled }}</label>
                 <input type="checkbox"
                        [checked]="connection.animation?.enabled ?? false"
                        (change)="onConnectionPropertyChange(connection.id, 'animation.enabled', $any($event.target).checked)"/>
               </div>
               @if (connection.animation?.enabled) {
                 <div class="property-row">
-                  <label>Type</label>
+                  <label>{{ texts().type }}</label>
                   <select [value]="connection.animation?.type ?? 'flow'"
                           (change)="onConnectionPropertyChange(connection.id, 'animation.type', $any($event.target).value)">
-                    <option value="flow">Flow</option>
-                    <option value="pulse">Pulse</option>
-                    <option value="dash">Dash</option>
+                    <option value="flow">{{ texts().animationFlow }}</option>
+                    <option value="pulse">{{ texts().animationPulse }}</option>
+                    <option value="dash">{{ texts().animationDash }}</option>
                   </select>
                 </div>
                 <div class="property-row">
-                  <label>Speed</label>
+                  <label>{{ texts().speed }}</label>
                   <input type="number"
                          [value]="connection.animation?.speed ?? 1"
                          min="0.1"
@@ -1276,6 +1420,13 @@ export interface PropertyChangeEvent {
   `]
 })
 export class PropertyInspectorComponent {
+
+  protected readonly texts = injectProcessDiagramTexts(PROPERTY_INSPECTOR_I18N_AREA, DEFAULT_PROPERTY_INSPECTOR_MESSAGES);
+
+  /** A counted text of the table (`<base>One` / `<base>Other`) in the host language. */
+  protected countText(base: 'symbolsSelected' | 'elementsSelected' | 'pointCount', count: number): string {
+    return processDiagramCountText(this.texts(), base, count);
+  }
 
   @Input() selectedElements: ProcessElement[] = [];
   @Input() selectedConnections: ProcessConnection[] = [];

@@ -2,11 +2,41 @@ import {
   Component,
   Output,
   EventEmitter,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  computed,
+  signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PrimitiveType, PrimitiveTypeValue } from '../primitives';
+import { injectProcessDiagramTexts } from '../texts/process-diagram-texts';
+
+export const ELEMENT_PALETTE_I18N_AREA = 'ELEMENT_PALETTE';
+
+/** English defaults of the element palette texts (mirrored in i18n/en.json). */
+export const DEFAULT_ELEMENT_PALETTE_MESSAGES = {
+  searchPlaceholder: 'Search elements...',
+  noResults: 'No elements found',
+  categoryShapes: 'Shapes',
+  categoryLines: 'Lines',
+  categoryContent: 'Content',
+  rectangle: 'Rectangle',
+  rectangleDescription: 'Rectangle or rounded rectangle',
+  ellipse: 'Ellipse',
+  ellipseDescription: 'Ellipse or circle',
+  polygon: 'Polygon',
+  polygonDescription: 'Closed polygon shape',
+  line: 'Line',
+  lineDescription: 'Straight line with optional markers',
+  polyline: 'Polyline',
+  polylineDescription: 'Connected line segments',
+  path: 'Path',
+  pathDescription: 'SVG path with curves',
+  text: 'Text',
+  textDescription: 'Text label',
+  image: 'Image',
+  imageDescription: 'Image or SVG graphic'
+};
 
 /**
  * Palette item definition
@@ -22,6 +52,9 @@ export interface PaletteItem {
  * Element category definition
  */
 interface ElementCategory {
+  /** Stable category id (expanded state, tracking) */
+  id: string;
+  /** Category name in the host language */
   name: string;
   expanded: boolean;
   elements: PaletteItem[];
@@ -46,21 +79,21 @@ interface ElementCategory {
       <div class="palette-search">
         <input type="text"
                data-testid="palette-search-input"
-               placeholder="Search elements..."
+               [placeholder]="texts().searchPlaceholder"
                [(ngModel)]="searchTerm"
                (input)="onSearch()"/>
       </div>
 
       <div class="palette-content">
-        @for (category of filteredCategories; track category.name) {
+        @for (category of filteredCategories; track category.id) {
           <div class="palette-category">
-            <div class="category-header" (click)="toggleCategory(category.name)">
-              <span class="category-icon">{{ isCategoryExpanded(category.name) ? '▼' : '▶' }}</span>
+            <div class="category-header" (click)="toggleCategory(category.id)">
+              <span class="category-icon">{{ isCategoryExpanded(category.id) ? '▼' : '▶' }}</span>
               <span class="category-name">{{ category.name }}</span>
               <span class="category-count">({{ category.elements.length }})</span>
             </div>
 
-            @if (isCategoryExpanded(category.name)) {
+            @if (isCategoryExpanded(category.id)) {
               <div class="category-elements">
                 @for (element of category.elements; track element.type) {
                   <div class="palette-element"
@@ -96,6 +129,7 @@ interface ElementCategory {
                             <polygon points="8,20 16,14 22,18 28,12 28,22 4,22" fill="#81c784"/>
                           }
                           @case ('text') {
+                            <!-- i18n-raw-ok: "Aa" is a font sample glyph of the text preview icon -->
                             <text x="16" y="18" font-size="14" font-weight="bold" text-anchor="middle" fill="#333">Aa</text>
                           }
                         }
@@ -111,7 +145,7 @@ interface ElementCategory {
 
         @if (filteredCategories.length === 0) {
           <div class="no-results">
-            No elements found
+            {{ texts().noResults }}
           </div>
         }
       </div>
@@ -257,105 +291,57 @@ export class ElementPaletteComponent {
   @Output() elementDragStart = new EventEmitter<PaletteItem>();
   @Output() elementDragEnd = new EventEmitter<PaletteItem>();
 
+  /** Palette texts in the host language (signal). */
+  protected readonly texts = injectProcessDiagramTexts(ELEMENT_PALETTE_I18N_AREA, DEFAULT_ELEMENT_PALETTE_MESSAGES);
+
   searchTerm = '';
-  private expandedCategories = new Set<string>(['Shapes', 'Lines', 'Content']);
+  private readonly _searchTerm = signal('');
+  private expandedCategories = new Set<string>(['shapes', 'lines', 'content']);
 
-  readonly categories: ElementCategory[] = [
-    {
-      name: 'Shapes',
-      expanded: true,
-      elements: [
-        {
-          type: PrimitiveType.Rectangle,
-          label: 'Rectangle',
-          icon: '',
-          description: 'Rectangle or rounded rectangle'
-        },
-        {
-          type: PrimitiveType.Ellipse,
-          label: 'Ellipse',
-          icon: '',
-          description: 'Ellipse or circle'
-        },
-        {
-          type: PrimitiveType.Polygon,
-          label: 'Polygon',
-          icon: '',
-          description: 'Closed polygon shape'
-        }
-      ]
-    },
-    {
-      name: 'Lines',
-      expanded: true,
-      elements: [
-        {
-          type: PrimitiveType.Line,
-          label: 'Line',
-          icon: '',
-          description: 'Straight line with optional markers'
-        },
-        {
-          type: PrimitiveType.Polyline,
-          label: 'Polyline',
-          icon: '',
-          description: 'Connected line segments'
-        },
-        {
-          type: PrimitiveType.Path,
-          label: 'Path',
-          icon: '',
-          description: 'SVG path with curves'
-        }
-      ]
-    },
-    {
-      name: 'Content',
-      expanded: true,
-      elements: [
-        {
-          type: PrimitiveType.Text,
-          label: 'Text',
-          icon: '',
-          description: 'Text label'
-        },
-        {
-          type: PrimitiveType.Image,
-          label: 'Image',
-          icon: '',
-          description: 'Image or SVG graphic'
-        }
-      ]
-    }
-  ];
+  /** The palette categories, built from the texts so names and descriptions follow the host language. */
+  private readonly _categories = computed<ElementCategory[]>(() => {
+    const t = this.texts();
+    return [
+      {
+        id: 'shapes',
+        name: t.categoryShapes,
+        expanded: true,
+        elements: [
+          { type: PrimitiveType.Rectangle, label: t.rectangle, icon: '', description: t.rectangleDescription },
+          { type: PrimitiveType.Ellipse, label: t.ellipse, icon: '', description: t.ellipseDescription },
+          { type: PrimitiveType.Polygon, label: t.polygon, icon: '', description: t.polygonDescription }
+        ]
+      },
+      {
+        id: 'lines',
+        name: t.categoryLines,
+        expanded: true,
+        elements: [
+          { type: PrimitiveType.Line, label: t.line, icon: '', description: t.lineDescription },
+          { type: PrimitiveType.Polyline, label: t.polyline, icon: '', description: t.polylineDescription },
+          { type: PrimitiveType.Path, label: t.path, icon: '', description: t.pathDescription }
+        ]
+      },
+      {
+        id: 'content',
+        name: t.categoryContent,
+        expanded: true,
+        elements: [
+          { type: PrimitiveType.Text, label: t.text, icon: '', description: t.textDescription },
+          { type: PrimitiveType.Image, label: t.image, icon: '', description: t.imageDescription }
+        ]
+      }
+    ];
+  });
 
-  filteredCategories: ElementCategory[] = this.categories;
-
-  getPreviewViewBox(_type: PrimitiveTypeValue): string {
-    return '0 0 32 28';
-  }
-
-  toggleCategory(categoryName: string): void {
-    if (this.expandedCategories.has(categoryName)) {
-      this.expandedCategories.delete(categoryName);
-    } else {
-      this.expandedCategories.add(categoryName);
-    }
-  }
-
-  isCategoryExpanded(categoryName: string): boolean {
-    return this.expandedCategories.has(categoryName);
-  }
-
-  onSearch(): void {
-    const term = this.searchTerm.toLowerCase().trim();
-
+  /** Categories filtered by the search term (matches label, type and description in the host language). */
+  private readonly _filteredCategories = computed<ElementCategory[]>(() => {
+    const categories = this._categories();
+    const term = this._searchTerm().toLowerCase().trim();
     if (!term) {
-      this.filteredCategories = this.categories;
-      return;
+      return categories;
     }
-
-    this.filteredCategories = this.categories
+    return categories
       .map(category => ({
         ...category,
         elements: category.elements.filter(el =>
@@ -365,6 +351,36 @@ export class ElementPaletteComponent {
         )
       }))
       .filter(category => category.elements.length > 0);
+  });
+
+  /** All palette categories in the host language */
+  get categories(): ElementCategory[] {
+    return this._categories();
+  }
+
+  /** The categories shown for the current search term */
+  get filteredCategories(): ElementCategory[] {
+    return this._filteredCategories();
+  }
+
+  getPreviewViewBox(_type: PrimitiveTypeValue): string {
+    return '0 0 32 28';
+  }
+
+  toggleCategory(categoryId: string): void {
+    if (this.expandedCategories.has(categoryId)) {
+      this.expandedCategories.delete(categoryId);
+    } else {
+      this.expandedCategories.add(categoryId);
+    }
+  }
+
+  isCategoryExpanded(categoryId: string): boolean {
+    return this.expandedCategories.has(categoryId);
+  }
+
+  onSearch(): void {
+    this._searchTerm.set(this.searchTerm);
   }
 
   onDragStart(event: DragEvent, item: PaletteItem): void {

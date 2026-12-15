@@ -13,6 +13,20 @@ import { FormsModule } from '@angular/forms';
 import { SymbolLibraryService } from '../services/symbol-library.service';
 import { SymbolLibrary, SymbolDefinition } from '../primitives/models/symbol.model';
 import { PrimitiveBase, PrimitiveStyle, StyleClass } from '../primitives';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../texts/process-diagram-texts';
+
+export const SYMBOL_LIBRARY_PANEL_I18N_AREA = 'SYMBOL_LIBRARY_PANEL';
+
+/** English defaults of the symbol library panel texts (mirrored in i18n/en.json). */
+export const DEFAULT_SYMBOL_LIBRARY_PANEL_MESSAGES = {
+  searchPlaceholder: 'Search symbols...',
+  loading: 'Loading libraries...',
+  retry: 'Retry',
+  emptyLibrary: 'No symbols in this library',
+  noSearchResults: 'No symbols found for "{term}"',
+  noLibraries: 'No symbol libraries available',
+  loadFailed: 'Failed to load symbol libraries'
+};
 
 /**
  * Symbol item for drag/drop
@@ -40,7 +54,7 @@ export interface SymbolPaletteItem {
     <div class="symbol-library-panel">
       <div class="panel-search">
         <input type="text"
-               placeholder="Search symbols..."
+               [placeholder]="texts().searchPlaceholder"
                [(ngModel)]="searchTerm"
                (input)="onSearch()"/>
       </div>
@@ -49,13 +63,13 @@ export interface SymbolPaletteItem {
         @if (isLoading()) {
           <div class="loading">
             <span class="loading-spinner"></span>
-            Loading libraries...
+            {{ texts().loading }}
           </div>
         } @else if (error()) {
           <div class="error">
             <span class="error-icon">!</span>
             <span>{{ error() }}</span>
-            <button class="retry-btn" (click)="refreshLibraries()">Retry</button>
+            <button class="retry-btn" (click)="refreshLibraries()">{{ texts().retry }}</button>
           </div>
         } @else {
           @for (library of filteredLibraries(); track library.id) {
@@ -192,7 +206,7 @@ export interface SymbolPaletteItem {
                   }
 
                   @if (library.symbols.length === 0) {
-                    <div class="empty-library">No symbols in this library</div>
+                    <div class="empty-library">{{ texts().emptyLibrary }}</div>
                   }
                 </div>
               }
@@ -202,9 +216,9 @@ export interface SymbolPaletteItem {
           @if (filteredLibraries().length === 0) {
             <div class="no-results">
               @if (searchTerm) {
-                No symbols found for "{{ searchTerm }}"
+                {{ formatText(texts().noSearchResults, { term: searchTerm }) }}
               } @else {
-                No symbol libraries available
+                {{ texts().noLibraries }}
               }
             </div>
           }
@@ -437,6 +451,12 @@ export class SymbolLibraryPanelComponent implements OnInit {
 
   private readonly symbolLibraryService = inject(SymbolLibraryService);
 
+  /** Panel texts in the host language (signal). */
+  protected readonly texts = injectProcessDiagramTexts(SYMBOL_LIBRARY_PANEL_I18N_AREA, DEFAULT_SYMBOL_LIBRARY_PANEL_MESSAGES);
+
+  /** Fills `{name}` placeholders of a text (template helper). */
+  protected readonly formatText = formatProcessDiagramText;
+
   // State
   searchTerm = '';
   private expandedLibraries = new Set<string>();
@@ -444,10 +464,11 @@ export class SymbolLibraryPanelComponent implements OnInit {
   // Signals
   private readonly _libraries = signal<SymbolLibrary[]>([]);
   private readonly _isLoading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _loadFailed = signal(false);
 
   readonly isLoading = this._isLoading.asReadonly();
-  readonly error = this._error.asReadonly();
+  /** The load error in the host language, or null (the failure is stored, the text is read when shown) */
+  readonly error = computed(() => (this._loadFailed() ? this.texts().loadFailed : null));
 
   readonly filteredLibraries = computed(() => {
     const libraries = this._libraries();
@@ -479,7 +500,7 @@ export class SymbolLibraryPanelComponent implements OnInit {
 
   async loadLibraries(): Promise<void> {
     this._isLoading.set(true);
-    this._error.set(null);
+    this._loadFailed.set(false);
 
     try {
       // First get the list of libraries
@@ -503,7 +524,7 @@ export class SymbolLibraryPanelComponent implements OnInit {
       this._libraries.set(libraries);
     } catch (err) {
       console.error('Failed to load symbol libraries:', err);
-      this._error.set('Failed to load symbol libraries');
+      this._loadFailed.set(true);
     } finally {
       this._isLoading.set(false);
     }

@@ -3,16 +3,16 @@
   <kendo-toolbar class="designer-toolbar">
     @if (showSaveButtons) {
       <kendo-toolbar-buttongroup>
-        <kendo-toolbar-button [svgIcon]="saveIcon" (click)="save()" title="Save (Ctrl+S)" [disabled]="!hasChanges()"></kendo-toolbar-button>
-        <kendo-toolbar-button [svgIcon]="fileTxtIcon" (click)="saveAs()" title="Save As..."></kendo-toolbar-button>
-        <kendo-toolbar-button [svgIcon]="pencilIcon" (click)="rename()" title="Rename..."></kendo-toolbar-button>
+        <kendo-toolbar-button [svgIcon]="saveIcon" (click)="save()" [title]="texts().saveTitle" [disabled]="!hasChanges()"></kendo-toolbar-button>
+        <kendo-toolbar-button [svgIcon]="fileTxtIcon" (click)="saveAs()" [title]="texts().saveAsTitle"></kendo-toolbar-button>
+        <kendo-toolbar-button [svgIcon]="pencilIcon" (click)="rename()" [title]="texts().renameTitle"></kendo-toolbar-button>
       </kendo-toolbar-buttongroup>
       <kendo-toolbar-separator></kendo-toolbar-separator>
     }
 
     <kendo-toolbar-buttongroup>
-      <kendo-toolbar-button [svgIcon]="undoIcon" (click)="undo()" title="Undo (Ctrl+Z)" [disabled]="!canUndo()"></kendo-toolbar-button>
-      <kendo-toolbar-button [svgIcon]="redoIcon" (click)="redo()" title="Redo (Ctrl+Shift+Z)" [disabled]="!canRedo()"></kendo-toolbar-button>
+      <kendo-toolbar-button [svgIcon]="undoIcon" (click)="undo()" [title]="texts().undoTitle" [disabled]="!canUndo()"></kendo-toolbar-button>
+      <kendo-toolbar-button [svgIcon]="redoIcon" (click)="redo()" [title]="texts().redoTitle" [disabled]="!canRedo()"></kendo-toolbar-button>
     </kendo-toolbar-buttongroup>
 
     <kendo-toolbar-separator></kendo-toolbar-separator>
@@ -22,26 +22,26 @@
               [toggleable]="true"
               [selected]="mode() === 'select'"
               (click)="setMode('select')"
-              title="Select tool (V)"></kendo-toolbar-button>
+              [title]="texts().selectToolTitle"></kendo-toolbar-button>
       <kendo-toolbar-button [svgIcon]="handIcon"
               [toggleable]="true"
               [selected]="mode() === 'pan'"
               (click)="setMode('pan')"
-              title="Pan tool (H)"></kendo-toolbar-button>
+              [title]="texts().panToolTitle"></kendo-toolbar-button>
       <kendo-toolbar-button [svgIcon]="linkIcon"
               [toggleable]="true"
               [selected]="mode() === 'connect'"
               (click)="setMode('connect')"
-              title="Connect tool (C)"></kendo-toolbar-button>
+              [title]="texts().connectToolTitle"></kendo-toolbar-button>
     </kendo-toolbar-buttongroup>
 
     <kendo-toolbar-separator></kendo-toolbar-separator>
 
     <kendo-toolbar-buttongroup>
-      <kendo-toolbar-button [svgIcon]="zoomInIcon" (click)="zoomIn()" title="Zoom in"></kendo-toolbar-button>
+      <kendo-toolbar-button [svgIcon]="zoomInIcon" (click)="zoomIn()" [title]="texts().zoomInTitle"></kendo-toolbar-button>
       <span class="zoom-level">{{ zoomPercentage() }}%</span>
-      <kendo-toolbar-button [svgIcon]="zoomOutIcon" (click)="zoomOut()" title="Zoom out"></kendo-toolbar-button>
-      <kendo-toolbar-button [svgIcon]="zoomBestFitIcon" (click)="fitToView()" title="Fit content to view"></kendo-toolbar-button>
+      <kendo-toolbar-button [svgIcon]="zoomOutIcon" (click)="zoomOut()" [title]="texts().zoomOutTitle"></kendo-toolbar-button>
+      <kendo-toolbar-button [svgIcon]="zoomBestFitIcon" (click)="fitToView()" [title]="texts().fitToViewTitle"></kendo-toolbar-button>
     </kendo-toolbar-buttongroup>
 
     <kendo-toolbar-separator></kendo-toolbar-separator>
@@ -51,22 +51,22 @@
               [toggleable]="true"
               [selected]="showGrid()"
               (selectedChange)="toggleGrid()"
-              title="Show/hide grid"></kendo-toolbar-button>
+              [title]="texts().toggleGridTitle"></kendo-toolbar-button>
       <kendo-toolbar-button text="⌖"
               [toggleable]="true"
               [selected]="snapToGrid()"
               (selectedChange)="toggleSnapToGrid()"
-              title="Snap to grid"></kendo-toolbar-button>
+              [title]="texts().snapToGridTitle"></kendo-toolbar-button>
       <kendo-toolbar-button [svgIcon]="eyeIcon"
               [toggleable]="true"
               [selected]="showElementNames()"
               (selectedChange)="toggleElementNames()"
-              title="Show element names"></kendo-toolbar-button>
+              [title]="texts().showElementNamesTitle"></kendo-toolbar-button>
     </kendo-toolbar-buttongroup>
 
     <kendo-toolbar-separator></kendo-toolbar-separator>
 
-    <kendo-toolbar-button [svgIcon]="uploadIcon" (click)="onImportSvgClick()" title="Import SVG file"></kendo-toolbar-button>
+    <kendo-toolbar-button [svgIcon]="uploadIcon" (click)="onImportSvgClick()" [title]="texts().importSvgTitle"></kendo-toolbar-button>
     <input #svgFileInput
            type="file"
            accept=".svg,image/svg+xml"
@@ -76,15 +76,15 @@
     <kendo-toolbar-spacer></kendo-toolbar-spacer>
 
     <kendo-toolbar-buttongroup>
-      <kendo-toolbar-button [svgIcon]="groupIcon" (click)="groupSelected()" title="Group (Ctrl+G)"
+      <kendo-toolbar-button [svgIcon]="groupIcon" (click)="groupSelected()" [title]="texts().groupTitle"
               [disabled]="!canGroup()"></kendo-toolbar-button>
-      <kendo-toolbar-button [svgIcon]="ungroupIcon" (click)="ungroupSelected()" title="Ungroup (Ctrl+Shift+G)"
+      <kendo-toolbar-button [svgIcon]="ungroupIcon" (click)="ungroupSelected()" [title]="texts().ungroupTitle"
               [disabled]="!canUngroup()"></kendo-toolbar-button>
     </kendo-toolbar-buttongroup>
 
     <kendo-toolbar-separator></kendo-toolbar-separator>
 
-    <kendo-toolbar-button [svgIcon]="trashIcon" (click)="deleteSelected()" title="Delete selected"
+    <kendo-toolbar-button [svgIcon]="trashIcon" (click)="deleteSelected()" [title]="texts().deleteSelectedTitle"
             [disabled]="!hasSelection()"></kendo-toolbar-button>
 
     <kendo-toolbar-separator></kendo-toolbar-separator>
@@ -94,7 +94,7 @@
       <kendo-toolbar-dropdownbutton
         [svgIcon]="eyeIcon"
         [data]="viewMenuItems()"
-        title="View panels"
+        [title]="texts().viewPanelsTitle"
         (itemClick)="onViewMenuItemClick($event)">
       </kendo-toolbar-dropdownbutton>
     } @else {
@@ -104,12 +104,12 @@
                 [toggleable]="true"
                 [selected]="showLeftPanel()"
                 (selectedChange)="toggleLeftPanel()"
-                title="Toggle element palette (Alt+1)"></kendo-toolbar-button>
+                [title]="texts().toggleElementPaletteTitle"></kendo-toolbar-button>
         <kendo-toolbar-button [svgIcon]="gearsIcon"
                 [toggleable]="true"
                 [selected]="showRightPanel()"
                 (selectedChange)="toggleRightPanel()"
-                title="Toggle property inspector (Alt+2)"></kendo-toolbar-button>
+                [title]="texts().togglePropertyInspectorTitle"></kendo-toolbar-button>
       </kendo-toolbar-buttongroup>
     }
   </kendo-toolbar>
@@ -133,7 +133,7 @@
       <!-- Resize handle for dockview panels -->
       <div class="dockview-resize-handle"
            (mousedown)="onDockviewResizeStart($event)"
-           title="Drag to resize panels">
+           [title]="texts().resizePanelsTitle">
       </div>
     }
 
@@ -146,15 +146,15 @@
               <button class="sidebar-tab"
                       [class.active]="activeSidebarTab() === 'elements'"
                       (click)="setActiveSidebarTab('elements')">
-                {{ editorMode === 'symbol' ? 'Primitives' : 'Elements' }}
+                {{ editorMode === 'symbol' ? texts().tabPrimitives : texts().tabElements }}
               </button>
               <button class="sidebar-tab"
                       [class.active]="activeSidebarTab() === 'symbols'"
                       (click)="setActiveSidebarTab('symbols')">
-                Symbols
+                {{ texts().tabSymbols }}
               </button>
             </div>
-            <button class="sidebar-close" (click)="toggleLeftPanel()" title="Close panel">×</button>
+            <button class="sidebar-close" (click)="toggleLeftPanel()" [title]="texts().closePanelTitle">×</button>
           </div>
           <div class="sidebar-content">
             @if (activeSidebarTab() === 'elements') {
@@ -171,7 +171,7 @@
           </div>
         </div>
       } @else {
-        <div class="sidebar-collapsed left" (click)="toggleLeftPanel()" title="Show element palette">
+        <div class="sidebar-collapsed left" (click)="toggleLeftPanel()" [title]="texts().showElementPaletteTitle">
           <span class="collapsed-icon">☰</span>
         </div>
       }
@@ -468,7 +468,7 @@
                         text-anchor="middle"
                         dominant-baseline="middle"
                         font-size="10"
-                        fill="#999">Image</text>
+                        fill="#999">{{ texts().imagePlaceholder }}</text>
                 }
               }
               @case ('group') {
@@ -741,7 +741,7 @@
                             text-anchor="middle"
                             dominant-baseline="middle"
                             font-size="10"
-                            fill="#999">Image</text>
+                            fill="#999">{{ texts().imagePlaceholder }}</text>
                     }
                   }
                 }
@@ -876,8 +876,8 @@
       @if (showRightPanel()) {
         <div class="designer-inspector-container">
           <div class="inspector-header">
-            <span class="inspector-title">Properties</span>
-            <button class="sidebar-close" (click)="toggleRightPanel()" title="Close panel">×</button>
+            <span class="inspector-title">{{ texts().propertiesTitle }}</span>
+            <button class="sidebar-close" (click)="toggleRightPanel()" [title]="texts().closePanelTitle">×</button>
           </div>
           <mm-property-inspector
             class="designer-inspector"
@@ -891,7 +891,7 @@
           </mm-property-inspector>
         </div>
       } @else {
-        <div class="sidebar-collapsed right" (click)="toggleRightPanel()" title="Show properties">
+        <div class="sidebar-collapsed right" (click)="toggleRightPanel()" [title]="texts().showPropertiesTitle">
           <span class="collapsed-icon">⚙</span>
         </div>
       }
@@ -911,7 +911,7 @@
   <!-- Path Editor Dialog -->
   @if (pathEditorVisible()) {
     <kendo-dialog
-      title="Edit Path"
+      [title]="texts().editPathDialogTitle"
       [width]="500"
       [height]="500"
       (close)="closePathEditor()">
@@ -922,7 +922,7 @@
         (pathChange)="onPathEditorChange($event)">
       </mm-path-editor>
       <kendo-dialog-actions>
-        <button kendoButton (click)="closePathEditor()">Done</button>
+        <button kendoButton (click)="closePathEditor()">{{ texts().done }}</button>
       </kendo-dialog-actions>
     </kendo-dialog>
   }
@@ -941,17 +941,17 @@
 
   <!-- Status bar -->
   <div class="designer-statusbar">
-    <span class="diagram-name" title="Diagram name">{{ diagram().name }}</span>
+    <span class="diagram-name" [title]="texts().diagramNameTitle">{{ diagram().name }}</span>
     <span class="statusbar-divider">|</span>
-    <span>Primitives: {{ (diagram().primitives ?? []).length }}</span>
-    <span>Symbols: {{ (diagram().symbolInstances ?? []).length }}</span>
+    <span>{{ formatText(texts().statusPrimitives, { count: (diagram().primitives ?? []).length }) }}</span>
+    <span>{{ formatText(texts().statusSymbols, { count: (diagram().symbolInstances ?? []).length }) }}</span>
     @if (editorMode === 'diagram') {
-      <span>Elements: {{ diagram().elements.length }}</span>
-      <span>Connections: {{ diagram().connections.length }}</span>
+      <span>{{ formatText(texts().statusElements, { count: diagram().elements.length }) }}</span>
+      <span>{{ formatText(texts().statusConnections, { count: diagram().connections.length }) }}</span>
     }
-    <span>Selected: {{ selection().elements.size + selection().connections.size }}</span>
+    <span>{{ formatText(texts().statusSelected, { count: selection().elements.size + selection().connections.size }) }}</span>
     @if (hasChanges()) {
-      <span class="unsaved-indicator">* Unsaved</span>
+      <span class="unsaved-indicator">{{ texts().unsaved }}</span>
     }
   </div>
 </div>

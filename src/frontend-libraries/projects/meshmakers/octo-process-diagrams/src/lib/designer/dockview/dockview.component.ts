@@ -146,7 +146,7 @@ export class DockviewComponent implements OnInit, OnDestroy, OnChanges {
 
   private initializeDockview(): void {
     if (!this.components) {
-      throw new Error('DockviewComponent: components input is required');
+      throw new Error('DockviewComponent: components input is required'); // i18n-raw-ok: developer-facing
     }
 
     const options: DockviewComponentOptions = {

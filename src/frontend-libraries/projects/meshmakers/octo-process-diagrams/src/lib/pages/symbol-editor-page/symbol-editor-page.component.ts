@@ -11,6 +11,22 @@ import { SymbolLibraryService } from '../../services/symbol-library.service';
 import { SymbolLibrary, SymbolDefinition } from '../../primitives/models/symbol.model';
 import { SymbolEditorComponent } from '../../admin/symbol-editor.component';
 import { SymbolSettings } from '../../designer';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const SYMBOL_EDITOR_PAGE_I18N_AREA = 'SYMBOL_EDITOR_PAGE';
+
+/** English defaults of the symbol editor page texts (mirrored in i18n/en.json). */
+export const DEFAULT_SYMBOL_EDITOR_PAGE_MESSAGES = {
+  loading: 'Loading symbol editor...',
+  back: 'Back',
+  saving: 'Saving...',
+  save: 'Save',
+  symbolNotFound: 'Symbol not found',
+  goBack: 'Go Back',
+  loadFailed: 'Failed to load symbol',
+  saved: 'Symbol saved successfully',
+  saveFailed: 'Failed to save symbol'
+};
 
 /**
  * Symbol Editor Page Component.
@@ -45,6 +61,9 @@ export class SymbolEditorPageComponent implements OnInit, HasUnsavedChanges {
   private readonly breadCrumbService = inject(BreadCrumbService);
   private readonly notificationService = inject(NotificationService);
   private readonly symbolLibraryService = inject(SymbolLibraryService);
+
+  /** Texts in the host language (live: read in the template and at the moment a message is shown). */
+  protected readonly texts = injectProcessDiagramTexts(SYMBOL_EDITOR_PAGE_I18N_AREA, DEFAULT_SYMBOL_EDITOR_PAGE_MESSAGES);
 
   @ViewChild(SymbolEditorComponent) private symbolEditor?: SymbolEditorComponent;
 
@@ -118,7 +137,7 @@ export class SymbolEditorPageComponent implements OnInit, HasUnsavedChanges {
     } catch (error) {
       console.error('Error loading symbol:', error);
       this.notificationService.show({
-        content: 'Failed to load symbol',
+        content: this.texts().loadFailed,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -234,7 +253,7 @@ export class SymbolEditorPageComponent implements OnInit, HasUnsavedChanges {
       this.symbolEditor?.clearChanges();
 
       this.notificationService.show({
-        content: 'Symbol saved successfully',
+        content: this.texts().saved,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -243,7 +262,7 @@ export class SymbolEditorPageComponent implements OnInit, HasUnsavedChanges {
     } catch (error) {
       console.error('Error saving symbol:', error);
       this.notificationService.show({
-        content: 'Failed to save symbol',
+        content: this.texts().saveFailed,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },

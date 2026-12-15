@@ -1,4 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../i18n/de.json';
 import { PathEditorComponent } from './path-editor.component';
 import { PathEditorService } from './services/path-editor.service';
 
@@ -446,5 +449,38 @@ describe('PathEditorComponent', () => {
 
       expect(pathService.segments().length).toBe(0);
     });
+  });
+});
+
+/** The path editor texts follow the host language without a reload (AB#6082). */
+describe('PathEditorComponent — language', () => {
+  it('switches the toolbar titles, label and segment count from English to German', () => {
+    const language = signal('en');
+    TestBed.configureTestingModule({
+      imports: [PathEditorComponent],
+      providers: [
+        PathEditorService,
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ],
+    });
+    const fixture = TestBed.createComponent(PathEditorComponent);
+    fixture.componentRef.setInput('pathData', 'M 0 0 L 100 100');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const label = () => host.querySelector('.text-editor label')?.textContent?.trim();
+    const deleteTitle = () => host.querySelector('.toolbar-btn')?.getAttribute('title');
+    const count = () => host.querySelector('.segment-count')?.textContent?.trim();
+    expect(label()).toBe('Path Data (d):');
+    expect(deleteTitle()).toBe('Delete segment');
+    expect(count()).toBe('2 segments');
+
+    language.set('de');
+    fixture.detectChanges();
+
+    expect(label()).toBe('Pfaddaten (d):');
+    expect(deleteTitle()).toBe('Segment löschen');
+    expect(count()).toBe('2 Segmente');
   });
 });

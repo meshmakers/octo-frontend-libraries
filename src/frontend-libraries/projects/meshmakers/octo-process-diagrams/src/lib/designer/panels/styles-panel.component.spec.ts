@@ -7,6 +7,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { StylesPanelComponent } from './styles-panel.component';
 import { StyleClass, createStyleClass } from '../../primitives';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 
 describe('StylesPanelComponent', () => {
   let component: StylesPanelComponent;
@@ -457,5 +459,35 @@ describe('StylesPanelComponent', () => {
       // Should not throw
       expect(() => component.onDragStart(mockEvent, testStyle)).not.toThrow();
     });
+  });
+});
+
+/** The styles panel texts follow the host language (AB#6082). */
+describe('StylesPanelComponent — language', () => {
+  const language = signal('en');
+
+  beforeEach(async () => {
+    language.set('en');
+    await TestBed.configureTestingModule({
+      imports: [StylesPanelComponent],
+      providers: [
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ]
+    }).compileComponents();
+  });
+
+  it('switches the toolbar and empty state from English to German', () => {
+    const fixture = TestBed.createComponent(StylesPanelComponent);
+    fixture.detectChanges();
+    const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text()).toContain('+ Add Style');
+    expect(text()).toContain('No styles defined');
+
+    language.set('de');
+    fixture.detectChanges();
+
+    expect(text()).toContain('+ Stil hinzufügen');
+    expect(text()).toContain('Keine Stile definiert');
   });
 });

@@ -154,7 +154,7 @@ export class SymbolLibraryService {
 
     const item = found as SymbolLibraryItem | null;
     if (!item) {
-      throw new Error(`Symbol library not found: ${rtId}`);
+      throw new Error(`Symbol library not found: ${rtId}`); // i18n-raw-ok: developer-facing
     }
 
     // Parse symbols from children
@@ -199,7 +199,7 @@ export class SymbolLibraryService {
 
     const created = result.data?.runtime?.systemUISymbolLibrarys?.create?.[0];
     if (!created) {
-      throw new Error('Failed to create symbol library');
+      throw new Error('Failed to create symbol library'); // i18n-raw-ok: developer-facing
     }
 
     const newLibrary: SymbolLibrary = {
@@ -217,7 +217,7 @@ export class SymbolLibraryService {
    */
   async updateLibrary(library: SymbolLibrary): Promise<SymbolLibrary> {
     if (!library.id) {
-      throw new Error('Cannot update library without id');
+      throw new Error('Cannot update library without id'); // i18n-raw-ok: developer-facing
     }
 
     const input = {
@@ -238,7 +238,7 @@ export class SymbolLibraryService {
 
     const updated = result.data?.runtime?.systemUISymbolLibrarys?.update?.[0];
     if (!updated) {
-      throw new Error('Failed to update symbol library');
+      throw new Error('Failed to update symbol library'); // i18n-raw-ok: developer-facing
     }
 
     this.libraryCache.set(library.id, library);
@@ -267,7 +267,7 @@ export class SymbolLibraryService {
 
     const item = result.data?.runtime?.systemUISymbolDefinition?.items?.[0];
     if (!item) {
-      throw new Error(`Symbol definition not found: ${rtId}`);
+      throw new Error(`Symbol definition not found: ${rtId}`); // i18n-raw-ok: developer-facing
     }
 
     const symbol = this.parseSymbolDefinition(item);
@@ -290,7 +290,7 @@ export class SymbolLibraryService {
 
     const created = result.data?.runtime?.systemUISymbolDefinitions?.create?.[0];
     if (!created) {
-      throw new Error('Failed to create symbol definition');
+      throw new Error('Failed to create symbol definition'); // i18n-raw-ok: developer-facing
     }
 
     const newSymbol: SymbolDefinition = {
@@ -315,7 +315,7 @@ export class SymbolLibraryService {
    */
   async updateSymbol(symbol: SymbolDefinition): Promise<SymbolDefinition> {
     if (!symbol.rtId) {
-      throw new Error('Cannot update symbol without rtId');
+      throw new Error('Cannot update symbol without rtId'); // i18n-raw-ok: developer-facing
     }
 
     // Don't pass libraryRtId for updates - parent association already exists
@@ -330,7 +330,7 @@ export class SymbolLibraryService {
 
     const updated = result.data?.runtime?.systemUISymbolDefinitions?.update?.[0];
     if (!updated) {
-      throw new Error('Failed to update symbol definition');
+      throw new Error('Failed to update symbol definition'); // i18n-raw-ok: developer-facing
     }
 
     this.symbolCache.set(symbol.rtId, symbol);
@@ -354,7 +354,7 @@ export class SymbolLibraryService {
    */
   async deleteSymbol(symbol: SymbolDefinition): Promise<boolean> {
     if (!symbol.rtId) {
-      throw new Error('Cannot delete symbol without rtId');
+      throw new Error('Cannot delete symbol without rtId'); // i18n-raw-ok: developer-facing
     }
 
     const result = await firstValueFrom(this.deleteSymbolDefinitionGQL.mutate({

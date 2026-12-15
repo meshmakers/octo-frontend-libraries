@@ -237,6 +237,85 @@ export function isAnimationDefinition(obj: unknown): obj is AnimationDefinition 
 }
 
 // ============================================================================
+// Animation Preset Texts
+// ============================================================================
+
+/** Translation area of the animation preset names, descriptions and group names. */
+export const ANIMATION_PRESETS_I18N_AREA = 'ANIMATION_PRESETS';
+
+/**
+ * English defaults of the animation preset texts (mirrored in i18n/en.json), keyed by preset id
+ * (`<presetId in camelCase>Name` / `...Description`, see {@link animationPresetTextMember}) and preset group
+ * (`group<Group>`, see {@link animationPresetGroupMember}). The editor resolves them at render time;
+ * {@link ANIMATION_PRESETS} keeps its English data, and a preset name a user stored in a diagram stays as stored.
+ */
+export const DEFAULT_ANIMATION_PRESETS_MESSAGES = {
+  spinName: 'Spin (Clockwise)',
+  spinDescription: 'Continuous 360° rotation clockwise',
+  spinFastName: 'Spin Fast',
+  spinFastDescription: 'Fast 360° rotation (1s)',
+  spinReverseName: 'Spin (Counter-clockwise)',
+  spinReverseDescription: 'Continuous 360° rotation counter-clockwise',
+  pulseName: 'Pulse',
+  pulseDescription: 'Smooth opacity pulsing (fade in/out)',
+  blinkName: 'Blink',
+  blinkDescription: 'Fast on/off blinking',
+  blinkSlowName: 'Blink Slow',
+  blinkSlowDescription: 'Slow on/off blinking',
+  fadeInName: 'Fade In',
+  fadeInDescription: 'Fade from transparent to visible (once)',
+  fadeOutName: 'Fade Out',
+  fadeOutDescription: 'Fade from visible to transparent (once)',
+  growShrinkName: 'Grow & Shrink',
+  growShrinkDescription: 'Scale up and down continuously',
+  heartbeatName: 'Heartbeat',
+  heartbeatDescription: 'Double-pulse like a heartbeat',
+  shakeName: 'Shake',
+  shakeDescription: 'Horizontal shaking motion',
+  bounceName: 'Bounce',
+  bounceDescription: 'Vertical bouncing motion',
+  flowName: 'Flow',
+  flowDescription: 'Animated dash pattern (flowing effect)',
+  flowReverseName: 'Flow Reverse',
+  flowReverseDescription: 'Animated dash pattern (reverse direction)',
+  flowSlowName: 'Flow Slow',
+  flowSlowDescription: 'Slow flowing effect',
+  motionCircleName: 'Circular Motion',
+  motionCircleDescription: 'Move in a circle',
+  motionHorizontalName: 'Horizontal Slide',
+  motionHorizontalDescription: 'Move left to right',
+  motionVerticalName: 'Vertical Slide',
+  motionVerticalDescription: 'Move top to bottom',
+  motionWaveName: 'Wave Motion',
+  motionWaveDescription: 'Sinusoidal wave movement',
+  motionZigzagName: 'Zig-Zag',
+  motionZigzagDescription: 'Back and forth diagonal motion',
+  particlesFlowName: 'Particle Flow',
+  particlesFlowDescription: 'Circles flowing along the path',
+  particlesFlowFastName: 'Particle Flow (Fast)',
+  particlesFlowFastDescription: 'Fast flowing circles',
+  particlesFlowDenseName: 'Particle Flow (Dense)',
+  particlesFlowDenseDescription: 'More particles, smaller size',
+  groupRotation: 'Rotation',
+  groupOpacity: 'Opacity',
+  groupScale: 'Scale',
+  groupMovement: 'Movement',
+  groupFlow: 'Flow',
+  groupMotion: 'Motion',
+  groupParticles: 'Particles',
+};
+
+/** Member of {@link DEFAULT_ANIMATION_PRESETS_MESSAGES} for a preset id, e.g. `spin-fast` -> `spinFastName`. */
+export function animationPresetTextMember(presetKey: string, part: 'Name' | 'Description'): string {
+  return presetKey.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()) + part;
+}
+
+/** Member of {@link DEFAULT_ANIMATION_PRESETS_MESSAGES} for a preset group name, e.g. `Rotation` -> `groupRotation`. */
+export function animationPresetGroupMember(groupName: string): string {
+  return `group${groupName}`;
+}
+
+// ============================================================================
 // Animation Presets
 // ============================================================================
 
@@ -247,7 +326,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   // Rotation presets
   'spin': {
     name: 'Spin (Clockwise)',
-    description: 'Continuous 360° rotation clockwise',
+    description: 'Continuous 360° rotation clockwise',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateTransform',
       transformType: 'rotate',
@@ -259,7 +338,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'spin-fast': {
     name: 'Spin Fast',
-    description: 'Fast 360° rotation (1s)',
+    description: 'Fast 360° rotation (1s)',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateTransform',
       transformType: 'rotate',
@@ -271,7 +350,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'spin-reverse': {
     name: 'Spin (Counter-clockwise)',
-    description: 'Continuous 360° rotation counter-clockwise',
+    description: 'Continuous 360° rotation counter-clockwise',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateTransform',
       transformType: 'rotate',
@@ -285,7 +364,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   // Opacity presets
   'pulse': {
     name: 'Pulse',
-    description: 'Smooth opacity pulsing (fade in/out)',
+    description: 'Smooth opacity pulsing (fade in/out)',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'opacity',
@@ -296,7 +375,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'blink': {
     name: 'Blink',
-    description: 'Fast on/off blinking',
+    description: 'Fast on/off blinking',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'opacity',
@@ -308,7 +387,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'blink-slow': {
     name: 'Blink Slow',
-    description: 'Slow on/off blinking',
+    description: 'Slow on/off blinking',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'opacity',
@@ -320,7 +399,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'fade-in': {
     name: 'Fade In',
-    description: 'Fade from transparent to visible (once)',
+    description: 'Fade from transparent to visible (once)',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'opacity',
@@ -332,7 +411,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'fade-out': {
     name: 'Fade Out',
-    description: 'Fade from visible to transparent (once)',
+    description: 'Fade from visible to transparent (once)',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'opacity',
@@ -346,7 +425,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   // Scale presets
   'grow-shrink': {
     name: 'Grow & Shrink',
-    description: 'Scale up and down continuously',
+    description: 'Scale up and down continuously',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateTransform',
       transformType: 'scale',
@@ -357,7 +436,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'heartbeat': {
     name: 'Heartbeat',
-    description: 'Double-pulse like a heartbeat',
+    description: 'Double-pulse like a heartbeat',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateTransform',
       transformType: 'scale',
@@ -371,7 +450,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   // Movement presets
   'shake': {
     name: 'Shake',
-    description: 'Horizontal shaking motion',
+    description: 'Horizontal shaking motion',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateTransform',
       transformType: 'translate',
@@ -382,7 +461,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'bounce': {
     name: 'Bounce',
-    description: 'Vertical bouncing motion',
+    description: 'Vertical bouncing motion',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateTransform',
       transformType: 'translate',
@@ -397,7 +476,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   // Flow presets (for pipes/lines)
   'flow': {
     name: 'Flow',
-    description: 'Animated dash pattern (flowing effect)',
+    description: 'Animated dash pattern (flowing effect)',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'stroke-dashoffset',
@@ -409,7 +488,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'flow-reverse': {
     name: 'Flow Reverse',
-    description: 'Animated dash pattern (reverse direction)',
+    description: 'Animated dash pattern (reverse direction)',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'stroke-dashoffset',
@@ -421,7 +500,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'flow-slow': {
     name: 'Flow Slow',
-    description: 'Slow flowing effect',
+    description: 'Slow flowing effect',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animate',
       attributeName: 'stroke-dashoffset',
@@ -435,7 +514,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   // Motion path presets (animateMotion)
   'motion-circle': {
     name: 'Circular Motion',
-    description: 'Move in a circle',
+    description: 'Move in a circle',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateMotion',
       path: 'M 0,0 A 25,25 0 1,1 0,0.1 A 25,25 0 1,1 0,0',
@@ -446,7 +525,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'motion-horizontal': {
     name: 'Horizontal Slide',
-    description: 'Move left to right',
+    description: 'Move left to right',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateMotion',
       path: 'M 0,0 L 100,0',
@@ -456,7 +535,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'motion-vertical': {
     name: 'Vertical Slide',
-    description: 'Move top to bottom',
+    description: 'Move top to bottom',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateMotion',
       path: 'M 0,0 L 0,100',
@@ -466,7 +545,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'motion-wave': {
     name: 'Wave Motion',
-    description: 'Sinusoidal wave movement',
+    description: 'Sinusoidal wave movement',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateMotion',
       path: 'M 0,0 Q 25,-20 50,0 T 100,0',
@@ -476,7 +555,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'motion-zigzag': {
     name: 'Zig-Zag',
-    description: 'Back and forth diagonal motion',
+    description: 'Back and forth diagonal motion',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'animateMotion',
       path: 'M 0,0 L 30,20 L 60,0 L 90,20 L 120,0',
@@ -488,7 +567,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   // Flow particles presets (for paths/lines/polylines)
   'particles-flow': {
     name: 'Particle Flow',
-    description: 'Circles flowing along the path',
+    description: 'Circles flowing along the path',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'flowParticles',
       particleCount: 5,
@@ -499,7 +578,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'particles-flow-fast': {
     name: 'Particle Flow (Fast)',
-    description: 'Fast flowing circles',
+    description: 'Fast flowing circles',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'flowParticles',
       particleCount: 5,
@@ -510,7 +589,7 @@ export const ANIMATION_PRESETS: Record<string, { name: string; animation: SVGAni
   },
   'particles-flow-dense': {
     name: 'Particle Flow (Dense)',
-    description: 'More particles, smaller size',
+    description: 'More particles, smaller size',  // i18n-raw-ok: English default, resolved via ANIMATION_PRESETS texts
     animation: {
       type: 'flowParticles',
       particleCount: 10,

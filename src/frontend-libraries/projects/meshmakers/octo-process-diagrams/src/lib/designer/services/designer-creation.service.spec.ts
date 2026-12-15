@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { DesignerCreationService } from './designer-creation.service';
 import { PrimitiveType, PrimitiveTypeValue } from '../../primitives';
 import { ProcessElementType, Position } from '../../process-widget.models';
+import { signal } from '@angular/core';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 
 describe('DesignerCreationService', () => {
   let service: DesignerCreationService;
@@ -652,5 +655,34 @@ describe('DesignerCreationService', () => {
 
       expect(diagram.name).toBe('');
     });
+  });
+});
+
+/** The default text of a new label element is a seed, translated once at creation time (AB#6082). */
+describe('DesignerCreationService — language', () => {
+  const language = signal('en');
+
+  beforeEach(() => {
+    language.set('en');
+    TestBed.configureTestingModule({
+      providers: [
+        DesignerCreationService,
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ]
+    });
+  });
+
+  it('creates a label with the default text of the current language and keeps it after a switch', () => {
+    const service = TestBed.inject(DesignerCreationService);
+    const english = service.createDefaultElement('label', { x: 0, y: 0 });
+    expect(english.config).toEqual({ text: 'Label' });
+
+    language.set('de');
+
+    expect(service.createDefaultElement('label', { x: 0, y: 0 }).config).toEqual({ text: 'Beschriftung' });
+    expect(service.getPrimitiveTypeLabel(PrimitiveType.Rectangle)).toBe('Rechteck');
+    // A created element keeps the text it was created with (user content from then on)
+    expect(english.config).toEqual({ text: 'Label' });
   });
 });

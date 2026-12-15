@@ -24,6 +24,22 @@ import {
   PathEditorService,
   PathNode
 } from './services/path-editor.service';
+import { injectProcessDiagramTexts, processDiagramCountText } from '../texts/process-diagram-texts';
+
+export const PATH_EDITOR_I18N_AREA = 'PATH_EDITOR';
+
+/** English defaults of the path editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_PATH_EDITOR_MESSAGES = {
+  deleteSegment: 'Delete segment',
+  convertToLine: 'Convert to line',
+  convertToCubic: 'Convert to cubic bezier',
+  convertToQuadratic: 'Convert to quadratic bezier',
+  pathData: 'Path Data (d):',
+  modified: 'Modified',
+  saved: 'Saved',
+  segmentCountOne: '{count} segment',
+  segmentCountOther: '{count} segments',
+};
 
 @Component({
   selector: 'mm-path-editor',
@@ -93,8 +109,8 @@ import {
             class="toolbar-btn"
             [disabled]="!pathService.selectedNode()"
             (click)="deleteSelectedNode()"
-            title="Delete segment"
-            aria-label="Delete segment">
+            [title]="texts().deleteSegment"
+            [attr.aria-label]="texts().deleteSegment">
             <svg viewBox="0 0 24 24" width="16" height="16">
               <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/>
             </svg>
@@ -104,21 +120,21 @@ import {
             class="toolbar-btn"
             [disabled]="!canConvertToLine()"
             (click)="convertToLine()"
-            title="Convert to line">
+            [title]="texts().convertToLine">
             L
           </button>
           <button
             class="toolbar-btn"
             [disabled]="!canConvertToCubic()"
             (click)="convertToCubic()"
-            title="Convert to cubic bezier">
+            [title]="texts().convertToCubic">
             C
           </button>
           <button
             class="toolbar-btn"
             [disabled]="!canConvertToQuadratic()"
             (click)="convertToQuadratic()"
-            title="Convert to quadratic bezier">
+            [title]="texts().convertToQuadratic">
             Q
           </button>
         </div>
@@ -126,7 +142,7 @@ import {
 
       <!-- Text Editor -->
       <div class="text-editor">
-        <label>Path Data (d):</label>
+        <label>{{ texts().pathData }}</label>
         <textarea
           [ngModel]="textEditorValue()"
           (ngModelChange)="onTextChange($event)"
@@ -136,13 +152,13 @@ import {
         <div class="text-editor-footer">
           <span class="status" [class.dirty]="pathService.isDirty()">
             @if (pathService.isDirty()) {
-              Modified
+              {{ texts().modified }}
             } @else {
-              Saved
+              {{ texts().saved }}
             }
           </span>
           <span class="segment-count">
-            {{ pathService.segments().length }} segments
+            {{ segmentCountText() }}
           </span>
         </div>
       </div>
@@ -442,6 +458,12 @@ export class PathEditorComponent implements OnDestroy {
   });
 
   readonly pathService = inject(PathEditorService);
+
+  protected readonly texts = injectProcessDiagramTexts(PATH_EDITOR_I18N_AREA, DEFAULT_PATH_EDITOR_MESSAGES);
+
+  /** "<n> segments" in the host language. */
+  protected readonly segmentCountText = computed(() =>
+    processDiagramCountText(this.texts(), 'segmentCount', this.pathService.segments().length));
 
   /** Flag to prevent circular updates */
   private _isUpdating = false;

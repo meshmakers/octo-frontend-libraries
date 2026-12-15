@@ -1,6 +1,8 @@
 import type { MockedObject } from 'vitest';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { WritableSignal, ChangeDetectionStrategy } from '@angular/core';
+import { WritableSignal, ChangeDetectionStrategy, signal } from '@angular/core';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 import { SymbolEditorPageComponent } from './symbol-editor-page.component';
 import { SymbolLibraryService } from '../../services/symbol-library.service';
 import { BreadCrumbService } from '@meshmakers/shared-services';
@@ -340,5 +342,36 @@ describe('SymbolEditorPageComponent', () => {
       (component as unknown as SymbolEditorPageTestAccess).onSymbolSettingsChange({ key: 'gridSize', value: 20 });
       expect((component as unknown as SymbolEditorPageTestAccess)._currentSymbol!.gridSize).toBe(20);
     });
+  });
+});
+
+/** The symbol editor page texts follow the host language without a reload (AB#6082). */
+describe('SymbolEditorPageComponent — language', () => {
+  it('switches the loading text from English to German', () => {
+    const language = signal('en');
+    TestBed.configureTestingModule({
+      imports: [SymbolEditorPageComponent],
+      providers: [
+        { provide: SymbolLibraryService, useValue: {} },
+        { provide: BreadCrumbService, useValue: {} },
+        { provide: NotificationService, useValue: { show: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        // No route ids: the page stays in its loading state and loads nothing.
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => null } } } },
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ],
+    });
+    const fixture = TestBed.createComponent(SymbolEditorPageComponent);
+    fixture.detectChanges();
+    const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text()).toContain('Loading symbol editor...');
+
+    language.set('de');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Symbol-Editor wird geladen...');
+    expect(text()).not.toContain('Loading symbol editor...');
   });
 });

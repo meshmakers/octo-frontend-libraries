@@ -42,6 +42,85 @@ import {
   textValueDecimals
 } from '../services/text-value-formatter';
 import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
+import { formatProcessDiagramText, injectProcessDiagramTexts, processDiagramTextParts } from '../texts/process-diagram-texts';
+
+export const BINDING_EDITOR_I18N_AREA = 'BINDING_EDITOR';
+
+/** English defaults of the binding editor dialog texts (mirrored in i18n/en.json). */
+export const DEFAULT_BINDING_EDITOR_MESSAGES = {
+  dialogTitle: 'Bindings for: {name}',
+  bindings: 'Bindings',
+  addBinding: 'Add Binding',
+  emptyTitle: 'No bindings defined for this property.',
+  emptyHint: 'Add bindings to connect this property to element transforms or styles.',
+  collapseBinding: 'Collapse binding',
+  expandBinding: 'Expand binding',
+  collapseBindingOf: 'Collapse binding {name}',
+  expandBindingOf: 'Expand binding {name}',
+  deleteBinding: 'Delete binding',
+  deleteBindingOf: 'Delete binding {name}',
+  target: 'Target',
+  primitives: 'Primitives',
+  symbolInstances: 'Symbol Instances',
+  effect: 'Effect',
+  targetProperty: 'Target Property',
+  selectProperty: 'Select property...',
+  animation: 'Animation',
+  selectAnimation: 'Select animation...',
+  anchor: 'Anchor',
+  unit: 'Unit',
+  decimals: 'Decimals',
+  noValueShows: 'No value shows',
+  numberFormatHint: 'Number format follows the board language (host language, fallback de-AT).',
+  absValueHint: 'Use {code} to show a flow without its sign; the arrow direction carries the sign.',
+  expression: 'Expression',
+  expressionHint: 'Use {code} as input. Math: +, -, *, /. Functions: lerp, lerpColor, clamp',
+  preview: 'Preview',
+  input: 'Input:',
+  output: 'Output:',
+  noValue: 'no value',
+  previewError: 'Error: {error}',
+  primitiveFallback: 'Primitive {id}',
+  symbolFallback: 'Symbol {id}',
+  cancel: 'Cancel',
+  save: 'Save',
+  groupDimension: 'Dimension',
+  groupTransform: 'Transform',
+  groupStyle: 'Style',
+  groupText: 'Text',
+  groupOther: 'Other',
+  groupAnimation: 'Animation',
+  effectWidth: 'Width (px)',
+  effectHeight: 'Height (px)',
+  effectRotation: 'Rotation',
+  effectOffsetX: 'Offset X',
+  effectOffsetY: 'Offset Y',
+  effectScale: 'Scale (incl. border)',
+  effectScaleX: 'Scale X (incl. border)',
+  effectScaleY: 'Scale Y (incl. border)',
+  effectFillColor: 'Fill Color',
+  effectFillOpacity: 'Fill Opacity',
+  effectStrokeColor: 'Stroke Color',
+  effectStrokeOpacity: 'Stroke Opacity',
+  effectOpacity: 'Opacity',
+  effectTextValue: 'Text value',
+  effectVisibility: 'Visibility',
+  effectFillLevel: 'Fill Level',
+  effectPassToChild: 'Pass to Child Property',
+  effectAnimationEnabled: 'Enable/disable animation',
+  anchorTopLeft: 'Top left',
+  anchorTop: 'Top center',
+  anchorTopRight: 'Top right',
+  anchorLeft: 'Middle left',
+  anchorCenter: 'Center',
+  anchorRight: 'Middle right',
+  anchorBottomLeft: 'Bottom left',
+  anchorBottom: 'Bottom center',
+  anchorBottomRight: 'Bottom right',
+};
+
+/** Expression example shown as placeholder (expression syntax, not a UI text). */
+const EXPRESSION_PLACEHOLDER = 'value * 3.6'; // i18n-raw-ok: expression syntax example
 
 /**
  * Target element option for the dropdown
@@ -53,6 +132,15 @@ interface TargetOption {
 }
 
 /**
+ * Effect group of the effect dropdown; `id` is stable, `name` is the display text in the host language.
+ */
+interface EffectGroup {
+  id: string;
+  name: string;
+  effects: { value: BindingEffectType; label: string }[];
+}
+
+/**
  * Binding Editor Dialog Component
  */
 @Component({
@@ -61,23 +149,23 @@ interface TargetOption {
   imports: [MmDialogActionsDirective, CommonModule, FormsModule, ButtonsModule, InputsModule, DropDownsModule, DialogsModule],
   template: `
     @if (visible()) {
-      <kendo-dialog title="Bindings for: {{ currentProperty()?.name }}"
+      <kendo-dialog [title]="dialogTitle()"
                     [width]="550"
                     [height]="500"
                     (close)="close()">
         <div class="binding-editor-content">
           <div class="bindings-list">
             <div class="list-header">
-              <span>Bindings</span>
+              <span>{{ texts().bindings }}</span>
               <button kendoButton [svgIcon]="plusIcon" look="flat" size="small" (click)="addBinding()">
-                Add Binding
+                {{ texts().addBinding }}
               </button>
             </div>
 
             @if (bindings().length === 0) {
               <div class="empty-state">
-                <p>No bindings defined for this property.</p>
-                <p class="hint">Add bindings to connect this property to element transforms or styles.</p>
+                <p>{{ texts().emptyTitle }}</p>
+                <p class="hint">{{ texts().emptyHint }}</p>
               </div>
             } @else {
               @for (binding of bindings(); track $index; let i = $index) {
@@ -90,13 +178,13 @@ interface TargetOption {
                     <div class="binding-actions">
                       <button kendoButton [svgIcon]="expandedIndex() === i ? chevronUpIcon : chevronDownIcon"
                               look="flat" size="small"
-                              [title]="expandedIndex() === i ? 'Collapse binding' : 'Expand binding'"
-                              [attr.aria-label]="(expandedIndex() === i ? 'Collapse binding ' : 'Expand binding ') + getTargetName(binding)"
+                              [title]="expandedIndex() === i ? texts().collapseBinding : texts().expandBinding"
+                              [attr.aria-label]="toggleAriaLabel(binding, expandedIndex() === i)"
                               [attr.aria-expanded]="expandedIndex() === i">
                       </button>
                       <button kendoButton [svgIcon]="trashIcon" look="flat" size="small" themeColor="error"
-                              title="Delete binding"
-                              [attr.aria-label]="'Delete binding ' + getTargetName(binding)"
+                              [title]="texts().deleteBinding"
+                              [attr.aria-label]="deleteAriaLabel(binding)"
                               (click)="deleteBinding(i, $event)">
                       </button>
                     </div>
@@ -105,9 +193,9 @@ interface TargetOption {
                   @if (expandedIndex() === i) {
                     <div class="binding-form">
                       <div class="form-row">
-                        <label>Target</label>
+                        <label>{{ texts().target }}</label>
                         <select (change)="updateBinding(i, 'target', $any($event.target).value)">
-                          <optgroup label="Primitives">
+                          <optgroup [label]="texts().primitives">
                             @for (target of primitiveTargets(); track target.id) {
                               <option [value]="'primitive:' + target.id"
                                       [selected]="binding.targetType === 'primitive' && binding.targetId === target.id">
@@ -116,7 +204,7 @@ interface TargetOption {
                             }
                           </optgroup>
                           @if (symbolInstanceTargets().length > 0) {
-                            <optgroup label="Symbol Instances">
+                            <optgroup [label]="texts().symbolInstances">
                               @for (target of symbolInstanceTargets(); track target.id) {
                                 <option [value]="'symbolInstance:' + target.id"
                                         [selected]="binding.targetType === 'symbolInstance' && binding.targetId === target.id">
@@ -129,9 +217,9 @@ interface TargetOption {
                       </div>
 
                       <div class="form-row">
-                        <label>Effect</label>
+                        <label>{{ texts().effect }}</label>
                         <select (change)="updateBinding(i, 'effectType', $any($event.target).value)">
-                          @for (group of effectGroupsFor(binding); track group.name) {
+                          @for (group of effectGroupsFor(binding); track group.id) {
                             <optgroup [label]="group.name">
                               @for (effect of group.effects; track effect.value) {
                                 <option [value]="effect.value"
@@ -146,9 +234,9 @@ interface TargetOption {
 
                       @if (binding.effectType === 'property' && binding.targetType === 'symbolInstance') {
                         <div class="form-row">
-                          <label>Target Property</label>
+                          <label>{{ texts().targetProperty }}</label>
                           <select (change)="updateBinding(i, 'targetPropertyId', $any($event.target).value)">
-                            <option value="" [selected]="!binding.targetPropertyId">Select property...</option>
+                            <option value="" [selected]="!binding.targetPropertyId">{{ texts().selectProperty }}</option>
                             @for (prop of getSymbolInstanceProperties(binding.targetId); track prop.id) {
                               <option [value]="prop.id" [selected]="binding.targetPropertyId === prop.id">
                                 {{ prop.name }}
@@ -160,9 +248,9 @@ interface TargetOption {
 
                       @if (binding.effectType === 'animation.enabled') {
                         <div class="form-row">
-                          <label>Animation</label>
+                          <label>{{ texts().animation }}</label>
                           <select (change)="updateBinding(i, 'animationId', $any($event.target).value)">
-                            <option value="" [selected]="!binding.animationId">Animation wählen...</option>
+                            <option value="" [selected]="!binding.animationId">{{ texts().selectAnimation }}</option>
                             @for (anim of getTargetAnimations(binding.targetId); track anim.id) {
                               <option [value]="anim.id" [selected]="binding.animationId === anim.id">
                                 {{ anim.name ?? anim.id }}
@@ -174,10 +262,10 @@ interface TargetOption {
 
                       @if (needsAnchor(binding.effectType)) {
                         <div class="form-row anchor-row">
-                          <label>Anchor</label>
+                          <label>{{ texts().anchor }}</label>
                           <div class="anchor-selector">
                             <div class="anchor-grid">
-                              @for (anchor of anchorOptions; track anchor.value) {
+                              @for (anchor of anchorOptions(); track anchor.value) {
                                 <button type="button"
                                         class="anchor-point"
                                         [class.selected]="(binding.anchor ?? 'center') === anchor.value"
@@ -195,47 +283,45 @@ interface TargetOption {
 
                       @if (binding.effectType === 'text.value') {
                         <div class="form-row text-format-row">
-                          <label [attr.for]="'tv-unit-' + i">Unit</label>
+                          <label [attr.for]="'tv-unit-' + i">{{ texts().unit }}</label>
                           <input type="text" class="tv-unit" [id]="'tv-unit-' + i"
                                  [value]="binding.textFormat?.unit ?? ''"
                                  (input)="updateTextFormat(i, 'unit', $any($event.target).value)"
                                  placeholder="kW"/>
-                          <label [attr.for]="'tv-decimals-' + i">Decimals</label>
+                          <label [attr.for]="'tv-decimals-' + i">{{ texts().decimals }}</label>
                           <select class="tv-decimals" [id]="'tv-decimals-' + i"
                                   (change)="updateTextFormat(i, 'decimals', $any($event.target).value)">
                             @for (d of decimalOptions; track d) {
                               <option [value]="d" [selected]="decimalsOf(binding) === d">{{ d }}</option>
                             }
                           </select>
-                          <label [attr.for]="'tv-novalue-' + i">No value shows</label>
+                          <label [attr.for]="'tv-novalue-' + i">{{ texts().noValueShows }}</label>
                           <input type="text" class="tv-novalue" [id]="'tv-novalue-' + i"
                                  [value]="binding.textFormat?.noValueText ?? defaultNoValueText"
                                  (input)="updateTextFormat(i, 'noValueText', $any($event.target).value)"/>
                         </div>
                         <div class="expression-hint text-format-hint">
-                          Number format follows the board language (host language, fallback de-AT).
-                          Use <code>abs(value)</code> to show a flow without its sign; the arrow direction carries the sign.
+                          {{ texts().numberFormatHint }}
+                          <span>@for (part of absValueHint(); track $index) {@if (part.slot) {<code>{{ absValueCode }}</code>} @else { {{ part.text }} }}</span>
                         </div>
                       }
 
                       <div class="form-row expression-row">
-                        <label>Expression</label>
+                        <label>{{ texts().expression }}</label>
                         <div class="expression-input">
                           <input type="text"
                                  [value]="binding.expression"
                                  (input)="updateBinding(i, 'expression', $any($event.target).value)"
-                                 placeholder="value * 3.6"/>
-                          <div class="expression-hint">
-                            Use <code>value</code> as input. Math: +, -, *, /. Functions: lerp, lerpColor, clamp
-                          </div>
+                                 [placeholder]="expressionPlaceholder"/>
+                          <div class="expression-hint">@for (part of expressionHint(); track $index) {@if (part.slot) {<code>{{ valueCode }}</code>} @else { {{ part.text }} }}</div>
                         </div>
                       </div>
 
                       <div class="expression-preview">
-                        <label>Preview</label>
+                        <label>{{ texts().preview }}</label>
                         <div class="preview-content">
                           <div class="preview-input">
-                            <span>Input:</span>
+                            <span>{{ texts().input }}</span>
                             @if (currentProperty()?.type === 'boolean') {
                               <label class="boolean-toggle">
                                 <input type="checkbox"
@@ -257,11 +343,11 @@ interface TargetOption {
                               <span class="output-value tv-preview-en">{{ textPreview(binding, 'en-GB') }}</span>
                               <span class="tv-locale">en-GB</span>
                               <span class="output-value tv-preview-none">{{ textPreview(binding, 'de-AT', true) }}</span>
-                              <span class="tv-locale">no value</span>
+                              <span class="tv-locale">{{ texts().noValue }}</span>
                             </div>
                           } @else {
                             <div class="preview-output" [class.error]="previewError(i)">
-                              <span>Output:</span>
+                              <span>{{ texts().output }}</span>
                               <span class="output-value">{{ getPreviewOutput(binding.expression) }}</span>
                             </div>
                           }
@@ -276,8 +362,8 @@ interface TargetOption {
         </div>
 
         <kendo-dialog-actions>
-          <button kendoButton (click)="close()">Cancel</button>
-          <button kendoButton themeColor="primary" (click)="save()">Save</button>
+          <button kendoButton (click)="close()">{{ texts().cancel }}</button>
+          <button kendoButton themeColor="primary" (click)="save()">{{ texts().save }}</button>
         </kendo-dialog-actions>
       </kendo-dialog>
     }
@@ -618,6 +704,28 @@ export class BindingEditorDialogComponent implements OnInit {
 
   private expressionEvaluator = inject(ExpressionEvaluatorService);
 
+  /** Texts in the host language (live, read where rendered). */
+  protected readonly texts = injectProcessDiagramTexts(BINDING_EDITOR_I18N_AREA, DEFAULT_BINDING_EDITOR_MESSAGES);
+
+  /** Expression example of the expression input. */
+  protected readonly expressionPlaceholder = EXPRESSION_PLACEHOLDER;
+
+  /** Dialog title with the property name. */
+  readonly dialogTitle = computed(() =>
+    formatProcessDiagramText(this.texts().dialogTitle, { name: this._property()?.name ?? '' }));
+
+  /** Hint of the text value format, with `abs(value)` as code. */
+  /** Code shown in the hints (not translated). */
+  protected readonly absValueCode = 'abs(value)';
+  protected readonly valueCode = 'value';
+
+  readonly absValueHint = computed(() =>
+    processDiagramTextParts(this.texts().absValueHint, ['code']));
+
+  /** Hint of the expression input, with `value` as code. */
+  readonly expressionHint = computed(() =>
+    processDiagramTextParts(this.texts().expressionHint, ['code']));
+
   @Input() set show(value: boolean) {
     this._visible.set(value);
     // When dialog opens, filter bindings and initialize preview value
@@ -707,70 +815,82 @@ export class BindingEditorDialogComponent implements OnInit {
   expandedIndex = computed(() => this._expandedIndex());
   previewInputValue = computed(() => this._previewInputValue());
 
-  // Effect type groups for the dropdown
-  readonly effectTypeGroups = [
-    {
-      name: 'Dimension',
-      effects: [
-        { value: 'dimension.width' as BindingEffectType, label: 'Width (px)' },
-        { value: 'dimension.height' as BindingEffectType, label: 'Height (px)' }
-      ]
-    },
-    {
-      name: 'Transform',
-      effects: [
-        { value: 'transform.rotation' as BindingEffectType, label: 'Rotation' },
-        { value: 'transform.offsetX' as BindingEffectType, label: 'Offset X' },
-        { value: 'transform.offsetY' as BindingEffectType, label: 'Offset Y' },
-        { value: 'transform.scale' as BindingEffectType, label: 'Scale (inkl. Border)' },
-        { value: 'transform.scaleX' as BindingEffectType, label: 'Scale X (inkl. Border)' },
-        { value: 'transform.scaleY' as BindingEffectType, label: 'Scale Y (inkl. Border)' }
-      ]
-    },
-    {
-      name: 'Style',
-      effects: [
-        { value: 'style.fill.color' as BindingEffectType, label: 'Fill Color' },
-        { value: 'style.fill.opacity' as BindingEffectType, label: 'Fill Opacity' },
-        { value: 'style.stroke.color' as BindingEffectType, label: 'Stroke Color' },
-        { value: 'style.stroke.opacity' as BindingEffectType, label: 'Stroke Opacity' },
-        { value: 'style.opacity' as BindingEffectType, label: 'Opacity' }
-      ]
-    },
-    {
-      name: 'Text',
-      effects: [
-        { value: 'text.value' as BindingEffectType, label: 'Text value' }
-      ]
-    },
-    {
-      name: 'Other',
-      effects: [
-        { value: 'visible' as BindingEffectType, label: 'Visibility' },
-        { value: 'fillLevel' as BindingEffectType, label: 'Fill Level' },
-        { value: 'property' as BindingEffectType, label: 'Pass to Child Property' }
-      ]
-    },
-    {
-      name: 'Animation',
-      effects: [
-        { value: 'animation.enabled' as BindingEffectType, label: 'Animation aktivieren/deaktivieren' }
-      ]
-    }
-  ];
+  // Effect type groups for the dropdown (group ids and effect values are stable, names follow the language)
+  readonly effectTypeGroups = computed<EffectGroup[]>(() => {
+    const t = this.texts();
+    return [
+      {
+        id: 'dimension',
+        name: t.groupDimension,
+        effects: [
+          { value: 'dimension.width', label: t.effectWidth },
+          { value: 'dimension.height', label: t.effectHeight }
+        ]
+      },
+      {
+        id: 'transform',
+        name: t.groupTransform,
+        effects: [
+          { value: 'transform.rotation', label: t.effectRotation },
+          { value: 'transform.offsetX', label: t.effectOffsetX },
+          { value: 'transform.offsetY', label: t.effectOffsetY },
+          { value: 'transform.scale', label: t.effectScale },
+          { value: 'transform.scaleX', label: t.effectScaleX },
+          { value: 'transform.scaleY', label: t.effectScaleY }
+        ]
+      },
+      {
+        id: 'style',
+        name: t.groupStyle,
+        effects: [
+          { value: 'style.fill.color', label: t.effectFillColor },
+          { value: 'style.fill.opacity', label: t.effectFillOpacity },
+          { value: 'style.stroke.color', label: t.effectStrokeColor },
+          { value: 'style.stroke.opacity', label: t.effectStrokeOpacity },
+          { value: 'style.opacity', label: t.effectOpacity }
+        ]
+      },
+      {
+        id: 'text',
+        name: t.groupText,
+        effects: [
+          { value: 'text.value', label: t.effectTextValue }
+        ]
+      },
+      {
+        id: 'other',
+        name: t.groupOther,
+        effects: [
+          { value: 'visible', label: t.effectVisibility },
+          { value: 'fillLevel', label: t.effectFillLevel },
+          { value: 'property', label: t.effectPassToChild }
+        ]
+      },
+      {
+        id: 'animation',
+        name: t.groupAnimation,
+        effects: [
+          { value: 'animation.enabled', label: t.effectAnimationEnabled }
+        ]
+      }
+    ];
+  });
 
   // Anchor options for the 3x3 grid (ordered: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right)
-  readonly anchorOptions: { value: TransformAnchor; label: string }[] = [
-    { value: 'top-left', label: 'Oben Links' },
-    { value: 'top', label: 'Oben Mitte' },
-    { value: 'top-right', label: 'Oben Rechts' },
-    { value: 'left', label: 'Mitte Links' },
-    { value: 'center', label: 'Mitte' },
-    { value: 'right', label: 'Mitte Rechts' },
-    { value: 'bottom-left', label: 'Unten Links' },
-    { value: 'bottom', label: 'Unten Mitte' },
-    { value: 'bottom-right', label: 'Unten Rechts' }
-  ];
+  readonly anchorOptions = computed<{ value: TransformAnchor; label: string }[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'top-left', label: t.anchorTopLeft },
+      { value: 'top', label: t.anchorTop },
+      { value: 'top-right', label: t.anchorTopRight },
+      { value: 'left', label: t.anchorLeft },
+      { value: 'center', label: t.anchorCenter },
+      { value: 'right', label: t.anchorRight },
+      { value: 'bottom-left', label: t.anchorBottomLeft },
+      { value: 'bottom', label: t.anchorBottom },
+      { value: 'bottom-right', label: t.anchorBottomRight }
+    ];
+  });
 
   // Effect types that support anchor configuration
   private readonly anchorSupportedEffects: BindingEffectType[] = [
@@ -822,18 +942,29 @@ export class BindingEditorDialogComponent implements OnInit {
   getTargetName(binding: PropertyBinding): string {
     if (binding.targetType === 'primitive') {
       const primitive = this.primitives.find(p => p.id === binding.targetId);
-      return primitive?.name ?? `Primitive ${binding.targetId.substring(0, 6)}`;
+      return primitive?.name ?? formatProcessDiagramText(this.texts().primitiveFallback, { id: binding.targetId.substring(0, 6) });
     } else {
       const instance = this.symbolInstances.find(s => s.id === binding.targetId);
-      return instance?.name ?? `Symbol ${binding.targetId.substring(0, 6)}`;
+      return instance?.name ?? formatProcessDiagramText(this.texts().symbolFallback, { id: binding.targetId.substring(0, 6) });
     }
+  }
+
+  /** Accessible name of the expand/collapse button of a binding. */
+  toggleAriaLabel(binding: PropertyBinding, expanded: boolean): string {
+    const text = expanded ? this.texts().collapseBindingOf : this.texts().expandBindingOf;
+    return formatProcessDiagramText(text, { name: this.getTargetName(binding) });
+  }
+
+  /** Accessible name of the delete button of a binding. */
+  deleteAriaLabel(binding: PropertyBinding): string {
+    return formatProcessDiagramText(this.texts().deleteBindingOf, { name: this.getTargetName(binding) });
   }
 
   /**
    * Get effect type label
    */
   getEffectLabel(effectType: BindingEffectType): string {
-    for (const group of this.effectTypeGroups) {
+    for (const group of this.effectTypeGroups()) {
       const effect = group.effects.find(e => e.value === effectType);
       if (effect) {
         return effect.label;
@@ -851,8 +982,9 @@ export class BindingEditorDialogComponent implements OnInit {
   }
 
   /** Effect groups for a binding: the "Text" group only for text targets. */
-  effectGroupsFor(binding: PropertyBinding): typeof this.effectTypeGroups {
-    return this.isTextTarget(binding) ? this.effectTypeGroups : this.effectTypeGroups.filter(g => g.name !== 'Text');
+  effectGroupsFor(binding: PropertyBinding): EffectGroup[] {
+    const groups = this.effectTypeGroups();
+    return this.isTextTarget(binding) ? groups : groups.filter(g => g.id !== 'text');
   }
 
   /** Decimals of a text value binding (0 when unset). */
@@ -900,8 +1032,8 @@ export class BindingEditorDialogComponent implements OnInit {
    * Get anchor label for display
    */
   getAnchorLabel(anchor?: TransformAnchor): string {
-    const option = this.anchorOptions.find(a => a.value === (anchor ?? 'center'));
-    return option?.label ?? 'Mitte';
+    const option = this.anchorOptions().find(a => a.value === (anchor ?? 'center'));
+    return option?.label ?? this.texts().anchorCenter;
   }
 
   /**
@@ -1048,7 +1180,7 @@ export class BindingEditorDialogComponent implements OnInit {
       return String(value);
     }
 
-    return `Error: ${result.error}`;
+    return formatProcessDiagramText(this.texts().previewError, { error: String(result.error) });
   }
 
   /**

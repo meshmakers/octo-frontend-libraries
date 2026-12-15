@@ -87,7 +87,7 @@ export type BindingEffectType =
  *   max: 360,
  *   step: 1,
  *   unit: '°',
- *   description: 'Rotates the rotor element'
+ *   description: 'Rotates the rotor element' // i18n-raw-ok: JSDoc example, no runtime text
  * };
  * ```
  */

@@ -12,6 +12,15 @@ import {
   SimulationValueChange
 } from '../simulation-panel.component';
 import { TransformProperty } from '../../primitives/models/transform-property.models';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const SIMULATION_PANEL_I18N_AREA = 'SIMULATION_PANEL';
+
+/** English defaults of the simulation panel wrapper texts (mirrored in i18n/en.json). */
+export const DEFAULT_SIMULATION_PANEL_MESSAGES = {
+  noProperties: 'No exposed properties defined',
+  noPropertiesHint: 'Add properties in the Exposures panel to simulate them here',
+};
 
 /**
  * Parameters passed from dockview to this panel
@@ -38,8 +47,8 @@ export interface SimulationPanelParams {
         </mm-simulation-panel>
       } @else {
         <div class="no-properties">
-          <p>No exposed properties defined</p>
-          <p class="hint">Add properties in the Exposures panel to simulate them here</p>
+          <p>{{ texts().noProperties }}</p>
+          <p class="hint">{{ texts().noPropertiesHint }}</p>
         </div>
       }
     </div>
@@ -87,6 +96,7 @@ export interface SimulationPanelParams {
 })
 export class SimulationPanelWrapperComponent {
   private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly texts = injectProcessDiagramTexts(SIMULATION_PANEL_I18N_AREA, DEFAULT_SIMULATION_PANEL_MESSAGES);
 
   // Use signal-based params to ensure reactivity when dockview sets params after init
   private readonly _params = signal<SimulationPanelParams>({});

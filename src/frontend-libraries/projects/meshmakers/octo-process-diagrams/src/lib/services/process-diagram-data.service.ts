@@ -92,7 +92,7 @@ export class ProcessDiagramDataService {
 
     const item = result.data?.runtime?.systemUIProcessDiagram?.items?.[0];
     if (!item) {
-      throw new Error(`Process diagram not found: ${rtId}`);
+      throw new Error(`Process diagram not found: ${rtId}`); // i18n-raw-ok: developer-facing
     }
 
     // Parse JSON fields
@@ -154,7 +154,7 @@ export class ProcessDiagramDataService {
 
     const created = result.data?.runtime?.systemUIProcessDiagrams?.create?.[0];
     if (!created) {
-      throw new Error('Failed to create process diagram');
+      throw new Error('Failed to create process diagram'); // i18n-raw-ok: developer-facing
     }
 
     return {
@@ -171,7 +171,7 @@ export class ProcessDiagramDataService {
    */
   async updateDiagram(diagram: ProcessDiagramConfig): Promise<ProcessDiagramConfig> {
     if (!diagram.id) {
-      throw new Error('Cannot update diagram without rtId');
+      throw new Error('Cannot update diagram without rtId'); // i18n-raw-ok: developer-facing
     }
 
     const input = {
@@ -185,7 +185,7 @@ export class ProcessDiagramDataService {
 
     const updated = result.data?.runtime?.systemUIProcessDiagrams?.update?.[0];
     if (!updated) {
-      throw new Error('Failed to update process diagram');
+      throw new Error('Failed to update process diagram'); // i18n-raw-ok: developer-facing
     }
 
     return diagram;

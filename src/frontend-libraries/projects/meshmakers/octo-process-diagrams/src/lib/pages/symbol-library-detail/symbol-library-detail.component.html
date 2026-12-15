@@ -2,7 +2,7 @@
   @if (isLoading()) {
     <div class="loading-container">
       <div class="loading-spinner"></div>
-      <span>Loading library...</span>
+      <span>{{ texts().loadingLibrary }}</span>
     </div>
   } @else if (library()) {
     <!-- Header -->
@@ -11,29 +11,29 @@
         <button kendoButton
                 [svgIcon]="backIcon"
                 fillMode="flat"
-                title="Back to library list"
-                aria-label="Back to library list"
+                [title]="texts().backToList"
+                [attr.aria-label]="texts().backToList"
                 (click)="navigateBack()">
         </button>
         <h2 class="library-title">{{ libraryName() }}</h2>
         @if (library()?.isReadOnly) {
-          <span class="readonly-badge">Read Only</span>
+          <span class="readonly-badge">{{ texts().readOnly }}</span>
         }
       </div>
       <div class="header-right">
         <button kendoButton
                 [svgIcon]="uploadIcon"
                 fillMode="outline"
-                title="Import SVG"
-                aria-label="Import SVG"
+                [title]="texts().importSvg"
+                [attr.aria-label]="texts().importSvg"
                 (click)="showSvgImportDialogFn()"
                 [disabled]="!!library()?.isReadOnly">
         </button>
         <button kendoButton
                 [svgIcon]="plusIcon"
                 themeColor="primary"
-                title="New Symbol"
-                aria-label="New Symbol"
+                [title]="texts().newSymbol"
+                [attr.aria-label]="texts().newSymbol"
                 (click)="showCreateSymbolDialog()"
                 [disabled]="!!library()?.isReadOnly">
         </button>
@@ -145,52 +145,52 @@
         </div>
       } @empty {
         <div class="no-symbols">
-          <p>No symbols in this library</p>
+          <p>{{ texts().noSymbols }}</p>
           <button kendoButton [svgIcon]="plusIcon" themeColor="primary" (click)="showCreateSymbolDialog()" [disabled]="!!library()?.isReadOnly">
-            Create First Symbol
+            {{ texts().createFirstSymbol }}
           </button>
         </div>
       }
     </div>
   } @else {
     <div class="error-container">
-      <p>Library not found</p>
-      <button kendoButton (click)="navigateBack()">Go Back</button>
+      <p>{{ texts().libraryNotFound }}</p>
+      <button kendoButton (click)="navigateBack()">{{ texts().goBack }}</button>
     </div>
   }
 </div>
 
 <!-- Create Symbol Dialog -->
 @if (showSymbolDialog()) {
-  <kendo-dialog title="Create Symbol" (close)="closeSymbolDialog()" [width]="450">
+  <kendo-dialog [title]="texts().createSymbolTitle" (close)="closeSymbolDialog()" [width]="450">
     <div class="dialog-content">
       <div class="form-group">
-        <label>Name *</label>
-        <input kendoTextBox [(ngModel)]="newSymbol.name" placeholder="Symbol name"/>
+        <label>{{ texts().nameRequired }}</label>
+        <input kendoTextBox [(ngModel)]="newSymbol.name" [placeholder]="texts().symbolNamePlaceholder"/>
       </div>
       <div class="form-group">
-        <label>Description</label>
-        <textarea kendoTextArea [(ngModel)]="newSymbol.description" placeholder="Optional description" rows="2"></textarea>
+        <label>{{ texts().description }}</label>
+        <textarea kendoTextArea [(ngModel)]="newSymbol.description" [placeholder]="texts().optionalDescription" rows="2"></textarea>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Width</label>
+          <label>{{ texts().width }}</label>
           <kendo-numerictextbox [(ngModel)]="newSymbol.width" [min]="10" [max]="2000" [step]="10" [format]="'n0'"></kendo-numerictextbox>
         </div>
         <div class="form-group">
-          <label>Height</label>
+          <label>{{ texts().height }}</label>
           <kendo-numerictextbox [(ngModel)]="newSymbol.height" [min]="10" [max]="2000" [step]="10" [format]="'n0'"></kendo-numerictextbox>
         </div>
       </div>
       <div class="form-group">
-        <label>Category</label>
-        <input kendoTextBox [(ngModel)]="newSymbol.category" placeholder="e.g., Basic, Flow, Equipment"/>
+        <label>{{ texts().category }}</label>
+        <input kendoTextBox [(ngModel)]="newSymbol.category" [placeholder]="texts().categoryPlaceholder"/>
       </div>
     </div>
     <kendo-dialog-actions>
-      <button kendoButton (click)="closeSymbolDialog()">Cancel</button>
+      <button kendoButton (click)="closeSymbolDialog()">{{ texts().cancel }}</button>
       <button kendoButton themeColor="primary" (click)="createSymbol()" [disabled]="!newSymbol.name">
-        Create
+        {{ texts().create }}
       </button>
     </kendo-dialog-actions>
   </kendo-dialog>
@@ -198,7 +198,7 @@
 
 <!-- Import SVG Dialog -->
 @if (showSvgImportDialog()) {
-  <kendo-dialog title="Import Symbol from SVG" (close)="closeSvgImportDialog()" [width]="500">
+  <kendo-dialog [title]="texts().importSvgTitle" (close)="closeSvgImportDialog()" [width]="500">
     <div class="dialog-content">
       <!-- Hidden file input -->
       <input #svgFileInput
@@ -210,17 +210,12 @@
       <!-- File Selection -->
       <div class="form-group svg-file-group">
         <button kendoButton (click)="svgFileInputRef.nativeElement.click()">
-          {{ svgImport.svgFileName ? 'Change SVG file...' : 'Select SVG file...' }}
+          {{ svgImport.svgFileName ? texts().changeSvgFile : texts().selectSvgFile }}
         </button>
         @if (svgImport.svgFileName) {
           <div class="svg-file-info">
             <span class="svg-filename">{{ svgImport.svgFileName }}</span>
-            <span class="svg-stats">
-              {{ svgImport.svgPrimitives?.length || 0 }} elements
-              @if (svgImport.styleClasses && svgImport.styleClasses.length > 0) {
-                , {{ svgImport.styleClasses.length }} style(s)
-              }
-            </span>
+            <span class="svg-stats">{{ svgStats() }}</span>
           </div>
         }
       </div>
@@ -228,7 +223,7 @@
       @if (svgImport.svgPrimitives) {
         <!-- Scale Control -->
         <div class="form-group svg-scale-group">
-          <label>Scale:</label>
+          <label>{{ texts().scale }}</label>
           <kendo-numerictextbox
             [(ngModel)]="svgImport.svgScale"
             [min]="0.1"
@@ -239,36 +234,33 @@
             (valueChange)="onSvgScaleChange($event)"
             style="width: 100px">
           </kendo-numerictextbox>
-          <span class="scale-info">
-            Original: {{ svgImport.svgOriginalWidth }}×{{ svgImport.svgOriginalHeight }}px
-            → {{ svgImport.width }}×{{ svgImport.height }}px
-          </span>
-          <button kendoButton look="flat" (click)="resetSvgScale()" title="Reset to 1x">
-            Reset
+          <span class="scale-info">{{ svgScaleInfo() }}</span>
+          <button kendoButton look="flat" (click)="resetSvgScale()" [title]="texts().resetScaleTitle">
+            {{ texts().reset }}
           </button>
         </div>
 
         <!-- Symbol Properties -->
         <div class="form-group">
-          <label>Name *</label>
-          <input kendoTextBox [(ngModel)]="svgImport.name" placeholder="Symbol name"/>
+          <label>{{ texts().nameRequired }}</label>
+          <input kendoTextBox [(ngModel)]="svgImport.name" [placeholder]="texts().symbolNamePlaceholder"/>
         </div>
         <div class="form-group">
-          <label>Description</label>
-          <textarea kendoTextArea [(ngModel)]="svgImport.description" placeholder="Optional description" rows="2"></textarea>
+          <label>{{ texts().description }}</label>
+          <textarea kendoTextArea [(ngModel)]="svgImport.description" [placeholder]="texts().optionalDescription" rows="2"></textarea>
         </div>
         <div class="form-group">
-          <label>Category</label>
-          <input kendoTextBox [(ngModel)]="svgImport.category" placeholder="e.g., Basic, Flow, Equipment"/>
+          <label>{{ texts().category }}</label>
+          <input kendoTextBox [(ngModel)]="svgImport.category" [placeholder]="texts().categoryPlaceholder"/>
         </div>
       }
     </div>
     <kendo-dialog-actions>
-      <button kendoButton (click)="closeSvgImportDialog()">Cancel</button>
+      <button kendoButton (click)="closeSvgImportDialog()">{{ texts().cancel }}</button>
       <button kendoButton themeColor="primary"
               (click)="createSymbolFromSvg()"
               [disabled]="!svgImport.name || !svgImport.svgPrimitives?.length">
-        Import
+        {{ texts().import }}
       </button>
     </kendo-dialog-actions>
   </kendo-dialog>

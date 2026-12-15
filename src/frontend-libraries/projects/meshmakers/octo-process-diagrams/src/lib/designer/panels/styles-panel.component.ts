@@ -6,6 +6,30 @@ import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { DockviewApi } from 'dockview-core';
 import { IDockviewPanelProps, DockviewPanelApi } from '../dockview/dockview.component';
 import { StyleClass, createStyleClass } from '../../primitives';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const STYLES_PANEL_I18N_AREA = 'STYLES_PANEL';
+
+/** English defaults of the styles panel texts (mirrored in i18n/en.json). */
+export const DEFAULT_STYLES_PANEL_MESSAGES = {
+  addStyle: '+ Add Style',
+  deleteStyleTitle: 'Delete style',
+  deleteStyleAriaLabel: 'Delete style {name}',
+  emptyTitle: 'No styles defined',
+  emptyHint: 'Add styles to reuse across elements',
+  styleProperties: 'Style Properties',
+  name: 'Name',
+  fillColor: 'Fill Color',
+  strokeColor: 'Stroke Color',
+  strokeWidth: 'Stroke Width',
+  lineType: 'Line Type',
+  lineSolid: 'Solid',
+  lineDashed: 'Dashed',
+  lineDotted: 'Dotted',
+  lineDashDot: 'Dash-Dot',
+  lineLongDash: 'Long Dash',
+  footerHint: 'Drag a style onto selected elements to apply'
+};
 
 /**
  * Styles panel for symbol editing within dockview.
@@ -24,7 +48,7 @@ import { StyleClass, createStyleClass } from '../../primitives';
   template: `
     <div class="panel-container">
       <div class="panel-toolbar">
-        <button class="add-button" (click)="addStyle()">+ Add Style</button>
+        <button class="add-button" (click)="addStyle()">{{ texts().addStyle }}</button>
       </div>
 
       <div class="style-list">
@@ -46,8 +70,8 @@ import { StyleClass, createStyleClass } from '../../primitives';
               </svg>
             </div>
             <span class="style-name">{{ styleClass.name }}</span>
-            <button class="delete-button" (click)="deleteStyle(styleClass); $event.stopPropagation()" title="Delete style"
-                    [attr.aria-label]="'Delete style ' + styleClass.name">
+            <button class="delete-button" (click)="deleteStyle(styleClass); $event.stopPropagation()" [title]="texts().deleteStyleTitle"
+                    [attr.aria-label]="formatText(texts().deleteStyleAriaLabel, { name: styleClass.name })">
               <svg viewBox="0 0 24 24" width="14" height="14">
                 <path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
               </svg>
@@ -55,8 +79,8 @@ import { StyleClass, createStyleClass } from '../../primitives';
           </div>
         } @empty {
           <div class="empty-state">
-            <p>No styles defined</p>
-            <p class="hint">Add styles to reuse across elements</p>
+            <p>{{ texts().emptyTitle }}</p>
+            <p class="hint">{{ texts().emptyHint }}</p>
           </div>
         }
       </div>
@@ -65,17 +89,17 @@ import { StyleClass, createStyleClass } from '../../primitives';
       @if (selectedStyle) {
         <div class="style-editor">
           <div class="editor-section">
-            <h4>Style Properties</h4>
+            <h4>{{ texts().styleProperties }}</h4>
 
             <div class="form-group">
-              <label>Name</label>
+              <label>{{ texts().name }}</label>
               <input type="text"
                      [value]="selectedStyle!.name"
                      (change)="updateStyleProperty('name', $any($event.target).value)"/>
             </div>
 
             <div class="form-group">
-              <label>Fill Color</label>
+              <label>{{ texts().fillColor }}</label>
               <div class="color-row">
                 <input type="color"
                        [value]="selectedStyle!.style.fill?.color || '#cccccc'"
@@ -91,7 +115,7 @@ import { StyleClass, createStyleClass } from '../../primitives';
             </div>
 
             <div class="form-group">
-              <label>Stroke Color</label>
+              <label>{{ texts().strokeColor }}</label>
               <div class="color-row">
                 <input type="color"
                        [value]="selectedStyle!.style.stroke?.color || '#333333'"
@@ -107,7 +131,7 @@ import { StyleClass, createStyleClass } from '../../primitives';
             </div>
 
             <div class="form-group">
-              <label>Stroke Width</label>
+              <label>{{ texts().strokeWidth }}</label>
               <input type="number"
                      [value]="selectedStyle!.style.stroke?.width ?? 1"
                      min="0"
@@ -117,16 +141,16 @@ import { StyleClass, createStyleClass } from '../../primitives';
             </div>
 
             <div class="form-group">
-              <label>Line Type</label>
+              <label>{{ texts().lineType }}</label>
               <div class="line-type-row">
                 <select class="line-type-select"
                         [value]="getLineType($safeNavigationMigration(selectedStyle!.style.stroke?.dashArray))"
                         (change)="onLineTypeChange($any($event.target).value)">
-                  <option value="solid">Solid</option>
-                  <option value="dashed">Dashed</option>
-                  <option value="dotted">Dotted</option>
-                  <option value="dash-dot">Dash-Dot</option>
-                  <option value="long-dash">Long Dash</option>
+                  <option value="solid">{{ texts().lineSolid }}</option>
+                  <option value="dashed">{{ texts().lineDashed }}</option>
+                  <option value="dotted">{{ texts().lineDotted }}</option>
+                  <option value="dash-dot">{{ texts().lineDashDot }}</option>
+                  <option value="long-dash">{{ texts().lineLongDash }}</option>
                 </select>
                 <svg class="line-preview" viewBox="0 0 50 10" preserveAspectRatio="xMidYMid meet">
                   <line x1="0" y1="5" x2="50" y2="5"
@@ -141,7 +165,7 @@ import { StyleClass, createStyleClass } from '../../primitives';
       }
 
       <div class="panel-footer">
-        <p class="hint">Drag a style onto selected elements to apply</p>
+        <p class="hint">{{ texts().footerHint }}</p>
       </div>
     </div>
   `,
@@ -445,6 +469,12 @@ import { StyleClass, createStyleClass } from '../../primitives';
 })
 export class StylesPanelComponent implements IDockviewPanelProps {
   private readonly cdr = inject(ChangeDetectorRef);
+
+  /** Panel texts in the host language (signal). */
+  protected readonly texts = injectProcessDiagramTexts(STYLES_PANEL_I18N_AREA, DEFAULT_STYLES_PANEL_MESSAGES);
+
+  /** Fills `{name}` placeholders of a text (template helper). */
+  protected readonly formatText = formatProcessDiagramText;
 
   api!: DockviewPanelApi;
   containerApi!: DockviewApi;

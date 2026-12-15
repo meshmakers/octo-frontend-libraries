@@ -27,6 +27,17 @@ import { SimulationPanelComponent, SimulationValueChange } from '../designer/sim
 import { TransformProperty, PropertyBinding, BindingEffectType, TransformAnchor } from '../primitives/models/transform-property.models';
 import { ExpressionEvaluatorService } from '../services/expression-evaluator.service';
 import { applyTextValueToPrimitive, evaluateTextValue, textValueInput } from '../services/text-value-formatter';
+import { injectProcessDiagramTexts } from '../texts/process-diagram-texts';
+
+export const SYMBOL_EDITOR_I18N_AREA = 'SYMBOL_EDITOR';
+
+/** English defaults of the symbol editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_SYMBOL_EDITOR_MESSAGES = {
+  transformProperties: 'Transform Properties',
+  closePanel: 'Close panel',
+  showTransformProperties: 'Show Transform Properties',
+  transform: 'Transform'
+};
 
 /**
  * Symbol Editor Component
@@ -84,8 +95,8 @@ import { applyTextValueToPrimitive, evaluateTextValue, textValueInput } from '..
           @if (propertyPanelVisible()) {
             <div class="properties-panel">
               <div class="panel-header">
-                <span class="panel-title">Transform Properties</span>
-                <button class="panel-close" (click)="togglePropertyPanel()" title="Close panel">×</button>
+                <span class="panel-title">{{ texts().transformProperties }}</span>
+                <button class="panel-close" (click)="togglePropertyPanel()" [title]="texts().closePanel">×</button>
               </div>
               <div class="panel-content">
                 <mm-transform-property-editor
@@ -99,13 +110,13 @@ import { applyTextValueToPrimitive, evaluateTextValue, textValueInput } from '..
               </div>
             </div>
           } @else {
-            <div class="panel-collapsed" (click)="togglePropertyPanel()" title="Show Transform Properties">
+            <div class="panel-collapsed" (click)="togglePropertyPanel()" [title]="texts().showTransformProperties">
               <span class="collapsed-icon">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                   <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
                 </svg>
               </span>
-              <span class="collapsed-label">Transform</span>
+              <span class="collapsed-label">{{ texts().transform }}</span>
             </div>
           }
         }
@@ -300,6 +311,9 @@ export class SymbolEditorComponent implements OnChanges {
 
   private readonly symbolLibraryService = inject(SymbolLibraryService);
   private readonly expressionEvaluator = inject(ExpressionEvaluatorService);
+
+  /** Texts in the host language (live: read in the template only). */
+  protected readonly texts = injectProcessDiagramTexts(SYMBOL_EDITOR_I18N_AREA, DEFAULT_SYMBOL_EDITOR_MESSAGES);
 
   /**
    * The symbol definition to edit
@@ -1069,7 +1083,7 @@ export class SymbolEditorComponent implements OnChanges {
    */
   private diagramToSymbol(diagram: ProcessDiagramConfig): SymbolDefinition {
     if (!this.symbol) {
-      throw new Error('Cannot convert diagram to symbol: no symbol set');
+      throw new Error('Cannot convert diagram to symbol: no symbol set'); // i18n-raw-ok: developer-facing
     }
 
     const primitives = diagram.primitives ?? [];

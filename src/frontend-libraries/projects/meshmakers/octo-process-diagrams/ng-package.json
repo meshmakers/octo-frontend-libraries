@@ -9,6 +9,11 @@
       "input": "src/lib/styles",
       "glob": "**/*.scss",
       "output": "styles"
+    },
+    {
+      "input": "i18n",
+      "glob": "*.json",
+      "output": "i18n"
     }
   ]
 }

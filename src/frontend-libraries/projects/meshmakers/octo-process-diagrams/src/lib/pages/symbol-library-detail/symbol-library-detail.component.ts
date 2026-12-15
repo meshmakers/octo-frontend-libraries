@@ -15,6 +15,59 @@ import { SvgImportService } from '../../services/svg-import.service';
 import { SymbolLibrary, SymbolDefinition } from '../../primitives/models/symbol.model';
 import { PrimitiveBase, PrimitiveStyle, StyleClass } from '../../primitives';
 import { estimatePathBounds, PathPrimitive, offsetPathData } from '../../primitives/models/path.model';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const SYMBOL_LIBRARY_DETAIL_I18N_AREA = 'SYMBOL_LIBRARY_DETAIL';
+
+/** English defaults of the symbol library detail page texts (mirrored in i18n/en.json). */
+export const DEFAULT_SYMBOL_LIBRARY_DETAIL_MESSAGES = {
+  loading: 'Loading...',
+  loadingLibrary: 'Loading library...',
+  backToList: 'Back to library list',
+  readOnly: 'Read Only',
+  importSvg: 'Import SVG',
+  newSymbol: 'New Symbol',
+  noSymbols: 'No symbols in this library',
+  createFirstSymbol: 'Create First Symbol',
+  libraryNotFound: 'Library not found',
+  goBack: 'Go Back',
+  createSymbolTitle: 'Create Symbol',
+  nameRequired: 'Name *',
+  symbolNamePlaceholder: 'Symbol name',
+  description: 'Description',
+  optionalDescription: 'Optional description',
+  width: 'Width',
+  height: 'Height',
+  category: 'Category',
+  categoryPlaceholder: 'e.g., Basic, Flow, Equipment',
+  cancel: 'Cancel',
+  create: 'Create',
+  importSvgTitle: 'Import Symbol from SVG',
+  changeSvgFile: 'Change SVG file...',
+  selectSvgFile: 'Select SVG file...',
+  svgElements: '{count} elements',
+  svgElementsWithStyles: '{count} elements, {styles} style(s)',
+  scale: 'Scale:',
+  scaleInfo: 'Original: {originalWidth}×{originalHeight}px → {width}×{height}px',
+  resetScaleTitle: 'Reset to 1x',
+  reset: 'Reset',
+  import: 'Import',
+  loadFailed: 'Failed to load symbol library',
+  symbolCreated: 'Symbol "{name}" created successfully',
+  createFailed: 'Failed to create symbol',
+  selectSvgFileWarning: 'Please select an SVG file',
+  readSvgFailed: 'Error reading SVG file',
+  noImportableElements: 'No importable elements found in SVG',
+  symbolImported: 'Symbol "{name}" imported successfully',
+  importFailed: 'Failed to import symbol',
+  editSymbol: 'Edit symbol',
+  deleteSymbol: 'Delete symbol',
+  libraryReadOnly: 'The library is read-only',
+  deleteConfirmTitle: 'Delete symbol {name}?',
+  deleteConsequence: 'The symbol is removed from the library. Diagrams using it can no longer render it. This cannot be undone.',
+  symbolDeleted: 'Symbol deleted successfully',
+  deleteFailed: 'Failed to delete symbol'
+};
 
 /**
  * Symbol Library Detail Page Component.
@@ -56,6 +109,9 @@ export class SymbolLibraryDetailComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
   private readonly symbolLibraryService = inject(SymbolLibraryService);
   private readonly svgImportService = inject(SvgImportService);
+
+  /** Texts in the host language (live: read in the template, computed()s and at the moment a message is shown). */
+  protected readonly texts = injectProcessDiagramTexts(SYMBOL_LIBRARY_DETAIL_I18N_AREA, DEFAULT_SYMBOL_LIBRARY_DETAIL_MESSAGES);
 
   protected readonly plusIcon = MM_ACTION_ICONS.add;
   protected readonly editIcon = MM_ACTION_ICONS.edit;
@@ -104,8 +160,27 @@ export class SymbolLibraryDetailComponent implements OnInit {
     height: 100
   };
 
-  protected readonly libraryName = computed(() => this.library()?.name ?? 'Loading...');
+  protected readonly libraryName = computed(() => this.library()?.name ?? this.texts().loading);
   protected readonly symbols = computed(() => this.library()?.symbols ?? []);
+
+  /** "<n> elements[, <m> style(s)]" summary of the selected SVG file in the host language. */
+  protected svgStats(): string {
+    const count = this.svgImport.svgPrimitives?.length || 0;
+    const styles = this.svgImport.styleClasses?.length ?? 0;
+    return styles > 0
+      ? formatProcessDiagramText(this.texts().svgElementsWithStyles, { count, styles })
+      : formatProcessDiagramText(this.texts().svgElements, { count });
+  }
+
+  /** "Original: <w>×<h>px → <w>×<h>px" scale summary of the SVG import in the host language. */
+  protected svgScaleInfo(): string {
+    return formatProcessDiagramText(this.texts().scaleInfo, {
+      originalWidth: this.svgImport.svgOriginalWidth ?? '',
+      originalHeight: this.svgImport.svgOriginalHeight ?? '',
+      width: this.svgImport.width,
+      height: this.svgImport.height
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     const libraryId = this.activatedRoute.snapshot.paramMap.get('libraryId');
@@ -127,7 +202,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
     } catch (error) {
       console.error('Error loading library:', error);
       this.notificationService.show({
-        content: 'Failed to load symbol library',
+        content: this.texts().loadFailed,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -198,7 +273,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
       });
 
       this.notificationService.show({
-        content: `Symbol "${newSymbol.name}" created successfully`,
+        content: formatProcessDiagramText(this.texts().symbolCreated, { name: newSymbol.name }),
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -214,7 +289,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
     } catch (error) {
       console.error('Error creating symbol:', error);
       this.notificationService.show({
-        content: 'Failed to create symbol',
+        content: this.texts().createFailed,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -260,7 +335,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
 
     if (!file.type.includes('svg') && !file.name.endsWith('.svg')) {
       this.notificationService.show({
-        content: 'Please select an SVG file',
+        content: this.texts().selectSvgFileWarning,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -276,7 +351,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
     };
     reader.onerror = () => {
       this.notificationService.show({
-        content: 'Error reading SVG file',
+        content: this.texts().readSvgFailed,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -293,7 +368,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
 
     if (result.primitives.length === 0) {
       this.notificationService.show({
-        content: 'No importable elements found in SVG',
+        content: this.texts().noImportableElements,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -383,7 +458,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
       });
 
       this.notificationService.show({
-        content: `Symbol "${newSymbol.name}" imported successfully`,
+        content: formatProcessDiagramText(this.texts().symbolImported, { name: newSymbol.name }),
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -399,7 +474,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
     } catch (error) {
       console.error('Error creating symbol from SVG:', error);
       this.notificationService.show({
-        content: 'Failed to import symbol',
+        content: this.texts().importFailed,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -515,14 +590,15 @@ export class SymbolLibraryDetailComponent implements OnInit {
   /** Row actions of a symbol card (AB#5580): Edit, Delete (danger; disabled with reason in read-only libraries). */
   protected readonly symbolActions = computed<MmAction<'edit' | 'delete'>[]>(() => {
     const readOnly = !!this.library()?.isReadOnly;
+    const texts = this.texts();
     return [
-      { id: 'edit', label: 'Edit symbol', icon: this.editIcon },
+      { id: 'edit', label: texts.editSymbol, icon: this.editIcon },
       {
         id: 'delete',
-        label: 'Delete symbol',
+        label: texts.deleteSymbol,
         icon: this.deleteIcon,
         danger: true,
-        disabledReason: readOnly ? 'The library is read-only' : null,
+        disabledReason: readOnly ? texts.libraryReadOnly : null,
       },
     ];
   });
@@ -540,11 +616,12 @@ export class SymbolLibraryDetailComponent implements OnInit {
       return;
     }
     // AB#5580: danger confirmation naming the symbol.
+    const texts = this.texts();
     const confirmed = await this.confirmationService.showDangerConfirm({
-      title: `Delete symbol ${symbol.name}?`,
+      title: formatProcessDiagramText(texts.deleteConfirmTitle, { name: symbol.name }),
       targetName: symbol.name,
-      consequence: 'The symbol is removed from the library. Diagrams using it can no longer render it. This cannot be undone.',
-      confirmText: 'Delete symbol',
+      consequence: texts.deleteConsequence,
+      confirmText: texts.deleteSymbol,
     });
 
     if (confirmed) {
@@ -552,7 +629,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
         const success = await this.symbolLibraryService.deleteSymbol(symbol);
         if (success) {
           this.notificationService.show({
-            content: 'Symbol deleted successfully',
+            content: this.texts().symbolDeleted,
             hideAfter: 3000,
             position: { horizontal: 'right', vertical: 'top' },
             animation: { type: 'fade', duration: 400 },
@@ -568,7 +645,7 @@ export class SymbolLibraryDetailComponent implements OnInit {
       } catch (error) {
         console.error('Error deleting symbol:', error);
         this.notificationService.show({
-          content: 'Failed to delete symbol',
+          content: this.texts().deleteFailed,
           hideAfter: 3000,
           position: { horizontal: 'right', vertical: 'top' },
           animation: { type: 'fade', duration: 400 },

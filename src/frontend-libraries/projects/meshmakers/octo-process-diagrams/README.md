@@ -185,6 +185,29 @@ octo-process-diagrams/
 | `DesignerClipboardService` | Copy/Paste operations |
 | `PathEditorService` | Path command parsing and manipulation |
 
+## Translations (host language)
+
+The package ships its texts as `i18n/en.json` and `i18n/de.json` (an `ng-package.json` asset, copied to
+`i18n/` of the package; AB#6082). Every key lives below `MM.OCTO_PROCESS_DIAGRAMS.<AREA>.<member>`; an area belongs
+to one source file, which exports the area name (`<AREA>_I18N_AREA`) and its English defaults
+(`DEFAULT_<AREA>_MESSAGES`, mirrored in `en.json`). `texts/process-diagram-texts.spec.ts` registers every area and
+checks that `en.json` equals the defaults and `de.json` translates every key.
+
+- **How a host translates.** The library depends on no translation framework. It asks the shared-ui hook
+  `MM_TRANSLATE` per key and reads `MM_LANGUAGE` (see shared-ui `docs/i18n.md`). A host that loads
+  `i18n/<lang>.json` into its translation store (the Refinery Studio copies it to `/i18n/octo-process-diagrams/`
+  and lists it in `LIB_TRANSLATION_PACKAGES`) gets the designer, the symbol library pages and the symbol admin in
+  its language. A host without the hook keeps the English texts unchanged.
+- **Language switch.** Components read their texts through signals (`injectProcessDiagramTexts(area, defaults)`),
+  so templates, menus, panel titles and option lists relabel at once without a reload; nothing translated is stored.
+- **Helpers.** `formatProcessDiagramText(text, values)` fills `{name}` placeholders, `processDiagramCountText`
+  picks `<base>One` / `<base>Other`. Both are exported with `processDiagramTextKey` and
+  `translateProcessDiagramTexts` for hosts that need a key or a whole table.
+- **Stored texts are data.** Diagram, symbol, library, element and property names and other texts a user typed are
+  shown as stored. Developer-facing exceptions (a misconfigured host) stay English and carry `i18n-raw-ok`.
+- **Check.** The library is part of `npm run i18n:check`: parity, placeholders, namespace, and a raw-string baseline
+  of 0 for every `octo-process-diagrams/*` area.
+
 ## Styling
 
 This library uses **neutral default colors** via CSS custom properties. Host applications should override these variables to match their theme.

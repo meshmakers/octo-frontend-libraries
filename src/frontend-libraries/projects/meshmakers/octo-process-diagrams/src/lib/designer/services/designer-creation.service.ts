@@ -20,6 +20,39 @@ import {
   Size
 } from '../../process-widget.models';
 import { SymbolInstance } from '../../primitives/models/symbol.model';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const DESIGNER_CREATION_I18N_AREA = 'DESIGNER_CREATION';
+
+/**
+ * English defaults of the creation service texts (mirrored in i18n/en.json): the default text of a new label element
+ * (a seed of user content, translated once at creation time) and the element / primitive type labels.
+ */
+export const DEFAULT_DESIGNER_CREATION_MESSAGES = {
+  newLabelText: 'Label',
+  elementTypeTank: 'Tank',
+  elementTypeSilo: 'Silo',
+  elementTypeVessel: 'Vessel',
+  elementTypePipe: 'Pipe',
+  elementTypeValve: 'Valve',
+  elementTypePump: 'Pump',
+  elementTypeMotor: 'Motor',
+  elementTypeGauge: 'Gauge',
+  elementTypeDigitalDisplay: 'Digital Display',
+  elementTypeStatusLight: 'Status Light',
+  elementTypeLabel: 'Label',
+  elementTypeImage: 'Image',
+  elementTypeShape: 'Shape',
+  primitiveTypeRectangle: 'Rectangle',
+  primitiveTypeEllipse: 'Ellipse',
+  primitiveTypeLine: 'Line',
+  primitiveTypePath: 'Path',
+  primitiveTypePolygon: 'Polygon',
+  primitiveTypePolyline: 'Polyline',
+  primitiveTypeImage: 'Image',
+  primitiveTypeText: 'Text',
+  primitiveTypeGroup: 'Group'
+};
 
 /**
  * Symbol instance creation options
@@ -57,6 +90,9 @@ export interface SymbolInstanceOptions {
  */
 @Injectable()
 export class DesignerCreationService {
+
+  /** Texts in the host language (signal; read at creation / render time, never stored). */
+  private readonly texts = injectProcessDiagramTexts(DESIGNER_CREATION_I18N_AREA, DEFAULT_DESIGNER_CREATION_MESSAGES);
 
   // ============================================================================
   // ID Generation
@@ -217,7 +253,8 @@ export class DesignerCreationService {
         return {
           ...base,
           type: 'label',
-          config: { text: 'Label' }
+          // Seed of user content: the default text is translated once, when the element is created
+          config: { text: this.texts().newLabelText }
         } as ProcessElement;
       case 'image':
         return {
@@ -423,21 +460,22 @@ export class DesignerCreationService {
    * @returns Human-readable label
    */
   getElementTypeLabel(type: ProcessElementType): string {
+    const t = this.texts();
     const labels: Record<ProcessElementType, string> = {
-      tank: 'Tank',
-      silo: 'Silo',
-      vessel: 'Vessel',
-      pipe: 'Pipe',
-      valve: 'Valve',
-      pump: 'Pump',
-      motor: 'Motor',
-      gauge: 'Gauge',
-      digitalDisplay: 'Digital Display',
-      statusLight: 'Status Light',
-      label: 'Label',
-      image: 'Image',
-      shape: 'Shape',
-      customSvg: 'SVG'
+      tank: t.elementTypeTank,
+      silo: t.elementTypeSilo,
+      vessel: t.elementTypeVessel,
+      pipe: t.elementTypePipe,
+      valve: t.elementTypeValve,
+      pump: t.elementTypePump,
+      motor: t.elementTypeMotor,
+      gauge: t.elementTypeGauge,
+      digitalDisplay: t.elementTypeDigitalDisplay,
+      statusLight: t.elementTypeStatusLight,
+      label: t.elementTypeLabel,
+      image: t.elementTypeImage,
+      shape: t.elementTypeShape,
+      customSvg: 'SVG' // i18n-raw-ok: file format name
     };
     return labels[type] ?? type;
   }
@@ -449,16 +487,17 @@ export class DesignerCreationService {
    * @returns Human-readable label
    */
   getPrimitiveTypeLabel(type: PrimitiveTypeValue): string {
+    const t = this.texts();
     const labels: Record<string, string> = {
-      [PrimitiveType.Rectangle]: 'Rectangle',
-      [PrimitiveType.Ellipse]: 'Ellipse',
-      [PrimitiveType.Line]: 'Line',
-      [PrimitiveType.Path]: 'Path',
-      [PrimitiveType.Polygon]: 'Polygon',
-      [PrimitiveType.Polyline]: 'Polyline',
-      [PrimitiveType.Image]: 'Image',
-      [PrimitiveType.Text]: 'Text',
-      group: 'Group'
+      [PrimitiveType.Rectangle]: t.primitiveTypeRectangle,
+      [PrimitiveType.Ellipse]: t.primitiveTypeEllipse,
+      [PrimitiveType.Line]: t.primitiveTypeLine,
+      [PrimitiveType.Path]: t.primitiveTypePath,
+      [PrimitiveType.Polygon]: t.primitiveTypePolygon,
+      [PrimitiveType.Polyline]: t.primitiveTypePolyline,
+      [PrimitiveType.Image]: t.primitiveTypeImage,
+      [PrimitiveType.Text]: t.primitiveTypeText,
+      group: t.primitiveTypeGroup
     };
     return labels[type] ?? type;
   }

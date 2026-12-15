@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { DesignerContextMenuService, ContextMenuSelectionState } from './designer-context-menu.service';
+import { signal } from '@angular/core';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 
 describe('DesignerContextMenuService', () => {
   let service: DesignerContextMenuService;
@@ -440,5 +443,33 @@ describe('DesignerContextMenuService', () => {
 
       expect(service.selectionState()).toEqual(initialState);
     });
+  });
+});
+
+/** Context menu labels are built from the host language each time the items are computed (AB#6082). */
+describe('DesignerContextMenuService — language', () => {
+  const language = signal('en');
+
+  beforeEach(() => {
+    language.set('en');
+    TestBed.configureTestingModule({
+      providers: [
+        DesignerContextMenuService,
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ]
+    });
+  });
+
+  it('switches the menu labels from English to German', () => {
+    const service = TestBed.inject(DesignerContextMenuService);
+    const label = (id: string) => service.items().find(item => item.id === id)?.label;
+    expect(label('copy')).toBe('Copy');
+    expect(label('alignHorizontalCenter')).toBe('Align Horizontal Center');
+
+    language.set('de');
+
+    expect(label('copy')).toBe('Kopieren');
+    expect(label('alignHorizontalCenter')).toBe('Horizontal zentrieren');
   });
 });

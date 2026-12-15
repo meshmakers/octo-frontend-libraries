@@ -5,6 +5,26 @@ import { InputsModule, NumericTextBoxModule } from '@progress/kendo-angular-inpu
 import { DockviewApi } from 'dockview-core';
 import { IDockviewPanelProps, DockviewPanelApi } from '../dockview/dockview.component';
 import { SymbolSettings } from '../process-designer.component';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const SETTINGS_PANEL_I18N_AREA = 'SETTINGS_PANEL';
+
+/** English defaults of the symbol settings panel texts (mirrored in i18n/en.json). */
+export const DEFAULT_SETTINGS_PANEL_MESSAGES = {
+  symbolSection: 'Symbol',
+  name: 'Name',
+  description: 'Description',
+  canvasSection: 'Canvas',
+  width: 'Width (px)',
+  height: 'Height (px)',
+  gridSection: 'Grid',
+  gridSize: 'Size (px)',
+  metadataSection: 'Metadata',
+  version: 'Version',
+  category: 'Category',
+  tags: 'Tags',
+  tagsPlaceholder: 'comma separated'
+};
 
 /**
  * Settings panel for symbol editing within dockview
@@ -17,22 +37,22 @@ import { SymbolSettings } from '../process-designer.component';
   template: `
     <div class="panel-container">
       <div class="settings-section">
-        <h4>Symbol</h4>
+        <h4>{{ texts().symbolSection }}</h4>
         <div class="form-group">
-          <label>Name</label>
+          <label>{{ texts().name }}</label>
           <input kendoTextBox [ngModel]="$safeNavigationMigration(settings?.name)" (ngModelChange)="onSettingChange('name', $event)"/>
         </div>
         <div class="form-group">
-          <label>Description</label>
+          <label>{{ texts().description }}</label>
           <textarea kendoTextArea [ngModel]="$safeNavigationMigration(settings?.description)" (ngModelChange)="onSettingChange('description', $event)" rows="2"></textarea>
         </div>
       </div>
 
       <div class="settings-section">
-        <h4>Canvas</h4>
+        <h4>{{ texts().canvasSection }}</h4>
         <div class="form-row">
           <div class="form-group">
-            <label>Width (px)</label>
+            <label>{{ texts().width }}</label>
             <kendo-numerictextbox
               [ngModel]="$safeNavigationMigration(settings?.canvasWidth)"
               (ngModelChange)="onSettingChange('canvasWidth', $event)"
@@ -43,7 +63,7 @@ import { SymbolSettings } from '../process-designer.component';
             </kendo-numerictextbox>
           </div>
           <div class="form-group">
-            <label>Height (px)</label>
+            <label>{{ texts().height }}</label>
             <kendo-numerictextbox
               [ngModel]="$safeNavigationMigration(settings?.canvasHeight)"
               (ngModelChange)="onSettingChange('canvasHeight', $event)"
@@ -57,9 +77,9 @@ import { SymbolSettings } from '../process-designer.component';
       </div>
 
       <div class="settings-section">
-        <h4>Grid</h4>
+        <h4>{{ texts().gridSection }}</h4>
         <div class="form-group">
-          <label>Size (px)</label>
+          <label>{{ texts().gridSize }}</label>
           <kendo-numerictextbox
             [ngModel]="$safeNavigationMigration(settings?.gridSize)"
             (ngModelChange)="onSettingChange('gridSize', $event)"
@@ -72,18 +92,18 @@ import { SymbolSettings } from '../process-designer.component';
       </div>
 
       <div class="settings-section">
-        <h4>Metadata</h4>
+        <h4>{{ texts().metadataSection }}</h4>
         <div class="form-group">
-          <label>Version</label>
+          <label>{{ texts().version }}</label>
           <input kendoTextBox [ngModel]="$safeNavigationMigration(settings?.version)" (ngModelChange)="onSettingChange('version', $event)"/>
         </div>
         <div class="form-group">
-          <label>Category</label>
+          <label>{{ texts().category }}</label>
           <input kendoTextBox [ngModel]="$safeNavigationMigration(settings?.category)" (ngModelChange)="onSettingChange('category', $event)"/>
         </div>
         <div class="form-group">
-          <label>Tags</label>
-          <input kendoTextBox [ngModel]="$safeNavigationMigration(settings?.tags)" (ngModelChange)="onSettingChange('tags', $event)" placeholder="comma separated"/>
+          <label>{{ texts().tags }}</label>
+          <input kendoTextBox [ngModel]="$safeNavigationMigration(settings?.tags)" (ngModelChange)="onSettingChange('tags', $event)" [placeholder]="texts().tagsPlaceholder"/>
         </div>
       </div>
     </div>
@@ -139,6 +159,9 @@ import { SymbolSettings } from '../process-designer.component';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SettingsPanelComponent implements IDockviewPanelProps {
+  /** Panel texts in the host language (signal). */
+  protected readonly texts = injectProcessDiagramTexts(SETTINGS_PANEL_I18N_AREA, DEFAULT_SETTINGS_PANEL_MESSAGES);
+
   api!: DockviewPanelApi;
   containerApi!: DockviewApi;
   params: Record<string, unknown> = {};

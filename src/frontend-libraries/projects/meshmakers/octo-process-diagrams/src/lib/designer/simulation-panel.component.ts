@@ -20,6 +20,18 @@ import { InputsModule } from '@progress/kendo-angular-inputs';
 import { arrowRotateCcwIcon } from '@progress/kendo-svg-icons';
 
 import { TransformProperty } from '../primitives/models/transform-property.models';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../texts/process-diagram-texts';
+
+export const SIMULATION_I18N_AREA = 'SIMULATION';
+
+/** English defaults of the simulation panel texts (mirrored in i18n/en.json). */
+export const DEFAULT_SIMULATION_MESSAGES = {
+  resetAll: 'Reset All',
+  on: 'On',
+  off: 'Off',
+  resetToDefault: 'Reset to default',
+  resetPropertyToDefault: 'Reset {name} to default',
+};
 
 /**
  * Simulation value change event
@@ -41,7 +53,7 @@ export interface SimulationValueChange {
       <div class="simulation-panel" data-testid="simulation-panel">
         <div class="panel-toolbar">
           <button kendoButton look="flat" size="small" (click)="resetAll($event)" data-testid="simulation-reset-all">
-            Reset All
+            {{ texts().resetAll }}
           </button>
         </div>
 
@@ -99,7 +111,7 @@ export interface SimulationValueChange {
                                  [checked]="getPropertyValue(property.id, property.defaultValue)"
                                  (change)="onValueChange(property.id, $any($event.target).checked)"/>
                           <span class="toggle-text">
-                            {{ getPropertyValue(property.id, property.defaultValue) ? 'On' : 'Off' }}
+                            {{ getPropertyValue(property.id, property.defaultValue) ? texts().on : texts().off }}
                           </span>
                         </label>
                       </div>
@@ -118,8 +130,8 @@ export interface SimulationValueChange {
                           look="flat"
                           size="small"
                           [svgIcon]="resetIcon"
-                          title="Reset to default"
-                          [attr.aria-label]="'Reset ' + property.name + ' to default'"
+                          [title]="texts().resetToDefault"
+                          [attr.aria-label]="resetPropertyLabel(property.name)"
                           (click)="resetProperty(property)">
                   </button>
                 </div>
@@ -354,6 +366,13 @@ export interface SimulationValueChange {
 export class SimulationPanelComponent {
   // SVG Icons
   protected readonly resetIcon = arrowRotateCcwIcon;
+
+  protected readonly texts = injectProcessDiagramTexts(SIMULATION_I18N_AREA, DEFAULT_SIMULATION_MESSAGES);
+
+  /** Accessible label of a property's reset button, in the host language. */
+  protected resetPropertyLabel(name: string): string {
+    return formatProcessDiagramText(this.texts().resetPropertyToDefault, { name });
+  }
 
   @Input() properties: TransformProperty[] = [];
   @Input() values: Record<string, unknown> = {};

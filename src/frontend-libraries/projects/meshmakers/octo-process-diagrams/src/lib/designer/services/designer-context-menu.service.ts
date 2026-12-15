@@ -1,5 +1,45 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { Position } from '../../process-widget.models';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const DESIGNER_CONTEXT_MENU_I18N_AREA = 'DESIGNER_CONTEXT_MENU';
+
+/**
+ * English defaults of the designer context menu labels (mirrored in i18n/en.json). The `...Short` members are the
+ * compact labels of the canvas context menu of the process designer component.
+ */
+export const DEFAULT_DESIGNER_CONTEXT_MENU_MESSAGES = {
+  copy: 'Copy',
+  paste: 'Paste',
+  group: 'Group',
+  ungroup: 'Ungroup',
+  bringToFront: 'Bring to Front',
+  bringForward: 'Bring Forward',
+  sendBackward: 'Send Backward',
+  sendToBack: 'Send to Back',
+  alignLeft: 'Align Left',
+  alignRight: 'Align Right',
+  alignTop: 'Align Top',
+  alignBottom: 'Align Bottom',
+  alignHorizontalCenter: 'Align Horizontal Center',
+  alignVerticalCenter: 'Align Vertical Center',
+  alignHorizontalCenterShort: 'Align H-Center',
+  alignVerticalCenterShort: 'Align V-Center',
+  distributeHorizontally: 'Distribute Horizontally',
+  distributeVertically: 'Distribute Vertically',
+  distributeHorizontallyShort: 'Distribute H',
+  distributeVerticallyShort: 'Distribute V',
+  delete: 'Delete',
+  editConnection: 'Edit Connection',
+  reverseDirection: 'Reverse Direction',
+  deleteConnection: 'Delete Connection',
+  selectAll: 'Select All',
+  fitToContent: 'Fit to Content',
+  resetZoom: 'Reset Zoom',
+  editPath: 'Edit Path',
+  addPoint: 'Add Point',
+  deletePoint: 'Delete Point'
+};
 
 /**
  * Context menu item definition
@@ -105,7 +145,13 @@ export class DesignerContextMenuService {
   /** Current selection state */
   readonly selectionState = this._selectionState.asReadonly();
 
-  /** Computed menu items based on selection state */
+  /**
+   * Menu labels in the host language (signal). Menu items are built from it each time they are computed, so an open
+   * or re-opened menu follows a language switch.
+   */
+  readonly texts = injectProcessDiagramTexts(DESIGNER_CONTEXT_MENU_I18N_AREA, DEFAULT_DESIGNER_CONTEXT_MENU_MESSAGES);
+
+  /** Computed menu items based on selection state (labels follow the host language) */
   readonly items = computed<ContextMenuItem[]>(() => {
     return this.buildMenuItems(this._selectionState());
   });
@@ -204,18 +250,19 @@ export class DesignerContextMenuService {
    * @returns Array of menu items
    */
   buildMenuItems(state: ContextMenuSelectionState): ContextMenuItem[] {
+    const t = this.texts();
     return [
       // Edit operations
       {
         id: 'copy',
-        label: 'Copy',
+        label: t.copy,
         icon: '📋',
         shortcut: 'Ctrl+C',
         disabled: !state.hasSelection
       },
       {
         id: 'paste',
-        label: 'Paste',
+        label: t.paste,
         icon: '📄',
         shortcut: 'Ctrl+V',
         disabled: !state.hasClipboard
@@ -229,14 +276,14 @@ export class DesignerContextMenuService {
       // Grouping
       {
         id: 'group',
-        label: 'Group',
+        label: t.group,
         icon: '⊞',
         shortcut: 'Ctrl+G',
         disabled: !state.canGroup
       },
       {
         id: 'ungroup',
-        label: 'Ungroup',
+        label: t.ungroup,
         icon: '⊟',
         shortcut: 'Ctrl+Shift+G',
         disabled: !state.canUngroup
@@ -250,25 +297,25 @@ export class DesignerContextMenuService {
       // Z-Order
       {
         id: 'bringToFront',
-        label: 'Bring to Front',
+        label: t.bringToFront,
         icon: '⬆️',
         disabled: !state.hasSelection || !state.canBringForward
       },
       {
         id: 'bringForward',
-        label: 'Bring Forward',
+        label: t.bringForward,
         icon: '↑',
         disabled: !state.hasSelection || !state.canBringForward
       },
       {
         id: 'sendBackward',
-        label: 'Send Backward',
+        label: t.sendBackward,
         icon: '↓',
         disabled: !state.hasSelection || !state.canSendBackward
       },
       {
         id: 'sendToBack',
-        label: 'Send to Back',
+        label: t.sendToBack,
         icon: '⬇️',
         disabled: !state.hasSelection || !state.canSendBackward
       },
@@ -281,37 +328,37 @@ export class DesignerContextMenuService {
       // Alignment (requires 2+ items)
       {
         id: 'alignLeft',
-        label: 'Align Left',
+        label: t.alignLeft,
         icon: '⫷',
         disabled: state.selectedCount < 2
       },
       {
         id: 'alignRight',
-        label: 'Align Right',
+        label: t.alignRight,
         icon: '⫸',
         disabled: state.selectedCount < 2
       },
       {
         id: 'alignTop',
-        label: 'Align Top',
+        label: t.alignTop,
         icon: '⊤',
         disabled: state.selectedCount < 2
       },
       {
         id: 'alignBottom',
-        label: 'Align Bottom',
+        label: t.alignBottom,
         icon: '⊥',
         disabled: state.selectedCount < 2
       },
       {
         id: 'alignHorizontalCenter',
-        label: 'Align Horizontal Center',
+        label: t.alignHorizontalCenter,
         icon: '⫿',
         disabled: state.selectedCount < 2
       },
       {
         id: 'alignVerticalCenter',
-        label: 'Align Vertical Center',
+        label: t.alignVerticalCenter,
         icon: '⫾',
         disabled: state.selectedCount < 2
       },
@@ -324,13 +371,13 @@ export class DesignerContextMenuService {
       // Distribution (requires 3+ items)
       {
         id: 'distributeHorizontally',
-        label: 'Distribute Horizontally',
+        label: t.distributeHorizontally,
         icon: '⇿',
         disabled: state.selectedCount < 3
       },
       {
         id: 'distributeVertically',
-        label: 'Distribute Vertically',
+        label: t.distributeVertically,
         icon: '⇵',
         disabled: state.selectedCount < 3
       },
@@ -343,7 +390,7 @@ export class DesignerContextMenuService {
       // Delete
       {
         id: 'delete',
-        label: 'Delete',
+        label: t.delete,
         icon: '🗑️',
         shortcut: 'Del',
         disabled: !state.hasSelection
@@ -392,6 +439,7 @@ export class DesignerContextMenuService {
     state: ContextMenuSelectionState
   ): ContextMenuItem[] {
     const baseItems = this.buildMenuItems(state);
+    const t = this.texts();
 
     // Add context-specific items
     switch (context) {
@@ -399,18 +447,18 @@ export class DesignerContextMenuService {
         return [
           {
             id: 'editConnection',
-            label: 'Edit Connection',
+            label: t.editConnection,
             icon: '✏️'
           },
           {
             id: 'reverseDirection',
-            label: 'Reverse Direction',
+            label: t.reverseDirection,
             icon: '🔄'
           },
           { id: 'separator', label: '', separator: true },
           {
             id: 'delete',
-            label: 'Delete Connection',
+            label: t.deleteConnection,
             icon: '🗑️',
             shortcut: 'Del'
           }
@@ -420,7 +468,7 @@ export class DesignerContextMenuService {
         return [
           {
             id: 'paste',
-            label: 'Paste',
+            label: t.paste,
             icon: '📄',
             shortcut: 'Ctrl+V',
             disabled: !state.hasClipboard
@@ -428,19 +476,19 @@ export class DesignerContextMenuService {
           { id: 'separator', label: '', separator: true },
           {
             id: 'selectAll',
-            label: 'Select All',
+            label: t.selectAll,
             icon: '⬜',
             shortcut: 'Ctrl+A'
           },
           { id: 'separator2', label: '', separator: true },
           {
             id: 'fitToContent',
-            label: 'Fit to Content',
+            label: t.fitToContent,
             icon: '🔍'
           },
           {
             id: 'resetZoom',
-            label: 'Reset Zoom',
+            label: t.resetZoom,
             icon: '🔎'
           }
         ];

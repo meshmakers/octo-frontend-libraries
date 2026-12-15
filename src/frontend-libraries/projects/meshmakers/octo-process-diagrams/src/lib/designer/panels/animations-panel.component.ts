@@ -10,6 +10,17 @@ import { CommonModule } from '@angular/common';
 import { AnimationEditorComponent, AnimationChangeEvent } from '../animation-editor.component';
 import { AnimationDefinition } from '../../primitives/models/animation.models';
 import { TransformProperty } from '../../primitives/models/transform-property.models';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const ANIMATIONS_PANEL_I18N_AREA = 'ANIMATIONS_PANEL';
+
+/** English defaults of the animations panel texts (mirrored in i18n/en.json). */
+export const DEFAULT_ANIMATIONS_PANEL_MESSAGES = {
+  notSupported: 'Animations not supported',
+  notSupportedHint: 'This primitive type (image, text) does not support animations',
+  noSelection: 'No primitive selected',
+  noSelectionHint: 'Select a primitive to edit its animations',
+};
 
 /**
  * Path primitive data for motion animations
@@ -50,14 +61,14 @@ export interface AnimationsPanelParams {
           </mm-animation-editor>
         } @else {
           <div class="not-supported">
-            <p>Animations not supported</p>
-            <p class="hint">This primitive type (image, text) does not support animations</p>
+            <p>{{ texts().notSupported }}</p>
+            <p class="hint">{{ texts().notSupportedHint }}</p>
           </div>
         }
       } @else {
         <div class="no-selection">
-          <p>No primitive selected</p>
-          <p class="hint">Select a primitive to edit its animations</p>
+          <p>{{ texts().noSelection }}</p>
+          <p class="hint">{{ texts().noSelectionHint }}</p>
         </div>
       }
     </div>
@@ -106,6 +117,7 @@ export interface AnimationsPanelParams {
 })
 export class AnimationsPanelComponent {
   private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly texts = injectProcessDiagramTexts(ANIMATIONS_PANEL_I18N_AREA, DEFAULT_ANIMATIONS_PANEL_MESSAGES);
 
   // Use signal-based params to ensure reactivity when dockview sets params after init
   private readonly _params = signal<AnimationsPanelParams>({});
