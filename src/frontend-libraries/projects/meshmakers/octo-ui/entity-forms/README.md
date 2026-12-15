@@ -628,7 +628,9 @@ interfaces with their inherited attributes; enums) by a small Node script that w
 German texts follow the Studio glossary (`docs/i18n-glossary.md` of the Refinery Studio). When a
 System CK model gains attributes or enum values, regenerate both files together; `ck-labels.spec.ts`
 checks en/de parity, the German text of every entry, that English equals the humanized name, and
-that every enum the index names exists in the map.
+that every enum the index names exists in the map. Change a label only in
+`scripts/ck-labels/de-attributes.mjs` and regenerate, never in the JSON by hand: `npm run check:ck-labels` (part of
+`npm run lint`) fails when the committed files differ from the generator output (`scripts/ck-labels/README.md`).
 
 ### Dialog mode (`editMode: 'dialog'`, AB#5623)
 

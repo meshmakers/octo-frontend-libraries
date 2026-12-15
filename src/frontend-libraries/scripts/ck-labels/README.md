@@ -12,3 +12,10 @@ Generates the `MM.OCTO_UI.CK_ATTR.*` / `MM.OCTO_UI.CK_ENUM.*` block of `projects
    (the `rt` prefix of the System blueprint attributes: "Blueprint source", AB#6082 M8).
 
 Run it again when a System CK model gains attributes or enum values; `npm run i18n:check` then checks en/de parity.
+
+**The generator is the only source of these texts.** Never edit the `CK_ATTR` / `CK_ENUM` block of `en.json` /
+`de.json` or `ck-labels.generated.ts` by hand: change `de-attributes.mjs` (or `EN_ATTRIBUTE_OVERRIDES`) and run
+`generate.mjs` again, otherwise the next run reverts the edit. `npm run check:ck-labels` (part of `npm run lint`) guards
+this: it runs `node scripts/ck-labels/generate.mjs projects/meshmakers/octo-ui --check`, which writes nothing and fails
+with `CK label drift: <files>` when a committed file differs from the generator output, and the tests of that check
+(`node --test scripts/ck-labels/generate.test.mjs`).

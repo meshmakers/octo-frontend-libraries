@@ -312,6 +312,25 @@ describe('CK labels of inherited System attributes (AB#6082 M7)', () => {
       expect(getCkType).toHaveBeenCalledTimes(2);
     });
 
+    it('maps a rejecting TENANT_ID_PROVIDER to no tenant, so origin loads still succeed (AB#6082 M8)', async () => {
+      const getCkType = vi.fn().mockResolvedValue({ attributes: [{ attributeName: 'name', ckAttributeId: 'System-2.0.0/Name' }] });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: Apollo, useValue: {} },
+          { provide: EntityFormService, useValue: { getCkType } },
+          { provide: TENANT_ID_PROVIDER, useValue: () => Promise.reject(new Error('no tenant yet')) },
+          { provide: Router, useValue: { events: new Subject<unknown>() } },
+        ],
+      });
+      const origins = TestBed.inject(CK_ATTRIBUTE_ORIGIN_SOURCE) as CkAttributeOriginSource;
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      expect(origins(PUMP, 'name')).toBeUndefined();
+      await flush();
+      expect(origins(PUMP, 'name')).toBe('System');
+      expect(getCkType).toHaveBeenCalledTimes(1);
+    });
+
     it('reads the attribute ids through EntityFormService and follows EN -> DE -> EN', async () => {
       const lang = signal('en');
       const type: CkTypeInfo = {

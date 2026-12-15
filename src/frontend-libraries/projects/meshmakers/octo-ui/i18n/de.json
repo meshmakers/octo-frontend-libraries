@@ -1747,7 +1747,7 @@
           "pipelineDefinition": "Pipeline-Definition",
           "pollIntervalSeconds": "Abfrageintervall (Sekunden)",
           "poolMemberCpuLimit": "CPU-Limit pro Pool-Mitglied",
-          "poolMemberCpuRequest": "CPU-Anforderung pro Pool-Mitglied",
+          "poolMemberCpuRequest": "CPU-Request pro Pool-Mitglied",
           "poolMemberMemoryLimit": "Arbeitsspeicher-Limit pro Pool-Mitglied",
           "poolMemberMemoryRequest": "Arbeitsspeicher-Request pro Pool-Mitglied",
           "port": "Port",
