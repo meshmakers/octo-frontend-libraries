@@ -11,6 +11,10 @@ starts a new empty "Unreleased" section.
 ## Unreleased
 
 - **octo-ui, octo-meshboard: German review follow-ups (AB#6082 M8a).**
+  - German texts only (no English change): line-by-line review of the `de.json` files of octo-meshboard, octo-ui,
+    octo-process-diagrams, octo-services and shared-ui - grammar, Sie form, one term per concept (Entitätsselektor,
+    Reihe, Warnung, Access-Token, API-Key, Identitätsdienst, Wertüberschreibung), German quotes, "Strg"/"Umschalt" in
+    the process designer shortcut tooltips, lowercase ordinals in the cron builder. Keys and placeholders unchanged.
   - octo-ui/entity-forms: the runtime meta fields `rtCreationDateTime`, `rtChangedDateTime`, `rtWellKnownName`,
     `rtCreatedBy` and `rtVersion` get labels in every type (`MM.OCTO_UI.CK_META.*`; new exports
     `CK_RUNTIME_META_FIELDS`, `CK_RUNTIME_META_LABELS_I18N_PREFIX`, `ckRuntimeMetaLabelKey`). DE "Erstellt am",
