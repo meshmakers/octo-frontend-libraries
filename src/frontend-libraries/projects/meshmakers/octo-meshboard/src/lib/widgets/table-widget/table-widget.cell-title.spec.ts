@@ -70,6 +70,55 @@ describe('TableWidgetComponent - enum cell title (AB#6168)', () => {
     expect(titleOf(column)!({})).toBeNull();
   });
 
+  it('resolves the label once per rendered cell: the tooltip reuses the text resolution (AB#6082 M7)', () => {
+    const language = signal('de');
+    const calls: string[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MeshBoardStateService, useValue: { timeZoneMode: signal('local') } },
+        { provide: MESHBOARD_LANGUAGE, useValue: language },
+        {
+          provide: MESHBOARD_LABEL_RESOLVER,
+          useValue: (r: MeshBoardLabelRequest) => {
+            if (r.kind === 'tableCell') {
+              calls.push(r.value);
+            }
+            return LABELS[language()][r.value] ?? null;
+          }
+        }
+      ]
+    });
+    const cmp = TestBed.runInInjectionContext(() => new TableWidgetComponent());
+    cmp.config = {
+      id: 'w-once', type: 'table', title: 'Invoices', col: 1, row: 1, colSpan: 2, rowSpan: 2,
+      dataSource: { type: 'runtimeEntity', ckTypeId: 'System/Invoice' },
+      columns: [{ field: 'state', title: 'State' }]
+    } as TableWidgetConfig;
+    const column = cmp.listViewColumns()[0];
+
+    // Tooltip first (the cell's title attribute), then the text — one resolver call.
+    expect(titleOf(column)!({ state: 'PAID' })).toBe('PAID');
+    expect(column.formatter!('PAID', { state: 'PAID' })).toBe('Bezahlt');
+    expect(calls).toEqual(['PAID']);
+
+    // The next render resolves afresh (the reuse is one-shot), also in the other order.
+    expect(column.formatter!('PAID', { state: 'PAID' })).toBe('Bezahlt');
+    expect(titleOf(column)!({ state: 'PAID' })).toBe('PAID');
+    expect(column.formatter!('OPEN', { state: 'OPEN' })).toBe('Offen');
+    expect(calls).toEqual(['PAID', 'PAID', 'OPEN']);
+
+    // Language switch: new columns, new labels, the title stays the raw identifier.
+    vi.spyOn(cmp, 'refresh').mockImplementation(() => undefined);
+    language.set('en');
+    const english = cmp.listViewColumns()[0];
+    expect(english.formatter!('PAID', { state: 'PAID' })).toBe('Paid');
+    expect(titleOf(english)!({ state: 'PAID' })).toBe('PAID');
+    language.set('de');
+    const german = cmp.listViewColumns()[0];
+    expect(german.formatter!('PAID', { state: 'PAID' })).toBe('Bezahlt');
+    expect(titleOf(german)!({ state: 'PAID' })).toBe('PAID');
+  });
+
   it('a marker column has no raw-value cell title', () => {
     const cmp = create(signal('de'), { valueMarkers: [{ field: 'state', tooltip: 'Manual' }] });
 

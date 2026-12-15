@@ -6,6 +6,7 @@ import {
   MessageDetailsDialogMessages,
   DEFAULT_MESSAGE_DETAILS_DIALOG_MESSAGES,
 } from './message-details-dialog.messages';
+import { definedMessages } from '../i18n/defined-messages';
 
 export interface MessageDetailsDialogData {
   title: string;
@@ -124,7 +125,8 @@ export class MessageDetailsDialogComponent implements OnInit {
       this.details = this.data.details;
       this.messages = {
         ...DEFAULT_MESSAGE_DETAILS_DIALOG_MESSAGES,
-        ...(this.data.messages ?? {}),
+        // A host's live (getter) messages answer undefined for an untranslated key: keep the default then.
+        ...definedMessages(this.data.messages),
       };
       this.copyLabel = this.data.copyLabel ?? this.messages.copyToClipboard;
       this.closeLabel = this.data.closeLabel ?? this.messages.close;

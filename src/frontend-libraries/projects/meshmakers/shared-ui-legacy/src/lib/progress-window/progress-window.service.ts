@@ -3,6 +3,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { ProgressValue } from './progress-value';
 import { ProgressWindowComponent, ProgressWindowData } from './progress-window.component';
+import { ProgressWindowMessages } from './progress-window.messages';
 
 /**
  * Reference returned by showProgress methods.
@@ -24,6 +25,8 @@ export interface ProgressWindowConfig {
   cancelOperation?: () => void;
   width?: number;
   height?: number | string;
+  /** Texts of this window (e.g. the host's translation of "Cancel"). */
+  messages?: ProgressWindowMessages;
 }
 
 export interface ProgressWindowOptions {
@@ -31,6 +34,8 @@ export interface ProgressWindowOptions {
   cancelOperation?: () => void;
   width?: number;
   height?: number | string;
+  /** Texts of this window (e.g. the host's translation of "Cancel"). */
+  messages?: ProgressWindowMessages;
 }
 
 @Injectable()
@@ -44,6 +49,7 @@ export class ProgressWindowService {
         progress: config.progress,
         isCancelOperationAvailable: config.isCancelOperationAvailable || false,
         cancelOperation: config.cancelOperation || (() => { /* noop */ }),
+        messages: config.messages,
       } as ProgressWindowData,
       width: config.width ? `${config.width}px` : '450px',
       disableClose: true,

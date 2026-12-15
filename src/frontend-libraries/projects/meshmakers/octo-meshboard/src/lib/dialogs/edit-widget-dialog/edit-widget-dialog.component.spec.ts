@@ -122,4 +122,35 @@ describe('EditWidgetDialogComponent — language switch', () => {
     fixture.componentInstance.onSave();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ zone: 'banner' }));
   });
+
+  it('keeps the overlap error, the user-chosen zone and the edited position together across EN -> DE -> EN', () => {
+    grid.wouldCauseOverlap.mockReturnValue(true);
+    const el = render(widget({ zone: 'banner' } as Partial<AnyWidgetConfig>));
+    const component = fixture.componentInstance;
+    const save = vi.fn();
+    component.save.subscribe(save);
+
+    // The user moves the banner widget into the grid, edits its position and tries to save.
+    component.onZoneChange(component.zoneOptions()[0]);
+    component.form.col = 3;
+    component.form.title = 'Line 2 output';
+    component.onSave();
+    fixture.detectChanges();
+    expect(errorText(el)).toBe('Position overlaps with another widget. Please choose a different position.');
+    expect(zoneShown(el)).toBe('Grid');
+
+    switchTo('de');
+    expect(component.error).toBe('overlap');
+    expect(errorText(el)).toBe('Die Position überschneidet sich mit einem anderen Widget. Bitte wählen Sie eine andere Position.');
+    expect(component.form.zone).toBe('grid');
+    expect(zoneShown(el)).toBe('Raster');
+    expect(component.form.col).toBe(3);
+    expect(component.form.title).toBe('Line 2 output');
+
+    switchTo('en');
+    expect(errorText(el)).toBe('Position overlaps with another widget. Please choose a different position.');
+    expect(zoneShown(el)).toBe('Grid');
+    expect(component.form).toEqual(expect.objectContaining({ zone: 'grid', col: 3, title: 'Line 2 output' }));
+    expect(save).not.toHaveBeenCalled();
+  });
 });

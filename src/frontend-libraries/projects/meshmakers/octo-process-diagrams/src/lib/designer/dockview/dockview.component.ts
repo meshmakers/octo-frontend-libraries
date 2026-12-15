@@ -18,7 +18,8 @@ import {
   ApplicationRef,
   createComponent,
   ComponentRef,
-  NgZone
+  NgZone,
+  effect
 } from '@angular/core';
 import {
   createDockview,
@@ -31,6 +32,15 @@ import {
   CreateComponentOptions,
   PROPERTY_KEYS_DOCKVIEW
 } from 'dockview-core';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const DOCKVIEW_I18N_AREA = 'DOCKVIEW';
+
+/** English defaults of the dockview wrapper texts (mirrored in i18n/en.json). */
+export const DEFAULT_DOCKVIEW_MESSAGES = {
+  /** Shown in a panel whose component name is not registered in `components` */
+  componentNotFound: 'Component not found',
+};
 
 /**
  * Ready event emitted when dockview is initialized
@@ -101,6 +111,23 @@ export class DockviewComponent implements OnInit, OnDestroy, OnChanges {
   private readonly appRef = inject(ApplicationRef);
   private readonly ngZone = inject(NgZone);
 
+  /** Texts in the host language (live). */
+  private readonly texts = injectProcessDiagramTexts(DOCKVIEW_I18N_AREA, DEFAULT_DOCKVIEW_MESSAGES);
+
+  /** Elements of the open "component not found" panels; their text follows a language switch. */
+  private readonly emptyRendererElements = new Set<HTMLElement>();
+
+  constructor() {
+    // Dockview renders panel content outside Angular templates, so the fallback text is updated here when the
+    // host language changes.
+    effect(() => {
+      const text = this.texts().componentNotFound;
+      this.emptyRendererElements.forEach(element => {
+        element.textContent = text;
+      });
+    });
+  }
+
   ngOnInit(): void {
     // Initialize dockview outside Angular zone to prevent zone.js from
     // interfering with dockview's native event handling
@@ -115,6 +142,7 @@ export class DockviewComponent implements OnInit, OnDestroy, OnChanges {
 
     this.componentRefs.forEach(ref => ref.destroy());
     this.componentRefs.clear();
+    this.emptyRendererElements.clear();
 
     if (this.dockviewApi) {
       this.dockviewApi.dispose();
@@ -239,13 +267,16 @@ export class DockviewComponent implements OnInit, OnDestroy, OnChanges {
 
   private createEmptyRenderer(): IContentRenderer {
     const element = document.createElement('div');
-    element.textContent = 'Component not found';
+    element.textContent = this.texts().componentNotFound;
     element.style.padding = '16px';
     element.style.color = '#666';
+    this.emptyRendererElements.add(element);
     return {
       element,
       init: () => { /* no-op */ },
-      dispose: () => { /* no-op */ }
+      dispose: () => {
+        this.emptyRendererElements.delete(element);
+      }
     };
   }
 

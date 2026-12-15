@@ -2,6 +2,7 @@ import { InjectionToken, inject } from '@angular/core';
 import { MmTranslate, injectMmT } from '@meshmakers/shared-ui';
 import { humanize } from '../core/entity-form-resolver';
 import { CK_LABEL_ENUM_ATTRIBUTES, CK_LABEL_MODELS } from './ck-labels.generated';
+import { CK_ATTRIBUTE_ORIGIN_SOURCE, CkAttributeOriginSource } from './ck-attribute-origins';
 
 /**
  * Display labels of CK attribute names and enum values (AB#6168).
@@ -16,6 +17,10 @@ import { CK_LABEL_ENUM_ATTRIBUTES, CK_LABEL_MODELS } from './ck-labels.generated
  * 3. The humanized identifier (`maxConcurrentConnections` → "Max concurrent connections",
  *    `RESOLVE_FAILED` → "Resolve failed") — for customer CK models, unknown models and every
  *    name the map does not hold. Never the raw constant, never an error.
+ *
+ * Step 2 for a type of a customer (or other unlabelled) model: an attribute the type inherits from a
+ * System type (`name`, `communicationState`) is looked up under the model that declares it, as the
+ * {@link CkAttributeOriginSource} reports it (AB#6082 M7); the customer's own attributes stay humanized.
  *
  * CK descriptions are not translated: they stay English.
  */
@@ -65,6 +70,12 @@ export interface CkLabels {
   enumValue(ckTypeId: string | null | undefined, attributeName: string | null | undefined, value: string, ckEnumId?: string | null): string;
   /** The map entry (or display name) of a request, without the humanized fallback; `null` when there is none. */
   translated(request: CkLabelRequest): string | null;
+  /**
+   * The System enum id of an ENUM attribute of a type (AB#6082 M7): from the type's own model, else — for a
+   * customer type that inherits the attribute from a System type — from the model that declares it.
+   * `null` when unknown or still loading.
+   */
+  enumIdOfAttribute?: (ckTypeId: string | null | undefined, attributeName: string | null | undefined) => string | null;
 }
 
 const knownModels = new Set(CK_LABEL_MODELS);
@@ -174,42 +185,121 @@ function fromSource(source: CkDisplayNameSource | null | undefined, request: CkL
   }
 }
 
+/** True for a type id whose model ships no labels (customer and unknown CK models): only then the origin is asked. */
+function isUnlabelledModel(ckTypeId: string | null | undefined): boolean {
+  const model = ckModelIdOf(ckTypeId);
+  return !!model && !knownModels.has(model);
+}
+
+const isPlainAttributeName = (name: string | null | undefined): name is string => /^[A-Za-z][A-Za-z0-9]*$/.test((name ?? '').trim());
+
 /**
  * {@link CkLabels} over a translate function (the chain above). `t` should read the language signal
  * (`injectMmT()`), so labels follow a language switch. Without a host translation for a key the
- * English text is the humanized identifier — the same text `en.json` holds.
+ * English text is the humanized identifier — the same text `en.json` holds. `origins` (optional,
+ * AB#6082 M7) names the declaring model of an attribute of a customer type, so inherited System
+ * attributes get their System label.
  */
-export function createCkLabels(t: MmTranslate, source?: CkDisplayNameSource | null): CkLabels {
-  const translated = (request: CkLabelRequest): string | null => {
-    const named = fromSource(source, request);
-    if (named) {
-      return named;
-    }
-    const key = request.kind === 'attribute'
-      ? ckAttributeLabelKey(request.ckTypeId, request.attributeName)
-      : ckEnumValueLabelKey(request);
+export function createCkLabels(t: MmTranslate, source?: CkDisplayNameSource | null, origins?: CkAttributeOriginSource | null): CkLabels {
+  const textOf = (key: string | null): string | null => {
     if (!key) {
       return null;
     }
     const text = t(key, null, '');
     return text && text !== key ? text : null;
   };
+  /** The labels the System models hold for an attribute name (empty when none has one). */
+  const systemTexts = (attributeName: string): Set<string> => {
+    const texts = new Set<string>();
+    for (const model of CK_LABEL_MODELS) {
+      const text = textOf(ckAttributeLabelKey(`${model}/_`, attributeName));
+      if (text) {
+        texts.add(text);
+      }
+    }
+    return texts;
+  };
+  /** Declaring model of an attribute of a customer type; `null` without origins, for unknown names and while loading. */
+  const originModel = (ckTypeId: string | null | undefined, attributeName: string): string | null => {
+    if (!origins || !isUnlabelledModel(ckTypeId)) {
+      return null;
+    }
+    try {
+      return origins(ckTypeId as string, attributeName) ?? null;
+    } catch {
+      // Fail-safe like the display-name source: no origin, humanized label.
+      return null;
+    }
+  };
+  const inheritedAttributeText = (ckTypeId: string | null | undefined, attributeName: string | null | undefined): string | null => {
+    if (!origins || !isUnlabelledModel(ckTypeId) || !isPlainAttributeName(attributeName)) {
+      return null;
+    }
+    const name = attributeName.trim();
+    // No System model knows the name: a customer attribute, no metadata needed.
+    const texts = systemTexts(name);
+    if (!texts.size) {
+      return null;
+    }
+    const model = originModel(ckTypeId, name);
+    if (!model || !knownModels.has(model)) {
+      return null;
+    }
+    // The declaring model's label; an attribute definition used only by another System model's types: the agreed label.
+    return textOf(ckAttributeLabelKey(`${model}/_`, name)) ?? (texts.size === 1 ? [...texts][0] : null);
+  };
+  const enumIdOfAttribute = (ckTypeId: string | null | undefined, attributeName: string | null | undefined): string | null => {
+    const own = ckEnumIdOfAttribute(ckTypeId, attributeName);
+    if (own || !origins || !isPlainAttributeName(attributeName) || !isUnlabelledModel(ckTypeId)) {
+      return own;
+    }
+    const name = attributeName.trim();
+    const key = name.charAt(0).toLowerCase() + name.slice(1);
+    // Ask for the origin only when some System model has an ENUM attribute of that name.
+    if (!Object.values(CK_LABEL_ENUM_ATTRIBUTES).some((index) => !!index[key])) {
+      return null;
+    }
+    const model = originModel(ckTypeId, name);
+    return model ? ckEnumIdOfAttribute(`${model}/_`, name) : null;
+  };
+  const translated = (request: CkLabelRequest): string | null => {
+    const named = fromSource(source, request);
+    if (named) {
+      return named;
+    }
+    if (request.kind === 'attribute') {
+      return textOf(ckAttributeLabelKey(request.ckTypeId, request.attributeName))
+        ?? inheritedAttributeText(request.ckTypeId, request.attributeName);
+    }
+    const direct = textOf(ckEnumValueLabelKey(request));
+    if (direct || request.ckEnumId) {
+      return direct;
+    }
+    const inheritedEnumId = enumIdOfAttribute(request.ckTypeId, request.attributeName);
+    return inheritedEnumId ? textOf(ckEnumValueLabelKey({ ...request, ckEnumId: inheritedEnumId })) : null;
+  };
   const label = (request: CkLabelRequest): string =>
     translated(request) ?? humanizeCkIdentifier(request.kind === 'attribute' ? request.attributeName : request.value);
   return {
     label,
     translated,
+    enumIdOfAttribute,
     attribute: (ckTypeId, attributeName) => label({ kind: 'attribute', ckTypeId, attributeName }),
     enumValue: (ckTypeId, attributeName, value, ckEnumId) => label({ kind: 'enumValue', ckTypeId, attributeName, value, ckEnumId }),
   };
 }
 
 /**
- * {@link CkLabels} on the shared-ui translation hook (`MM_TRANSLATE`, `MM_LANGUAGE`) and the optional
- * {@link CK_DISPLAY_NAME_SOURCE}. Injection context only.
+ * {@link CkLabels} on the shared-ui translation hook (`MM_TRANSLATE`, `MM_LANGUAGE`), the optional
+ * {@link CK_DISPLAY_NAME_SOURCE} and the {@link CK_ATTRIBUTE_ORIGIN_SOURCE} (inherited System attributes
+ * of customer types; off without an Apollo client). Injection context only.
  */
 export function injectCkLabels(): CkLabels {
-  return createCkLabels(injectMmT(), inject(CK_DISPLAY_NAME_SOURCE, { optional: true }));
+  return createCkLabels(
+    injectMmT(),
+    inject(CK_DISPLAY_NAME_SOURCE, { optional: true }),
+    inject(CK_ATTRIBUTE_ORIGIN_SOURCE, { optional: true }),
+  );
 }
 
 /**
@@ -272,8 +362,9 @@ export function createCkValueLabelResolver(labels: CkLabels): CkValueLabelResolv
     }
     const isEnum = (request.valueType ?? '').toUpperCase() === 'ENUM';
     // Without a type (persistent queries, charts) an attribute name that only one System enum uses still finds it.
+    // A customer type's inherited System attribute finds its enum through the declaring model (AB#6082 M7).
     const enumId = request.ckTypeId
-      ? ckEnumIdOfAttribute(request.ckTypeId, request.attribute)
+      ? (labels.enumIdOfAttribute ?? ckEnumIdOfAttribute)(request.ckTypeId, request.attribute)
       : uniqueCkEnumIdOfAttribute(request.attribute);
     if (!isEnum && !enumId) {
       return null;

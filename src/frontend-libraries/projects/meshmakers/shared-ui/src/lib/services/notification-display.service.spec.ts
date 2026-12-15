@@ -8,6 +8,11 @@ import {
   NotificationDisplayOptions,
   NotificationDisplayService
 } from './notification-display.service';
+import { DEFAULT_NOTIFICATION_DISPLAY_MESSAGES, NOTIFICATION_DISPLAY_MESSAGE_KEYS } from './notification-display.messages';
+import { liveMessages } from '../i18n/live-messages';
+import { lookupMmTable } from '../i18n/mm-translate';
+import EN from '../../../i18n/en.json';
+import DE from '../../../i18n/de.json';
 
 describe('NotificationDisplayService', () => {
   interface FakeRef { settings: NotificationSettings; hide: ReturnType<typeof vi.fn<() => void>>; afterHide: Subject<void> }
@@ -39,6 +44,33 @@ describe('NotificationDisplayService', () => {
 
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it('reads live host texts per toast: German, then English after a switch, default for a missing text (AB#6082)', () => {
+    const service = create();
+    let language: 'de' | 'en' = 'de';
+    const source = liveMessages(NOTIFICATION_DISPLAY_MESSAGE_KEYS, (key) =>
+      language === 'de' ? lookupMmTable(DE, key) : lookupMmTable(EN, key));
+    service.setMessages(source);
+    const detailsLabel = (id: string): string | null => {
+      const host = document.createElement('div');
+      host.className = `notification-${id}`;
+      host.innerHTML = '<div class="k-notification-content"></div>';
+      document.body.appendChild(host);
+      try {
+        (service as unknown as { addDetailsButton(id: string, t: string, d: string, l: 'error'): void })
+          .addDetailsButton(id, 'Server error', 'stack trace', 'error');
+        return host.querySelector<HTMLButtonElement>('.notification-details-btn')!.getAttribute('aria-label');
+      } finally {
+        host.remove();
+      }
+    };
+    expect(detailsLabel('de1')).toBe('Details anzeigen');
+    expect(service.messages.showDetails).toBe('Details anzeigen');
+    language = 'en';
+    expect(detailsLabel('en1')).toBe('Show details');
+    service.setMessages(liveMessages(NOTIFICATION_DISPLAY_MESSAGE_KEYS, () => undefined));
+    expect(service.messages).toEqual(DEFAULT_NOTIFICATION_DISPLAY_MESSAGES);
+  });
 
   it('names the icon-only details button of an error toast (AB#6222)', () => {
     const service = create();

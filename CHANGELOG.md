@@ -10,6 +10,33 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui, shared-ui-legacy, octo-ui, octo-ui-legacy, octo-meshboard, octo-process-diagrams, octo-services:
+  follow-up texts in the host language (AB#6082 M7).**
+  - octo-ui/entity-forms: an attribute a customer type inherits from a System type gets the System CK label (new
+    `CK_ATTRIBUTE_ORIGIN_SOURCE`, `createCkAttributeOriginSource`, `defaultCkAttributeOriginSource`, `toRtCkTypeId`,
+    types `CkAttributeOriginSource`, `CkAttributeOriginEntry`; optional third parameter of `createCkLabels`; optional
+    members `CkLabels.enumIdOfAttribute`, `CkAttributeInfo.ckAttributeId`, `EntityFormLabelRequest.ckRecordId`).
+    Record fields (records grid, record row dialog) use the CK labels of the record's model; a switch keeps unsaved
+    input.
+  - shared-ui: keys and key maps for the toast "Show details" tooltip, the details window and the import strategy
+    dialog (`NOTIFICATION_DISPLAY_MESSAGE_KEYS`, `MESSAGE_DETAILS_DIALOG_MESSAGE_KEYS`,
+    `IMPORT_STRATEGY_DIALOG_MESSAGE_KEYS`); `NotificationDisplayService.messages` is a getter/setter pair that reads
+    the host texts when a toast shows (it copied them once before).
+  - octo-ui-legacy table (`messages` input, `MM_OCTO_TABLE_MESSAGES`, `MmOctoTableMessages`,
+    `DEFAULT_MM_OCTO_TABLE_MESSAGES`, `resolveMmOctoTableMessages`) and shared-ui-legacy progress window (optional
+    `messages`, `PROGRESS_WINDOW_MESSAGES`, `ProgressWindowMessages`, `DEFAULT_PROGRESS_WINDOW_MESSAGES`,
+    `resolveProgressWindowMessages`) take host texts; raw-string baseline 142 -> 137.
+  - octo-process-diagrams: the image placeholder inside groups, the dockview "Component not found" panel, the SVG
+    repeat/rotate values and transform type names of the animation editor follow the language; only panels with a
+    known id are retitled (new `DesignerLayoutService.hasPanelTitle`).
+  - octo-meshboard table widget resolves a cell label once for text and tooltip. octo-services `TusUploadError` sets
+    its prototype (`instanceof` after transpiling).
+  - Public member types changed in M6 L2 without a line here (AB#6082): `injectProcessDiagramTexts` areas and the
+    type-label helpers `primitiveTypeLabel`, `processElementTypeLabel`, `transformPropertyTypeLabel` are additive.
+  - Intended English changes: query result preview headers in sentence case from the CK labels ("Created at"), enum
+    cells as labels, dates as locale `medium` instead of ISO; record enum options and cells as labels instead of the
+    raw constant; the circular-dependency message without a path adds "Details: {detail}" with the raw message.
+
 - **octo-process-diagrams: process diagram designer and symbol library texts in the host language (AB#6082: AB#6169
   part 2).** The package ships `i18n/en.json` + `de.json` (keys `MM.OCTO_PROCESS_DIAGRAMS.<AREA>.<member>`, new
   `ng-package.json` asset) and reads every UI text of the designer (toolbar, panels, property inspector, binding,

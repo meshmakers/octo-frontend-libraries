@@ -51,6 +51,11 @@ export interface EntityFormLabelRequest {
   key: string;
   /** The attribute an `enumOption` / `recordColumn` belongs to (camelCase). */
   attributeName?: string;
+  /**
+   * `recordColumn` (AB#6082 M7): the CK record of the record attribute (`System.UI-2.7.0/EntityFormSection-1`),
+   * whose model holds the label of the sub-attribute.
+   */
+  ckRecordId?: string;
   /** Numeric key of an `enumOption`. */
   enumKey?: number;
   /** The text shown without a resolver (form definition text, else derived from the CK model). */
@@ -141,7 +146,10 @@ export function createCkEntityFormLabelResolver(labels: CkLabels): EntityFormLab
         if (SYSTEM_FIELD_KEYS.has(name) || name.includes(':') || name.includes('.') || request.defaultText !== humanize(name)) {
           return null;
         }
-        return labels.translated({ kind: 'attribute', ckTypeId: request.rtCkTypeId, attributeName: name });
+        // A record column belongs to the record's model first (a customer type can hold a System record).
+        return (request.kind === 'recordColumn' && request.ckRecordId
+          ? labels.translated({ kind: 'attribute', ckTypeId: request.ckRecordId, attributeName: name })
+          : null) ?? labels.translated({ kind: 'attribute', ckTypeId: request.rtCkTypeId, attributeName: name });
       }
       case 'enumOption':
         if (request.defaultText !== request.key) {
@@ -299,7 +307,10 @@ function localizeField(ctx: LabelContext, field: ResolvedField): ResolvedField {
       ...field.record,
       columns: field.record.columns.map((c) => ({
         path: c.path,
-        label: label(ctx, 'recordColumn', c.path, c.label, { attributeName: field.attributeName ?? field.key }),
+        label: label(ctx, 'recordColumn', c.path, c.label, {
+          attributeName: field.attributeName ?? field.key,
+          ...(field.record?.ckRecordId ? { ckRecordId: field.record.ckRecordId } : {}),
+        }),
       })),
     };
   }

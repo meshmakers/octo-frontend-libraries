@@ -160,3 +160,10 @@ export type {
   CkValueLabelResolver,
 } from './ck-labels/ck-labels';
 export { CK_LABEL_MODELS, CK_LABEL_ENUM_ATTRIBUTES } from './ck-labels/ck-labels.generated';
+export {
+  CK_ATTRIBUTE_ORIGIN_SOURCE,
+  createCkAttributeOriginSource,
+  defaultCkAttributeOriginSource,
+  toRtCkTypeId,
+} from './ck-labels/ck-attribute-origins';
+export type { CkAttributeOriginSource, CkAttributeOriginEntry } from './ck-labels/ck-attribute-origins';

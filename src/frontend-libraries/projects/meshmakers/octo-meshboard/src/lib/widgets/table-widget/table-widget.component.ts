@@ -59,7 +59,6 @@ function shortHash(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-
 /** A row's value for a column field, read like `mm-list-view` does (flat key first, then nested path). */
 function readCellValue(item: unknown, field: string): unknown {
   if (item === null || typeof item !== 'object') {
@@ -290,18 +289,31 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
           defaultText: text
         });
       };
+      // The cell text and its tooltip of one cell are rendered right after each other: the second of the two
+      // calls reuses the first one's resolution instead of asking the resolver again. The entry is used
+      // once, so the next render (e.g. after a language switch) resolves afresh.
+      let last: { value: unknown; text: string; label: string | null } | null = null;
+      const resolveCell = (value: unknown): { text: string; label: string | null } => {
+        if (last && Object.is(last.value, value)) {
+          const hit = last;
+          last = null;
+          return hit;
+        }
+        const text = formatTableCellValue(value, mode, locale);
+        last = { value, text, label: resolveLabel(value, text) };
+        return last;
+      };
       return {
         ...column,
         formatter: (value: unknown) => {
-          const text = formatTableCellValue(value, mode, locale);
-          return resolveLabel(value, text) ?? text;
+          const { text, label } = resolveCell(value);
+          return label ?? text;
         },
         // The original identifier as tooltip (AB#6168) when the resolver shows a label for it.
         // Evaluated on render like the formatter, so it stays the raw value across a language switch.
         cellTitle: (item: unknown) => {
           const value = readCellValue(item, column.field);
-          const text = formatTableCellValue(value, mode, locale);
-          const label = resolveLabel(value, text);
+          const { text, label } = resolveCell(value);
           return label !== null && label !== text && label !== String(value) ? String(value) : null;
         }
       };

@@ -3,6 +3,7 @@ import { WindowService, WindowRef } from '@progress/kendo-angular-dialog';
 import { MessageDetailsDialogComponent, MessageDetailsDialogData } from './message-details-dialog.component';
 import { WindowStateService } from '../services/window-state.service';
 import { MessageDetailsDialogMessages } from './message-details-dialog.messages';
+import { definedMessages } from '../i18n/defined-messages';
 
 @Injectable()
 export class MessageDetailsDialogService {
@@ -14,7 +15,10 @@ export class MessageDetailsDialogService {
   showDetailsDialog(data: MessageDetailsDialogData): WindowRef {
     const size = this.windowStateService.resolveWindowSize('message-details', { width: 900, height: 600 });
 
-    const effectiveMessages = data.messages ?? this.defaultMessages;
+    // Snapshot of the texts of the active language: defaultMessages may hold getters over the host's
+    // translation (liveMessages), so a window opened after a language switch shows the new language.
+    const source = data.messages ?? this.defaultMessages;
+    const effectiveMessages = source ? definedMessages(source) : undefined;
 
     // Kendo's Window titlebar reads close/minimize/maximize/restore tooltips
     // from WindowSettings.messages at open time - the only way in. The content

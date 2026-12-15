@@ -8,6 +8,7 @@ import {
   NotificationDisplayMessages,
   DEFAULT_NOTIFICATION_DISPLAY_MESSAGES,
 } from './notification-display.messages';
+import { definedMessages } from '../i18n/defined-messages';
 
 /**
  * How the {@link NotificationDisplayService} stacks its toasts. Provide it with
@@ -85,10 +86,24 @@ export class NotificationDisplayService implements OnDestroy {
   private gracePeriod = 1000; // ms - prevent immediate closure after opening
   private notificationOpenTimes = new Map<string, number>();
 
-  public messages: NotificationDisplayMessages = { ...DEFAULT_NOTIFICATION_DISPLAY_MESSAGES };
+  /** The host's texts as set; kept by reference so getters over a translation are read per toast. */
+  private messageSource: Partial<NotificationDisplayMessages> | undefined;
 
+  /**
+   * The texts in effect now: the host's texts (read again on every access, so a `liveMessages`
+   * source follows a language switch) over the English defaults.
+   */
+  public get messages(): NotificationDisplayMessages {
+    return { ...DEFAULT_NOTIFICATION_DISPLAY_MESSAGES, ...definedMessages(this.messageSource) };
+  }
+
+  public set messages(value: Partial<NotificationDisplayMessages>) {
+    this.messageSource = value;
+  }
+
+  /** Sets the host's texts; members left out (or `undefined`) keep the English defaults. */
   public setMessages(value: Partial<NotificationDisplayMessages>): void {
-    this.messages = { ...DEFAULT_NOTIFICATION_DISPLAY_MESSAGES, ...value };
+    this.messageSource = value;
   }
 
   private readonly defaultSettings: NotificationSettings = {
@@ -388,8 +403,9 @@ export class NotificationDisplayService implements OnDestroy {
           detailsBtn.innerHTML = this.createSvgIcon();
           // Icon-only: tooltip and accessible name (AB#6222, action guideline §2.2).
           detailsBtn.type = 'button';
-          detailsBtn.title = this.messages.showDetails;
-          detailsBtn.setAttribute('aria-label', this.messages.showDetails);
+          const showDetails = this.messages.showDetails;
+          detailsBtn.title = showDetails;
+          detailsBtn.setAttribute('aria-label', showDetails);
           detailsBtn.onclick = (event) => {
             event.stopPropagation();
             this.messageDetailsDialogService.showDetailsDialog({

@@ -563,6 +563,28 @@ The chain for one label (`createCkLabels(t, source)`, `injectCkLabels()`):
 
 Everything reads the language signal, so `computed`s and templates relabel on a switch.
 
+**Inherited System attributes of customer types (AB#6082 M7).** A customer type that derives from a System type
+(`System/Entity`, `System.Communication/Adapter`, …) inherits System attributes such as `name` or
+`communicationState`. For a type of an unlabelled model, step 2 looks such an attribute up under the model that
+**declares** it — the model of its CK attribute id (`System.Communication-4.28.0/CommunicationState` →
+`System.Communication`) — so it shows the System label; ENUM attributes find their System enum the same way
+(`CkLabels.enumIdOfAttribute`, used by `createCkValueLabelResolver` for table cells, pie categories and
+`kind: 'columnTitle'`). Attributes the customer model declares itself keep their humanized name, also when a System
+model has an attribute of the same name. The declaring model comes from `CK_ATTRIBUTE_ORIGIN_SOURCE` (a root token,
+`createCkLabels(t, source, origins)`): by default the type's attributes from `EntityFormService.getCkType` (the
+query the entity forms use, cached per tenant), loaded once per type in a microtask; the source is a signal, so
+labels switch from the humanized name to the System label when the metadata arrives. Without an Apollo client
+(unit tests) the token is `null` and nothing is loaded; provide `null` to switch the lookup off. The metadata is
+requested only for a name some System model labels. `CkAttributeInfo.ckAttributeId` carries the CK attribute id.
+
+**Records (AB#6082 M7).** `mm-entity-form-records-field` (derived grid columns, enum cells) and its row dialog
+(field labels, enum drop-down) use the same labels, looked up under the record's model (`ckRecordId`): System record
+attributes in the current language, enum options as labels (other models: humanized, never the raw constant) with the
+CK value name as `title` of the option and of the cell. English labels of the records editor stay as before (the
+map's English text counts as "no translation"); enum options and cells show the humanized name instead of the raw
+constant in English too. A language switch relabels the dialog without rebuilding its controls. A form-defined record
+column (`recordColumn` label request) carries `ckRecordId` and is labelled by the record's model first.
+
 Where it is used:
 
 - **Entity forms** — the default `ENTITY_FORM_LABEL_RESOLVER` is the seeded-text resolver followed

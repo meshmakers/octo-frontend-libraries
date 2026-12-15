@@ -1,5 +1,5 @@
 {
-  "total": 142,
+  "total": 137,
   "areas": {
     "octo-ai-console/agent-assistant": 16,
     "octo-ai-console/components": 36,
@@ -19,7 +19,7 @@
     "octo-services/data-sources": 0,
     "octo-services/notifications": 0,
     "octo-services/services": 0,
-    "octo-ui-legacy/table": 4,
+    "octo-ui-legacy/table": 0,
     "octo-ui/attribute-selector-dialog": 0,
     "octo-ui/attribute-sort-selector-dialog": 0,
     "octo-ui/branding": 0,
@@ -40,7 +40,7 @@
     "shared-auth/login-ui": 0,
     "shared-services/compat": 0,
     "shared-services/shared": 0,
-    "shared-ui-legacy/progress-window": 1,
+    "shared-ui-legacy/progress-window": 0,
     "shared-ui/assistant-core": 5,
     "shared-ui/command-palette": 1,
     "shared-ui/copyable-text": 2,

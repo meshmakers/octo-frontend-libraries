@@ -4,12 +4,19 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
 import { ProgressValue } from './progress-value';
+import {
+  PROGRESS_WINDOW_MESSAGES,
+  ProgressWindowMessages,
+  resolveProgressWindowMessages,
+} from './progress-window.messages';
 
 export interface ProgressWindowData {
   isDeterminate: boolean;
   progress: Observable<ProgressValue>;
   isCancelOperationAvailable: boolean;
   cancelOperation: () => void;
+  /** Texts of this window; win over {@link PROGRESS_WINDOW_MESSAGES}, then the English defaults apply. */
+  messages?: ProgressWindowMessages;
 }
 
 @Component({
@@ -31,7 +38,7 @@ export interface ProgressWindowData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (isCancelOperationAvailable) {
-        <button mat-stroked-button (click)="onCancelClick()">Cancel</button>
+        <button mat-stroked-button (click)="onCancelClick()">{{ texts.cancel }}</button>
       }
     </mat-dialog-actions>
   `,
@@ -58,6 +65,12 @@ export class ProgressWindowComponent implements AfterViewInit, OnDestroy {
   private readonly data = inject<ProgressWindowData>(MAT_DIALOG_DATA);
   private readonly cdr = inject(ChangeDetectorRef);
   private progressSubscription?: Subscription;
+  private readonly hostMessages = inject(PROGRESS_WINDOW_MESSAGES, { optional: true });
+
+  /** The texts in effect, read on every render (a getter source follows a language switch). */
+  get texts(): Required<ProgressWindowMessages> {
+    return resolveProgressWindowMessages(this.hostMessages, this.data.messages);
+  }
 
   isDeterminate: boolean;
   isCancelOperationAvailable: boolean;
