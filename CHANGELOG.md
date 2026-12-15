@@ -10,6 +10,23 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-process-diagrams: process diagram designer and symbol library texts in the host language (AB#6082: AB#6169
+  part 2).** The package ships `i18n/en.json` + `de.json` (keys `MM.OCTO_PROCESS_DIAGRAMS.<AREA>.<member>`, new
+  `ng-package.json` asset) and reads every UI text of the designer (toolbar, panels, property inspector, binding,
+  transform-property and animation editors, context menu, keyboard help), the symbol library pages and the symbol
+  admin through the shared-ui hook `MM_TRANSLATE` / `MM_LANGUAGE`; a language switch relabels open views without a
+  reload. New exports `injectProcessDiagramTexts`, `formatProcessDiagramText`, `processDiagramCountText`,
+  `processDiagramTextKey`, `translateProcessDiagramTexts`, `PROCESS_DIAGRAMS_I18N_PREFIX`. Hosts without the hook
+  keep the English texts unchanged; names users typed stay as stored. Raw-string baseline of the library 514 -> 0.
+  Hosts that translate add the package to their translation loader (Refinery Studio: `LIB_TRANSLATION_PACKAGES`).
+  Intended English changes: German leftovers in the English UI get English defaults (binding anchors "Oben Links" …,
+  "Scale (inkl. Border)", "Animation wählen...", particle labels, "Tipp", embedded image placeholder
+  "(Embedded image)"); counts use the singular for 1 ("1 segment", "1 point"); the library detail SVG stats lose a stray
+  space; the circular-dependency alert always names the path with "(directly or indirectly)"; the type badges of the
+  property inspector and the transform-property list show the type label ("Rectangle", "Number") instead of the raw
+  type id ("rectangle", "number"; an unknown type stays as it is). Binding hints with code
+  render as text parts (new export `processDiagramTextParts`) instead of `innerHTML`.
+
 - **octo-meshboard, octo-ui, octo-services: table headers and HTTP errors in the host language (AB#6082 F1/F2).**
   A MeshBoard table column whose stored title is still the generated English default of its field shows the CK
   label of the current language (new `MeshBoardLabelKind` `columnTitle`, answered by `injectCkValueLabelResolver`;

@@ -29,6 +29,59 @@ import {
 } from '../primitives/models/transform-property.models';
 import { PrimitiveBase } from '../primitives';
 import { SymbolInstance } from '../primitives/models/symbol.model';
+import { formatProcessDiagramText, injectProcessDiagramTexts, processDiagramCountText } from '../texts/process-diagram-texts';
+
+export const TRANSFORM_PROPERTY_EDITOR_I18N_AREA = 'TRANSFORM_PROPERTY_EDITOR';
+
+/** English defaults of the transform property editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES = {
+  addProperty: 'Add Property',
+  name: 'Name',
+  type: 'Type',
+  typeNumber: 'Number',
+  typeColor: 'Color',
+  typeBoolean: 'Boolean',
+  typeString: 'String',
+  min: 'Min',
+  max: 'Max',
+  step: 'Step',
+  unit: 'Unit',
+  defaultLabel: 'Default',
+  description: 'Description',
+  descriptionPlaceholder: 'Optional description',
+  cancel: 'Cancel',
+  save: 'Save',
+  emptyTitle: 'No transform properties defined.',
+  emptyHint: 'Add properties to enable dynamic transformations.',
+  editBindings: 'Edit Bindings',
+  editProperty: 'Edit Property',
+  deleteProperty: 'Delete Property',
+  editBindingsOf: 'Edit bindings of {name}',
+  editPropertyOf: 'Edit property {name}',
+  deletePropertyOf: 'Delete property {name}',
+  defaultValue: 'Default: {value}',
+  range: 'Range: {min} - {max}',
+  bindingCountOne: '{count} binding',
+  bindingCountOther: '{count} bindings',
+  newPropertyName: 'New Property',
+};
+
+/**
+ * Display label of a transform property type (`number`, `color`, ...) in the language of `t`, the same words as the
+ * type select; an unknown type is shown as it is. Used by the property badges here and in the property inspector.
+ */
+export function transformPropertyTypeLabel(t: typeof DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES, type: string): string {
+  const labels: Record<TransformPropertyType, string> = {
+    number: t.typeNumber,
+    color: t.typeColor,
+    boolean: t.typeBoolean,
+    string: t.typeString,
+  };
+  return labels[type as TransformPropertyType] ?? type;
+}
+
+/** Unit examples of the unit input (unit symbols, not a UI text). */
+const UNIT_PLACEHOLDER = '°, %, px'; // i18n-raw-ok: unit symbols
 
 /**
  * Event for property changes
@@ -49,7 +102,7 @@ export interface TransformPropertyChangeEvent {
     <div class="transform-property-editor">
       <div class="editor-toolbar">
         <button kendoButton [svgIcon]="plusIcon" look="flat" (click)="addProperty()">
-          Add Property
+          {{ texts().addProperty }}
         </button>
       </div>
 
@@ -59,31 +112,31 @@ export interface TransformPropertyChangeEvent {
           <div class="property-card editing">
             <div class="property-edit-form">
               <div class="form-row">
-                <label>Name</label>
+                <label>{{ texts().name }}</label>
                 <input type="text"
                        [value]="editFormData().name"
                        (input)="updateEditForm('name', $any($event.target).value)"/>
               </div>
               <div class="form-row">
-                <label>Type</label>
+                <label>{{ texts().type }}</label>
                 <select [value]="editFormData().type"
                         (change)="updateEditForm('type', $any($event.target).value)">
-                  <option value="number">Number</option>
-                  <option value="color">Color</option>
-                  <option value="boolean">Boolean</option>
-                  <option value="string">String</option>
+                  <option value="number">{{ texts().typeNumber }}</option>
+                  <option value="color">{{ texts().typeColor }}</option>
+                  <option value="boolean">{{ texts().typeBoolean }}</option>
+                  <option value="string">{{ texts().typeString }}</option>
                 </select>
               </div>
               @if (editFormData().type === 'number') {
                 <div class="form-row two-col">
                   <div>
-                    <label>Min</label>
+                    <label>{{ texts().min }}</label>
                     <input type="number"
                            [value]="editFormData().min ?? ''"
                            (input)="updateEditForm('min', +$any($event.target).value)"/>
                   </div>
                   <div>
-                    <label>Max</label>
+                    <label>{{ texts().max }}</label>
                     <input type="number"
                            [value]="editFormData().max ?? ''"
                            (input)="updateEditForm('max', +$any($event.target).value)"/>
@@ -91,7 +144,7 @@ export interface TransformPropertyChangeEvent {
                 </div>
                 <div class="form-row two-col">
                   <div>
-                    <label>Step</label>
+                    <label>{{ texts().step }}</label>
                     <input type="number"
                            [value]="editFormData().step ?? 1"
                            min="0.01"
@@ -99,51 +152,51 @@ export interface TransformPropertyChangeEvent {
                            (input)="updateEditForm('step', +$any($event.target).value)"/>
                   </div>
                   <div>
-                    <label>Unit</label>
+                    <label>{{ texts().unit }}</label>
                     <input type="text"
                            [value]="editFormData().unit ?? ''"
-                           placeholder="°, %, px"
+                           [placeholder]="unitPlaceholder"
                            (input)="updateEditForm('unit', $any($event.target).value)"/>
                   </div>
                 </div>
                 <div class="form-row">
-                  <label>Default</label>
+                  <label>{{ texts().defaultLabel }}</label>
                   <input type="number"
                          [value]="editFormData().defaultValue"
                          (input)="updateEditForm('defaultValue', +$any($event.target).value)"/>
                 </div>
               } @else if (editFormData().type === 'color') {
                 <div class="form-row">
-                  <label>Default</label>
+                  <label>{{ texts().defaultLabel }}</label>
                   <input type="color"
                          [value]="editFormData().defaultValue"
                          (input)="updateEditForm('defaultValue', $any($event.target).value)"/>
                 </div>
               } @else if (editFormData().type === 'boolean') {
                 <div class="form-row">
-                  <label>Default</label>
+                  <label>{{ texts().defaultLabel }}</label>
                   <input type="checkbox"
                          [checked]="editFormData().defaultValue"
                          (change)="updateEditForm('defaultValue', $any($event.target).checked)"/>
                 </div>
               } @else {
                 <div class="form-row">
-                  <label>Default</label>
+                  <label>{{ texts().defaultLabel }}</label>
                   <input type="text"
                          [value]="editFormData().defaultValue"
                          (input)="updateEditForm('defaultValue', $any($event.target).value)"/>
                 </div>
               }
               <div class="form-row">
-                <label>Description</label>
+                <label>{{ texts().description }}</label>
                 <input type="text"
                        [value]="editFormData().description ?? ''"
-                       placeholder="Optional description"
+                       [placeholder]="texts().descriptionPlaceholder"
                        (input)="updateEditForm('description', $any($event.target).value)"/>
               </div>
               <div class="form-actions">
-                <button kendoButton look="flat" (click)="cancelEdit()">Cancel</button>
-                <button kendoButton themeColor="primary" (click)="saveProperty()">Save</button>
+                <button kendoButton look="flat" (click)="cancelEdit()">{{ texts().cancel }}</button>
+                <button kendoButton themeColor="primary" (click)="saveProperty()">{{ texts().save }}</button>
               </div>
             </div>
           </div>
@@ -152,8 +205,8 @@ export interface TransformPropertyChangeEvent {
         <!-- Empty State -->
         @if (properties().length === 0 && !isAddingNew()) {
           <div class="empty-state">
-            <p>No transform properties defined.</p>
-            <p class="hint">Add properties to enable dynamic transformations.</p>
+            <p>{{ texts().emptyTitle }}</p>
+            <p class="hint">{{ texts().emptyHint }}</p>
           </div>
         }
 
@@ -164,31 +217,31 @@ export interface TransformPropertyChangeEvent {
               <!-- Edit Mode -->
               <div class="property-edit-form">
                 <div class="form-row">
-                  <label>Name</label>
+                  <label>{{ texts().name }}</label>
                   <input type="text"
                          [value]="editFormData().name"
                          (input)="updateEditForm('name', $any($event.target).value)"/>
                 </div>
                 <div class="form-row">
-                  <label>Type</label>
+                  <label>{{ texts().type }}</label>
                   <select [value]="editFormData().type"
                           (change)="updateEditForm('type', $any($event.target).value)">
-                    <option value="number">Number</option>
-                    <option value="color">Color</option>
-                    <option value="boolean">Boolean</option>
-                    <option value="string">String</option>
+                    <option value="number">{{ texts().typeNumber }}</option>
+                    <option value="color">{{ texts().typeColor }}</option>
+                    <option value="boolean">{{ texts().typeBoolean }}</option>
+                    <option value="string">{{ texts().typeString }}</option>
                   </select>
                 </div>
                 @if (editFormData().type === 'number') {
                   <div class="form-row two-col">
                     <div>
-                      <label>Min</label>
+                      <label>{{ texts().min }}</label>
                       <input type="number"
                              [value]="editFormData().min ?? ''"
                              (input)="updateEditForm('min', +$any($event.target).value)"/>
                     </div>
                     <div>
-                      <label>Max</label>
+                      <label>{{ texts().max }}</label>
                       <input type="number"
                              [value]="editFormData().max ?? ''"
                              (input)="updateEditForm('max', +$any($event.target).value)"/>
@@ -196,7 +249,7 @@ export interface TransformPropertyChangeEvent {
                   </div>
                   <div class="form-row two-col">
                     <div>
-                      <label>Step</label>
+                      <label>{{ texts().step }}</label>
                       <input type="number"
                              [value]="editFormData().step ?? 1"
                              min="0.01"
@@ -204,51 +257,51 @@ export interface TransformPropertyChangeEvent {
                              (input)="updateEditForm('step', +$any($event.target).value)"/>
                     </div>
                     <div>
-                      <label>Unit</label>
+                      <label>{{ texts().unit }}</label>
                       <input type="text"
                              [value]="editFormData().unit ?? ''"
-                             placeholder="°, %, px"
+                             [placeholder]="unitPlaceholder"
                              (input)="updateEditForm('unit', $any($event.target).value)"/>
                     </div>
                   </div>
                   <div class="form-row">
-                    <label>Default</label>
+                    <label>{{ texts().defaultLabel }}</label>
                     <input type="number"
                            [value]="editFormData().defaultValue"
                            (input)="updateEditForm('defaultValue', +$any($event.target).value)"/>
                   </div>
                 } @else if (editFormData().type === 'color') {
                   <div class="form-row">
-                    <label>Default</label>
+                    <label>{{ texts().defaultLabel }}</label>
                     <input type="color"
                            [value]="editFormData().defaultValue"
                            (input)="updateEditForm('defaultValue', $any($event.target).value)"/>
                   </div>
                 } @else if (editFormData().type === 'boolean') {
                   <div class="form-row">
-                    <label>Default</label>
+                    <label>{{ texts().defaultLabel }}</label>
                     <input type="checkbox"
                            [checked]="editFormData().defaultValue"
                            (change)="updateEditForm('defaultValue', $any($event.target).checked)"/>
                   </div>
                 } @else {
                   <div class="form-row">
-                    <label>Default</label>
+                    <label>{{ texts().defaultLabel }}</label>
                     <input type="text"
                            [value]="editFormData().defaultValue"
                            (input)="updateEditForm('defaultValue', $any($event.target).value)"/>
                   </div>
                 }
                 <div class="form-row">
-                  <label>Description</label>
+                  <label>{{ texts().description }}</label>
                   <input type="text"
                          [value]="editFormData().description ?? ''"
-                         placeholder="Optional description"
+                         [placeholder]="texts().descriptionPlaceholder"
                          (input)="updateEditForm('description', $any($event.target).value)"/>
                 </div>
                 <div class="form-actions">
-                  <button kendoButton look="flat" (click)="cancelEdit()">Cancel</button>
-                  <button kendoButton themeColor="primary" (click)="saveProperty()">Save</button>
+                  <button kendoButton look="flat" (click)="cancelEdit()">{{ texts().cancel }}</button>
+                  <button kendoButton themeColor="primary" (click)="saveProperty()">{{ texts().save }}</button>
                 </div>
               </div>
             } @else {
@@ -256,31 +309,31 @@ export interface TransformPropertyChangeEvent {
               <div class="property-header">
                 <div class="property-info">
                   <span class="property-name">{{ property.name }}</span>
-                  <span class="property-type-badge">{{ property.type }}</span>
+                  <span class="property-type-badge">{{ propertyTypeLabel(property.type) }}</span>
                   @if (property.unit) {
                     <span class="property-unit">({{ property.unit }})</span>
                   }
                 </div>
                 <div class="property-actions">
-                  <button kendoButton [svgIcon]="linkIcon" look="flat" title="Edit Bindings"
-                          [attr.aria-label]="'Edit bindings of ' + property.name"
+                  <button kendoButton [svgIcon]="linkIcon" look="flat" [title]="texts().editBindings"
+                          [attr.aria-label]="formatText(texts().editBindingsOf, { name: property.name })"
                           (click)="openBindingEditor(property)">
                   </button>
-                  <button kendoButton [svgIcon]="pencilIcon" look="flat" title="Edit Property"
-                          [attr.aria-label]="'Edit property ' + property.name"
+                  <button kendoButton [svgIcon]="pencilIcon" look="flat" [title]="texts().editProperty"
+                          [attr.aria-label]="formatText(texts().editPropertyOf, { name: property.name })"
                           (click)="editProperty(property)">
                   </button>
-                  <button kendoButton [svgIcon]="trashIcon" look="flat" themeColor="error" title="Delete Property"
-                          [attr.aria-label]="'Delete property ' + property.name"
+                  <button kendoButton [svgIcon]="trashIcon" look="flat" themeColor="error" [title]="texts().deleteProperty"
+                          [attr.aria-label]="formatText(texts().deletePropertyOf, { name: property.name })"
                           (click)="deleteProperty(property)">
                   </button>
                 </div>
               </div>
               <div class="property-details">
                 @if (property.type === 'number') {
-                  <span class="detail">Default: {{ property.defaultValue }}</span>
+                  <span class="detail">{{ formatText(texts().defaultValue, { value: String(property.defaultValue) }) }}</span>
                   @if (property.min !== undefined && property.max !== undefined) {
-                    <span class="detail">Range: {{ property.min }} - {{ property.max }}</span>
+                    <span class="detail">{{ formatText(texts().range, { min: property.min, max: property.max }) }}</span>
                   }
                 } @else if (property.type === 'color') {
                   <span class="detail color-preview">
@@ -288,11 +341,11 @@ export interface TransformPropertyChangeEvent {
                     {{ property.defaultValue }}
                   </span>
                 } @else {
-                  <span class="detail">Default: {{ property.defaultValue }}</span>
+                  <span class="detail">{{ formatText(texts().defaultValue, { value: String(property.defaultValue) }) }}</span>
                 }
                 @let bindingCount = getBindingCount(property.id);
                 <span class="detail bindings-count">
-                  {{ bindingCount }} binding{{ bindingCount !== 1 ? 's' : '' }}
+                  {{ countText(texts(), 'bindingCount', bindingCount) }}
                 </span>
               </div>
               @if (property.description) {
@@ -518,6 +571,17 @@ export class TransformPropertyEditorComponent {
   protected readonly pencilIcon = pencilIcon;
   protected readonly trashIcon = trashIcon;
 
+  /** Texts in the host language (live, read where rendered). */
+  protected readonly texts = injectProcessDiagramTexts(TRANSFORM_PROPERTY_EDITOR_I18N_AREA, DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES);
+  protected readonly formatText = formatProcessDiagramText;
+  protected readonly countText = processDiagramCountText;
+  protected readonly unitPlaceholder = UNIT_PLACEHOLDER;
+
+  /** Badge text of a property type in the active language. */
+  protected propertyTypeLabel(type: string): string {
+    return transformPropertyTypeLabel(this.texts(), type);
+  }
+
   @Input() set transformProperties(value: TransformProperty[]) {
     this._properties.set(value ?? []);
   }
@@ -563,7 +627,9 @@ export class TransformPropertyEditorComponent {
    */
   addProperty(): void {
     const newId = `prop_${Date.now()}`;
-    const newProperty = createNumberProperty(newId, 'New Property', {
+    // Seed name of a new property in the current language; stored as typed afterwards
+    const newName = this.texts().newPropertyName;
+    const newProperty = createNumberProperty(newId, newName, {
       defaultValue: 0,
       min: 0,
       max: 100,
@@ -571,7 +637,7 @@ export class TransformPropertyEditorComponent {
     });
 
     this._editingPropertyId.set(newId);
-    this._editFormData.set({ ...newProperty, name: 'New Property' });
+    this._editFormData.set({ ...newProperty, name: newName });
   }
 
   /**

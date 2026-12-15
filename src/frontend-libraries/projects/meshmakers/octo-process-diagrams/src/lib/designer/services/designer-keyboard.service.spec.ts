@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { DesignerKeyboardService, KeyboardShortcut } from './designer-keyboard.service';
+import { signal } from '@angular/core';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 
 describe('DesignerKeyboardService', () => {
   let service: DesignerKeyboardService;
@@ -554,5 +557,40 @@ describe('DesignerKeyboardService', () => {
       expect(service.processKeyEvent(deleteEvent).actionId).toBe('delete');
       expect(service.processKeyEvent(backspaceEvent).actionId).toBe('delete-backspace');
     });
+  });
+});
+
+/** Shortcut descriptions and help headers are resolved in the host language when read (AB#6082). */
+describe('DesignerKeyboardService — language', () => {
+  const language = signal('en');
+
+  beforeEach(() => {
+    language.set('en');
+    TestBed.configureTestingModule({
+      providers: [
+        DesignerKeyboardService,
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ]
+    });
+  });
+
+  it('switches shortcut descriptions and the help text from English to German', () => {
+    const service = TestBed.inject(DesignerKeyboardService);
+    expect(service.getShortcut('undo')?.description).toBe('Undo');
+    expect(service.getHelpText()).toContain('Keyboard Shortcuts:');
+
+    language.set('de');
+
+    expect(service.getShortcut('undo')?.description).toBe('Rückgängig');
+    expect(service.getHelpText()).toContain('Tastenkombinationen:');
+    expect(service.getHelpText()).toContain('Modus:');
+  });
+
+  it('keeps a description given at registration', () => {
+    const service = TestBed.inject(DesignerKeyboardService);
+    service.registerShortcut({ id: 'undo', key: 'z', modifiers: { ctrl: true }, description: 'Host text' });
+    language.set('de');
+    expect(service.getShortcut('undo')?.description).toBe('Host text');
   });
 });

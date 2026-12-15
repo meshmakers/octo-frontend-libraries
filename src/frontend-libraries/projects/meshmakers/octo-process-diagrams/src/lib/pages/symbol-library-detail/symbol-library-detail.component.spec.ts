@@ -1,9 +1,11 @@
 import type { MockedObject } from 'vitest';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { SymbolLibraryDetailComponent } from './symbol-library-detail.component';
 import { SymbolLibraryService } from '../../services/symbol-library.service';
 import { BreadCrumbService } from '@meshmakers/shared-services';
-import { ConfirmationService, InputService } from '@meshmakers/shared-ui';
+import { ConfirmationService, InputService, MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 import { NotificationService } from '@progress/kendo-angular-notification';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SymbolLibrary, SymbolDefinition } from '../../primitives/models/symbol.model';
@@ -426,5 +428,44 @@ describe('SymbolLibraryDetailComponent', () => {
       expect(mockConfirmationService.showYesNoConfirmationDialog).not.toHaveBeenCalled();
       expect(mockSymbolLibraryService.deleteSymbol).not.toHaveBeenCalled();
     });
+  });
+});
+
+/** The symbol library detail texts follow the host language without a reload (AB#6082). */
+describe('SymbolLibraryDetailComponent — language', () => {
+  it('switches the empty-library texts and row actions from English to German', async () => {
+    const language = signal('en');
+    TestBed.configureTestingModule({
+      imports: [SymbolLibraryDetailComponent],
+      providers: [
+        { provide: SymbolLibraryService, useValue: { loadLibrary: vi.fn().mockResolvedValue({ id: 'lib-1', name: 'Test Library', version: '1.0.0', symbols: [] }) } },
+        { provide: BreadCrumbService, useValue: { updateBreadcrumbLabels: vi.fn().mockResolvedValue(undefined) } },
+        { provide: ConfirmationService, useValue: { showDangerConfirm: vi.fn() } },
+        { provide: NotificationService, useValue: { show: vi.fn() } },
+        { provide: InputService, useValue: {} },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (key: string) => key === 'libraryId' ? 'lib-1' : null } } } },
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ],
+    });
+    const fixture = TestBed.createComponent(SymbolLibraryDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const actions = () => (fixture.componentInstance as unknown as { symbolActions: () => { label: string }[] }).symbolActions();
+
+    expect(text()).toContain('No symbols in this library');
+    expect(text()).toContain('Create First Symbol');
+    expect(actions().map(a => a.label)).toEqual(['Edit symbol', 'Delete symbol']);
+
+    language.set('de');
+    fixture.detectChanges();
+
+    expect(text()).toContain('Diese Bibliothek enthält keine Symbole');
+    expect(text()).toContain('Erstes Symbol anlegen');
+    expect(text()).not.toContain('Create First Symbol');
+    expect(actions().map(a => a.label)).toEqual(['Symbol bearbeiten', 'Symbol löschen']);
   });
 });

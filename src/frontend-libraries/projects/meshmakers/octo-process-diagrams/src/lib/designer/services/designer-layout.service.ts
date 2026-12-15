@@ -1,5 +1,38 @@
 import { Injectable } from '@angular/core';
 import { SerializedDockview } from 'dockview-core';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const DESIGNER_LAYOUT_I18N_AREA = 'DESIGNER_LAYOUT';
+
+/** English defaults of the dockview panel titles of the designer (mirrored in i18n/en.json). */
+export const DEFAULT_DESIGNER_LAYOUT_MESSAGES = {
+  elements: 'Elements',
+  primitives: 'Primitives',
+  symbols: 'Symbols',
+  properties: 'Properties',
+  exposures: 'Exposures',
+  exposuresWithCount: 'Exposures ({count})',
+  animations: 'Animations',
+  animationsWithCount: 'Animations ({count})',
+  simulation: 'Simulation',
+  settings: 'Settings',
+  styles: 'Styles'
+};
+
+type DesignerLayoutMessages = typeof DEFAULT_DESIGNER_LAYOUT_MESSAGES;
+
+/** Text member of the title of each dockview panel id (the id is stable, the title follows the language). */
+const PANEL_TITLE_MEMBERS: Readonly<Record<string, keyof DesignerLayoutMessages>> = {
+  elements: 'elements',
+  primitives: 'primitives',
+  symbols: 'symbols',
+  properties: 'properties',
+  transform: 'exposures',
+  animations: 'animations',
+  simulation: 'simulation',
+  settings: 'settings',
+  styles: 'styles'
+};
 
 /**
  * Configuration for a dockable panel in the Process Designer
@@ -62,26 +95,57 @@ export class DesignerLayoutService {
   private readonly LAYOUT_STORAGE_KEY = 'process-designer-layout-v1';
   private readonly SYMBOL_EDITOR_LAYOUT_STORAGE_KEY = 'symbol-editor-layout-v1';
 
-  /**
-   * Default panel configuration for the Process Designer
-   */
-  readonly defaultPanels: DesignerPanelConfig[] = [
-    { id: 'elements', title: 'Elements', component: 'elements', visible: true },
-    { id: 'symbols', title: 'Symbols', component: 'symbols', visible: true },
-    { id: 'properties', title: 'Properties', component: 'properties', visible: true },
-    { id: 'transform', title: 'Exposures', component: 'transform', visible: true },
-    { id: 'animations', title: 'Animations', component: 'animations', visible: true },
-    { id: 'simulation', title: 'Simulation', component: 'simulation', visible: false }
-  ];
+  /** Panel titles in the host language (signal; read it where a title is shown, never store a value of it). */
+  readonly texts = injectProcessDiagramTexts(DESIGNER_LAYOUT_I18N_AREA, DEFAULT_DESIGNER_LAYOUT_MESSAGES);
 
   /**
-   * Default panel configuration for the Symbol Editor
+   * Default panel configuration for the Process Designer (titles in the current host language)
    */
-  readonly symbolEditorDefaultPanels: DesignerPanelConfig[] = [
-    { id: 'primitives', title: 'Primitives', component: 'elements', visible: true },
-    { id: 'properties', title: 'Properties', component: 'properties', visible: true },
-    { id: 'animations', title: 'Animations', component: 'animations', visible: true }
-  ];
+  get defaultPanels(): DesignerPanelConfig[] {
+    return [
+      { id: 'elements', title: this.panelTitle('elements'), component: 'elements', visible: true },
+      { id: 'symbols', title: this.panelTitle('symbols'), component: 'symbols', visible: true },
+      { id: 'properties', title: this.panelTitle('properties'), component: 'properties', visible: true },
+      { id: 'transform', title: this.panelTitle('transform'), component: 'transform', visible: true },
+      { id: 'animations', title: this.panelTitle('animations'), component: 'animations', visible: true },
+      { id: 'simulation', title: this.panelTitle('simulation'), component: 'simulation', visible: false }
+    ];
+  }
+
+  /**
+   * Default panel configuration for the Symbol Editor (titles in the current host language)
+   */
+  get symbolEditorDefaultPanels(): DesignerPanelConfig[] {
+    return [
+      { id: 'primitives', title: this.panelTitle('primitives'), component: 'elements', visible: true },
+      { id: 'properties', title: this.panelTitle('properties'), component: 'properties', visible: true },
+      { id: 'animations', title: this.panelTitle('animations'), component: 'animations', visible: true }
+    ];
+  }
+
+  /**
+   * The title of a dockview panel in the current host language. In the symbol editor the `elements` panel is
+   * titled "Primitives". With `count` > 0 the Exposures (`transform`) and Animations panels show the count,
+   * e.g. "Animations (3)". An unknown panel id is returned unchanged.
+   *
+   * Dockview stores a title when a panel is added; the designer therefore re-applies these titles to every open
+   * panel (`panel.api.setTitle`) after a language switch and after a layout was created or restored.
+   *
+   * @param panelId - Panel identifier
+   * @param isSymbolEditor - Whether the panel belongs to the symbol editor
+   * @param count - Optional item count shown in the Exposures and Animations titles
+   */
+  panelTitle(panelId: string, isSymbolEditor = false, count = 0): string {
+    const t = this.texts();
+    if (panelId === 'transform' && count > 0) {
+      return formatProcessDiagramText(t.exposuresWithCount, { count });
+    }
+    if (panelId === 'animations' && count > 0) {
+      return formatProcessDiagramText(t.animationsWithCount, { count });
+    }
+    const member = panelId === 'elements' && isSymbolEditor ? 'primitives' : PANEL_TITLE_MEMBERS[panelId];
+    return member ? t[member] : panelId;
+  }
 
   /**
    * Get the storage key for a specific user and editor mode

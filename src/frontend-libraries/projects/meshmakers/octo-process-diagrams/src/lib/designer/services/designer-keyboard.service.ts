@@ -1,5 +1,127 @@
 import { Injectable, signal } from '@angular/core';
 import { DesignerMode } from './designer-state.service';
+import { injectProcessDiagramTexts } from '../../texts/process-diagram-texts';
+
+export const DESIGNER_KEYBOARD_I18N_AREA = 'DESIGNER_KEYBOARD';
+
+/**
+ * English defaults of the keyboard shortcut help texts (mirrored in i18n/en.json): the descriptions of the default
+ * shortcuts and the category headers of {@link DesignerKeyboardService.getHelpText}.
+ */
+export const DEFAULT_DESIGNER_KEYBOARD_MESSAGES = {
+  helpTitle: 'Keyboard Shortcuts:',
+  selectMode: 'Select mode',
+  panMode: 'Pan mode',
+  connectMode: 'Connect mode',
+  deleteSelected: 'Delete selected',
+  undo: 'Undo',
+  redo: 'Redo',
+  selectAll: 'Select all',
+  save: 'Save',
+  copy: 'Copy',
+  paste: 'Paste',
+  groupSelected: 'Group selected',
+  ungroupSelected: 'Ungroup selected',
+  toggleLeftPanel: 'Toggle left panel',
+  toggleRightPanel: 'Toggle right panel',
+  toggleElementsPanel: 'Toggle Elements panel',
+  toggleSymbolsPanel: 'Toggle Symbols panel',
+  togglePropertiesPanel: 'Toggle Properties panel',
+  toggleExposuresPanel: 'Toggle Exposures panel',
+  toggleAnimationsPanel: 'Toggle Animations panel',
+  toggleSimulationPanel: 'Toggle Simulation panel',
+  resetPanelLayout: 'Reset panel layout',
+  clearSelectionCloseMenu: 'Clear selection / Close menu',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  moveLeft: 'Move left',
+  moveRight: 'Move right',
+  moveUpLarge: 'Move up (large)',
+  moveDownLarge: 'Move down (large)',
+  moveLeftLarge: 'Move left (large)',
+  moveRightLarge: 'Move right (large)',
+  bringToFront: 'Bring to front',
+  bringForward: 'Bring forward',
+  sendBackward: 'Send backward',
+  sendToBack: 'Send to back',
+  categoryMode: 'Mode',
+  categoryDelete: 'Delete',
+  categoryUndo: 'Undo',
+  categoryRedo: 'Redo',
+  categorySelect: 'Select',
+  categorySave: 'Save',
+  categoryCopy: 'Copy',
+  categoryPaste: 'Paste',
+  categoryGroup: 'Group',
+  categoryUngroup: 'Ungroup',
+  categoryToggle: 'Toggle',
+  categoryReset: 'Reset',
+  categoryEscape: 'Escape',
+  categoryNudge: 'Nudge',
+  categoryBring: 'Bring',
+  categorySend: 'Send'
+};
+
+type DesignerKeyboardMessages = typeof DEFAULT_DESIGNER_KEYBOARD_MESSAGES;
+
+/** Text member of the description of each default shortcut id (resolved when the shortcut is read). */
+const DEFAULT_SHORTCUT_DESCRIPTIONS: Readonly<Record<string, keyof DesignerKeyboardMessages>> = {
+  'mode-select': 'selectMode',
+  'mode-pan': 'panMode',
+  'mode-connect': 'connectMode',
+  'delete': 'deleteSelected',
+  'delete-backspace': 'deleteSelected',
+  'undo': 'undo',
+  'redo': 'redo',
+  'select-all': 'selectAll',
+  'save': 'save',
+  'copy': 'copy',
+  'paste': 'paste',
+  'group': 'groupSelected',
+  'ungroup': 'ungroupSelected',
+  'toggle-left-panel': 'toggleLeftPanel',
+  'toggle-right-panel': 'toggleRightPanel',
+  'toggle-panel-elements': 'toggleElementsPanel',
+  'toggle-panel-symbols': 'toggleSymbolsPanel',
+  'toggle-panel-properties': 'togglePropertiesPanel',
+  'toggle-panel-transform': 'toggleExposuresPanel',
+  'toggle-panel-animations': 'toggleAnimationsPanel',
+  'toggle-panel-simulation': 'toggleSimulationPanel',
+  'reset-layout': 'resetPanelLayout',
+  'escape': 'clearSelectionCloseMenu',
+  'nudge-up': 'moveUp',
+  'nudge-down': 'moveDown',
+  'nudge-left': 'moveLeft',
+  'nudge-right': 'moveRight',
+  'nudge-up-large': 'moveUpLarge',
+  'nudge-down-large': 'moveDownLarge',
+  'nudge-left-large': 'moveLeftLarge',
+  'nudge-right-large': 'moveRightLarge',
+  'bring-to-front': 'bringToFront',
+  'bring-forward': 'bringForward',
+  'send-backward': 'sendBackward',
+  'send-to-back': 'sendToBack'
+};
+
+/** Text member of the help-text header of each shortcut category (the id prefix of a shortcut). */
+const CATEGORY_MEMBERS: Readonly<Record<string, keyof DesignerKeyboardMessages>> = {
+  mode: 'categoryMode',
+  delete: 'categoryDelete',
+  undo: 'categoryUndo',
+  redo: 'categoryRedo',
+  select: 'categorySelect',
+  save: 'categorySave',
+  copy: 'categoryCopy',
+  paste: 'categoryPaste',
+  group: 'categoryGroup',
+  ungroup: 'categoryUngroup',
+  toggle: 'categoryToggle',
+  reset: 'categoryReset',
+  escape: 'categoryEscape',
+  nudge: 'categoryNudge',
+  bring: 'categoryBring',
+  send: 'categorySend'
+};
 
 /**
  * Modifier keys state
@@ -21,7 +143,10 @@ export interface KeyboardShortcut {
   key: string;
   /** Required modifier keys */
   modifiers?: Partial<ModifierKeys>;
-  /** Description for help/documentation */
+  /**
+   * Description for help/documentation. The default shortcuts leave it empty and get the description in the host
+   * language when they are read ({@link DesignerKeyboardService.getShortcut}, `getAllShortcuts`, ...).
+   */
   description?: string;
   /** Whether the shortcut is currently enabled */
   enabled?: boolean;
@@ -58,7 +183,7 @@ export interface KeyboardActionResult {
  *     id: 'customAction',
  *     key: 'k',
  *     modifiers: { ctrl: true },
- *     description: 'Custom action'
+ *     description: myTexts().customAction // a text of the host, in its language
  *   });
  * }
  *
@@ -89,6 +214,9 @@ export class DesignerKeyboardService {
   /** Current modifier keys state */
   readonly modifierKeys = this._modifierKeys.asReadonly();
 
+  /** Shortcut descriptions and help headers in the host language (signal). */
+  readonly texts = injectProcessDiagramTexts(DESIGNER_KEYBOARD_I18N_AREA, DEFAULT_DESIGNER_KEYBOARD_MESSAGES);
+
   // ============================================================================
   // Initialization
   // ============================================================================
@@ -98,72 +226,73 @@ export class DesignerKeyboardService {
   }
 
   /**
-   * Register default keyboard shortcuts.
+   * Register default keyboard shortcuts. Their descriptions are not stored: they are resolved in the host language
+   * when a shortcut is read (see {@link withDescription}).
    */
   private registerDefaultShortcuts(): void {
     const defaults: KeyboardShortcut[] = [
       // Mode shortcuts
-      { id: 'mode-select', key: 'v', description: 'Select mode' },
-      { id: 'mode-pan', key: 'h', description: 'Pan mode' },
-      { id: 'mode-connect', key: 'c', description: 'Connect mode' },
+      { id: 'mode-select', key: 'v' },
+      { id: 'mode-pan', key: 'h' },
+      { id: 'mode-connect', key: 'c' },
 
       // Delete
-      { id: 'delete', key: 'Delete', description: 'Delete selected', preventDefault: true },
-      { id: 'delete-backspace', key: 'Backspace', description: 'Delete selected', preventDefault: true },
+      { id: 'delete', key: 'Delete', preventDefault: true },
+      { id: 'delete-backspace', key: 'Backspace', preventDefault: true },
 
       // Undo/Redo
-      { id: 'undo', key: 'z', modifiers: { ctrl: true }, description: 'Undo', preventDefault: true },
-      { id: 'redo', key: 'z', modifiers: { ctrl: true, shift: true }, description: 'Redo', preventDefault: true },
+      { id: 'undo', key: 'z', modifiers: { ctrl: true }, preventDefault: true },
+      { id: 'redo', key: 'z', modifiers: { ctrl: true, shift: true }, preventDefault: true },
 
       // Select all
-      { id: 'select-all', key: 'a', modifiers: { ctrl: true }, description: 'Select all', preventDefault: true },
+      { id: 'select-all', key: 'a', modifiers: { ctrl: true }, preventDefault: true },
 
       // Save
-      { id: 'save', key: 's', modifiers: { ctrl: true }, description: 'Save', preventDefault: true },
+      { id: 'save', key: 's', modifiers: { ctrl: true }, preventDefault: true },
 
       // Copy/Paste
-      { id: 'copy', key: 'c', modifiers: { ctrl: true }, description: 'Copy', preventDefault: true },
-      { id: 'paste', key: 'v', modifiers: { ctrl: true }, description: 'Paste', preventDefault: true },
+      { id: 'copy', key: 'c', modifiers: { ctrl: true }, preventDefault: true },
+      { id: 'paste', key: 'v', modifiers: { ctrl: true }, preventDefault: true },
 
       // Group/Ungroup
-      { id: 'group', key: 'g', modifiers: { ctrl: true }, description: 'Group selected', preventDefault: true },
-      { id: 'ungroup', key: 'g', modifiers: { ctrl: true, shift: true }, description: 'Ungroup selected', preventDefault: true },
+      { id: 'group', key: 'g', modifiers: { ctrl: true }, preventDefault: true },
+      { id: 'ungroup', key: 'g', modifiers: { ctrl: true, shift: true }, preventDefault: true },
 
       // Panel toggles (legacy layout)
-      { id: 'toggle-left-panel', key: '1', modifiers: { alt: true }, description: 'Toggle left panel', preventDefault: true },
-      { id: 'toggle-right-panel', key: '2', modifiers: { alt: true }, description: 'Toggle right panel', preventDefault: true },
+      { id: 'toggle-left-panel', key: '1', modifiers: { alt: true }, preventDefault: true },
+      { id: 'toggle-right-panel', key: '2', modifiers: { alt: true }, preventDefault: true },
 
       // Panel toggles (dockview layout)
-      { id: 'toggle-panel-elements', key: '1', modifiers: { alt: true }, description: 'Toggle Elements panel', preventDefault: true },
-      { id: 'toggle-panel-symbols', key: '2', modifiers: { alt: true }, description: 'Toggle Symbols panel', preventDefault: true },
-      { id: 'toggle-panel-properties', key: '3', modifiers: { alt: true }, description: 'Toggle Properties panel', preventDefault: true },
-      { id: 'toggle-panel-transform', key: '4', modifiers: { alt: true }, description: 'Toggle Exposures panel', preventDefault: true },
-      { id: 'toggle-panel-animations', key: '5', modifiers: { alt: true }, description: 'Toggle Animations panel', preventDefault: true },
-      { id: 'toggle-panel-simulation', key: '6', modifiers: { alt: true }, description: 'Toggle Simulation panel', preventDefault: true },
+      { id: 'toggle-panel-elements', key: '1', modifiers: { alt: true }, preventDefault: true },
+      { id: 'toggle-panel-symbols', key: '2', modifiers: { alt: true }, preventDefault: true },
+      { id: 'toggle-panel-properties', key: '3', modifiers: { alt: true }, preventDefault: true },
+      { id: 'toggle-panel-transform', key: '4', modifiers: { alt: true }, preventDefault: true },
+      { id: 'toggle-panel-animations', key: '5', modifiers: { alt: true }, preventDefault: true },
+      { id: 'toggle-panel-simulation', key: '6', modifiers: { alt: true }, preventDefault: true },
 
       // Reset layout (dockview)
-      { id: 'reset-layout', key: '0', modifiers: { alt: true }, description: 'Reset panel layout', preventDefault: true },
+      { id: 'reset-layout', key: '0', modifiers: { alt: true }, preventDefault: true },
 
       // Escape
-      { id: 'escape', key: 'Escape', description: 'Clear selection / Close menu' },
+      { id: 'escape', key: 'Escape' },
 
       // Arrow keys for nudging
-      { id: 'nudge-up', key: 'ArrowUp', description: 'Move up' },
-      { id: 'nudge-down', key: 'ArrowDown', description: 'Move down' },
-      { id: 'nudge-left', key: 'ArrowLeft', description: 'Move left' },
-      { id: 'nudge-right', key: 'ArrowRight', description: 'Move right' },
+      { id: 'nudge-up', key: 'ArrowUp' },
+      { id: 'nudge-down', key: 'ArrowDown' },
+      { id: 'nudge-left', key: 'ArrowLeft' },
+      { id: 'nudge-right', key: 'ArrowRight' },
 
       // Arrow keys with shift for larger nudge
-      { id: 'nudge-up-large', key: 'ArrowUp', modifiers: { shift: true }, description: 'Move up (large)' },
-      { id: 'nudge-down-large', key: 'ArrowDown', modifiers: { shift: true }, description: 'Move down (large)' },
-      { id: 'nudge-left-large', key: 'ArrowLeft', modifiers: { shift: true }, description: 'Move left (large)' },
-      { id: 'nudge-right-large', key: 'ArrowRight', modifiers: { shift: true }, description: 'Move right (large)' },
+      { id: 'nudge-up-large', key: 'ArrowUp', modifiers: { shift: true } },
+      { id: 'nudge-down-large', key: 'ArrowDown', modifiers: { shift: true } },
+      { id: 'nudge-left-large', key: 'ArrowLeft', modifiers: { shift: true } },
+      { id: 'nudge-right-large', key: 'ArrowRight', modifiers: { shift: true } },
 
       // Z-Order
-      { id: 'bring-to-front', key: ']', modifiers: { ctrl: true, shift: true }, description: 'Bring to front', preventDefault: true },
-      { id: 'bring-forward', key: ']', modifiers: { ctrl: true }, description: 'Bring forward', preventDefault: true },
-      { id: 'send-backward', key: '[', modifiers: { ctrl: true }, description: 'Send backward', preventDefault: true },
-      { id: 'send-to-back', key: '[', modifiers: { ctrl: true, shift: true }, description: 'Send to back', preventDefault: true }
+      { id: 'bring-to-front', key: ']', modifiers: { ctrl: true, shift: true }, preventDefault: true },
+      { id: 'bring-forward', key: ']', modifiers: { ctrl: true }, preventDefault: true },
+      { id: 'send-backward', key: '[', modifiers: { ctrl: true }, preventDefault: true },
+      { id: 'send-to-back', key: '[', modifiers: { ctrl: true, shift: true }, preventDefault: true }
     ];
 
     for (const shortcut of defaults) {
@@ -230,14 +359,33 @@ export class DesignerKeyboardService {
    * @returns Shortcut or undefined
    */
   getShortcut(id: string): KeyboardShortcut | undefined {
-    return this._shortcuts().get(id);
+    const shortcut = this._shortcuts().get(id);
+    return shortcut ? this.withDescription(shortcut) : undefined;
   }
 
   /**
    * Get all registered shortcuts.
    */
   getAllShortcuts(): KeyboardShortcut[] {
-    return Array.from(this._shortcuts().values());
+    return Array.from(this._shortcuts().values(), shortcut => this.withDescription(shortcut));
+  }
+
+  /**
+   * A shortcut with its description: a description given at registration wins, a default shortcut gets its
+   * description in the current host language.
+   */
+  private withDescription(shortcut: KeyboardShortcut): KeyboardShortcut {
+    if (shortcut.description !== undefined) {
+      return shortcut;
+    }
+    const member = DEFAULT_SHORTCUT_DESCRIPTIONS[shortcut.id];
+    return member ? { ...shortcut, description: this.texts()[member] } : shortcut;
+  }
+
+  /** The help-text header of a shortcut category in the host language; an unknown category is capitalised. */
+  private categoryTitle(category: string): string {
+    const member = CATEGORY_MEMBERS[category];
+    return member ? this.texts()[member] : category.charAt(0).toUpperCase() + category.slice(1);
   }
 
   /**
@@ -246,7 +394,7 @@ export class DesignerKeyboardService {
   getShortcutsByCategory(): Map<string, KeyboardShortcut[]> {
     const categories = new Map<string, KeyboardShortcut[]>();
 
-    for (const shortcut of this._shortcuts().values()) {
+    for (const shortcut of this.getAllShortcuts()) {
       const category = shortcut.id.split('-')[0];
       const list = categories.get(category) ?? [];
       list.push(shortcut);
@@ -500,11 +648,11 @@ export class DesignerKeyboardService {
    * Get help text for all shortcuts.
    */
   getHelpText(): string {
-    const lines: string[] = ['Keyboard Shortcuts:', ''];
+    const lines: string[] = [this.texts().helpTitle, ''];
 
     const categories = this.getShortcutsByCategory();
     for (const [category, shortcuts] of categories) {
-      lines.push(`${category.charAt(0).toUpperCase() + category.slice(1)}:`);
+      lines.push(`${this.categoryTitle(category)}:`);
       for (const shortcut of shortcuts) {
         if (shortcut.enabled !== false) {
           lines.push(`  ${this.formatShortcut(shortcut).padEnd(20)} ${shortcut.description ?? ''}`);

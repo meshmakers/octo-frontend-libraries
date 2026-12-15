@@ -1,10 +1,44 @@
-import { Component, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ViewChild, ChangeDetectionStrategy, computed } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { ConfirmationService, InputService, ListViewComponent, MM_ACTION_ICONS } from '@meshmakers/shared-ui';
+import { ColumnDefinition, ConfirmationService, InputService, ListViewComponent, MM_ACTION_ICONS, MmListEmptyState } from '@meshmakers/shared-ui';
 import { NotificationService } from '@progress/kendo-angular-notification';
-import { CommandItemExecuteEventArgs } from '@meshmakers/shared-services';
+import { CommandItem, CommandItemExecuteEventArgs } from '@meshmakers/shared-services';
 import { ProcessDiagramDataService, ProcessDiagramSummary } from '../../services/process-diagram-data.service';
 import { ProcessDiagramDataSourceDirective } from '../data-sources/process-diagram-data-source.directive';
+import { formatProcessDiagramText, injectProcessDiagramTexts, processDiagramCountText } from '../../texts/process-diagram-texts';
+
+export const PROCESS_DIAGRAM_LIST_I18N_AREA = 'PROCESS_DIAGRAM_LIST';
+
+/** English defaults of the process diagram list page texts (mirrored in i18n/en.json). */
+export const DEFAULT_PROCESS_DIAGRAM_LIST_MESSAGES = {
+  emptyTitle: 'No process diagrams yet',
+  emptyText: 'Create your first diagram with New diagram.',
+  columnName: 'Name',
+  columnDescription: 'Description',
+  columnVersion: 'Version',
+  columnWidth: 'Width',
+  columnHeight: 'Height',
+  edit: 'Edit',
+  newDiagram: 'New diagram',
+  delete: 'Delete',
+  newDiagramDialogTitle: 'New Process Diagram',
+  newDiagramDialogMessage: 'Enter the name for the new diagram:',
+  newDiagramDialogPlaceholder: 'Diagram name',
+  create: 'Create',
+  diagramCreated: 'Diagram "{name}" created successfully',
+  createFailed: 'Failed to create diagram',
+  diagramCountOne: '{count} process diagram',
+  diagramCountOther: '{count} process diagrams',
+  deleteTitle: 'Delete process diagram {name}?',
+  deleteManyTitle: 'Delete {target}?',
+  deleteConsequence: 'The diagram and its layout are deleted. This cannot be undone.',
+  deleteManyConsequence: 'The diagrams and their layouts are deleted. This cannot be undone.',
+  deleteConfirm: 'Delete process diagram',
+  deleteManyConfirm: 'Delete process diagrams',
+  deletedOne: 'Diagram deleted successfully',
+  deletedOther: '{count} diagrams deleted successfully',
+  deleteFailed: 'Failed to delete diagram'
+};
 
 /**
  * Process Diagram List Page Component.
@@ -40,6 +74,37 @@ export class ProcessDiagramListComponent {
   protected readonly editIcon = MM_ACTION_ICONS.edit;
   protected readonly deleteIcon = MM_ACTION_ICONS.delete;
 
+  /** Texts in the host language (live: read in computed()s and at the moment a message is shown). */
+  protected readonly texts = injectProcessDiagramTexts(PROCESS_DIAGRAM_LIST_I18N_AREA, DEFAULT_PROCESS_DIAGRAM_LIST_MESSAGES);
+
+  protected readonly emptyState = computed<MmListEmptyState>(() => ({
+    title: this.texts().emptyTitle,
+    text: this.texts().emptyText
+  }));
+
+  protected readonly columns = computed<ColumnDefinition[]>(() => {
+    const texts = this.texts();
+    return [
+      { field: 'name', displayName: texts.columnName, dataType: 'text' },
+      { field: 'description', displayName: texts.columnDescription, dataType: 'text' },
+      { field: 'version', displayName: texts.columnVersion, dataType: 'text' },
+      { field: 'canvasWidth', displayName: texts.columnWidth, dataType: 'numeric' },
+      { field: 'canvasHeight', displayName: texts.columnHeight, dataType: 'numeric' }
+    ];
+  });
+
+  protected readonly actionCommandItems = computed<CommandItem[]>(() => [
+    { id: 'edit', type: 'link', text: this.texts().edit, svgIcon: this.editIcon, onClick: this.onEditClick }
+  ]);
+
+  protected readonly leftToolbarActions = computed<CommandItem[]>(() => [
+    { id: 'new', type: 'link', text: this.texts().newDiagram, svgIcon: this.plusIcon, primary: true, onClick: this.onNewDiagram }
+  ]);
+
+  protected readonly contextMenuCommandItems = computed<CommandItem[]>(() => [
+    { id: 'delete', type: 'link', text: this.texts().delete, danger: true, onClick: this.onDeleteClick, svgIcon: this.deleteIcon }
+  ]);
+
   @ViewChild('dir', { static: false }) dataSource!: ProcessDiagramDataSourceDirective;
 
   protected onRowClick(event: unknown): void {
@@ -59,11 +124,12 @@ export class ProcessDiagramListComponent {
   }
 
   protected onNewDiagram = async (): Promise<void> => {
+    const texts = this.texts();
     const name = await this.inputService.showInputDialog(
-      'New Process Diagram',
-      'Enter the name for the new diagram:',
-      'Diagram name',
-      'Create'
+      texts.newDiagramDialogTitle,
+      texts.newDiagramDialogMessage,
+      texts.newDiagramDialogPlaceholder,
+      texts.create
     );
 
     if (!name || name.trim().length === 0) {
@@ -85,7 +151,7 @@ export class ProcessDiagramListComponent {
       });
 
       this.notificationService.show({
-        content: `Diagram "${diagram.name}" created successfully`,
+        content: formatProcessDiagramText(this.texts().diagramCreated, { name: diagram.name }),
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -102,7 +168,7 @@ export class ProcessDiagramListComponent {
     } catch (error) {
       console.error('Error creating diagram:', error);
       this.notificationService.show({
-        content: 'Failed to create diagram',
+        content: this.texts().createFailed,
         hideAfter: 3000,
         position: { horizontal: 'right', vertical: 'top' },
         animation: { type: 'fade', duration: 400 },
@@ -116,19 +182,20 @@ export class ProcessDiagramListComponent {
 
     if (itemsToDelete.length === 0) return;
 
+    const texts = this.texts();
     const single = itemsToDelete.length === 1;
     const targetName = single
       ? (itemsToDelete[0].name || itemsToDelete[0].rtId)
-      : `${itemsToDelete.length} process diagrams`;
+      : processDiagramCountText(texts, 'diagramCount', itemsToDelete.length);
 
     // AB#5580: danger confirmation naming the target (Studio action guideline §2.4).
     const confirmed = await this.confirmationService.showDangerConfirm({
-      title: single ? `Delete process diagram ${targetName}?` : `Delete ${targetName}?`,
+      title: single
+        ? formatProcessDiagramText(texts.deleteTitle, { name: targetName })
+        : formatProcessDiagramText(texts.deleteManyTitle, { target: targetName }),
       targetName,
-      consequence: single
-        ? 'The diagram and its layout are deleted. This cannot be undone.'
-        : 'The diagrams and their layouts are deleted. This cannot be undone.',
-      confirmText: single ? 'Delete process diagram' : 'Delete process diagrams',
+      consequence: single ? texts.deleteConsequence : texts.deleteManyConsequence,
+      confirmText: single ? texts.deleteConfirm : texts.deleteManyConfirm,
     });
 
     if (confirmed) {
@@ -138,9 +205,7 @@ export class ProcessDiagramListComponent {
         }
 
         this.notificationService.show({
-          content: itemsToDelete.length === 1
-            ? 'Diagram deleted successfully'
-            : `${itemsToDelete.length} diagrams deleted successfully`,
+          content: processDiagramCountText(this.texts(), 'deleted', itemsToDelete.length),
           hideAfter: 3000,
           position: { horizontal: 'right', vertical: 'top' },
           animation: { type: 'fade', duration: 400 },
@@ -152,7 +217,7 @@ export class ProcessDiagramListComponent {
       } catch (error) {
         console.error('Error deleting diagram:', error);
         this.notificationService.show({
-          content: 'Failed to delete diagram',
+          content: this.texts().deleteFailed,
           hideAfter: 3000,
           position: { horizontal: 'right', vertical: 'top' },
           animation: { type: 'fade', duration: 400 },

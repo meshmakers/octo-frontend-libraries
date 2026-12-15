@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { DesignerLayoutService } from './designer-layout.service';
 import { SerializedDockview, Orientation } from 'dockview-core';
+import { signal } from '@angular/core';
+import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 
 describe('DesignerLayoutService', () => {
   let service: DesignerLayoutService;
@@ -182,5 +185,35 @@ describe('DesignerLayoutService', () => {
       expect(config).toBeDefined();
       expect(config?.id).toBe('primitives');
     });
+  });
+});
+
+/** Dockview panel titles follow the host language (AB#6082). */
+describe('DesignerLayoutService — language', () => {
+  const language = signal('en');
+
+  beforeEach(() => {
+    language.set('en');
+    TestBed.configureTestingModule({
+      providers: [
+        DesignerLayoutService,
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ]
+    });
+  });
+
+  it('switches panel titles and counted titles from English to German', () => {
+    const service = TestBed.inject(DesignerLayoutService);
+    expect(service.panelTitle('transform')).toBe('Exposures');
+    expect(service.panelTitle('animations', false, 3)).toBe('Animations (3)');
+    expect(service.panelTitle('elements', true)).toBe('Primitives');
+
+    language.set('de');
+
+    expect(service.panelTitle('transform')).toBe('Freigaben');
+    expect(service.panelTitle('animations', false, 3)).toBe('Animationen (3)');
+    expect(service.panelTitle('elements', true)).toBe('Grundelemente');
+    expect(service.defaultPanels.find(p => p.id === 'properties')?.title).toBe('Eigenschaften');
   });
 });

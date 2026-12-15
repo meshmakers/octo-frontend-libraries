@@ -2,14 +2,14 @@
   @if (isLoading()) {
     <div class="loading-container">
       <div class="loading-spinner"></div>
-      <span>Loading symbol editor...</span>
+      <span>{{ texts().loading }}</span>
     </div>
   } @else if (symbol()) {
     <!-- Editor Header -->
     <div class="editor-header">
       <div class="header-left">
         <button kendoButton [svgIcon]="backIcon" fillMode="flat" (click)="navigateBack()">
-          Back
+          {{ texts().back }}
         </button>
         <div class="symbol-title">
           <span class="library-name">{{ library()?.name }}</span>
@@ -26,7 +26,7 @@
                 themeColor="primary"
                 [disabled]="isSaving() || !hasUnsavedChanges()"
                 (click)="saveSymbol()">
-          {{ isSaving() ? 'Saving...' : 'Save' }}
+          {{ isSaving() ? texts().saving : texts().save }}
         </button>
       </div>
     </div>
@@ -47,8 +47,8 @@
     </div>
   } @else {
     <div class="error-container">
-      <p>Symbol not found</p>
-      <button kendoButton (click)="navigateBack()">Go Back</button>
+      <p>{{ texts().symbolNotFound }}</p>
+      <button kendoButton (click)="navigateBack()">{{ texts().goBack }}</button>
     </div>
   }
 </div>

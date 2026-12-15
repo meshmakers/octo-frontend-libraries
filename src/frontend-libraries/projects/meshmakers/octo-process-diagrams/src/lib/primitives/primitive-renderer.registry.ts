@@ -84,7 +84,7 @@ export class PrimitiveRendererRegistry {
   getOrThrow(type: PrimitiveTypeValue): PrimitiveRenderer {
     const renderer = this.get(type);
     if (!renderer) {
-      throw new Error(`No renderer registered for primitive type: ${type}`);
+      throw new Error(`No renderer registered for primitive type: ${type}`); // i18n-raw-ok: developer-facing
     }
     return renderer;
   }

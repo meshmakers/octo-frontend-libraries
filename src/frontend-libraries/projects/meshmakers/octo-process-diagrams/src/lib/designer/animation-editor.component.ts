@@ -35,9 +35,70 @@ import {
   ANIMATION_PRESETS,
   getPresetsGrouped,
   createAnimationDefinition,
-  AnimationAnchor
+  AnimationAnchor,
+  ANIMATION_PRESETS_I18N_AREA,
+  DEFAULT_ANIMATION_PRESETS_MESSAGES,
+  animationPresetGroupMember,
+  animationPresetTextMember
 } from '../primitives/models/animation.models';
 import { TransformProperty } from '../primitives/models/transform-property.models';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../texts/process-diagram-texts';
+
+export const ANIMATION_EDITOR_I18N_AREA = 'ANIMATION_EDITOR';
+
+/** English defaults of the animation editor texts (mirrored in i18n/en.json). */
+export const DEFAULT_ANIMATION_EDITOR_MESSAGES = {
+  add: 'Add',
+  addAnimation: 'Add Animation',
+  noAnimations: 'No animations defined.',
+  addFromPreset: 'Add from Preset',
+  editAnimation: 'Edit animation',
+  deleteAnimation: 'Delete animation',
+  editAnimationOf: 'Edit animation {name}',
+  deleteAnimationOf: 'Delete animation {name}',
+  name: 'Name',
+  type: 'Type',
+  attribute: 'Attribute',
+  transform: 'Transform',
+  path: 'Path',
+  usePathFrom: 'Use Path From',
+  selectPrimitive: 'Select primitive...',
+  rotation: 'Rotation',
+  flowParticlesHint: 'Apply this animation to a path, line or polyline',
+  particleCount: 'Particle count',
+  particleRadius: 'Particle radius',
+  particleColor: 'Particle color',
+  particleColorHint: '(Empty = stroke color)',
+  duration: 'Duration',
+  repeat: 'Repeat',
+  from: 'From',
+  to: 'To',
+  pivotPoint: 'Pivot Point',
+  bindingTip: 'Tip: Use the data binding dialog of the transform property to control this animation with an expression.',
+  choosePreset: 'Choose Preset',
+  cancel: 'Cancel',
+  typeAttribute: 'Attribute Animation',
+  typeTransform: 'Transform Animation',
+  typeMotion: 'Motion Path',
+  typeFlowParticles: 'Flow Particles',
+  transformRotate: 'Rotate',
+  transformScale: 'Scale',
+  transformTranslate: 'Translate',
+  transformSkewX: 'Skew X',
+  transformSkewY: 'Skew Y',
+  animateAttribute: 'Animate {attribute}',
+  animationFallback: 'Animation',
+  anchorCenter: 'Center',
+  anchorTopLeft: 'Top Left',
+  anchorTop: 'Top',
+  anchorTopRight: 'Top Right',
+  anchorLeft: 'Left',
+  anchorRight: 'Right',
+  anchorBottomLeft: 'Bottom Left',
+  anchorBottom: 'Bottom',
+  anchorBottomRight: 'Bottom Right',
+  anchorCustom: 'Custom',
+};
 
 /**
  * Event emitted when animations change
@@ -67,6 +128,8 @@ interface TransformTypeOption {
  * Preset group for UI
  */
 interface PresetGroup {
+  /** Stable group id (the English group name of `getPresetsGrouped`). */
+  key: string;
   name: string;
   presets: { key: string; name: string; description: string }[];
 }
@@ -91,10 +154,10 @@ interface PresetGroup {
                 look="flat"
                 size="small"
                 [svgIcon]="plusIcon"
-                title="Add Animation"
+                [title]="texts().addAnimation"
                 data-testid="add-animation-button"
                 (click)="onAddClick($event)">
-          Add
+          {{ texts().add }}
         </button>
       </div>
 
@@ -102,9 +165,9 @@ interface PresetGroup {
           <!-- No animations message -->
           @if (animations.length === 0) {
             <div class="empty-state">
-              <p>No animations defined.</p>
+              <p>{{ texts().noAnimations }}</p>
               <button kendoButton look="outline" size="small" (click)="showPresetPicker()">
-                Add from Preset
+                {{ texts().addFromPreset }}
               </button>
             </div>
           }
@@ -121,15 +184,15 @@ interface PresetGroup {
                 <div class="item-actions">
                   <button kendoButton look="flat" size="small"
                           [svgIcon]="pencilIcon"
-                          title="Edit animation"
-                          [attr.aria-label]="'Edit animation ' + (anim.name || getAnimationTypeName(anim))"
+                          [title]="texts().editAnimation"
+                          [attr.aria-label]="formatText(texts().editAnimationOf, { name: anim.name || getAnimationTypeName(anim) })"
                           (click)="onEditClick($event, anim)">
                   </button>
                   <button kendoButton look="flat" size="small"
                           [svgIcon]="trashIcon"
                           themeColor="error"
-                          title="Delete animation"
-                          [attr.aria-label]="'Delete animation ' + (anim.name || getAnimationTypeName(anim))"
+                          [title]="texts().deleteAnimation"
+                          [attr.aria-label]="formatText(texts().deleteAnimationOf, { name: anim.name || getAnimationTypeName(anim) })"
                           (click)="onDeleteClick($event, i)">
                   </button>
                 </div>
@@ -140,7 +203,7 @@ interface PresetGroup {
                 <div class="item-edit-form">
                   <!-- Name -->
                   <div class="form-row">
-                    <label>Name</label>
+                    <label>{{ texts().name }}</label>
                     <input kendoTextBox
                            [value]="anim.name ?? ''"
                            (input)="updateAnimationField(i, 'name', $any($event.target).value)"/>
@@ -148,9 +211,9 @@ interface PresetGroup {
 
                   <!-- Animation Type -->
                   <div class="form-row">
-                    <label>Type</label>
+                    <label>{{ texts().type }}</label>
                     <kendo-dropdownlist
-                      [data]="animationTypes"
+                      [data]="animationTypes()"
                       [value]="getAnimationType(anim)"
                       textField="label"
                       valueField="value"
@@ -162,7 +225,7 @@ interface PresetGroup {
                   @switch (anim.animation.type) {
                     @case ('animate') {
                       <div class="form-row">
-                        <label>Attribute</label>
+                        <label>{{ texts().attribute }}</label>
                         <kendo-dropdownlist
                           [data]="attributeOptions"
                           [value]="$any(anim.animation).attributeName"
@@ -172,9 +235,9 @@ interface PresetGroup {
                     }
                     @case ('animateTransform') {
                       <div class="form-row">
-                        <label>Transform</label>
+                        <label>{{ texts().transform }}</label>
                         <kendo-dropdownlist
-                          [data]="transformTypes"
+                          [data]="transformTypes()"
                           [value]="getTransformType(anim)"
                           textField="label"
                           valueField="value"
@@ -184,7 +247,7 @@ interface PresetGroup {
                     }
                     @case ('animateMotion') {
                       <div class="form-row">
-                        <label>Path</label>
+                        <label>{{ texts().path }}</label>
                         <textarea class="path-textarea"
                                [value]="$any(anim.animation).path ?? ''"
                                rows="3"
@@ -217,9 +280,9 @@ interface PresetGroup {
                       <!-- Use Existing Path -->
                       @if (availablePaths.length > 0) {
                         <div class="form-row">
-                          <label>Use Path From</label>
+                          <label>{{ texts().usePathFrom }}</label>
                           <select class="path-select" (change)="onSelectPathPrimitive(i, $any($event.target).value)">
-                            <option value="">Select primitive...</option>
+                            <option value="">{{ texts().selectPrimitive }}</option>
                             @for (prim of availablePaths; track prim.id) {
                               <option [value]="prim.id">{{ prim.name }}</option>
                             }
@@ -228,7 +291,7 @@ interface PresetGroup {
                       }
 
                       <div class="form-row">
-                        <label>Rotation</label>
+                        <label>{{ texts().rotation }}</label>
                         <kendo-dropdownlist
                           [data]="rotateOptions"
                           [value]="$any(anim.animation).rotate ?? 'auto'"
@@ -239,12 +302,12 @@ interface PresetGroup {
                     @case ('flowParticles') {
                       <div class="flow-particles-hint">
                         <span class="hint-icon">💡</span>
-                        <span>Diese Animation auf einem Pfad, Linie oder Polyline anwenden</span>
+                        <span>{{ texts().flowParticlesHint }}</span>
                       </div>
 
                       <div class="form-row-group">
                         <div class="form-row half">
-                          <label>Anzahl Partikel</label>
+                          <label>{{ texts().particleCount }}</label>
                           <kendo-numerictextbox
                             [value]="$any(anim.animation).particleCount ?? 5"
                             [min]="1"
@@ -255,7 +318,7 @@ interface PresetGroup {
                           </kendo-numerictextbox>
                         </div>
                         <div class="form-row half">
-                          <label>Partikel Radius</label>
+                          <label>{{ texts().particleRadius }}</label>
                           <div class="input-with-unit">
                             <kendo-numerictextbox
                               [value]="$any(anim.animation).particleRadius ?? 4"
@@ -271,12 +334,12 @@ interface PresetGroup {
                       </div>
 
                       <div class="form-row">
-                        <label>Partikel Farbe</label>
+                        <label>{{ texts().particleColor }}</label>
                         <input type="color"
                                class="color-input"
                                [value]="$any(anim.animation).particleColor ?? '#ffffff'"
                                (input)="updateAnimationProp(i, 'particleColor', $any($event.target).value)"/>
-                        <span class="color-hint">(Leer = Strichfarbe)</span>
+                        <span class="color-hint">{{ texts().particleColorHint }}</span>
                       </div>
                     }
                   }
@@ -284,7 +347,7 @@ interface PresetGroup {
                   <!-- Timing -->
                   <div class="form-row-group">
                     <div class="form-row half">
-                      <label>Duration</label>
+                      <label>{{ texts().duration }}</label>
                       <div class="input-with-unit">
                         <kendo-numerictextbox
                           [value]="parseDurationValue(anim.animation.dur)"
@@ -297,7 +360,7 @@ interface PresetGroup {
                       </div>
                     </div>
                     <div class="form-row half">
-                      <label>Repeat</label>
+                      <label>{{ texts().repeat }}</label>
                       <kendo-dropdownlist
                         [data]="repeatOptions"
                         [value]="anim.animation.repeatCount ?? 'indefinite'"
@@ -310,13 +373,13 @@ interface PresetGroup {
                   @if (anim.animation.type === 'animate' || anim.animation.type === 'animateTransform') {
                     <div class="form-row-group">
                       <div class="form-row half">
-                        <label>From</label>
+                        <label>{{ texts().from }}</label>
                         <input kendoTextBox
                                [value]="$any(anim.animation).from ?? ''"
                                (input)="updateAnimationProp(i, 'from', $any($event.target).value)"/>
                       </div>
                       <div class="form-row half">
-                        <label>To</label>
+                        <label>{{ texts().to }}</label>
                         <input kendoTextBox
                                [value]="$any(anim.animation).to ?? ''"
                                (input)="updateAnimationProp(i, 'to', $any($event.target).value)"/>
@@ -327,7 +390,7 @@ interface PresetGroup {
                   <!-- Anchor (for rotation) -->
                   @if (anim.animation.type === 'animateTransform' && $any(anim.animation).transformType === 'rotate') {
                     <div class="form-row">
-                      <label>Pivot Point</label>
+                      <label>{{ texts().pivotPoint }}</label>
                       <div class="anchor-grid">
                         @for (anchor of anchorOptions; track anchor) {
                           <button class="anchor-point"
@@ -346,8 +409,7 @@ interface PresetGroup {
                   @if (availableProperties.length > 0) {
                     <div class="form-row hint-row">
                       <span class="hint-text">
-                        💡 Tipp: Verwenden Sie den Data Binding Dialog bei der Transform Property,
-                        um diese Animation per Expression zu steuern.
+                        💡 {{ texts().bindingTip }}
                       </span>
                     </div>
                   }
@@ -360,11 +422,11 @@ interface PresetGroup {
           @if (showingPresetPicker()) {
             <div class="preset-picker">
               <div class="preset-header">
-                <span>Choose Preset</span>
-                <button kendoButton look="flat" size="small" (click)="hidePresetPicker()">Cancel</button>
+                <span>{{ texts().choosePreset }}</span>
+                <button kendoButton look="flat" size="small" (click)="hidePresetPicker()">{{ texts().cancel }}</button>
               </div>
               <div class="preset-groups">
-                @for (group of presetGroups; track group.name) {
+                @for (group of presetGroups(); track group.key) {
                   <div class="preset-group">
                     <div class="group-name">{{ group.name }}</div>
                     <div class="group-presets">
@@ -726,6 +788,12 @@ export class AnimationEditorComponent {
   protected readonly pencilIcon = pencilIcon;
   protected readonly resetIcon = arrowRotateCcwIcon;
 
+  /** Texts in the host language (live, read where rendered). */
+  protected readonly texts = injectProcessDiagramTexts(ANIMATION_EDITOR_I18N_AREA, DEFAULT_ANIMATION_EDITOR_MESSAGES);
+  /** Preset names, descriptions and group names in the host language. */
+  protected readonly presetTexts = injectProcessDiagramTexts(ANIMATION_PRESETS_I18N_AREA, DEFAULT_ANIMATION_PRESETS_MESSAGES);
+  protected readonly formatText = formatProcessDiagramText;
+
   /** The primitive ID being edited */
   @Input() primitiveId = '';
 
@@ -749,21 +817,27 @@ export class AnimationEditorComponent {
   editingAnimationId = computed(() => this._editingAnimationId());
   showingPresetPicker = computed(() => this._showingPresetPicker());
 
-  // Options
-  animationTypes: AnimationTypeOption[] = [
-    { value: 'animate', label: 'Attribute Animation' },
-    { value: 'animateTransform', label: 'Transform Animation' },
-    { value: 'animateMotion', label: 'Motion Path' },
-    { value: 'flowParticles', label: 'Flow Particles' }
-  ];
+  // Options (values are stable, labels follow the host language)
+  readonly animationTypes = computed<AnimationTypeOption[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'animate', label: t.typeAttribute },
+      { value: 'animateTransform', label: t.typeTransform },
+      { value: 'animateMotion', label: t.typeMotion },
+      { value: 'flowParticles', label: t.typeFlowParticles }
+    ];
+  });
 
-  transformTypes: TransformTypeOption[] = [
-    { value: 'rotate', label: 'Rotate' },
-    { value: 'scale', label: 'Scale' },
-    { value: 'translate', label: 'Translate' },
-    { value: 'skewX', label: 'Skew X' },
-    { value: 'skewY', label: 'Skew Y' }
-  ];
+  readonly transformTypes = computed<TransformTypeOption[]>(() => {
+    const t = this.texts();
+    return [
+      { value: 'rotate', label: t.transformRotate },
+      { value: 'scale', label: t.transformScale },
+      { value: 'translate', label: t.transformTranslate },
+      { value: 'skewX', label: t.transformSkewX },
+      { value: 'skewY', label: t.transformSkewY }
+    ];
+  });
 
   attributeOptions = [
     'opacity',
@@ -782,28 +856,30 @@ export class AnimationEditorComponent {
 
   rotateOptions = ['auto', 'auto-reverse', '0'];
 
-  conditionOptions = [
-    { text: 'is true', value: true },
-    { text: 'is false', value: false },
-    { text: '> 0', value: '> 0' },
-    { text: '>= 50', value: '>= 50' }
-  ];
-
   anchorOptions: AnimationAnchor[] = [
     'top-left', 'top', 'top-right',
     'left', 'center', 'right',
     'bottom-left', 'bottom', 'bottom-right'
   ];
 
-  presetGroups: PresetGroup[] = [];
-
-  constructor() {
-    // Build preset groups
-    const grouped = getPresetsGrouped();
-    this.presetGroups = Object.entries(grouped).map(([name, presets]) => ({
-      name,
-      presets
+  /** Preset groups of the picker; names and descriptions are resolved by preset id in the host language. */
+  readonly presetGroups = computed<PresetGroup[]>(() => {
+    const texts = this.presetTexts();
+    return Object.entries(getPresetsGrouped()).map(([groupName, presets]) => ({
+      key: groupName,
+      name: this.presetText(texts, animationPresetGroupMember(groupName), groupName),
+      presets: presets.map(preset => ({
+        key: preset.key,
+        name: this.presetText(texts, animationPresetTextMember(preset.key, 'Name'), preset.name),
+        description: this.presetText(texts, animationPresetTextMember(preset.key, 'Description'), preset.description)
+      }))
     }));
+  });
+
+  /** A member of the preset text table, or `fallback` for a preset without an entry. */
+  private presetText(texts: typeof DEFAULT_ANIMATION_PRESETS_MESSAGES, member: string, fallback: string): string {
+    const value = (texts as Record<string, string | undefined>)[member];
+    return value ?? fallback;
   }
 
   toggleAnimationExpand(animId: string): void {
@@ -844,9 +920,9 @@ export class AnimationEditorComponent {
     if (!preset) return;
 
     const id = `anim_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const newAnim = createAnimationDefinition(id, { ...preset.animation }, {
-      name: preset.name
-    });
+    // Seed name of the new animation in the current language; stored as typed afterwards
+    const name = this.presetText(this.presetTexts(), animationPresetTextMember(presetKey, 'Name'), preset.name);
+    const newAnim = createAnimationDefinition(id, { ...preset.animation }, { name });
 
     const newAnimations = [...this.animations, newAnim];
     this.emitChange(newAnimations);
@@ -855,15 +931,17 @@ export class AnimationEditorComponent {
   }
 
   getAnimationType(anim: AnimationDefinition): AnimationTypeOption {
-    return this.animationTypes.find(t => t.value === anim.animation.type) ?? this.animationTypes[0];
+    const types = this.animationTypes();
+    return types.find(t => t.value === anim.animation.type) ?? types[0];
   }
 
   getTransformType(anim: AnimationDefinition): TransformTypeOption {
+    const types = this.transformTypes();
     if (anim.animation.type === 'animateTransform') {
       const tt = (anim.animation as TransformAnimation).transformType;
-      return this.transformTypes.find(t => t.value === tt) ?? this.transformTypes[0];
+      return types.find(t => t.value === tt) ?? types[0];
     }
-    return this.transformTypes[0];
+    return types[0];
   }
 
   onAnimationTypeChange(index: number, option: AnimationTypeOption): void {
@@ -1016,15 +1094,15 @@ export class AnimationEditorComponent {
   getAnimationTypeName(anim: AnimationDefinition): string {
     switch (anim.animation.type) {
       case 'animate':
-        return `Animate ${(anim.animation as AttributeAnimation).attributeName}`;
+        return formatProcessDiagramText(this.texts().animateAttribute, { attribute: (anim.animation as AttributeAnimation).attributeName });
       case 'animateTransform':
         return `${(anim.animation as TransformAnimation).transformType}`;
       case 'animateMotion':
-        return 'Motion Path';
+        return this.texts().typeMotion;
       case 'flowParticles':
-        return 'Flow Particles';
+        return this.texts().typeFlowParticles;
       default:
-        return 'Animation';
+        return this.texts().animationFallback;
     }
   }
 
@@ -1035,17 +1113,18 @@ export class AnimationEditorComponent {
   }
 
   getAnchorLabel(anchor: AnimationAnchor): string {
+    const t = this.texts();
     const labels: Record<AnimationAnchor, string> = {
-      'center': 'Center',
-      'top-left': 'Top Left',
-      'top': 'Top',
-      'top-right': 'Top Right',
-      'left': 'Left',
-      'right': 'Right',
-      'bottom-left': 'Bottom Left',
-      'bottom': 'Bottom',
-      'bottom-right': 'Bottom Right',
-      'custom': 'Custom'
+      'center': t.anchorCenter,
+      'top-left': t.anchorTopLeft,
+      'top': t.anchorTop,
+      'top-right': t.anchorTopRight,
+      'left': t.anchorLeft,
+      'right': t.anchorRight,
+      'bottom-left': t.anchorBottomLeft,
+      'bottom': t.anchorBottom,
+      'bottom-right': t.anchorBottomRight,
+      'custom': t.anchorCustom
     };
     return labels[anchor] ?? anchor;
   }

@@ -131,6 +131,80 @@ import {
   SimulationValueChange
 } from './panels';
 import { StyleClass } from '../primitives';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../texts/process-diagram-texts';
+
+export const DESIGNER_I18N_AREA = 'DESIGNER';
+
+/**
+ * English defaults of the process designer texts: toolbar tooltips, sidebar, status bar, the Save As / Rename
+ * dialogs and the element type labels (mirrored in i18n/en.json). Panel titles: `DEFAULT_DESIGNER_LAYOUT_MESSAGES`;
+ * context menu labels: `DEFAULT_DESIGNER_CONTEXT_MENU_MESSAGES`.
+ */
+export const DEFAULT_DESIGNER_MESSAGES = {
+  resetLayout: 'Reset Layout',
+  saveTitle: 'Save (Ctrl+S)',
+  saveAsTitle: 'Save As...',
+  renameTitle: 'Rename...',
+  undoTitle: 'Undo (Ctrl+Z)',
+  redoTitle: 'Redo (Ctrl+Shift+Z)',
+  selectToolTitle: 'Select tool (V)',
+  panToolTitle: 'Pan tool (H)',
+  connectToolTitle: 'Connect tool (C)',
+  zoomInTitle: 'Zoom in',
+  zoomOutTitle: 'Zoom out',
+  fitToViewTitle: 'Fit content to view',
+  toggleGridTitle: 'Show/hide grid',
+  snapToGridTitle: 'Snap to grid',
+  showElementNamesTitle: 'Show element names',
+  importSvgTitle: 'Import SVG file',
+  groupTitle: 'Group (Ctrl+G)',
+  ungroupTitle: 'Ungroup (Ctrl+Shift+G)',
+  deleteSelectedTitle: 'Delete selected',
+  viewPanelsTitle: 'View panels',
+  toggleElementPaletteTitle: 'Toggle element palette (Alt+1)',
+  togglePropertyInspectorTitle: 'Toggle property inspector (Alt+2)',
+  resizePanelsTitle: 'Drag to resize panels',
+  tabElements: 'Elements',
+  tabPrimitives: 'Primitives',
+  tabSymbols: 'Symbols',
+  closePanelTitle: 'Close panel',
+  showElementPaletteTitle: 'Show element palette',
+  imagePlaceholder: 'Image',
+  propertiesTitle: 'Properties',
+  showPropertiesTitle: 'Show properties',
+  editPathDialogTitle: 'Edit Path',
+  done: 'Done',
+  diagramNameTitle: 'Diagram name',
+  statusPrimitives: 'Primitives: {count}',
+  statusSymbols: 'Symbols: {count}',
+  statusElements: 'Elements: {count}',
+  statusConnections: 'Connections: {count}',
+  statusSelected: 'Selected: {count}',
+  unsaved: '* Unsaved',
+  saveAsDialogTitle: 'Save Process Diagram As',
+  nameLabel: 'Name',
+  diagramNamePlaceholder: 'Enter diagram name',
+  copySuggestedName: '{name} (Copy)',
+  saveButton: 'Save',
+  cancelButton: 'Cancel',
+  renameDialogTitle: 'Rename Process Diagram',
+  newNameLabel: 'New Name',
+  newNamePlaceholder: 'Enter new name',
+  renameButton: 'Rename',
+  elementTypeTank: 'Tank',
+  elementTypeSilo: 'Silo',
+  elementTypeVessel: 'Vessel',
+  elementTypePipe: 'Pipe',
+  elementTypeValve: 'Valve',
+  elementTypePump: 'Pump',
+  elementTypeMotor: 'Motor',
+  elementTypeGauge: 'Gauge',
+  elementTypeDisplay: 'Display',
+  elementTypeLight: 'Light',
+  elementTypeLabel: 'Label',
+  elementTypeImage: 'Image',
+  elementTypeShape: 'Shape'
+};
 
 /**
  * Symbol settings for the settings panel
@@ -264,6 +338,12 @@ interface ResizeState {
 })
 
 export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewInit {
+
+  /** Designer texts in the host language (signal; read it where the text is rendered). */
+  protected readonly texts = injectProcessDiagramTexts(DESIGNER_I18N_AREA, DEFAULT_DESIGNER_MESSAGES);
+
+  /** Fills `{name}` placeholders of a text (template helper). */
+  protected readonly formatText = formatProcessDiagramText;
 
   // SVG Icons
   readonly undoIcon = undoIcon;
@@ -519,7 +599,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     // Separator - use em dash line with disabled flag
     items.push({ text: '────────────', disabled: true });
     items.push({
-      text: 'Reset Layout',
+      text: this.texts().resetLayout,
       click: () => this.resetDockviewLayout()
     });
     return items;
@@ -695,59 +775,60 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     const isPolylineSelected = this.isPolylineSelected();
     const canDeletePolyPoint = this.canDeletePolyPoint();
     const selectedCount = this.selectionService.selection().elements.size;
+    const t = this.contextMenuService.texts();
 
     const items: ContextMenuItem[] = [
-      { id: 'copy', label: 'Copy', icon: '📋', shortcut: 'Ctrl+C', disabled: !hasSelection },
-      { id: 'paste', label: 'Paste', icon: '📄', shortcut: 'Ctrl+V', disabled: !hasClipboard },
+      { id: 'copy', label: t.copy, icon: '📋', shortcut: 'Ctrl+C', disabled: !hasSelection },
+      { id: 'paste', label: t.paste, icon: '📄', shortcut: 'Ctrl+V', disabled: !hasClipboard },
       { id: 'separator1', label: '', separator: true }
     ];
 
     // Add Edit Path option when a path primitive is selected
     if (canEditPath) {
-      items.push({ id: 'editPath', label: 'Edit Path', icon: '✏️' });
+      items.push({ id: 'editPath', label: t.editPath, icon: '✏️' });
       items.push({ id: 'separatorPath', label: '', separator: true });
     }
 
     // Add polyline point options
     if (isPolylineSelected) {
-      items.push({ id: 'addPolyPoint', label: 'Add Point', icon: '➕' });
-      items.push({ id: 'deletePolyPoint', label: 'Delete Point', icon: '➖', disabled: !canDeletePolyPoint });
+      items.push({ id: 'addPolyPoint', label: t.addPoint, icon: '➕' });
+      items.push({ id: 'deletePolyPoint', label: t.deletePoint, icon: '➖', disabled: !canDeletePolyPoint });
       items.push({ id: 'separatorPoly', label: '', separator: true });
     }
 
     items.push(
-      { id: 'group', label: 'Group', icon: '⊞', shortcut: 'Ctrl+G', disabled: !canGroup },
-      { id: 'ungroup', label: 'Ungroup', icon: '⊟', shortcut: 'Ctrl+Shift+G', disabled: !canUngroup },
+      { id: 'group', label: t.group, icon: '⊞', shortcut: 'Ctrl+G', disabled: !canGroup },
+      { id: 'ungroup', label: t.ungroup, icon: '⊟', shortcut: 'Ctrl+Shift+G', disabled: !canUngroup },
       { id: 'separator2', label: '', separator: true },
-      { id: 'delete', label: 'Delete', icon: '🗑️', shortcut: 'Del', disabled: !hasSelection },
+      { id: 'delete', label: t.delete, icon: '🗑️', shortcut: 'Del', disabled: !hasSelection },
       { id: 'separator3', label: '', separator: true },
-      { id: 'bringToFront', label: 'Bring to Front', icon: '⏫', disabled: !hasSelection },
-      { id: 'bringForward', label: 'Bring Forward', icon: '🔼', disabled: !hasSelection },
-      { id: 'sendBackward', label: 'Send Backward', icon: '🔽', disabled: !hasSelection },
-      { id: 'sendToBack', label: 'Send to Back', icon: '⏬', disabled: !hasSelection },
+      { id: 'bringToFront', label: t.bringToFront, icon: '⏫', disabled: !hasSelection },
+      { id: 'bringForward', label: t.bringForward, icon: '🔼', disabled: !hasSelection },
+      { id: 'sendBackward', label: t.sendBackward, icon: '🔽', disabled: !hasSelection },
+      { id: 'sendToBack', label: t.sendToBack, icon: '⏬', disabled: !hasSelection },
       { id: 'separator4', label: '', separator: true }
     );
 
     // Alignment options (require 2+ items)
     items.push(
-      { id: 'alignLeft', label: 'Align Left', icon: '⫷', disabled: selectedCount < 2 },
-      { id: 'alignRight', label: 'Align Right', icon: '⫸', disabled: selectedCount < 2 },
-      { id: 'alignTop', label: 'Align Top', icon: '⊤', disabled: selectedCount < 2 },
-      { id: 'alignBottom', label: 'Align Bottom', icon: '⊥', disabled: selectedCount < 2 },
-      { id: 'alignHorizontalCenter', label: 'Align H-Center', icon: '⫿', disabled: selectedCount < 2 },
-      { id: 'alignVerticalCenter', label: 'Align V-Center', icon: '⫾', disabled: selectedCount < 2 },
+      { id: 'alignLeft', label: t.alignLeft, icon: '⫷', disabled: selectedCount < 2 },
+      { id: 'alignRight', label: t.alignRight, icon: '⫸', disabled: selectedCount < 2 },
+      { id: 'alignTop', label: t.alignTop, icon: '⊤', disabled: selectedCount < 2 },
+      { id: 'alignBottom', label: t.alignBottom, icon: '⊥', disabled: selectedCount < 2 },
+      { id: 'alignHorizontalCenter', label: t.alignHorizontalCenterShort, icon: '⫿', disabled: selectedCount < 2 },
+      { id: 'alignVerticalCenter', label: t.alignVerticalCenterShort, icon: '⫾', disabled: selectedCount < 2 },
       { id: 'separator5', label: '', separator: true }
     );
 
     // Distribution options (require 3+ items)
     items.push(
-      { id: 'distributeHorizontally', label: 'Distribute H', icon: '⇿', disabled: selectedCount < 3 },
-      { id: 'distributeVertically', label: 'Distribute V', icon: '⇵', disabled: selectedCount < 3 },
+      { id: 'distributeHorizontally', label: t.distributeHorizontallyShort, icon: '⇿', disabled: selectedCount < 3 },
+      { id: 'distributeVertically', label: t.distributeVerticallyShort, icon: '⇵', disabled: selectedCount < 3 },
       { id: 'separator6', label: '', separator: true }
     );
 
     items.push(
-      { id: 'selectAll', label: 'Select All', icon: '☐', shortcut: 'Ctrl+A' }
+      { id: 'selectAll', label: t.selectAll, icon: '☐', shortcut: 'Ctrl+A' }
     );
 
     return items;
@@ -1253,26 +1334,18 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
       }
     });
 
-    // Effect to update dockview panel titles with counts
+    // Effect to keep the dockview panel titles current: dockview stores a title when a panel is added, so the
+    // titles are re-applied when the host language changes and when the counts of the Animations and Exposures
+    // panels change.
     effect(() => {
-      const animationsCount = this.firstSelectedPrimitiveAnimations().length;
-      const transformCount = this.availableTransformProperties().length;
-
-      if (this.dockviewApi) {
-        // Update Animations panel title
-        const animationsPanel = this.dockviewApi.getPanel('animations');
-        if (animationsPanel) {
-          const title = animationsCount > 0 ? `Animations (${animationsCount})` : 'Animations';
-          animationsPanel.setTitle(title);
-        }
-
-        // Update Exposures panel title
-        const transformPanel = this.dockviewApi.getPanel('transform');
-        if (transformPanel) {
-          const title = transformCount > 0 ? `Exposures (${transformCount})` : 'Exposures';
-          transformPanel.setTitle(title);
-        }
+      if (!this._dockviewReady()) {
+        return;
       }
+      // Read the sources explicitly so the effect tracks them even while no panel is open
+      this.layoutService.texts();
+      this.firstSelectedPrimitiveAnimations();
+      this.availableTransformProperties();
+      this.applyDockviewPanelTitles();
     });
   }
 
@@ -1375,6 +1448,9 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     // TODO: Re-enable saved layout loading once layout issues are resolved
     this.layoutService.clearLayout('default', this.editorMode === 'symbol');
     this.createDefaultDockviewLayout(event.api);
+    // A restored layout (api.fromJSON) carries the titles it was saved with: always re-apply the titles of the
+    // current host language after the layout is in place.
+    this.applyDockviewPanelTitles();
 
     // Force layout recalculation after DOM settles
     setTimeout(() => {
@@ -1436,7 +1512,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     api.addPanel({
       id: 'elements',
       component: 'elements',
-      title: this.editorMode === 'symbol' ? 'Primitives' : 'Elements',
+      title: this.dockviewPanelTitle('elements'),
       params: {
         onElementDragStart: (item: PaletteItem) => this.onPaletteDragStart(item),
         onElementDragEnd: (item: PaletteItem) => this.onPaletteDragEnd(item)
@@ -1447,7 +1523,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     api.addPanel({
       id: 'symbols',
       component: 'symbols',
-      title: 'Symbols',
+      title: this.dockviewPanelTitle('symbols'),
       position: { referencePanel: 'elements' },
       params: {
         onSymbolDragStart: (item: SymbolPaletteItem) => this.onSymbolDragStart(item),
@@ -1459,7 +1535,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     api.addPanel({
       id: 'properties',
       component: 'properties',
-      title: 'Properties',
+      title: this.dockviewPanelTitle('properties'),
       position: { referencePanel: 'elements', direction: 'below' },
       params: {
         selectedElements: this.selectedElements,
@@ -1477,7 +1553,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     api.addPanel({
       id: 'transform',
       component: 'transform',
-      title: 'Exposures',
+      title: this.dockviewPanelTitle('transform'),
       position: { referencePanel: 'properties' },
       params: {
         transformProperties: this.availableTransformProperties,
@@ -1497,7 +1573,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     api.addPanel({
       id: 'animations',
       component: 'animations',
-      title: 'Animations',
+      title: this.dockviewPanelTitle('animations'),
       position: { referencePanel: 'properties' },
       params: {
         primitiveId: this.firstSelectedPrimitiveId,
@@ -1515,7 +1591,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     api.addPanel({
       id: 'simulation',
       component: 'simulation',
-      title: 'Simulation',
+      title: this.dockviewPanelTitle('simulation'),
       position: { referencePanel: 'properties' },
       params: {
         properties: this.availableTransformProperties,
@@ -1536,7 +1612,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         api.addPanel({
           id: 'settings',
           component: 'settings',
-          title: 'Settings',
+          title: this.dockviewPanelTitle('settings'),
           position: { referencePanel: 'elements' },
           params: {
             settings: () => this.symbolSettings,
@@ -1551,7 +1627,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
       api.addPanel({
         id: 'styles',
         component: 'styles',
-        title: 'Styles',
+        title: this.dockviewPanelTitle('styles'),
         position: { referencePanel: 'elements' },
         params: {
           styleClasses: this.styleClassesSignal,
@@ -1593,27 +1669,55 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
   };
 
   /**
-   * Base panel configuration
+   * Base panel configuration (ids and shortcuts; the labels follow the host language, see {@link panelConfig})
    */
   private readonly basePanelConfig = [
-    { id: 'elements', label: 'Elements', shortcut: 'Alt+1' },
-    { id: 'symbols', label: 'Symbols', shortcut: 'Alt+2' },
-    { id: 'properties', label: 'Properties', shortcut: 'Alt+3' },
-    { id: 'transform', label: 'Exposures', shortcut: 'Alt+4' },
-    { id: 'animations', label: 'Animations', shortcut: 'Alt+5' },
-    { id: 'simulation', label: 'Simulation', shortcut: 'Alt+6' }
+    { id: 'elements', shortcut: 'Alt+1' },
+    { id: 'symbols', shortcut: 'Alt+2' },
+    { id: 'properties', shortcut: 'Alt+3' },
+    { id: 'transform', shortcut: 'Alt+4' },
+    { id: 'animations', shortcut: 'Alt+5' },
+    { id: 'simulation', shortcut: 'Alt+6' }
   ];
 
   /**
-   * Panel configuration for View menu (includes Settings and Styles when in symbol mode)
+   * Panel configuration for View menu (includes Settings and Styles when in symbol mode), labels in the host
+   * language
    */
-  get panelConfig() {
+  get panelConfig(): { id: string; label: string; shortcut: string }[] {
     const panels = [...this.basePanelConfig];
     if (this.symbolSettings) {
-      panels.push({ id: 'settings', label: 'Settings', shortcut: 'Alt+7' });
-      panels.push({ id: 'styles', label: 'Styles', shortcut: 'Alt+8' });
+      panels.push({ id: 'settings', shortcut: 'Alt+7' });
+      panels.push({ id: 'styles', shortcut: 'Alt+8' });
     }
-    return panels;
+    return panels.map(panel => ({ ...panel, label: this.layoutService.panelTitle(panel.id) }));
+  }
+
+  /**
+   * The title of a dockview panel in the host language, with the item count for the Animations and Exposures
+   * panels ("Animations (3)"); in the symbol editor the elements panel is titled "Primitives".
+   */
+  private dockviewPanelTitle(panelId: string): string {
+    let count = 0;
+    if (panelId === 'animations') {
+      count = this.firstSelectedPrimitiveAnimations().length;
+    } else if (panelId === 'transform') {
+      count = this.availableTransformProperties().length;
+    }
+    return this.layoutService.panelTitle(panelId, this.editorMode === 'symbol', count);
+  }
+
+  /**
+   * Re-applies the titles of the host language to every open dockview panel. Dockview keeps the title a panel was
+   * added (or restored) with, so this runs after a language switch, a count change and a layout creation/restore.
+   */
+  private applyDockviewPanelTitles(): void {
+    if (!this.dockviewApi) {
+      return;
+    }
+    for (const panel of this.dockviewApi.panels) {
+      panel.setTitle(this.dockviewPanelTitle(panel.id));
+    }
   }
 
   /**
@@ -1654,7 +1758,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
     // Panel configs for re-adding
     const panelConfigs: Record<string, { title: string; component: string; params?: object }> = {
       elements: {
-        title: this.editorMode === 'symbol' ? 'Primitives' : 'Elements',
+        title: this.dockviewPanelTitle('elements'),
         component: 'elements',
         params: {
           onElementDragStart: (item: PaletteItem) => this.onPaletteDragStart(item),
@@ -1662,7 +1766,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         }
       },
       symbols: {
-        title: 'Symbols',
+        title: this.dockviewPanelTitle('symbols'),
         component: 'symbols',
         params: {
           onSymbolDragStart: (item: SymbolPaletteItem) => this.onSymbolDragStart(item),
@@ -1670,7 +1774,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         }
       },
       properties: {
-        title: 'Properties',
+        title: this.dockviewPanelTitle('properties'),
         component: 'properties',
         params: {
           selectedElements: this.selectedElements,
@@ -1683,7 +1787,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         }
       },
       transform: {
-        title: 'Exposures',
+        title: this.dockviewPanelTitle('transform'),
         component: 'transform',
         params: {
           transformProperties: this.availableTransformProperties,
@@ -1699,7 +1803,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         }
       },
       animations: {
-        title: 'Animations',
+        title: this.dockviewPanelTitle('animations'),
         component: 'animations',
         params: {
           primitiveId: this.firstSelectedPrimitiveId,
@@ -1713,7 +1817,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         }
       },
       simulation: {
-        title: 'Simulation',
+        title: this.dockviewPanelTitle('simulation'),
         component: 'simulation',
         params: {
           properties: this.availableTransformProperties,
@@ -1727,7 +1831,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         }
       },
       settings: {
-        title: 'Settings',
+        title: this.dockviewPanelTitle('settings'),
         component: 'settings',
         params: {
           settings: () => this.symbolSettings,
@@ -1737,7 +1841,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
         }
       },
       styles: {
-        title: 'Styles',
+        title: this.dockviewPanelTitle('styles'),
         component: 'styles',
         params: {
           styleClasses: this.styleClassesSignal,
@@ -2217,13 +2321,15 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
   async saveAs(): Promise<void> {
     const currentDiagram = this.buildDiagramForSave();
 
+    const t = this.texts();
     const result = await this.saveAsDialogService.showSaveAsDialog({
-      title: 'Save Process Diagram As',
-      nameLabel: 'Name',
-      placeholder: 'Enter diagram name',
-      suggestedName: `${currentDiagram.name} (Copy)`,
-      saveButtonText: 'Save',
-      cancelButtonText: 'Cancel',
+      title: t.saveAsDialogTitle,
+      nameLabel: t.nameLabel,
+      placeholder: t.diagramNamePlaceholder,
+      // Seed of a new diagram name: translated once, when the dialog opens
+      suggestedName: formatProcessDiagramText(t.copySuggestedName, { name: currentDiagram.name }),
+      saveButtonText: t.saveButton,
+      cancelButtonText: t.cancelButton,
       minLength: 1,
       maxLength: 255
     });
@@ -2249,13 +2355,14 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
   async rename(): Promise<void> {
     const currentDiagram = this._diagram();
 
+    const t = this.texts();
     const result = await this.saveAsDialogService.showSaveAsDialog({
-      title: 'Rename Process Diagram',
-      nameLabel: 'New Name',
-      placeholder: 'Enter new name',
+      title: t.renameDialogTitle,
+      nameLabel: t.newNameLabel,
+      placeholder: t.newNamePlaceholder,
       suggestedName: currentDiagram.name,
-      saveButtonText: 'Rename',
-      cancelButtonText: 'Cancel',
+      saveButtonText: t.renameButton,
+      cancelButtonText: t.cancelButton,
       minLength: 1,
       maxLength: 255
     });
@@ -4386,7 +4493,7 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
       gauge: '#f3e5f5',
       digitalDisplay: '#e0e0e0',
       statusLight: '#ffebee',
-      label: '#fafafa',
+      label: '#fafafa', // i18n-raw-ok: CSS colour of the label element type
       image: '#f5f5f5',
       shape: '#f5f5f5',
       customSvg: '#f5f5f5'
@@ -4406,21 +4513,22 @@ export class ProcessDesignerComponent implements OnInit, OnDestroy, AfterViewIni
   }
 
   getElementTypeLabel(element: ProcessElement): string {
+    const t = this.texts();
     const labels: Record<ProcessElementType, string> = {
-      tank: 'Tank',
-      silo: 'Silo',
-      vessel: 'Vessel',
-      pipe: 'Pipe',
-      valve: 'Valve',
-      pump: 'Pump',
-      motor: 'Motor',
-      gauge: 'Gauge',
-      digitalDisplay: 'Display',
-      statusLight: 'Light',
-      label: 'Label',
-      image: 'Image',
-      shape: 'Shape',
-      customSvg: 'SVG'
+      tank: t.elementTypeTank,
+      silo: t.elementTypeSilo,
+      vessel: t.elementTypeVessel,
+      pipe: t.elementTypePipe,
+      valve: t.elementTypeValve,
+      pump: t.elementTypePump,
+      motor: t.elementTypeMotor,
+      gauge: t.elementTypeGauge,
+      digitalDisplay: t.elementTypeDisplay,
+      statusLight: t.elementTypeLight,
+      label: t.elementTypeLabel,
+      image: t.elementTypeImage,
+      shape: t.elementTypeShape,
+      customSvg: 'SVG' // i18n-raw-ok: file format name
     };
     return labels[element.type] ?? element.type;
   }

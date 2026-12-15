@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotificationService } from '@progress/kendo-angular-notification';
 import { CommandItemExecuteEventArgs } from '@meshmakers/shared-services';
-import { ConfirmationService, InputService } from '@meshmakers/shared-ui';
+import { ConfirmationService, InputService, MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import DE from '../../../../i18n/de.json';
 import { ProcessDiagramListComponent } from './process-diagram-list.component';
 import { ProcessDiagramDataService } from '../../services/process-diagram-data.service';
 
@@ -55,5 +57,47 @@ describe('ProcessDiagramListComponent — delete (AB#5578 danger confirmation)',
       confirmText: 'Delete process diagrams',
     }));
     expect(dataService.deleteDiagram).not.toHaveBeenCalled();
+  });
+});
+
+/** The process diagram list texts follow the host language without a reload (AB#6082). */
+describe('ProcessDiagramListComponent — language', () => {
+  interface LanguageAccess {
+    columns: () => { displayName: string }[];
+    leftToolbarActions: () => { text: string }[];
+    onDeleteClick: (e: CommandItemExecuteEventArgs) => Promise<void>;
+  }
+
+  it('switches the column titles, toolbar action and delete confirmation from English to German', async () => {
+    const language = signal('en');
+    const confirmation = { showDangerConfirm: vi.fn().mockResolvedValue(false), showYesNoConfirmationDialog: vi.fn() };
+    TestBed.configureTestingModule({
+      imports: [ProcessDiagramListComponent],
+      providers: [
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: ActivatedRoute, useValue: {} },
+        { provide: ConfirmationService, useValue: confirmation },
+        { provide: NotificationService, useValue: { show: vi.fn() } },
+        { provide: InputService, useValue: {} },
+        { provide: ProcessDiagramDataService, useValue: {} },
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+      ],
+    });
+    TestBed.overrideComponent(ProcessDiagramListComponent, { set: { template: '', imports: [] } });
+    const c = TestBed.createComponent(ProcessDiagramListComponent).componentInstance as unknown as LanguageAccess;
+
+    expect(c.columns().map(col => col.displayName)).toEqual(['Name', 'Description', 'Version', 'Width', 'Height']);
+    expect(c.leftToolbarActions()[0].text).toBe('New diagram');
+
+    language.set('de');
+
+    expect(c.columns().map(col => col.displayName)).toEqual(['Name', 'Beschreibung', 'Version', 'Breite', 'Höhe']);
+    expect(c.leftToolbarActions()[0].text).toBe('Neues Diagramm');
+    await c.onDeleteClick({ data: [{ rtId: 'd1', name: 'A' }, { rtId: 'd2', name: 'B' }] } as unknown as CommandItemExecuteEventArgs);
+    expect(confirmation.showDangerConfirm).toHaveBeenCalledWith(expect.objectContaining({
+      title: '2 Prozessdiagramme löschen?',
+      confirmText: 'Prozessdiagramme löschen',
+    }));
   });
 });

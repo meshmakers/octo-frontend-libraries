@@ -21,7 +21,10 @@ import {
   getPresetKeys,
   getPresetsGrouped,
   parseDuration,
-  formatDuration
+  formatDuration,
+  DEFAULT_ANIMATION_PRESETS_MESSAGES,
+  animationPresetGroupMember,
+  animationPresetTextMember
 } from './animation.models';
 
 describe('Animation Models', () => {
@@ -446,5 +449,28 @@ describe('Animation Models', () => {
         expect(formatDuration(3000)).toBe('3s');
       });
     });
+  });
+});
+
+describe('Animation preset texts (AB#6082)', () => {
+  const table = DEFAULT_ANIMATION_PRESETS_MESSAGES as Record<string, string>;
+
+  it('maps preset ids and group names to camelCase members', () => {
+    expect(animationPresetTextMember('particles-flow-fast', 'Name')).toBe('particlesFlowFastName');
+    expect(animationPresetTextMember('spin', 'Description')).toBe('spinDescription');
+    expect(animationPresetGroupMember('Rotation')).toBe('groupRotation');
+  });
+
+  it('holds the English name and description of every preset, equal to the preset data', () => {
+    for (const [key, preset] of Object.entries(ANIMATION_PRESETS)) {
+      expect(table[animationPresetTextMember(key, 'Name')]).toBe(preset.name);
+      expect(table[animationPresetTextMember(key, 'Description')]).toBe(preset.description);
+    }
+  });
+
+  it('holds the English name of every preset group', () => {
+    for (const group of Object.keys(getPresetsGrouped())) {
+      expect(table[animationPresetGroupMember(group)]).toBe(group);
+    }
   });
 });

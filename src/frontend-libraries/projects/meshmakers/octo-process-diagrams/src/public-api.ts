@@ -124,3 +124,15 @@ export { CreateSymbolDefinitionDtoGQL } from './lib/graphQL/createSymbolDefiniti
 export type { CreateSymbolDefinitionMutationDto, CreateSymbolDefinitionMutationVariablesDto } from './lib/graphQL/createSymbolDefinition';
 export { UpdateSymbolDefinitionDtoGQL } from './lib/graphQL/updateSymbolDefinition';
 export type { UpdateSymbolDefinitionMutationDto, UpdateSymbolDefinitionMutationVariablesDto } from './lib/graphQL/updateSymbolDefinition';
+
+// Translation keys of the package (`i18n/<lang>.json`, `MM.OCTO_PROCESS_DIAGRAMS.*`) through the shared-ui hook MM_TRANSLATE (AB#6082)
+export {
+  PROCESS_DIAGRAMS_I18N_PREFIX,
+  processDiagramTextKey,
+  translateProcessDiagramTexts,
+  injectProcessDiagramTexts,
+  formatProcessDiagramText,
+  processDiagramCountText,
+  processDiagramTextParts,
+} from './lib/texts/process-diagram-texts';
+export type { ProcessDiagramTextTable, ProcessDiagramTextPart } from './lib/texts/process-diagram-texts';

@@ -5,7 +5,8 @@ import {
   signal,
   ViewChild,
   ElementRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  computed
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,6 +35,77 @@ import { TextPrimitive } from '../primitives/models/text.model';
 import { PolygonPrimitive, PolylinePrimitive } from '../primitives/models/polygon.model';
 import { SymbolEditorComponent } from './symbol-editor.component';
 import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
+import { formatProcessDiagramText, injectProcessDiagramTexts } from '../texts/process-diagram-texts';
+
+export const SYMBOL_LIBRARY_ADMIN_I18N_AREA = 'SYMBOL_LIBRARY_ADMIN';
+
+/** English defaults of the symbol library admin texts (mirrored in i18n/en.json). */
+export const DEFAULT_SYMBOL_LIBRARY_ADMIN_MESSAGES = {
+  title: 'Symbol Library Admin',
+  editing: 'Editing: {name}',
+  cancel: 'Cancel',
+  saving: 'Saving...',
+  save: 'Save',
+  libraries: 'Libraries',
+  newButton: '+ New',
+  loading: 'Loading...',
+  librarySymbolsInfo: '{count} symbols | v{version}',
+  noLibraries: 'No libraries found. Create one to get started.',
+  symbols: 'Symbols',
+  noSymbols: 'No symbols in this library. Create one using the button above.',
+  selectLibrary: 'Select a library to view its symbols.',
+  symbolDetails: 'Symbol Details',
+  edit: 'Edit',
+  delete: 'Delete',
+  nameLabel: 'Name:',
+  descriptionLabel: 'Description:',
+  versionLabel: 'Version:',
+  boundsLabel: 'Bounds:',
+  categoryLabel: 'Category:',
+  tagsLabel: 'Tags:',
+  primitivesLabel: 'Primitives:',
+  selectSymbol: 'Select a symbol to view its details.',
+  createLibraryTitle: 'Create Symbol Library',
+  nameRequired: 'Name *',
+  description: 'Description',
+  version: 'Version',
+  author: 'Author',
+  libraryNamePlaceholder: 'Library name',
+  optionalDescription: 'Optional description',
+  authorPlaceholder: 'Author name',
+  create: 'Create',
+  createSymbolTitle: 'Create Symbol',
+  symbolNamePlaceholder: 'Symbol name',
+  width: 'Width',
+  height: 'Height',
+  category: 'Category',
+  categoryPlaceholder: 'e.g., Basic, Flow',
+  template: 'Template',
+  templateEmpty: 'Empty (edit later)',
+  templateFromSvg: 'From SVG file...',
+  templateRectangle: 'Rectangle',
+  templateRoundedRect: 'Rounded Rectangle',
+  templateEllipse: 'Ellipse',
+  templateDiamond: 'Diamond',
+  templateProcess: 'Process Box',
+  templateDecision: 'Decision Diamond',
+  templateTerminal: 'Terminal (Start/End)',
+  changeSvg: 'Change SVG...',
+  selectSvg: 'Select SVG file...',
+  svgInfo: '{count} elements, {width}×{height}px',
+  scale: 'Scale:',
+  originalSize: 'Original: {width}×{height}px',
+  resetScaleTitle: 'Reset to 1x',
+  reset: 'Reset',
+  deleteSymbolTitle: 'Delete Symbol',
+  deleteConfirm: 'Are you sure you want to delete the symbol {name}?',
+  deleteWarning: 'This action cannot be undone.',
+  deleting: 'Deleting...',
+  deleteSymbol: 'Delete symbol',
+  circularDependency: 'Circular dependency detected. Cannot save symbol that references itself.',
+  circularDependencyPath: 'Circular dependency detected: Symbol cannot contain itself (directly or indirectly). Path: {path}',
+  processTemplateText: 'Process'
+};
 
 /**
  * Symbol Library Admin Component
@@ -56,13 +128,13 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
   template: `
     <div class="symbol-admin">
       <div class="admin-header">
-        <h2>Symbol Library Admin</h2>
+        <h2>{{ texts().title }}</h2>
         @if (isEditMode()) {
           <div class="header-actions">
-            <span class="edit-label">Editing: {{ selectedSymbol()?.name }}</span>
-            <button kendoButton (click)="cancelEdit()">Cancel</button>
+            <span class="edit-label">{{ editingLabel() }}</span>
+            <button kendoButton (click)="cancelEdit()">{{ texts().cancel }}</button>
             <button kendoButton themeColor="primary" (click)="saveSymbol()" [disabled]="isSaving()">
-              {{ isSaving() ? 'Saving...' : 'Save' }}
+              {{ isSaving() ? texts().saving : texts().save }}
             </button>
           </div>
         }
@@ -94,13 +166,13 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
           <!-- Libraries Panel -->
           <div class="libraries-panel">
             <div class="panel-header">
-              <h3>Libraries</h3>
-              <button kendoButton (click)="showCreateLibraryDialog()">+ New</button>
+              <h3>{{ texts().libraries }}</h3>
+              <button kendoButton (click)="showCreateLibraryDialog()">{{ texts().newButton }}</button>
             </div>
 
             <div class="panel-content">
               @if (isLoading()) {
-                <div class="loading">Loading...</div>
+                <div class="loading">{{ texts().loading }}</div>
               } @else {
                 @for (library of libraries(); track library.id) {
                   <div class="library-item"
@@ -108,14 +180,14 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
                        (click)="selectLibrary(library)">
                     <div class="library-name">{{ library.name }}</div>
                     <div class="library-info">
-                      {{ library.symbols.length }} symbols | v{{ library.version }}
+                      {{ librarySymbolsInfo(library) }}
                     </div>
                   </div>
                 }
 
                 @if (libraries().length === 0) {
                   <div class="empty-state">
-                    No libraries found. Create one to get started.
+                    {{ texts().noLibraries }}
                   </div>
                 }
               }
@@ -125,10 +197,10 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
           <!-- Symbols Panel -->
           <div class="symbols-panel">
             <div class="panel-header">
-              <h3>Symbols</h3>
+              <h3>{{ texts().symbols }}</h3>
               @if (selectedLibrary()) {
                 <button kendoButton (click)="showCreateSymbolDialog()" [disabled]="!selectedLibrary()">
-                  + New
+                  {{ texts().newButton }}
                 </button>
               }
             </div>
@@ -246,12 +318,12 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
 
                 @if (selectedLibrary()!.symbols.length === 0) {
                   <div class="empty-state">
-                    No symbols in this library. Create one using the button above.
+                    {{ texts().noSymbols }}
                   </div>
                 }
               } @else {
                 <div class="empty-state">
-                  Select a library to view its symbols.
+                  {{ texts().selectLibrary }}
                 </div>
               }
             </div>
@@ -260,11 +332,11 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
           <!-- Symbol Details Panel -->
           <div class="editor-panel">
             <div class="panel-header">
-              <h3>Symbol Details</h3>
+              <h3>{{ texts().symbolDetails }}</h3>
               @if (selectedSymbol()) {
                 <div class="header-actions">
-                  <button kendoButton themeColor="primary" (click)="enterEditMode()">Edit</button>
-                  <button kendoButton themeColor="error" (click)="confirmDeleteSymbol()">Delete</button>
+                  <button kendoButton themeColor="primary" (click)="enterEditMode()">{{ texts().edit }}</button>
+                  <button kendoButton themeColor="error" (click)="confirmDeleteSymbol()">{{ texts().delete }}</button>
                 </div>
               }
             </div>
@@ -273,31 +345,31 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
               @if (selectedSymbol()) {
                 <div class="symbol-details">
                   <div class="detail-row">
-                    <label>Name:</label>
+                    <label>{{ texts().nameLabel }}</label>
                     <span>{{ selectedSymbol()!.name }}</span>
                   </div>
                   <div class="detail-row">
-                    <label>Description:</label>
+                    <label>{{ texts().descriptionLabel }}</label>
                     <span>{{ selectedSymbol()!.description || '-' }}</span>
                   </div>
                   <div class="detail-row">
-                    <label>Version:</label>
+                    <label>{{ texts().versionLabel }}</label>
                     <span>{{ selectedSymbol()!.version }}</span>
                   </div>
                   <div class="detail-row">
-                    <label>Bounds:</label>
+                    <label>{{ texts().boundsLabel }}</label>
                     <span>{{ selectedSymbol()!.bounds.width }} x {{ selectedSymbol()!.bounds.height }}</span>
                   </div>
                   <div class="detail-row">
-                    <label>Category:</label>
+                    <label>{{ texts().categoryLabel }}</label>
                     <span>{{ selectedSymbol()!.category || '-' }}</span>
                   </div>
                   <div class="detail-row">
-                    <label>Tags:</label>
+                    <label>{{ texts().tagsLabel }}</label>
                     <span>{{ selectedSymbol()!.tags?.join(', ') || '-' }}</span>
                   </div>
                   <div class="detail-row">
-                    <label>Primitives:</label>
+                    <label>{{ texts().primitivesLabel }}</label>
                     <span>{{ selectedSymbol()!.primitives.length }}</span>
                   </div>
                 </div>
@@ -399,7 +471,7 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
                 </div>
               } @else {
                 <div class="empty-state">
-                  Select a symbol to view its details.
+                  {{ texts().selectSymbol }}
                 </div>
               }
             </div>
@@ -409,29 +481,29 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
 
       <!-- Create Library Dialog -->
       @if (showLibraryDialog()) {
-        <kendo-dialog title="Create Symbol Library" (close)="closeLibraryDialog()">
+        <kendo-dialog [title]="texts().createLibraryTitle" (close)="closeLibraryDialog()">
           <div class="dialog-content">
             <div class="form-group">
-              <label>Name *</label>
-              <input kendoTextBox [(ngModel)]="newLibrary.name" placeholder="Library name"/>
+              <label>{{ texts().nameRequired }}</label>
+              <input kendoTextBox [(ngModel)]="newLibrary.name" [placeholder]="texts().libraryNamePlaceholder"/>
             </div>
             <div class="form-group">
-              <label>Description</label>
-              <textarea kendoTextArea [(ngModel)]="newLibrary.description" placeholder="Optional description"></textarea>
+              <label>{{ texts().description }}</label>
+              <textarea kendoTextArea [(ngModel)]="newLibrary.description" [placeholder]="texts().optionalDescription"></textarea>
             </div>
             <div class="form-group">
-              <label>Version</label>
+              <label>{{ texts().version }}</label>
               <input kendoTextBox [(ngModel)]="newLibrary.version" placeholder="1.0"/>
             </div>
             <div class="form-group">
-              <label>Author</label>
-              <input kendoTextBox [(ngModel)]="newLibrary.author" placeholder="Author name"/>
+              <label>{{ texts().author }}</label>
+              <input kendoTextBox [(ngModel)]="newLibrary.author" [placeholder]="texts().authorPlaceholder"/>
             </div>
           </div>
           <kendo-dialog-actions>
-            <button kendoButton (click)="closeLibraryDialog()">Cancel</button>
+            <button kendoButton (click)="closeLibraryDialog()">{{ texts().cancel }}</button>
             <button kendoButton themeColor="primary" (click)="createLibrary()" [disabled]="!newLibrary.name">
-              Create
+              {{ texts().create }}
             </button>
           </kendo-dialog-actions>
         </kendo-dialog>
@@ -439,42 +511,42 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
 
       <!-- Create Symbol Dialog -->
       @if (showSymbolDialog()) {
-        <kendo-dialog title="Create Symbol" (close)="closeSymbolDialog()" [width]="500">
+        <kendo-dialog [title]="texts().createSymbolTitle" (close)="closeSymbolDialog()" [width]="500">
           <div class="dialog-content">
             <div class="form-group">
-              <label>Name *</label>
-              <input kendoTextBox [(ngModel)]="newSymbol.name" placeholder="Symbol name"/>
+              <label>{{ texts().nameRequired }}</label>
+              <input kendoTextBox [(ngModel)]="newSymbol.name" [placeholder]="texts().symbolNamePlaceholder"/>
             </div>
             <div class="form-group">
-              <label>Description</label>
-              <textarea kendoTextArea [(ngModel)]="newSymbol.description" placeholder="Optional description"></textarea>
+              <label>{{ texts().description }}</label>
+              <textarea kendoTextArea [(ngModel)]="newSymbol.description" [placeholder]="texts().optionalDescription"></textarea>
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Width</label>
+                <label>{{ texts().width }}</label>
                 <input kendoTextBox type="number" [(ngModel)]="newSymbol.width" placeholder="100"/>
               </div>
               <div class="form-group">
-                <label>Height</label>
+                <label>{{ texts().height }}</label>
                 <input kendoTextBox type="number" [(ngModel)]="newSymbol.height" placeholder="100"/>
               </div>
             </div>
             <div class="form-group">
-              <label>Category</label>
-              <input kendoTextBox [(ngModel)]="newSymbol.category" placeholder="e.g., Basic, Flow"/>
+              <label>{{ texts().category }}</label>
+              <input kendoTextBox [(ngModel)]="newSymbol.category" [placeholder]="texts().categoryPlaceholder"/>
             </div>
             <div class="form-group">
-              <label>Template</label>
+              <label>{{ texts().template }}</label>
               <select [(ngModel)]="newSymbol.template" class="template-select" (ngModelChange)="onTemplateChange($event)">
-                <option value="empty">Empty (edit later)</option>
-                <option value="fromSvg">From SVG file...</option>
-                <option value="rectangle">Rectangle</option>
-                <option value="roundedRect">Rounded Rectangle</option>
-                <option value="ellipse">Ellipse</option>
-                <option value="diamond">Diamond</option>
-                <option value="process">Process Box</option>
-                <option value="decision">Decision Diamond</option>
-                <option value="terminal">Terminal (Start/End)</option>
+                <option value="empty">{{ texts().templateEmpty }}</option>
+                <option value="fromSvg">{{ texts().templateFromSvg }}</option>
+                <option value="rectangle">{{ texts().templateRectangle }}</option>
+                <option value="roundedRect">{{ texts().templateRoundedRect }}</option>
+                <option value="ellipse">{{ texts().templateEllipse }}</option>
+                <option value="diamond">{{ texts().templateDiamond }}</option>
+                <option value="process">{{ texts().templateProcess }}</option>
+                <option value="decision">{{ texts().templateDecision }}</option>
+                <option value="terminal">{{ texts().templateTerminal }}</option>
               </select>
               <input #svgFileInput
                      type="file"
@@ -485,16 +557,16 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
             @if (newSymbol.template === 'fromSvg') {
               <div class="form-group svg-import-group">
                 <button kendoButton (click)="svgFileInputRef.nativeElement.click()">
-                  {{ newSymbol.svgFileName ? 'Change SVG...' : 'Select SVG file...' }}
+                  {{ newSymbol.svgFileName ? texts().changeSvg : texts().selectSvg }}
                 </button>
                 @if (newSymbol.svgFileName) {
                   <span class="svg-filename">{{ newSymbol.svgFileName }}</span>
-                  <span class="svg-info">{{ newSymbol.svgPrimitives?.length || 0 }} elements, {{ newSymbol.width }}×{{ newSymbol.height }}px</span>
+                  <span class="svg-info">{{ svgInfo() }}</span>
                 }
               </div>
               @if (newSymbol.svgOriginalPrimitives) {
                 <div class="form-group svg-scale-group">
-                  <label>Scale:</label>
+                  <label>{{ texts().scale }}</label>
                   <kendo-numerictextbox
                     [(ngModel)]="newSymbol.svgScale"
                     [min]="0.1"
@@ -506,19 +578,19 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
                     style="width: 80px">
                   </kendo-numerictextbox>
                   <span class="scale-info">
-                    Original: {{ newSymbol.svgOriginalWidth }}×{{ newSymbol.svgOriginalHeight }}px
+                    {{ svgOriginalSize() }}
                   </span>
-                  <button kendoButton look="flat" (click)="resetSvgScale()" title="Reset to 1x">
-                    Reset
+                  <button kendoButton look="flat" (click)="resetSvgScale()" [title]="texts().resetScaleTitle">
+                    {{ texts().reset }}
                   </button>
                 </div>
               }
             }
           </div>
           <kendo-dialog-actions>
-            <button kendoButton (click)="closeSymbolDialog()">Cancel</button>
+            <button kendoButton (click)="closeSymbolDialog()">{{ texts().cancel }}</button>
             <button kendoButton themeColor="primary" (click)="createSymbol()" [disabled]="!newSymbol.name">
-              Create
+              {{ texts().create }}
             </button>
           </kendo-dialog-actions>
         </kendo-dialog>
@@ -526,13 +598,13 @@ import { MmDialogActionsDirective } from '@meshmakers/shared-ui';
 
       <!-- Delete Symbol Confirmation Dialog -->
       @if (showDeleteDialog()) {
-        <kendo-dialog title="Delete Symbol" (close)="closeDeleteDialog()" [width]="400">
-          <p>Are you sure you want to delete the symbol <strong>{{ selectedSymbol()?.name }}</strong>?</p>
-          <p class="warning-text">This action cannot be undone.</p>
+        <kendo-dialog [title]="texts().deleteSymbolTitle" (close)="closeDeleteDialog()" [width]="400">
+          <p>{{ deleteConfirmParts()[0] }}<strong>{{ selectedSymbol()?.name }}</strong>{{ deleteConfirmParts()[1] }}</p>
+          <p class="warning-text">{{ texts().deleteWarning }}</p>
           <kendo-dialog-actions>
-            <button kendoButton (click)="closeDeleteDialog()">Cancel</button>
+            <button kendoButton (click)="closeDeleteDialog()">{{ texts().cancel }}</button>
             <button kendoButton themeColor="error" (click)="deleteSymbol()" [disabled]="isDeleting()">
-              {{ isDeleting() ? 'Deleting...' : 'Delete symbol' }}
+              {{ isDeleting() ? texts().deleting : texts().deleteSymbol }}
             </button>
           </kendo-dialog-actions>
         </kendo-dialog>
@@ -981,6 +1053,17 @@ export class SymbolLibraryAdminComponent implements OnInit {
   private readonly symbolLibraryService = inject(SymbolLibraryService);
   private readonly svgImportService = inject(SvgImportService);
 
+  /** Texts in the host language (live: read in templates and computed()s only). */
+  protected readonly texts = injectProcessDiagramTexts(SYMBOL_LIBRARY_ADMIN_I18N_AREA, DEFAULT_SYMBOL_LIBRARY_ADMIN_MESSAGES);
+
+  /** The delete confirmation split around the symbol name, so the name can be rendered in bold. */
+  protected readonly deleteConfirmParts = computed(() => {
+    const text = this.texts().deleteConfirm;
+    const token = '{name}';
+    const index = text.indexOf(token);
+    return index < 0 ? [text, ''] : [text.slice(0, index), text.slice(index + token.length)];
+  });
+
   // State
   private readonly _libraries = signal<SymbolLibrary[]>([]);
   private readonly _selectedLibrary = signal<SymbolLibrary | null>(null);
@@ -1051,6 +1134,33 @@ export class SymbolLibraryAdminComponent implements OnInit {
     canvasHeight: 300,
     gridSize: 10
   };
+
+  /** "Editing: <name>" header label in the host language. */
+  protected editingLabel(): string {
+    return formatProcessDiagramText(this.texts().editing, { name: this.selectedSymbol()?.name ?? '' });
+  }
+
+  /** "<n> symbols | v<version>" info line of a library in the host language. */
+  protected librarySymbolsInfo(library: SymbolLibrary): string {
+    return formatProcessDiagramText(this.texts().librarySymbolsInfo, { count: library.symbols.length, version: library.version });
+  }
+
+  /** "<n> elements, <w>×<h>px" info of the selected SVG file in the host language. */
+  protected svgInfo(): string {
+    return formatProcessDiagramText(this.texts().svgInfo, {
+      count: this.newSymbol.svgPrimitives?.length || 0,
+      width: this.newSymbol.width,
+      height: this.newSymbol.height
+    });
+  }
+
+  /** "Original: <w>×<h>px" size of the selected SVG file in the host language. */
+  protected svgOriginalSize(): string {
+    return formatProcessDiagramText(this.texts().originalSize, {
+      width: this.newSymbol.svgOriginalWidth ?? '',
+      height: this.newSymbol.svgOriginalHeight ?? ''
+    });
+  }
 
   /**
    * Get editSettings as SymbolSettings for the dockview settings panel
@@ -1236,7 +1346,9 @@ export class SymbolLibraryAdminComponent implements OnInit {
         );
 
         if (circularCheck.hasCircularDependency) {
-          alert(circularCheck.errorMessage || 'Circular dependency detected. Cannot save symbol that references itself.');
+          alert(circularCheck.cyclePath?.length
+            ? formatProcessDiagramText(this.texts().circularDependencyPath, { path: circularCheck.cyclePath.join(' → ') })
+            : this.texts().circularDependency);
           this._isSaving.set(false);
           return;
         }
@@ -1690,7 +1802,8 @@ export class SymbolLibraryAdminComponent implements OnInit {
               stroke: { color: '#1976d2', width: 2 }
             }
           }),
-          createText(id(), 'Process', width / 2, height / 2, {
+          // Seed text of a new symbol: translated once at creation, then stored as the user's content.
+          createText(id(), this.texts().processTemplateText, width / 2, height / 2, {
             config: { textStyle: { fontSize: 12, color: '#333', textAnchor: 'middle', dominantBaseline: 'middle' } }
           })
         ];
