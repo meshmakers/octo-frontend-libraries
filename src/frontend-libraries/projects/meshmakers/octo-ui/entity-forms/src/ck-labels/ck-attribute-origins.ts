@@ -46,6 +46,17 @@ function attributeModel(ckAttributeId: string | null | undefined): string | null
   return slash > 0 ? id.substring(0, slash).replace(/-\d+(\.\d+)*$/, '') : null;
 }
 
+/**
+ * Result of a loader that knows which tenant it really read (AB#6082 M8): the tenant signal of the source
+ * is refreshed asynchronously after a navigation, so a load started for tenant `a` may already run against
+ * tenant `b`. The source stores the entries under `tenant`, not under the tenant the lookup saw; `tenant`
+ * `undefined` discards the result (the tenant changed while loading) and the next lookup loads again.
+ */
+export interface CkAttributeOriginLoadResult {
+  tenant?: string | null;
+  entries?: readonly CkAttributeOriginEntry[] | null;
+}
+
 /** Options of {@link createCkAttributeOriginSource}. */
 export interface CkAttributeOriginSourceOptions {
   /**
@@ -68,7 +79,10 @@ export interface CkAttributeOriginSourceOptions {
  * after `retryAfterMs` loads the type again.
  */
 export function createCkAttributeOriginSource(
-  load: (rtCkTypeId: string, tenant: string) => Promise<readonly CkAttributeOriginEntry[] | null | undefined>,
+  load: (
+    rtCkTypeId: string,
+    tenant: string,
+  ) => Promise<readonly CkAttributeOriginEntry[] | CkAttributeOriginLoadResult | null | undefined>,
   options: CkAttributeOriginSourceOptions = {},
 ): CkAttributeOriginSource {
   const currentTenant = options.tenant ?? (() => '');
@@ -89,6 +103,32 @@ export function createCkAttributeOriginSource(
     }
     failedAt.delete(key);
     origins.update((current) => new Map(current).set(key, byName));
+  };
+  /** A load whose tenant changed underneath it: forget the request, so the next lookup loads again. */
+  const discard = (key: string): void => {
+    requested.delete(key);
+    failures.update((n) => n + 1);
+  };
+  const settle = (
+    key: string,
+    rtCkTypeId: string,
+    result: readonly CkAttributeOriginEntry[] | CkAttributeOriginLoadResult | null | undefined,
+  ): void => {
+    if (!result || Array.isArray(result)) {
+      store(key, result as readonly CkAttributeOriginEntry[] | null | undefined);
+      return;
+    }
+    const loaded = result as CkAttributeOriginLoadResult;
+    if (loaded.tenant === undefined) {
+      discard(key);
+      return;
+    }
+    const loadedKey = `${(loaded.tenant ?? '').toLowerCase()}::${rtCkTypeId.toLowerCase()}`;
+    store(loadedKey, loaded.entries);
+    if (loadedKey !== key) {
+      // Stored under the tenant the load really read; the requested tenant is loaded again on its next lookup.
+      discard(key);
+    }
   };
   const fail = (key: string): void => {
     requested.delete(key);
@@ -120,7 +160,7 @@ export function createCkAttributeOriginSource(
       requested.add(key);
       void Promise.resolve()
         .then(() => load(rtCkTypeId, tenantKey))
-        .then((entries) => store(key, entries), () => fail(key));
+        .then((result) => settle(key, rtCkTypeId, result), () => fail(key));
     }
     return failed !== undefined ? null : undefined;
   };
@@ -129,7 +169,10 @@ export function createCkAttributeOriginSource(
 /**
  * The default {@link CkAttributeOriginSource} of a host: the type's attributes from
  * `EntityFormService.getCkType` (cached per tenant, the query the entity forms use), keyed by the
- * tenant of `TENANT_ID_PROVIDER`, read again after every navigation. `null` (no origin lookup,
+ * tenant of `TENANT_ID_PROVIDER`, read again after every navigation. Each load reads the provider's
+ * tenant before and after `getCkType` and stores the result under that tenant (discarded when it changed
+ * while loading), so a tenant switch during a load never files one tenant's origins under another
+ * (AB#6082 M8). `null` (no origin lookup,
  * customer types keep humanized names) when the host provides no Apollo client - e.g. in unit
  * tests - so `injectCkLabels()` stays usable without GraphQL.
  */
@@ -152,9 +195,18 @@ export function defaultCkAttributeOriginSource(): CkAttributeOriginSource | null
       .subscribe(refresh);
   }
   return createCkAttributeOriginSource(
-    async (rtCkTypeId) => {
+    async (rtCkTypeId): Promise<CkAttributeOriginLoadResult> => {
+      const readTenant = async (): Promise<string> => (tenantIdProvider ? ((await tenantIdProvider()) ?? '') : '');
+      const before = await readTenant();
       const type = await forms.getCkType(rtCkTypeId);
-      return type?.attributes.map((a) => ({ attributeName: a.attributeName, ckAttributeId: a.ckAttributeId ?? null })) ?? null;
+      const after = await readTenant();
+      if (tenantIdProvider && tenant() !== after) {
+        // The navigation refresh has not caught up yet: follow the provider, so the next lookup asks for
+        // the tenant the host really shows (no repeated loads under a stale tenant).
+        tenant.set(after);
+      }
+      const entries = type?.attributes.map((a) => ({ attributeName: a.attributeName, ckAttributeId: a.ckAttributeId ?? null })) ?? null;
+      return before === after ? { tenant: before, entries } : { tenant: undefined };
     },
     { tenant },
   );

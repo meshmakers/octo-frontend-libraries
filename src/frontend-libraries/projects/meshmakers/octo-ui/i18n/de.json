@@ -1440,6 +1440,13 @@
         "deleteMappingFailed": "Das Mapping konnte nicht gelöscht werden.",
         "loadMappingsFailed": "Die Mappings konnten nicht geladen werden."
       },
+      "CK_META": {
+        "rtChangedDateTime": "Geändert am",
+        "rtCreatedBy": "Erstellt von",
+        "rtCreationDateTime": "Erstellt am",
+        "rtVersion": "Version",
+        "rtWellKnownName": "Well-known Name"
+      },
       "CK_ATTR": {
         "System": {
           "action": "Aktion",
@@ -2140,14 +2147,14 @@
       "CK_ENUM": {
         "System": {
           "AggregationTypes": {
-            "AVERAGE": "Mittelwert",
+            "AVERAGE": "Durchschnitt",
             "COUNT": "Anzahl",
             "INTEGRAL": "Integral",
             "MAXIMUM": "Maximum",
             "MINIMUM": "Minimum",
             "STATE_DURATION": "Zustandsdauer",
             "SUM": "Summe",
-            "TIME_WEIGHTED_AVERAGE": "Zeitgewichteter Mittelwert"
+            "TIME_WEIGHTED_AVERAGE": "Zeitgewichteter Durchschnitt"
           },
           "AutoIncrementPeriodKinds": {
             "FISCAL_YEAR": "Geschäftsjahr",

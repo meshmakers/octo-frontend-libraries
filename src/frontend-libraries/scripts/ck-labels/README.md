@@ -7,6 +7,8 @@ Generates the `MM.OCTO_UI.CK_ATTR.*` / `MM.OCTO_UI.CK_ENUM.*` block of `projects
    System.Communication, System.Identity, System.Reporting, System.Bot) read-only from the service repositories.
 2. Add German labels for new names to `de-attributes.mjs` (glossary terms first, `docs/i18n-glossary.md` of the Studio).
 3. `node generate.mjs ../../projects/meshmakers/octo-ui` rewrites the block (sorted keys, deterministic) and the
-   generated index. English values are the `humanize()` of the identifier, so English labels never change.
+   generated index. English values are the `humanize()` of the identifier, so English labels never change -
+   except the few names in `EN_ATTRIBUTE_OVERRIDES` (`de-attributes.mjs`) whose humanized form is not English
+   (the `rt` prefix of the System blueprint attributes: "Blueprint source", AB#6082 M8).
 
 Run it again when a System CK model gains attributes or enum values; `npm run i18n:check` then checks en/de parity.

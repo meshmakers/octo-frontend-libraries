@@ -40,6 +40,7 @@ import { QueryExecutorService } from '../../services/query-executor.service';
 import { GetRuntimeQueryColumnsDtoGQL } from '../../graphQL/getRuntimeQueryColumns';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel } from '../../utils/meshboard-labels';
 
 /** Translation area of the table configuration dialog: keys `MM.OCTO_MESHBOARD.TABLE_CONFIG.<member>`. */
 export const TABLE_CONFIG_I18N_AREA = 'TABLE_CONFIG';
@@ -956,19 +957,41 @@ export class TableConfigDialogComponent implements OnInit {
     this.filters = filters;
   }
 
+  /** Host translation of column titles (`MESHBOARD_LABEL_RESOLVER`); absent = the field path. */
+  private readonly labelResolver = inject(MESHBOARD_LABEL_RESOLVER, { optional: true });
+
+  /**
+   * Label of a field in the summaries (AB#6082 M8, Ariadne O3): the attribute label the widget header shows
+   * (`kind: 'columnTitle'`, the selected CK type or the query's type), the path itself when the host knows none.
+   */
+  private summaryLabel(field: string): string {
+    const ckTypeId = this.dataSourceType === 'persistentQuery'
+      ? this.selectedPersistentQuery?.queryCkTypeId ?? undefined
+      : this.selectedCkType?.rtCkTypeId ?? undefined;
+    const label = resolveMeshBoardLabel(this.labelResolver, {
+      kind: 'columnTitle',
+      ...(ckTypeId ? { ckTypeId } : {}),
+      attribute: field,
+      value: field,
+      defaultText: field
+    }).trim();
+    return label || field;
+  }
+
   getColumnsSummary(): string {
     if (this.selectedColumns.length === 0) return this.texts().noColumnsSelected;
-    if (this.selectedColumns.length <= 3) return this.selectedColumns.join(', ');
+    const labels = this.selectedColumns.map(field => this.summaryLabel(field));
+    if (labels.length <= 3) return labels.join(', ');
     return formatMeshBoardMessage(this.texts().columnsMore, {
-      columns: this.selectedColumns.slice(0, 3).join(', '),
-      count: this.selectedColumns.length - 3
+      columns: labels.slice(0, 3).join(', '),
+      count: labels.length - 3
     });
   }
 
   getSortingSummary(): string {
     if (this.sorting.length === 0) return this.texts().noSortingConfigured;
     return this.sorting.map(s =>
-      `${s.attributePath} ${s.sortOrder === SortOrdersDto.AscendingDto ? '↑' : '↓'}`
+      `${this.summaryLabel(s.attributePath)} ${s.sortOrder === SortOrdersDto.AscendingDto ? '↑' : '↓'}`
     ).join(', ');
   }
 

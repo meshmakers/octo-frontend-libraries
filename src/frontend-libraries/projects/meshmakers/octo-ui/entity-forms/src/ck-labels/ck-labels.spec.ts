@@ -68,11 +68,32 @@ describe('CK labels (AB#6168)', () => {
       expect(german.translated({ kind: 'attribute', ckTypeId: 'Test/Thing', attributeName: 'name' })).toBeNull();
     });
 
-    it('keeps the English output identical to the humanizer of the entity forms', () => {
+    it('keeps the English output identical to the humanizer of the entity forms (except the rt blueprint names)', () => {
+      // EN_ATTRIBUTE_OVERRIDES of scripts/ck-labels/de-attributes.mjs (AB#6082 M8, O2).
+      const overrides: Record<string, string> = {
+        rtBlueprintAppliedAt: 'Blueprint applied at',
+        rtBlueprintLocked: 'Blueprint locked',
+        rtBlueprintSource: 'Blueprint source',
+      };
       for (const [path, text] of leaves(block(EN, 'CK_ATTR'))) {
-        expect(text, path).toBe(humanize(path.split('.').pop() as string));
+        const name = path.split('.').pop() as string;
+        expect(text, path).toBe(overrides[name] ?? humanize(name));
       }
+      expect(english.attribute('System/Entity', 'rtBlueprintSource')).toBe('Blueprint source');
       expect(english.attribute(ADAPTER, 'lastDeploymentErrorTimestamp')).toBe(humanize('lastDeploymentErrorTimestamp'));
+    });
+
+    it('labels the runtime meta fields of every type in German and English (AB#6082 M8, O1)', () => {
+      expect(german.attribute('TestModel/Invoice', 'rtCreationDateTime')).toBe('Erstellt am');
+      expect(german.attribute(ADAPTER, 'rtChangedDateTime')).toBe('Geändert am');
+      expect(german.attribute(undefined, 'RtCreatedBy')).toBe('Erstellt von');
+      expect(german.attribute(ADAPTER, 'rtWellKnownName')).toBe('Well-known Name');
+      expect(german.attribute(ADAPTER, 'rtVersion')).toBe('Version');
+      expect(english.attribute('TestModel/Invoice', 'rtCreationDateTime')).toBe('Created at');
+      expect(english.attribute(undefined, 'rtWellKnownName')).toBe('Well-known name');
+      expect(noHost.attribute(ADAPTER, 'rtCreationDateTime')).toBe('Rt creation date time');
+      // Only the meta fields: other rt* names stay humanized.
+      expect(german.attribute('TestModel/Invoice', 'rtSomethingElse')).toBe('Rt something else');
     });
 
     it('asks the CK display-name source first (extension point, empty today) and survives a throwing one', () => {

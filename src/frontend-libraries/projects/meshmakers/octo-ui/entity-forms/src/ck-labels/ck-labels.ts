@@ -25,6 +25,22 @@ import { CK_ATTRIBUTE_ORIGIN_SOURCE, CkAttributeOriginSource } from './ck-attrib
  * CK descriptions are not translated: they stay English.
  */
 
+/**
+ * Runtime meta fields every runtime entity carries (AB#6082 M8, Ariadne O1). They are no CK attributes, so no
+ * `CK_ATTR` label exists; their labels are `MM.OCTO_UI.CK_META.<name>` and apply to every type.
+ */
+export const CK_RUNTIME_META_FIELDS: readonly string[] = ['rtCreationDateTime', 'rtChangedDateTime', 'rtWellKnownName', 'rtCreatedBy', 'rtVersion'];
+
+/** Prefix of the runtime meta field labels (`MM.OCTO_UI.CK_META.rtCreationDateTime`). */
+export const CK_RUNTIME_META_LABELS_I18N_PREFIX = 'MM.OCTO_UI.CK_META';
+
+/** Label key of a runtime meta field (`rtVersion`, also `RtVersion`); `null` for every other name. */
+export function ckRuntimeMetaLabelKey(attributeName: string | null | undefined): string | null {
+  const name = (attributeName ?? '').trim();
+  const key = name.charAt(0).toLowerCase() + name.slice(1);
+  return CK_RUNTIME_META_FIELDS.includes(key) ? `${CK_RUNTIME_META_LABELS_I18N_PREFIX}.${key}` : null;
+}
+
 /** Prefix of the attribute labels: `MM.OCTO_UI.CK_ATTR.<model id, dots as _>.<camelCase attribute name>`. */
 export const CK_ATTRIBUTE_LABELS_I18N_PREFIX = 'MM.OCTO_UI.CK_ATTR';
 
@@ -269,7 +285,8 @@ export function createCkLabels(t: MmTranslate, source?: CkDisplayNameSource | nu
     }
     if (request.kind === 'attribute') {
       return textOf(ckAttributeLabelKey(request.ckTypeId, request.attributeName))
-        ?? inheritedAttributeText(request.ckTypeId, request.attributeName);
+        ?? inheritedAttributeText(request.ckTypeId, request.attributeName)
+        ?? textOf(ckRuntimeMetaLabelKey(request.attributeName));
     }
     const direct = textOf(ckEnumValueLabelKey(request));
     if (direct || request.ckEnumId) {

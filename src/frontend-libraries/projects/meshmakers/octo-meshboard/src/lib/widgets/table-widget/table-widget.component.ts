@@ -508,7 +508,8 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
    * Header of a column (AB#6168, seed-text rule): while the header is the stored `title` and that title is
    * still the generated English default of the field, the host label resolver is asked for the attribute's
    * label in the current language (`kind: 'columnTitle'`). A `titles` translation, a title the user changed,
-   * no resolver or no label keep the header as it is; so does a label that differs only in case (English).
+   * no resolver or no label keep the header as it is. English shows the label too (sentence case, the same
+   * text as the query builder, AB#6082 M8), not the generated Title Case.
    * Called inside `listViewColumns`, so the header follows a language switch.
    */
   private localizedColumnTitle(field: string, header: string, storedTitle: string, ckTypeId?: string): string {
@@ -522,7 +523,7 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
       value: field,
       defaultText: storedTitle
     }).trim();
-    return label === '' || label.toLocaleLowerCase() === storedTitle.toLocaleLowerCase() ? header : label;
+    return label === '' ? header : label;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
