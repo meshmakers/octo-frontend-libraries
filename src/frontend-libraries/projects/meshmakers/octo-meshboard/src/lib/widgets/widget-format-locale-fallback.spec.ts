@@ -13,6 +13,7 @@ import { MeshBoardVariableService } from '../services/meshboard-variable.service
 import { GetDashboardEntityDtoGQL } from '../graphQL/getDashboardEntity';
 import { StatsGridWidgetComponent, StatValue } from './stats-grid-widget/stats-grid-widget.component';
 import { SummaryCardWidgetComponent } from './summary-card-widget/summary-card-widget.component';
+import { SummaryCardWidgetConfig } from '../models/meshboard.models';
 import { RecentItemsWidgetComponent } from '../cockpit/widgets/recent-items-widget.component';
 import { COCKPIT_RECENT_ITEMS, CockpitRecentItemsSource } from '../cockpit/cockpit-host';
 
@@ -91,6 +92,56 @@ describe('MeshBoard widgets without a host language fallback (AB#11195)', () => 
     it('keeps de-AT for an invalid MM_FORMAT_LOCALE', () => {
       configure([{ provide: MM_FORMAT_LOCALE, useValue: signal('en US') }]);
       expect(summaryCardValue(1234.5)).toBe((1234.5).toLocaleString('de-AT', { minimumFractionDigits: 1, maximumFractionDigits: 2 }));
+    });
+  });
+
+  describe('summary card, rendered', () => {
+    // AB#11195 (Ariadne, comment 6773411): the card formatted its values once at load time, so a later
+    // language switch never reached them. It keeps the raw values and formats them in a computed now.
+    const options = { minimumFractionDigits: 0, maximumFractionDigits: 2 };
+
+    async function renderCard(providers: unknown[]) {
+      const fetchAggregations = vi.fn().mockResolvedValue(new Map([['t1', 1234567]]));
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: MeshBoardDataService, useValue: { fetchAggregations } },
+          { provide: QueryExecutorService, useValue: stub },
+          { provide: MeshBoardStateService, useValue: { resolveStreamDataScope: vi.fn().mockReturnValue({ kind: 'unscoped' }) } },
+          { provide: MeshBoardVariableService, useValue: stub },
+          { provide: GetDashboardEntityDtoGQL, useValue: stub },
+          { provide: SecretSafeAttributeNamesService, useValue: stub },
+          ...(providers as never[])
+        ]
+      });
+      const fixture = TestBed.createComponent(SummaryCardWidgetComponent);
+      fixture.componentInstance.config = {
+        id: 'w1', type: 'summaryCard', title: 'Test', col: 1, row: 1, colSpan: 2, rowSpan: 2,
+        dataSource: { type: 'runtimeEntity' }, columns: 2,
+        tiles: [{ id: 't1', label: 'Metric', aggregationSource: { ckTypeId: 'Basic/Asset', aggregation: 'count' } }]
+      } as SummaryCardWidgetConfig;
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = () => (fixture.nativeElement as HTMLElement).querySelector('.tile-value')?.textContent?.trim();
+      return { fixture, text, fetchAggregations };
+    }
+
+    it('re-formats a loaded value when MM_FORMAT_LOCALE switches, without reloading data', async () => {
+      const formatLocale = signal('de-AT');
+      const { fixture, text, fetchAggregations } = await renderCard([{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }]);
+      expect(text()).toBe((1234567).toLocaleString('de-AT', options));
+
+      formatLocale.set('en-US');
+      fixture.detectChanges();
+
+      expect(text()).toBe('1,234,567');
+      expect(fetchAggregations).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays in the fixed de-AT without MM_FORMAT_LOCALE', async () => {
+      const { text } = await renderCard([{ provide: MESHBOARD_LANGUAGE, useValue: 'en-US' }]);
+      expect(text()).toBe((1234567).toLocaleString(WIDGET_NUMBER_LOCALE, options));
+      expect(text()).not.toBe('1,234,567');
     });
   });
 

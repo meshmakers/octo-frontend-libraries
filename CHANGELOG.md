@@ -29,6 +29,9 @@ starts a new empty "Unreleased" section.
   - The octo-ui entity list formats its date columns through `mm-list-view` (`iso8601` cells in the format locale).
   - Cron builder: with a valid host format locale the next runs use it, and `CronBuilderConfig.locale` selects only
     the language of the description (an en-GB browser no longer gets en-US dates from `locale: 'en'`).
+  - octo-meshboard summary card, pie chart labels and heatmap cell labels re-format on a live locale switch: the
+    summary card keeps the loaded raw values and formats them in a computed (it formatted once at load before),
+    the pie label options and the heatmap cell label callback are new per format locale, so Kendo redraws them.
   - `hasMmAngularLocaleData` caches only positive answers (locale data registered later is found); the property
     value display also re-renders when only the host locale changes.
   - Decided exception: integer attribute values in the property grid, entity card and record detail dialog stay

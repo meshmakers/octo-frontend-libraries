@@ -370,8 +370,15 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
     visible: false,
     content: (e) => e.category
   });
-  /** Series label options incl. the theme text colour (new object only when either changes). */
-  readonly labelSettings = computed(() => ({ ...this._labelSettings(), color: this.chartTheme().text }));
+  /**
+   * Series label options incl. the theme text colour (new object only when either changes). It also
+   * depends on the format locale: the label `content` callback formats when Kendo draws, and Kendo
+   * redraws the labels only for a new options object, so a live locale switch needs one (AB#11195).
+   */
+  readonly labelSettings = computed(() => {
+    this.formatLocale();
+    return { ...this._labelSettings(), color: this.chartTheme().text };
+  });
 
   /** Connector lines of outside labels: theme coloured when `labelPosition: 'outside'` is set, else the chart default (AB#5622). */
   private readonly _explicitOutsideLabels = signal(false);

@@ -143,7 +143,7 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
               yField="hour"
               field="value"
               colorField="color">
-              <kendo-chart-series-item-labels [content]="cellLabelContent">
+              <kendo-chart-series-item-labels [content]="cellLabelContentForLocale()">
               </kendo-chart-series-item-labels>
             </kendo-chart-series-item>
           </kendo-chart-series>
@@ -374,6 +374,16 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
     if (this.isEmptyCell(e.value)) return '';
     return this.formatValue(e.value as number);
   };
+
+  /**
+   * The cell label callback bound to the chart: a new function per format locale. Kendo formats the
+   * labels when it draws and redraws them only for a changed input, so a live locale switch needs a
+   * new callback (AB#11195).
+   */
+  readonly cellLabelContentForLocale = computed(() => {
+    this.formatLocale();
+    return (e: { value: number | null }): string => this.cellLabelContent(e);
+  });
 
   /**
    * An empty cell shows no label and no colour: `null` always; 0 too, except for `weightedAvg`,

@@ -26,6 +26,11 @@ export const DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES = {
   loadFailed: 'Failed to load data',
 };
 
+/** A loaded tile before formatting: the raw value, so a later format-locale switch re-formats it (AB#11195). */
+interface LoadedTile extends Omit<TileValue, 'value'> {
+  raw: unknown;
+}
+
 interface TileValue {
   id: string;
   label: string;
@@ -142,12 +147,20 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
 
   private readonly _isLoading = signal(false);
   private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES, string>>>(null);
-  private readonly _tileValues = signal<TileValue[]>([]);
+  /** Raw tile values of the last load; formatted in {@link tileValues}, never at load time (AB#11195). */
+  private readonly _loadedTiles = signal<LoadedTile[]>([]);
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
-  readonly data = this._tileValues.asReadonly();
-  readonly tileValues = this._tileValues.asReadonly();
+  /**
+   * Tiles with their value formatted in the current format locale: a computed over the loaded raw values
+   * and the format locale signal, so a language switch re-formats them without reloading data (AB#11195).
+   */
+  readonly tileValues = computed<TileValue[]>(() => {
+    const locale = this.formatLocale() ?? WIDGET_NUMBER_LOCALE;
+    return this._loadedTiles().map(({ raw, ...tile }) => ({ ...tile, value: this.formatValue(raw, locale) }));
+  });
+  readonly data = this.tileValues;
 
   isNotConfigured(): boolean {
     return !this.config?.tiles?.length;
@@ -194,10 +207,10 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
         this.config.tiles.map(tile => this.fetchTileValue(tile, entityCache))
       );
 
-      const tileValues: TileValue[] = this.config.tiles.map((tile, i) => ({
+      const loadedTiles: LoadedTile[] = this.config.tiles.map((tile, i) => ({
         id: tile.id,
         label: tile.label,
-        value: this.formatValue(results[i]),
+        raw: results[i],
         prefix: tile.prefix ?? '',
         suffix: tile.suffix ?? '',
         ...(tile.labels !== undefined ? { labels: tile.labels } : {}),
@@ -207,7 +220,7 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
         fullWidth: tile.size === 'full'
       }));
 
-      this._tileValues.set(tileValues);
+      this._loadedTiles.set(loadedTiles);
     } catch (err) {
       // An incomplete paged read carries an English developer diagnostic: show the translated text (AB#6082 M8b).
       this._error.set(err instanceof Error && !(err instanceof PagedReadIncompleteError) ? err.message : { text: 'loadFailed' });
@@ -310,10 +323,10 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
    */
   private readonly formatLocale = injectMmHostFormatLocale();
 
-  private formatValue(value: unknown): string {
+  private formatValue(value: unknown, locale: string = this.formatLocale() ?? WIDGET_NUMBER_LOCALE): string {
     if (value == null) return '-';
     if (typeof value === 'number') {
-      return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
+      return value.toLocaleString(locale, {
         minimumFractionDigits: value % 1 !== 0 ? 1 : 0,
         maximumFractionDigits: 2
       });
