@@ -22,7 +22,8 @@ import { alignOnFixedGrid, FixedBucketWindow, lastValue, snapWindowToBuckets } f
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { ConcurrencyLimiter, QueuedTaskCancelledError } from '../../utils/concurrency-limiter';
-import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
+import { PagedReadIncompleteError, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
+import { chartAxisNumberLabel } from '../../utils/chart-locale-labels';
 import {
   composeChartSeries,
   DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES,
@@ -226,7 +227,7 @@ export const DEFAULT_LINE_CHART_WIDGET_MESSAGES = {
                   [name]="axis.name"
                   [title]="{ text: axis.unit, color: chartTheme().muted }"
                   [line]="{ visible: false }"
-                  [labels]="{ color: chartTheme().muted }"
+                  [labels]="valueAxisLabels()"
                   [majorGridLines]="{ color: chartTheme().grid }"
                   [plotBands]="plotBands()">
                 </kendo-chart-value-axis-item>
@@ -240,7 +241,7 @@ export const DEFAULT_LINE_CHART_WIDGET_MESSAGES = {
                 [name]="''"
                 [title]="{ text: valueAxisTitle(), color: chartTheme().muted }"
                 [line]="{ visible: false }"
-                [labels]="{ color: chartTheme().muted }"
+                [labels]="valueAxisLabels()"
                 [majorGridLines]="{ color: chartTheme().grid }"
                 [plotBands]="plotBands()">
               </kendo-chart-value-axis-item>
@@ -509,6 +510,11 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
   /** Locale of dates and numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
   private readonly formatLocale = injectMeshBoardFormatLocale();
+  /**
+   * The host's `MM_FORMAT_LOCALE` only (`null` without the token): the value axis labels format
+   * through it; without it they keep Kendo's earlier output (AB#11195).
+   */
+  private readonly hostFormatLocale = injectMmHostFormatLocale();
   protected readonly texts: ReturnType<typeof injectMeshBoardMessages>;
   /** Texts of the line chart itself (load errors, series hints, primary source name). */
   protected readonly widgetTexts: Signal<typeof DEFAULT_LINE_CHART_WIDGET_MESSAGES>;
@@ -872,6 +878,18 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     }
     return false;
   }
+
+  /**
+   * Value axis label options: the theme colour and, with a host `MM_FORMAT_LOCALE`, a callback that
+   * groups the number in that locale (`500 000` / `500,000`), new per locale so a live switch
+   * redraws; without the token Kendo's default (ungrouped) labels as before (AB#11195). Kendo's own
+   * number formats do not follow the format locale (see `utils/chart-locale-labels.ts`).
+   */
+  readonly valueAxisLabels = computed(() => {
+    const color = this.chartTheme().muted;
+    const locale = this.hostFormatLocale();
+    return locale ? { color, content: chartAxisNumberLabel(locale) } : { color };
+  });
 
   formatValue(value: number): string {
     return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {

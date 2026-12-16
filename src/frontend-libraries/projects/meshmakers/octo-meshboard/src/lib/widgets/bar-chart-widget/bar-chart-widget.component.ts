@@ -14,9 +14,10 @@ import { FieldFilterDto } from '@meshmakers/octo-services';
 import { findCellForField, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { createWidgetTextResolver, injectMeshBoardFormatLocale, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
 import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/meshboard-messages';
-import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
+import { PagedReadIncompleteError, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import { isIsoDateTime, formatInstant } from '../../utils/meshboard-datetime';
 import { injectChartTheme } from '../../utils/chart-theme';
+import { chartAxisNumberLabel, chartIntegerDataLabel } from '../../utils/chart-locale-labels';
 import { configuredValueLabel, resolveChartValueLabels, seriesLabelsByRawValue } from '../../utils/chart-value-labels';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
@@ -152,7 +153,7 @@ export const DEFAULT_BAR_CHART_WIDGET_MESSAGES = {
             <kendo-chart-value-axis-item
               [name]="primaryAxisName"
               [line]="{ visible: false }"
-              [labels]="{ color: chartTheme().muted }"
+              [labels]="valueAxisLabels()"
               [majorGridLines]="{ color: chartTheme().grid }">
             </kendo-chart-value-axis-item>
             @if (hasSecondaryAxis()) {
@@ -160,7 +161,7 @@ export const DEFAULT_BAR_CHART_WIDGET_MESSAGES = {
               <kendo-chart-value-axis-item
                 [name]="secondaryAxisName"
                 [line]="{ visible: false }"
-                [labels]="{ color: chartTheme().muted }"
+                [labels]="valueAxisLabels()"
                 [majorGridLines]="{ visible: false }">
               </kendo-chart-value-axis-item>
             }
@@ -183,11 +184,20 @@ export const DEFAULT_BAR_CHART_WIDGET_MESSAGES = {
                 [markers]="{ visible: !!series.asLine }"
                 [stack]="series.asLine ? false : stackConfig()">
                 @if (config.showDataLabels) {
-                  <kendo-chart-series-item-labels
-                    [visible]="true"
-                    [color]="chartTheme().text"
-                    [format]="dataLabelFormat()">
-                  </kendo-chart-series-item-labels>
+                  @if (dataLabelContent(); as labelContent) {
+                    <!-- Host format locale: a callback per locale, not Kendo's IntlService (AB#11195). -->
+                    <kendo-chart-series-item-labels
+                      [visible]="true"
+                      [color]="chartTheme().text"
+                      [content]="labelContent">
+                    </kendo-chart-series-item-labels>
+                  } @else {
+                    <kendo-chart-series-item-labels
+                      [visible]="true"
+                      [color]="chartTheme().text"
+                      [format]="dataLabelFormat()">
+                    </kendo-chart-series-item-labels>
+                  }
                 }
               </kendo-chart-series-item>
             }
@@ -342,6 +352,11 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
   /** Locale of dates and numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
   private readonly formatLocale = injectMeshBoardFormatLocale();
+  /**
+   * The host's `MM_FORMAT_LOCALE` only (`null` without the token): chart labels format themselves
+   * through it; without it they keep Kendo's earlier output (AB#11195).
+   */
+  private readonly hostFormatLocale = injectMmHostFormatLocale();
   private readonly texts: ReturnType<typeof injectMeshBoardMessages>;
   /** Texts of the bar chart itself (load errors, primary source name). */
   protected readonly widgetTexts: Signal<typeof DEFAULT_BAR_CHART_WIDGET_MESSAGES>;
@@ -955,6 +970,30 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   readonly dataLabelFormat = computed(() => {
     const suffix = this.chartText('', 'dataLabelSuffixes', this.config?.dataLabelSuffix ?? '', this.config?.dataLabelSuffixes);
     return `{0:n0}${suffix}`;
+  });
+
+  /**
+   * Data label callback in the host format locale, with the meaning of {@link dataLabelFormat}
+   * (integer, grouped, suffix). Kendo's `{0:n0}` formats through its shared `IntlService`, which does
+   * not follow `MM_FORMAT_LOCALE` (see `utils/chart-locale-labels.ts`). A new callback per locale, so
+   * a live switch redraws the labels; `undefined` without the token keeps the Kendo format (AB#11195).
+   */
+  readonly dataLabelContent = computed(() => {
+    const locale = this.hostFormatLocale();
+    if (!locale) return undefined;
+    const suffix = this.chartText('', 'dataLabelSuffixes', this.config?.dataLabelSuffix ?? '', this.config?.dataLabelSuffixes);
+    return chartIntegerDataLabel(locale, suffix);
+  });
+
+  /**
+   * Value axis label options: the theme colour and, with a host `MM_FORMAT_LOCALE`, a callback that
+   * groups the number in that locale (`500 000` / `500,000`), new per locale; without the token
+   * Kendo's default (ungrouped) labels as before (AB#11195).
+   */
+  readonly valueAxisLabels = computed(() => {
+    const color = this.chartTheme().muted;
+    const locale = this.hostFormatLocale();
+    return locale ? { color, content: chartAxisNumberLabel(locale) } : { color };
   });
 
   hasColorThresholds(): boolean {

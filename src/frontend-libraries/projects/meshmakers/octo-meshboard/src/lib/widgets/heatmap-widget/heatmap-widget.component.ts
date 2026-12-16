@@ -14,6 +14,8 @@ import { FieldFilterDto } from '@meshmakers/octo-services';
 import { findCellForField, formatWidgetNumber, matchesAttributePath } from '../../utils/widget-data-utils';
 import { toInstant } from '../../utils/meshboard-datetime';
 import { injectChartTheme } from '../../utils/chart-theme';
+import { heatmapDayLabel } from '../../utils/chart-locale-labels';
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import {
   aggregateHeatmapEntries,
   HeatmapEntry,
@@ -125,7 +127,7 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
               <kendo-chart-x-axis-item-labels
                 [rotation]="-45"
                 [color]="chartTheme().muted"
-                [content]="xLabelContent">
+                [content]="xLabelContentForLocale()">
               </kendo-chart-x-axis-item-labels>
             </kendo-chart-x-axis-item>
           </kendo-chart-x-axis>
@@ -252,6 +254,8 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
   private readonly queryExecutor = inject(QueryExecutorService);
   /** Text / grid colours of the current theme, re-resolved on a live theme switch (AB#5568). */
   protected readonly chartTheme = injectChartTheme();
+  /** The host's `MM_FORMAT_LOCALE` only (`null` without the token): the day axis labels (AB#11195). */
+  private readonly hostFormatLocale = injectMmHostFormatLocale();
 
 
   private static readonly SUPPORTED_ROW_TYPES: ReadonlySet<string> = new Set([
@@ -417,6 +421,16 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
     }
     return e.value;
   };
+
+  /**
+   * The day axis label callback bound to the chart. With a host `MM_FORMAT_LOCALE` a day shows as a
+   * short date in that locale (`16.12.26` / `12/16/26`), a new callback per locale so a live switch
+   * redraws; without the token the earlier ISO text of {@link xLabelContent} (AB#11195).
+   */
+  readonly xLabelContentForLocale = computed(() => {
+    const locale = this.hostFormatLocale();
+    return locale ? (e: { value: string }): string => heatmapDayLabel(e.value, locale) : this.xLabelContent;
+  });
 
   private async loadData(): Promise<void> {
     if (this.isNotConfigured()) {
