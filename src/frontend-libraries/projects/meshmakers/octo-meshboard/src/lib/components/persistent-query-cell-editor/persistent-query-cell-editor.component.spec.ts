@@ -204,6 +204,21 @@ describe('PersistentQueryCellEditorComponent - query picker', () => {
       expect(source).toEqual(expect.objectContaining({ queryRtId: stored.queryRtId, ignoreTimeFilter: true, entitySelectorId: 'site' }));
     });
 
+    it.each<[string, PersistentQueryCellSource]>([
+      ['with a stored family', stored],
+      ['of an older config without a family', { ...stored, queryFamily: undefined }]
+    ])('keeps time filter and selector when it is picked again after a failed lookup (%s)', async (_, source) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      serveStreamDataTenant(() => throwError(() => new Error('down')));
+      await changeMode(source);
+      const emitted: PersistentQueryCellSource[] = [];
+      cmp.sourceChange.subscribe(s => emitted.push(s));
+
+      cmp.onQuerySelected({ rtId: source.queryRtId, name: 'Stored name' });
+
+      expect(emitted).toEqual([expect.objectContaining({ queryRtId: source.queryRtId, ignoreTimeFilter: true, entitySelectorId: 'site' })]);
+    });
+
     it('is not looked up again when the first page holds it', async () => {
       serveStreamDataTenant();
 

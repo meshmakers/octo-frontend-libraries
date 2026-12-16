@@ -1410,8 +1410,9 @@ so a fixed minimum kept the window wider than a 768 px viewport and Save off-scr
 
 Inside the window `.tab-content` is the only element that scrolls and pads; tabs and action bar stay fixed. Kendo's tab
 panel gets no padding, and the octo-ui theme block `.meshboard-settings-dialog .settings-form` sets colours and fonts
-only: overflow or padding there gives every form tab a second scrollbar and a second indent. Below 560 px list width the
-variables editor shrinks its name column and puts the default value on a row of its own.
+only: overflow or padding there gives every form tab a second scrollbar and a second indent. At a list width of 870 px or
+less the variables editor shrinks its name column, the type takes a row of its own, and value and default share the next
+row, each with its label above.
 
 ---
 

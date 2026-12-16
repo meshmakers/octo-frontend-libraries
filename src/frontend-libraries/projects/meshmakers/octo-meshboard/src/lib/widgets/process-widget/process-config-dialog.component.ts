@@ -241,7 +241,7 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                       </div>
                     </ng-template>
                   </kendo-combobox>
-                  @if (diagramLoadFailed) {
+                  @if (diagramLoadFailed || configuredDiagramLoadFailed) {
                     <p class="field-hint warning" role="alert">{{ texts().loadDiagramsFailed }}</p>
                   } @else if (storedDiagrams.length === 0 && !isLoadingDiagrams) {
                     <p class="field-hint warning">{{ texts().noDiagrams }}</p>
@@ -869,8 +869,10 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   // State - Diagram
   isLoadingDiagrams = false;
-  /** The last load of the diagram list or of the configured diagram failed (an error text instead of "No diagrams found"). */
+  /** The last load of the diagram list failed (an error text instead of "No diagrams found"). */
   diagramLoadFailed = false;
+  /** The configured diagram could not be read; the error text goes once the author picks a diagram or a search answers. */
+  configuredDiagramLoadFailed = false;
   storedDiagrams: ProcessDiagramSummary[] = [];
   private diagramLoadSeq = 0;
   protected readonly diagramOptions = new SelectedItemOptions<ProcessDiagramSummary>();
@@ -1016,7 +1018,7 @@ export class ProcessConfigDialogComponent implements OnInit {
     } else if (error instanceof ProcessDataError && error.code === 'diagramNotFound') {
       this.selectedDiagram = null;
     } else {
-      this.diagramLoadFailed = true;
+      this.configuredDiagramLoadFailed = true;
     }
   }
 
@@ -1057,6 +1059,7 @@ export class ProcessConfigDialogComponent implements OnInit {
       }
       this.storedDiagrams = diagrams;
       this.diagramLoadFailed = false;
+      this.configuredDiagramLoadFailed = false;
     } catch (error) {
       if (seq === this.diagramLoadSeq) {
         console.error('Error loading process diagrams:', error);
@@ -1072,6 +1075,7 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   async onDiagramSelected(diagram: ProcessDiagramSummary | null): Promise<void> {
     this.selectedDiagram = diagram;
+    this.configuredDiagramLoadFailed = false;
     this.diagramExposedProperties = [];
     this.diagramConfig = null;
     this.diagramIssues = [];

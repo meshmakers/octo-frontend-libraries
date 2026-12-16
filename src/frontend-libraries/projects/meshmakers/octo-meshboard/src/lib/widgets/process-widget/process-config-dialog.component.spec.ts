@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
 import { WindowRef, WindowService } from '@progress/kendo-angular-dialog';
+import { ComboBoxComponent } from '@progress/kendo-angular-dropdowns';
 import { TabStripComponent } from '@progress/kendo-angular-layout';
 import { FieldFilterOperatorsDto, GetCkTypeAvailableQueryColumnsDtoGQL } from '@meshmakers/octo-services';
 import type { ProcessDiagramConfig } from '@meshmakers/octo-process-diagrams';
@@ -226,6 +227,32 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
       expect(saveJson(widget!)).toBe(JSON.stringify(beyond));
     });
 
+    it('picking another diagram after a failed lookup clears the error text', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      loadDiagram.mockRejectedValue(new Error('down'));
+      await open(beyond);
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('Could not load the diagrams.');
+
+      loadDiagram.mockResolvedValue(diagram);
+      await cmp.onDiagramSelected(cmp.storedDiagrams[0]);
+      fixture.detectChanges();
+
+      expect(el().querySelector('[role="alert"]')).toBeNull();
+      expect(el().textContent).not.toContain('No diagrams found');
+    });
+
+    it('a selection after a failed list load does not read as "No diagrams found"', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      loadDiagramList.mockRejectedValue(new Error('down'));
+      await open(beyond);
+
+      await cmp.onDiagramSelected(null);
+      fixture.detectChanges();
+
+      expect(el().textContent).not.toContain('No diagrams found');
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('Could not load the diagrams.');
+    });
+
     it('must be picked again when it does not exist any more', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       loadDiagram.mockRejectedValue(new ProcessDataError('diagramNotFound', { rtId: 'd-142' }));
@@ -325,6 +352,69 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
       const widget = await open(stored);
 
       expect(saveJson(widget!)).toBe(JSON.stringify(stored));
+    });
+
+    describe('picking the configured query beyond the first page again', () => {
+      const stored = { ...legacyStored, bindingQueryRtId: persistentQueryRtId(142), bindingIgnoreTimeFilter: true };
+
+      function serveStreamDataTenant(lookupFails = false): void {
+        queryFetch().mockImplementation((options: { variables?: GetSystemPersistentQueriesQueryVariablesDto }) =>
+          lookupFails && options.variables?.first === 1
+            ? throwError(() => new Error('down'))
+            : of(persistentQueryServerResult(150, options.variables, 'System/SimpleSdQuery')));
+      }
+
+      /** Picks the option with the rtId of the configured query, as the author does in the open list. */
+      function pickConfiguredQuery(): void {
+        const combobox = fixture.debugElement.query(By.css('[data-binding-query="0"]')).componentInstance as ComboBoxComponent;
+        const option = (combobox.data as { rtId: string }[]).find(q => q.rtId === stored.bindingQueryRtId);
+        expect(option).toBeDefined();
+        combobox.valueChange.emit(option);
+        fixture.detectChanges();
+      }
+
+      function expectStoredSettingsKept(): void {
+        const kept = { bindingQueryFamily: 'streamData', bindingIgnoreTimeFilter: true, bindingFilters: stored.bindingFilters };
+        expect(cmp.drafts[0]).toEqual(expect.objectContaining({
+          queryRtId: stored.bindingQueryRtId, queryFamily: 'streamData', ignoreTimeFilter: true, filters: stored.bindingFilters
+        }));
+        const widget = registry.deserializeWidget(persisted(stored)) as ProcessWidgetConfig;
+        expect(JSON.parse(saveJson(widget))).toEqual(expect.objectContaining(kept));
+      }
+
+      it('keeps query family, time-filter opt-out and filters', async () => {
+        serveStreamDataTenant();
+        await open(stored);
+        await selectTab(1);
+
+        pickConfiguredQuery();
+
+        expectStoredSettingsKept();
+      });
+
+      it('keeps them when the lookup of the query failed', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        serveStreamDataTenant(true);
+        await open(stored);
+        await selectTab(1);
+
+        pickConfiguredQuery();
+
+        expectStoredSettingsKept();
+      });
+
+      it('keeps them when the lookup failed and a search finds the query', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        serveStreamDataTenant(true);
+        await open(stored);
+        await selectTab(1);
+        await cmp.onQueryFilterChange('Query 142');
+        fixture.detectChanges();
+
+        pickConfiguredQuery();
+
+        expectStoredSettingsKept();
+      });
     });
 
     it('shows an error in the binding card instead of an endless spinner when the load fails', async () => {

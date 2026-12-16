@@ -180,6 +180,12 @@ export class PersistentQueryCellEditorComponent implements OnInit {
     return !!this.selectedQuery && !this.selectedQuery.ckTypeId && this.selectedQuery.rtId === this.initialSource?.queryRtId;
   }
 
+  /** Time filter and selector apply; also while the family is unknown (older config, failed lookup), to keep what is stored. */
+  private get keepsStreamDataSettings(): boolean {
+    const family = this.family;
+    return family === 'streamData' || (!family && this.isConfiguredQueryUnresolved);
+  }
+
   async ngOnInit(): Promise<void> {
     const src = this.initialSource;
     if (src) {
@@ -212,7 +218,7 @@ export class PersistentQueryCellEditorComponent implements OnInit {
   onQuerySelected(query: PersistentQueryPickerItem | null): void {
     this.selectedQuery = query;
     // Reset SD-only state when the picked query is not a stream-data query.
-    if (this.family !== 'streamData') {
+    if (!this.keepsStreamDataSettings) {
       this.ignoreTimeFilter = false;
       this.entitySelectorId = undefined;
     }
@@ -225,19 +231,17 @@ export class PersistentQueryCellEditorComponent implements OnInit {
       this.sourceChange.emit({ queryRtId: '', queryMode: this.queryMode });
       return;
     }
-    const family = this.family;
     const source: PersistentQueryCellSource = {
       queryRtId: this.selectedQuery.rtId,
       queryName: this.selectedQuery.name,
-      queryFamily: family,
+      queryFamily: this.family,
       queryMode: this.queryMode,
       queryValueField: this.queryValueField || undefined,
       queryCategoryField: this.queryCategoryField || undefined,
       queryCategoryValue: this.queryCategoryValue || undefined,
       filters: this.initialSource?.filters
     };
-    // Family unknown (older config, failed lookup): keep the stored settings.
-    if (family === 'streamData' || (!family && this.isConfiguredQueryUnresolved)) {
+    if (this.keepsStreamDataSettings) {
       if (this.ignoreTimeFilter) source.ignoreTimeFilter = true;
       if (this.entitySelectorId) source.entitySelectorId = this.entitySelectorId;
     }

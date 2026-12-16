@@ -811,8 +811,15 @@ export class ProcessBindingCardsComponent {
 
   onQuerySelected(draft: ProcessBindingDraft, query: ProcessBindingQueryItem | null | undefined): void {
     const state = this.ui(draft);
-    const sameCkType = (query?.queryCkTypeId ?? undefined) === draft.queryCkTypeId;
+    const sameQuery = !!query && query.rtId === draft.queryRtId;
+    const sameCkType = sameQuery || (query?.queryCkTypeId ?? undefined) === draft.queryCkTypeId;
     state.query = query ?? null;
+    // The configured query picked again, beyond the loaded page: only its rtId and name are known, so the
+    // stored settings stay.
+    if (sameQuery && !query.ckTypeId) {
+      this.changed();
+      return;
+    }
     draft.queryRtId = query?.rtId;
     draft.queryName = query?.name;
     draft.queryCkTypeId = query?.queryCkTypeId ?? undefined;

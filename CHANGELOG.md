@@ -20,7 +20,7 @@ starts a new empty "Unreleased" section.
     A failed query load shows "Could not load the queries." instead of an endless spinner, a failed diagram load
     "Could not load the diagrams." instead of "No diagrams found".
     A configured query or diagram beyond the first page is read by its rtId, so its settings stay when the
-    widget is edited; a failed lookup keeps them too.
+    widget is edited or the same query is picked again; a failed lookup keeps them too.
   - Deleting the last entity selector in the MeshBoard settings is saved: the dialog returns an empty list and
     `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
   - The MeshBoard settings window keeps its minimum size within the viewport, so Save
