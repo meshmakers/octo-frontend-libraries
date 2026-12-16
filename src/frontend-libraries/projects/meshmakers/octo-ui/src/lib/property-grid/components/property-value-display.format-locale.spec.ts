@@ -12,11 +12,11 @@ describe('PropertyValueDisplayComponent format locale (AB#11195)', () => {
 
   const at = '2026-03-04T05:06:07Z';
 
-  function create(value: unknown, type: AttributeValueTypeDto, formatLocale: WritableSignal<string> | null) {
+  function create(value: unknown, type: AttributeValueTypeDto, formatLocale: WritableSignal<string | null> | null, localeId = 'en-US') {
     TestBed.configureTestingModule({
       imports: [PropertyValueDisplayComponent],
       providers: [
-        { provide: LOCALE_ID, useValue: 'en-US' },
+        { provide: LOCALE_ID, useValue: localeId },
         ...(formatLocale ? [{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }] : [])
       ]
     });
@@ -28,7 +28,7 @@ describe('PropertyValueDisplayComponent format locale (AB#11195)', () => {
   }
 
   it('formats a double and a date in the host format locale and follows a switch without a reload', () => {
-    const formatLocale = signal('de-AT');
+    const formatLocale = signal<string | null>('de-AT');
     const double = create(1234.5, AttributeValueTypeDto.DoubleDto, formatLocale);
     expect(double.componentInstance.formattedValue).toBe('1234,50');
 
@@ -37,8 +37,19 @@ describe('PropertyValueDisplayComponent format locale (AB#11195)', () => {
     expect(double.componentInstance.formattedValue).toBe('1234.50');
   });
 
+  it('recomputes when the host locale appears although the resolved locale stays the same', () => {
+    // LOCALE_ID de-AT: the resolved locale is de-AT before and after, only the host value changes.
+    const formatLocale = signal<string | null>(null);
+    const double = create(1234.5, AttributeValueTypeDto.DoubleDto, formatLocale, 'de-AT');
+    expect(double.componentInstance.formattedValue).toBe('1234.50');
+
+    formatLocale.set('de-AT');
+    TestBed.tick();
+    expect(double.componentInstance.formattedValue).toBe('1234,50');
+  });
+
   it('formats a date time in the host format locale', () => {
-    const fixture = create(at, AttributeValueTypeDto.DateTimeDto, signal('de-AT'));
+    const fixture = create(at, AttributeValueTypeDto.DateTimeDto, signal<string | null>('de-AT'));
     expect(fixture.componentInstance.formattedValue).toBe(new Date(at).toLocaleString('de-AT'));
   });
 

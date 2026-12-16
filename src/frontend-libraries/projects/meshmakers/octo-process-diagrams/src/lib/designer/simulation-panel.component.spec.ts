@@ -63,4 +63,16 @@ describe('SimulationPanelComponent — format locale', () => {
     fixture.detectChanges();
     expect(max()).toBe('150.5');
   });
+
+  it('interpolates the range bounds raw without MM_FORMAT_LOCALE (behaviour before AB#11195)', () => {
+    TestBed.configureTestingModule({ imports: [SimulationPanelComponent] });
+    const fixture = TestBed.createComponent(SimulationPanelComponent);
+    const property: TransformProperty = { id: 'level', name: 'Level', type: 'number', defaultValue: 0, min: 0, max: 12345.5 };
+    fixture.componentInstance.properties = [property];
+    fixture.detectChanges();
+
+    const spans = (fixture.nativeElement as HTMLElement).querySelectorAll('.value-range span');
+    expect(spans[0]?.textContent?.trim()).toBe('0');
+    expect(spans[1]?.textContent?.trim()).toBe('12345.5');
+  });
 });

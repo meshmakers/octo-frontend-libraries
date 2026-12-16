@@ -1,9 +1,12 @@
-import { Component, signal } from '@angular/core';
+import { Component, Provider, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { CronBuilderComponent } from './cron-builder.component';
 import { CronBuilderConfig } from './cron-builder.models';
+import { MM_FORMAT_LOCALE } from '../i18n/mm-format-locale';
+import { MM_LANGUAGE } from '../i18n/mm-translate';
 
 @Component({
   standalone: true,
@@ -169,5 +172,51 @@ describe('CronBuilderComponent locale', () => {
     fixture.detectChanges();
     expect(humanReadable()).toBe('Jede Minute');
     expect(fixture.componentInstance.cron.dirty).toBe(false);
+  });
+});
+
+describe('CronBuilderComponent next execution dates (AB#11195)', () => {
+  function renderWith(config: CronBuilderConfig, providers: Provider[]) {
+    const fixture = TestBed.configureTestingModule({ imports: [HostComponent], providers: [provideNoopAnimations(), ...providers] })
+      .createComponent(HostComponent);
+    fixture.componentInstance.cron.setValue('0 0 * * * ?');
+    fixture.componentInstance.config.set(config);
+    fixture.detectChanges();
+    const builder = fixture.debugElement.query(By.directive(CronBuilderComponent)).componentInstance as unknown as {
+      dateLocale: () => string;
+    };
+    const firstRun = () => (fixture.nativeElement as HTMLElement).querySelector('.next-executions-list li')?.textContent?.trim();
+    return { fixture, dateLocale: () => builder.dateLocale(), firstRun };
+  }
+
+  it('formats in the host format locale even when config.locale names the language (en-GB + en)', () => {
+    const { dateLocale, firstRun } = renderWith({ locale: 'en' }, [{ provide: MM_FORMAT_LOCALE, useValue: signal('en-GB') }]);
+    expect(dateLocale()).toBe('en-GB');
+    // en-GB puts the day before the month ("Thu, 17 Dec 2026, …"), en-US after it ("Thu, Dec 17, 2026, …").
+    expect(firstRun()).toMatch(/\d{2} [A-Z][a-z]{2} \d{4}/);
+  });
+
+  it('follows the host format locale without config.locale', () => {
+    const { dateLocale } = renderWith({}, [{ provide: MM_FORMAT_LOCALE, useValue: signal('en-GB') }]);
+    expect(dateLocale()).toBe('en-GB');
+  });
+
+  it('uses config.locale when the host format locale is invalid or missing', () => {
+    const host = signal<string | null>('not a locale');
+    const { fixture, dateLocale } = renderWith({ locale: 'de' }, [{ provide: MM_FORMAT_LOCALE, useValue: host }]);
+    expect(dateLocale()).toBe('de');
+    host.set(null);
+    fixture.detectChanges();
+    expect(dateLocale()).toBe('de');
+  });
+
+  it('keeps the behaviour before AB#11195 without the token: config.locale, else MM_LANGUAGE, else en', () => {
+    expect(renderWith({ locale: 'de' }, []).dateLocale()).toBe('de');
+    TestBed.resetTestingModule();
+    expect(renderWith({}, [{ provide: MM_LANGUAGE, useValue: signal('de') }]).dateLocale()).toBe('de');
+    TestBed.resetTestingModule();
+    const { dateLocale, firstRun } = renderWith({}, []);
+    expect(dateLocale()).toBe('en');
+    expect(firstRun()).toMatch(/[A-Z][a-z]{2} \d{2}, \d{4}/);
   });
 });

@@ -1,6 +1,7 @@
 import { LOCALE_ID, signal } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeDeAt from '@angular/common/locales/de-AT';
+import localeIt from '@angular/common/locales/it';
 import { TestBed } from '@angular/core/testing';
 import {
   MM_FORMAT_LOCALE,
@@ -43,6 +44,13 @@ describe('mm-format-locale (AB#11195)', () => {
     it('falls back on a locale without Angular locale data, so pipes never throw', () => {
       expect(hasMmAngularLocaleData('fr-FR')).toBe(false);
       expect(resolveMmFormatLocale('fr-FR', 'de-AT')).toBe('de-AT');
+    });
+
+    it('does not cache a missing locale: data registered later is found', () => {
+      expect(hasMmAngularLocaleData('it-IT')).toBe(false);
+      registerLocaleData(localeIt, 'it-IT');
+      expect(hasMmAngularLocaleData('it-IT')).toBe(true);
+      expect(resolveMmFormatLocale('it-IT', 'de-AT')).toBe('it-IT');
     });
   });
 

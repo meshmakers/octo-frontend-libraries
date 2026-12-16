@@ -42,25 +42,26 @@ export function canonicalMmLocale(value: unknown): string | null {
   }
 }
 
-const angularLocaleData = new Map<string, boolean>();
+const angularLocaleData = new Set<string>();
 
 /**
  * Whether Angular's `formatDate` / `formatNumber` / `DatePipe` / `DecimalPipe` can format in
  * `locale`. Angular throws for a locale whose data the app did not register (`registerLocaleData`),
- * except that a missing region falls back to its language (`en-GB` → `en`). Cached per locale.
+ * except that a missing region falls back to its language (`en-GB` → `en`). Only a positive answer
+ * is cached: locale data the host registers later (for example lazily after a language switch) is
+ * found on the next call.
  */
 export function hasMmAngularLocaleData(locale: string): boolean {
-  let known = angularLocaleData.get(locale);
-  if (known === undefined) {
-    try {
-      formatNumber(0, locale);
-      known = true;
-    } catch {
-      known = false;
-    }
-    angularLocaleData.set(locale, known);
+  if (angularLocaleData.has(locale)) {
+    return true;
   }
-  return known;
+  try {
+    formatNumber(0, locale);
+  } catch {
+    return false;
+  }
+  angularLocaleData.add(locale);
+  return true;
 }
 
 /** The canonical locale of a host value when `Intl` accepts it and Angular has data for it, else `null`. */

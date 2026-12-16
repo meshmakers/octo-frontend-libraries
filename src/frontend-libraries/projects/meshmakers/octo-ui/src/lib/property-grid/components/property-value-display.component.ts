@@ -453,16 +453,22 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
   protected readonly texts = injectOctoUiTexts(PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES);
   private lastTexts = this.texts();
   private lastLocale = this.locale();
+  /**
+   * Kept apart from {@link lastLocale}: the host locale can change while the resolved locale stays
+   * the same (`null` → `'en-US'` with `LOCALE_ID` `'en-US'`), and dates and numbers read it directly.
+   */
+  private lastHostLocale = this.hostLocale();
 
   constructor() {
     effect(() => {
       const texts = this.texts();
       const locale = this.locale();
-      this.hostLocale();
+      const hostLocale = this.hostLocale();
       untracked(() => {
-        if (texts !== this.lastTexts || locale !== this.lastLocale) {
+        if (texts !== this.lastTexts || locale !== this.lastLocale || hostLocale !== this.lastHostLocale) {
           this.lastTexts = texts;
           this.lastLocale = locale;
+          this.lastHostLocale = hostLocale;
           this.recomputeDerivedValues();
           this.cdr.markForCheck();
         }

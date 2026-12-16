@@ -99,8 +99,10 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   protected readonly effectiveLocale: Signal<string>;
 
   /**
-   * The locale of the next execution dates (AB#11195): `config.locale`, else the host's format
-   * locale (`MM_FORMAT_LOCALE`), else {@link effectiveLocale}.
+   * The locale of the next execution dates (AB#11195): the host's format locale
+   * (`MM_FORMAT_LOCALE`) when the host provides a valid one, else `config.locale`, else
+   * {@link effectiveLocale}. With the token, `config.locale` (`'en'` / `'de'`) only selects the
+   * language of the description; without it the dates follow `config.locale` as before.
    */
   protected readonly dateLocale: Signal<string>;
 
@@ -248,7 +250,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
     this.texts = computed(() => withCronBuilderOverrides(translateCronBuilderMessages(t), this.messages()));
     this.effectiveLocale = computed(() => this.config().locale || language() || 'en');
     const hostFormatLocale = injectMmHostFormatLocale();
-    this.dateLocale = computed(() => this.config().locale || hostFormatLocale() || this.effectiveLocale());
+    this.dateLocale = computed(() => hostFormatLocale() || this.config().locale || this.effectiveLocale());
 
     // Effect to generate expression when schedule values change
     effect(() => {

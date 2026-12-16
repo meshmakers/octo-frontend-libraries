@@ -1,4 +1,4 @@
-import { injectMmFormatLocale } from '@meshmakers/shared-ui';
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 /**
  * Simulation Panel Component
  *
@@ -90,8 +90,13 @@ export interface SimulationValueChange {
                                (input)="onNumberInput(property.id, $any($event.target).value)"/>
                       </div>
                       <div class="value-range">
-                        <span>{{ (property.min ?? 0) | number:undefined:formatLocale() }}</span>
-                        <span>{{ (property.max ?? 100) | number:undefined:formatLocale() }}</span>
+                        @if (formatLocale(); as locale) {
+                          <span>{{ (property.min ?? 0) | number:undefined:locale }}</span>
+                          <span>{{ (property.max ?? 100) | number:undefined:locale }}</span>
+                        } @else {
+                          <span>{{ property.min ?? 0 }}</span>
+                          <span>{{ property.max ?? 100 }}</span>
+                        }
                       </div>
                     }
                     @case ('color') {
@@ -365,8 +370,11 @@ export interface SimulationValueChange {
   `]
 })
 export class SimulationPanelComponent {
-  /** Locale of the numbers: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
-  protected readonly formatLocale = injectMmFormatLocale();
+  /**
+   * Locale of the range numbers: the host's validated `MM_FORMAT_LOCALE` (AB#11195). Without it
+   * (`null`) the numbers are interpolated raw, as before.
+   */
+  protected readonly formatLocale = injectMmHostFormatLocale();
 
   // SVG Icons
   protected readonly resetIcon = arrowRotateCcwIcon;
