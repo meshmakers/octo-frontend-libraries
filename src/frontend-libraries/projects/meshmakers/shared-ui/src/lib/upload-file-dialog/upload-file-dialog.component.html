@@ -12,9 +12,8 @@
     <div *ngIf="fileName()">
       <div *ngIf="selectedFile">
         <p>
-          <span class="image-name">{{ fileName() }}</span> ({{
-            fileSize()
-          }} KB)
+          <!-- i18n-raw-ok: unit symbol KB, the same in every language -->
+          <span class="image-name">{{ fileName() }}</span> ({{ fileSize() }} KB)
         </p>
         <kendo-svgicon class="delete-icon" [icon]="deleteIcon" size="xlarge"></kendo-svgicon>
       </div>

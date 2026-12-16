@@ -40,6 +40,8 @@ export const LIST_VIEW_MESSAGES_DE: Required<ListViewMessages> = {
   booleanYes: 'Ja',
   booleanNo: 'Nein',
   booleanIconLabel: '{column}: {value}',
+  rangeFrom: 'Von',
+  rangeTo: 'Bis',
 };
 
 /**

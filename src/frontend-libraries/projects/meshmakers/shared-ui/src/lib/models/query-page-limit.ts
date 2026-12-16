@@ -56,6 +56,7 @@ export async function readAllPages<T>(
   for (let page = 0; page < MAX_QUERY_PAGES; page++) {
     const connection = await fetchPage(after);
     if (!connection && page > 0) {
+      // i18n-raw-ok: developer diagnostic of a broken paging contract; callers show their own translated error
       throw new Error(`Paged read lost its connection after ${items.length} rows; the list would be incomplete.`);
     }
     if (!connection?.pageInfo?.hasNextPage) {
@@ -64,10 +65,12 @@ export async function readAllPages<T>(
     }
     const next = connection.pageInfo.endCursor ?? null;
     if (!next || next === after) {
+      // i18n-raw-ok: developer diagnostic of a broken paging contract; callers show their own translated error
       throw new Error(`Paged read got no new cursor after ${items.length} rows; the list would be incomplete.`);
     }
     items.push(...(connection.items ?? []).filter((i): i is T => i !== null && i !== undefined));
     after = next;
   }
+  // i18n-raw-ok: developer diagnostic of a broken paging contract; callers show their own translated error
   throw new Error(`Paged read stopped after ${MAX_QUERY_PAGES} pages (${items.length} rows); the list would be incomplete.`);
 }

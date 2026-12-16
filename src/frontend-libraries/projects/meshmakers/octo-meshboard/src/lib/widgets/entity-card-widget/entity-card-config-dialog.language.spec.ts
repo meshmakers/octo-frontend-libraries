@@ -63,7 +63,7 @@ describe('EntityCardConfigDialogComponent — language', () => {
   it('passes entity search texts in the current language to the search input and its dialog', () => {
     const component = create();
     language.set('de');
-    expect(component.entitySelectTexts.dialog()).toMatchObject({ searchPlaceholder: 'Suchen...', cancelButton: 'Abbrechen' });
-    expect(component.entitySelectTexts.input().advancedSearchLabel).toBe('Erweiterte Suche...');
+    expect(component.entitySelectTexts.dialog()).toMatchObject({ searchPlaceholder: 'Suchen…', cancelButton: 'Abbrechen' });
+    expect(component.entitySelectTexts.input().advancedSearchLabel).toBe('Erweiterte Suche…');
   });
 });

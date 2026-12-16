@@ -220,7 +220,8 @@ function withoutMarkedLines(text) {
 const perArea = {};
 for (const { lib, rel, text } of libFiles) {
   const source = withoutMarkedLines(text);
-  const strings = rel.endsWith('.html') ? templateStrings(source) : tsStrings(withoutDefaults(source));
+  // Comments are no UI: a JSDoc example such as `title: 'Delete adapter X?'` is not counted (AB#6082 M8b).
+  const strings = rel.endsWith('.html') ? templateStrings(source) : tsStrings(withoutDefaults(withoutComments(source)));
   if (!strings.length) continue;
   const area = areaOf(lib, rel);
   perArea[area] ??= new Set();

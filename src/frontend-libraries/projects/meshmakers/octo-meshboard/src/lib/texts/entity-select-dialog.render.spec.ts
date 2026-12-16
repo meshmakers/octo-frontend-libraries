@@ -95,7 +95,7 @@ describe('MeshBoard entity select dialog — rendered texts across a language sw
     switchTo('de');
     expect(shown()).toEqual({
       title: 'Entität auswählen',
-      placeholder: 'Suchen...',
+      placeholder: 'Suchen…',
       buttons: ['Abbrechen', 'OK'],
       selection: '1 ausgewählt'
     });

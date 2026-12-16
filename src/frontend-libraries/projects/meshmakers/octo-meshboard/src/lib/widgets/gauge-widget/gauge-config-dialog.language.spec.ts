@@ -90,7 +90,7 @@ describe('GaugeConfigDialogComponent — language', () => {
     expect(component.entitySelectTexts.input().advancedSearchLabel).toBe('Advanced Search...');
     expect(component.entitySelectTexts.dialog().searchPlaceholder).toBe('Search...');
     language.set('de');
-    expect(component.entitySelectTexts.input().advancedSearchLabel).toBe('Erweiterte Suche...');
-    expect(component.entitySelectTexts.dialog()).toMatchObject({ searchPlaceholder: 'Suchen...', cancelButton: 'Abbrechen', pagerPage: 'Seite' });
+    expect(component.entitySelectTexts.input().advancedSearchLabel).toBe('Erweiterte Suche…');
+    expect(component.entitySelectTexts.dialog()).toMatchObject({ searchPlaceholder: 'Suchen…', cancelButton: 'Abbrechen', pagerPage: 'Seite' });
   });
 });

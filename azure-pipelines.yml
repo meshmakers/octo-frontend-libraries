@@ -141,6 +141,8 @@ stages:
                 }
                 echo "=== System CK guard (AB#6203) ==="
                 npm run check:system-ck
+                echo "=== CK label drift: generated octo-ui CK labels match the generator (AB#6082) ==="
+                npm run check:ck-labels
                 echo "=== i18n check: en/de parity of the library translations (AB#6163) ==="
                 npm run i18n:check
                 echo "=== Linting all projects in parallel ==="

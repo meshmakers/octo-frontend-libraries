@@ -1,4 +1,7 @@
-import { CRON_PRESETS, CronPreset, DropdownOption, Weekday } from './cron-builder.models';
+import {
+  CRON_PRESET_DEFINITIONS, CronPreset, CronPresetDefinition, DropdownOption, HOUR_INTERVAL_VALUES, MINUTE_INTERVAL_VALUES,
+  SECOND_INTERVAL_VALUES, Weekday
+} from './cron-builder.models';
 import { MmTranslate } from '../i18n/mm-translate';
 
 /** Namespace of the cron builder's translation keys in `shared-ui/i18n/<lang>.json`. */
@@ -156,20 +159,24 @@ export function cronPresetMessageKey(id: string): string {
   return 'preset' + id.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('');
 }
 
-/** A preset with its label and description in the given texts; an unknown preset keeps its own texts. */
-export function localizeCronPreset(preset: CronPreset, texts: CronBuilderMessages): CronPreset {
+/**
+ * A preset with its label and description in the given texts. A host preset with texts of its own keeps them
+ * when the table has no entry for its id; a definition without texts falls back to its id.
+ */
+export function localizeCronPreset(preset: CronPreset | CronPresetDefinition, texts: CronBuilderMessages): CronPreset {
   const table = texts as Record<string, string>;
   const key = cronPresetMessageKey(preset.id);
+  const own = preset as Partial<CronPreset>;
   return {
     ...preset,
-    label: table[key] ?? preset.label,
-    description: table[`${key}Hint`] ?? preset.description
+    label: table[key] ?? own.label ?? preset.id,
+    description: table[`${key}Hint`] ?? own.description ?? ''
   };
 }
 
 /** All built-in presets in the given texts. */
 export function localizedCronPresets(texts: CronBuilderMessages): CronPreset[] {
-  return CRON_PRESETS.map(preset => localizeCronPreset(preset, texts));
+  return CRON_PRESET_DEFINITIONS.map(preset => localizeCronPreset(preset, texts));
 }
 
 function intervalOptions(values: readonly number[], one: string, many: string): DropdownOption<number>[] {
@@ -190,9 +197,9 @@ export function localizedCronOptions(texts: CronBuilderMessages): {
   const shortNames = [texts.sundayShort, texts.mondayShort, texts.tuesdayShort, texts.wednesdayShort, texts.thursdayShort,
     texts.fridayShort, texts.saturdayShort];
   return {
-    secondIntervals: intervalOptions([1, 2, 5, 10, 15, 20, 30], texts.everySecond, texts.everyNSeconds),
-    minuteIntervals: intervalOptions([1, 2, 5, 10, 15, 20, 30], texts.everyMinute, texts.everyNMinutes),
-    hourIntervals: intervalOptions([1, 2, 3, 4, 6, 8, 12], texts.everyHour, texts.everyNHours),
+    secondIntervals: intervalOptions(SECOND_INTERVAL_VALUES, texts.everySecond, texts.everyNSeconds),
+    minuteIntervals: intervalOptions(MINUTE_INTERVAL_VALUES, texts.everyMinute, texts.everyNMinutes),
+    hourIntervals: intervalOptions(HOUR_INTERVAL_VALUES, texts.everyHour, texts.everyNHours),
     weekdays: days.map(value => ({ value, label: names[value] })),
     weekdayAbbreviations: days.map(value => ({ value, label: shortNames[value] })),
     relativeWeeks: [
@@ -204,3 +211,22 @@ export function localizedCronOptions(texts: CronBuilderMessages): {
     ]
   };
 }
+
+// English lists of earlier versions, kept as public API. They are built from DEFAULT_CRON_BUILDER_MESSAGES, so the
+// English texts have one source; the component shows `localizedCronPresets` / `localizedCronOptions` in the host language.
+const ENGLISH_OPTIONS = localizedCronOptions(DEFAULT_CRON_BUILDER_MESSAGES);
+
+/** The built-in presets with their English texts. */
+export const CRON_PRESETS: CronPreset[] = localizedCronPresets(DEFAULT_CRON_BUILDER_MESSAGES);
+/** Second intervals with English labels. */
+export const SECOND_INTERVALS: DropdownOption<number>[] = ENGLISH_OPTIONS.secondIntervals;
+/** Minute intervals with English labels. */
+export const MINUTE_INTERVALS: DropdownOption<number>[] = ENGLISH_OPTIONS.minuteIntervals;
+/** Hour intervals with English labels. */
+export const HOUR_INTERVALS: DropdownOption<number>[] = ENGLISH_OPTIONS.hourIntervals;
+/** Weekdays (0 = Sunday) with English names. */
+export const WEEKDAYS: DropdownOption<Weekday>[] = ENGLISH_OPTIONS.weekdays;
+/** Weekdays (0 = Sunday) with English abbreviations. */
+export const WEEKDAY_ABBREVIATIONS: DropdownOption<Weekday>[] = ENGLISH_OPTIONS.weekdayAbbreviations;
+/** Relative weeks of the monthly tab with English labels. */
+export const RELATIVE_WEEKS: DropdownOption<string>[] = ENGLISH_OPTIONS.relativeWeeks;

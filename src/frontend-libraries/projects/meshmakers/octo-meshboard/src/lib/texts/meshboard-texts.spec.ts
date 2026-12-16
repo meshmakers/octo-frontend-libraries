@@ -233,7 +233,7 @@ describe('octo-meshboard texts (AB#6166)', () => {
     expect(messages().loadingMeshBoard).toBe('Loading MeshBoard...');
     expect(messages().refreshAllWidgets).toBe('Reload board');
     language.set('de');
-    expect(messages().loadingMeshBoard).toBe('MeshBoard wird geladen...');
+    expect(messages().loadingMeshBoard).toBe('MeshBoard wird geladen…');
     expect(messages().noDataAvailable).toBe('Keine Daten verfügbar');
     expect(messages().refreshAllWidgets).toBe('Reload board');
   });

@@ -18,6 +18,7 @@ export interface ShellLanguage {
 }
 
 /** The default language list: English only, shown as a fact instead of a choice. */
+// i18n-raw-ok: a language is named in its own language (endonym), never translated
 export const DEFAULT_SHELL_LANGUAGES: readonly ShellLanguage[] = [{ code: 'en', label: 'English' }];
 
 /** Theme preference of the user menu (same values as octo-ui's `ThemeModePreference`). */

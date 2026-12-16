@@ -126,6 +126,12 @@
         "upsertDescription": "Update existing entities and insert new ones.",
         "cancel": "Cancel",
         "import": "Import"
+      },
+      "COPYABLE_TEXT": {
+        "copyToClipboard": "Copy to clipboard",
+        "copied": "{{ label }} copied to clipboard",
+        "copyFailed": "Failed to copy to clipboard",
+        "defaultLabel": "Value"
       }
     }
   }

@@ -399,7 +399,7 @@
           },
           "help": {
             "rtwellknownname": "Eindeutiger Name der Konfiguration; Pipelines referenzieren sie über diesen Namen. Kann nach dem Anlegen nicht mehr geändert werden.",
-            "bottoken": "Bot-Token, das als 'Authorization: Bot {token}' an die Discord-REST-API gesendet wird.",
+            "bottoken": "Bot-Token, das als „Authorization: Bot {token}“ an die Discord-REST-API gesendet wird.",
             "guildid": "Snowflake-ID der Discord-Guild (Server). Reserviert für die künftige Auflösung von Kanalnamen; der Node ToDiscord liest sie noch nicht."
           },
           "placeholder": {
@@ -784,7 +784,7 @@
             "hibernationidleminutes": "Minuten ohne Aktivität, bevor der Workspace auf null skaliert (0 schaltet das ab)."
           },
           "placeholder": {
-            "workerimagetag": "z. B. \"stable\", \"canary\", \"pinned:1.2.3\""
+            "workerimagetag": "z. B. „stable“, „canary“, „pinned:1.2.3“"
           },
           "listColumn": {
             "authmode": "Auth-Modus",

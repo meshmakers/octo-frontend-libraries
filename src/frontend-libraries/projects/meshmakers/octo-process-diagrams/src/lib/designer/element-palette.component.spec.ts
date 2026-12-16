@@ -38,7 +38,7 @@ describe('ElementPaletteComponent', () => {
 
     expect(el.textContent).toContain('Formen');
     expect(el.textContent).toContain('Rechteck');
-    expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Elemente suchen...');
+    expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Elemente suchen…');
   });
 
   it('filters by the label of the current language', () => {
