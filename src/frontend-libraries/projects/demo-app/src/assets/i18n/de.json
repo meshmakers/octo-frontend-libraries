@@ -196,7 +196,7 @@
       "invalidMaxFileSize": "Datei ist zu groß.",
       "invalidMinFileSize": "Datei ist zu klein.",
       "remove": "Entfernen",
-      "select": "Datei(en) auswählen..."
+      "select": "Datei(en) auswählen…"
     },
     "flatcolorpicker": {
       "alphaChannelLabel": "Alpha Kanal",
@@ -500,7 +500,7 @@
       "invalidMinFileSize": "Datei ist zu klein.",
       "remove": "Löschen",
       "retry": "Wiederholen",
-      "select": "Datei(en) auswählen...",
+      "select": "Datei(en) auswählen…",
       "uploadSelectedFiles": "Datei(en) hochladen"
     },
     "window": {

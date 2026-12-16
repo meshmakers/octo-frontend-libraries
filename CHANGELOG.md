@@ -10,6 +10,16 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui, i18n check: German cron lists, stricter ratchet (AB#6082 M8b-2).**
+  - shared-ui `CronHumanizerService`: German descriptions put no comma before "und" ("Montag, Mittwoch und
+    Samstag" instead of "Montag, Mittwoch, und Samstag"); English keeps the serial comma.
+  - i18n ratchet: a deferred area with no raw string left fails as stale even while its baseline is above 0
+    (`npm run i18n:baseline` drops the entry); every ratchet error carries its rule and the self-test fixtures assert
+    the rules per case, not only the error count.
+  - i18n ratchet: comments are stripped by a tokenizer, so `/*` or `//` inside a string, template literal or regular
+    expression no longer hides the raw strings after it (count unchanged at 56).
+  - demo app: German Kendo upload text "Datei(en) auswählen…" with the ellipsis character.
+
 - **shared-ui, octo-*: German typography, raw strings translated, deferred ratchet (AB#6082 M8b-1).**
   - German texts follow the glossary: the ellipsis character … instead of three dots and German quotes „…“ in
     octo-meshboard, octo-process-diagrams and octo-ui. Keys and placeholders unchanged.
