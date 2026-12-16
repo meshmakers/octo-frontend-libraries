@@ -1,0 +1,102 @@
+{
+  "MM": {
+    "AI_CONSOLE": {
+      "CHAT_STREAM": {
+        "assistant": "Assistent",
+        "toolBadge": "Tool",
+        "toolResult": "Tool-Ergebnis",
+        "errorBadge": "Fehler",
+        "duration": "Dauer",
+        "tokens": "Tokens (ein/aus)",
+        "cost": "Kosten",
+        "status": "Status",
+        "empty": "Noch keine Ereignisse – der Worker hat noch nichts gesendet.",
+        "workerInitialised": "Worker gestartet – {{ model }}",
+        "hookStarted": "Hook gestartet – {{ name }}",
+        "hookCompleted": "Hook abgeschlossen – {{ name }}",
+        "systemEvent": "Systemereignis",
+        "systemEventSubtype": "Systemereignis – {{ subtype }}",
+        "rateLimitEvent": "Ratenlimit-Ereignis",
+        "rateLimitStatus": "Ratenlimit {{ status }} ({{ type }})",
+        "malformedPayload": "Ereignisdaten nicht lesbar",
+        "errorEvent": "Fehlerereignis",
+        "unhandledKind": "Unbekannte Ereignisart: {{ kind }}",
+        "unrecognisedFrame": "Unbekannter Claude-Frame-Typ: {{ type }}"
+      },
+      "TOOL_CALL": {
+        "arguments": "Argumente",
+        "result": "Ergebnis"
+      },
+      "TOOL_STATUS": {
+        "Pending": "Ausstehend",
+        "Approved": "Genehmigt",
+        "Rejected": "Abgelehnt",
+        "Succeeded": "Erfolgreich",
+        "Failed": "Fehlgeschlagen"
+      },
+      "APPROVAL": {
+        "title": "Tool-Aufruf genehmigen",
+        "dismiss": "Schließen",
+        "tool": "Tool:",
+        "reason": "Grund:",
+        "session": "Session:",
+        "payload": "Nutzdaten",
+        "comment": "Kommentar",
+        "optional": "(optional)",
+        "commentPlaceholder": "Warum wird das genehmigt oder abgelehnt?",
+        "reject": "Ablehnen",
+        "approve": "Genehmigen"
+      },
+      "QUOTA": {
+        "daily": "Täglich",
+        "monthly": "Monatlich"
+      },
+      "SESSION_STATUS": {
+        "Queued": "In der Warteschlange",
+        "Running": "Läuft",
+        "Paused": "Pausiert",
+        "Completed": "Abgeschlossen",
+        "Failed": "Fehlgeschlagen",
+        "Cancelled": "Abgebrochen",
+        "QuotaBlocked": "Kontingent erschöpft",
+        "RateLimited": "Ratenlimit erreicht"
+      },
+      "SESSION_LIST": {
+        "preview": "Vorschau",
+        "cancel": "Abbrechen",
+        "delete": "Löschen",
+        "cancelSession": "Session {{ goal }} abbrechen",
+        "deleteSession": "Session {{ goal }} löschen",
+        "empty": "Noch keine Sessions.",
+        "tokens": "{{ count }} Tok.",
+        "ageSeconds": "vor {{ count }} s",
+        "ageMinutes": "vor {{ count }} min",
+        "ageHours": "vor {{ count }} h",
+        "ageDays": "vor {{ count }} d"
+      },
+      "NEW_APP": {
+        "title": "Neue App",
+        "dismiss": "Schließen",
+        "template": "Vorlage",
+        "parameters": "Parameter",
+        "projectName": "Projektname",
+        "projectNamePlaceholder": "z. B. customer-list",
+        "primaryEntity": "Primäre Entität (CK-Typ)",
+        "primaryEntityPlaceholder": "z. B. Customer",
+        "generatedGoal": "Erzeugtes Ziel",
+        "generatedGoalHint": "(das sieht Claude)",
+        "goalPreviewEmpty": "Füllen Sie alle Felder oben aus, um das Ziel zu sehen, das gesendet wird.",
+        "cancel": "Abbrechen",
+        "submit": "App-Session erstellen"
+      },
+      "CONVERSATION_LIST": {
+        "empty": "Noch keine Builder-Gespräche.",
+        "continue": "„{title}“ im Builder-Chat fortsetzen",
+        "running": "In Arbeit",
+        "awaiting": "Wartet auf Bestätigung",
+        "done": "Fertig",
+        "untitled": "Gespräch"
+      }
+    }
+  }
+}

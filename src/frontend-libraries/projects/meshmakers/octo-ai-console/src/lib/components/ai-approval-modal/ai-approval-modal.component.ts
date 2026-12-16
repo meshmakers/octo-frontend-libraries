@@ -11,6 +11,7 @@ import {
   AiApprovalDecisionDto,
   AiApprovalRequestedDto,
 } from '../../models/ai-approval';
+import { injectAiConsoleMessages } from '../ai-console.messages';
 
 /**
  * Approval modal. The host opens it when a `AiApprovalRequestedDto` arrives on
@@ -36,6 +37,9 @@ export class AiApprovalModalComponent {
   readonly dismiss = output<void>();
 
   protected readonly comment = signal('');
+
+  /** Component texts in the host language (`MM.AI_CONSOLE.APPROVAL`; AB#10963). */
+  protected readonly m = injectAiConsoleMessages();
 
   protected readonly prettyPayload = computed(() => {
     try {

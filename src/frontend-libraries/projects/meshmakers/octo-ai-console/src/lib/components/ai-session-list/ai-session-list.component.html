@@ -26,7 +26,7 @@
           <span class="mm-ai-session-list__meta">
             {{ age(session.startedAt) }}
             <span class="mm-ai-session-list__dot">·</span>
-            {{ session.tokensConsumed }} tok
+            {{ tokens(session.tokensConsumed) }}
           </span>
           @if (session.previewUrl) {
             <!--
@@ -42,7 +42,7 @@
               rel="noopener noreferrer"
               (click)="$event.stopPropagation()"
             >
-              Preview
+              {{ m().SESSION_LIST.preview }}
             </a>
           }
           <span class="mm-ai-session-list__spacer"></span>
@@ -51,20 +51,20 @@
               <button
                 type="button"
                 class="mm-ai-session-list__action mm-ai-session-list__action--cancel"
-                [attr.aria-label]="'Cancel session ' + session.goalSummary"
+                [attr.aria-label]="text('cancelSession', { goal: session.goalSummary })"
                 (click)="onCancel(session.sessionRtId, $event)"
               >
-                Cancel
+                {{ m().SESSION_LIST.cancel }}
               </button>
             }
             @if (canDelete(session.status)) {
               <button
                 type="button"
                 class="mm-ai-session-list__action mm-ai-session-list__action--delete"
-                [attr.aria-label]="'Delete session ' + session.goalSummary"
+                [attr.aria-label]="text('deleteSession', { goal: session.goalSummary })"
                 (click)="onDelete(session.sessionRtId, $event)"
               >
-                Delete
+                {{ m().SESSION_LIST.delete }}
               </button>
             }
           </span>
@@ -72,6 +72,6 @@
       </button>
     </li>
   } @empty {
-    <li class="mm-ai-session-list__empty">No sessions yet.</li>
+    <li class="mm-ai-session-list__empty">{{ m().SESSION_LIST.empty }}</li>
   }
 </ul>

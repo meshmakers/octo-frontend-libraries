@@ -1,22 +1,22 @@
 <div class="mm-ai-quota">
   <div class="mm-ai-quota__row">
-    <span class="mm-ai-quota__label">Daily</span>
+    <span class="mm-ai-quota__label">{{ m().QUOTA.daily }}</span>
     <div class="mm-ai-quota__bar mm-ai-quota__bar--{{ dailyState() }}">
       <div class="mm-ai-quota__fill" [style.width.%]="dailyPercent()"></div>
     </div>
     <span class="mm-ai-quota__count">
-      {{ dailyConsumed() }} / {{ dailyCap() }} ({{ dailyPercent() }}%)
+      {{ count(dailyConsumed(), dailyCap(), dailyPercent()) }}
     </span>
   </div>
 
   @if (monthlyPercent() !== null) {
     <div class="mm-ai-quota__row">
-      <span class="mm-ai-quota__label">Monthly</span>
+      <span class="mm-ai-quota__label">{{ m().QUOTA.monthly }}</span>
       <div class="mm-ai-quota__bar mm-ai-quota__bar--{{ monthlyState() }}">
         <div class="mm-ai-quota__fill" [style.width.%]="monthlyPercent()"></div>
       </div>
       <span class="mm-ai-quota__count">
-        {{ monthlyConsumed() }} / {{ monthlyCap() }} ({{ monthlyPercent() }}%)
+        {{ count(monthlyConsumed(), monthlyCap(), monthlyPercent()) }}
       </span>
     </div>
   }

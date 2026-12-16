@@ -36,6 +36,29 @@ starts a new empty "Unreleased" section.
   - Variables editor: value and default value share the free width, and both keep a visible label (column headings, or a
     label above each field on a narrow window). New text key `VARIABLES_EDITOR.columnType`.
 
+- **octo-ai-console: English and German texts (AB#10963).**
+  - New package assets `i18n/en.json` and `i18n/de.json` (`MM.AI_CONSOLE.*`); hosts copy them like the other
+    library translation files (README "Translations").
+  - The chat stream, tool-call card, approval modal, quota indicator, job status badge, session list, conversation
+    list and new-app dialog read their texts through `MM_TRANSLATE` and relabel on a `MM_LANGUAGE` switch without a
+    reload; numbers, dates and durations use the host language.
+  - New exports `DEFAULT_AI_CONSOLE_MESSAGES`, `AI_CONSOLE_MESSAGES` (host overrides, they win over the translation),
+    `resolveAiConsoleMessages`, `AiConsoleMessages`, `AiConsoleMessageOverrides`.
+  - The composer shows the slash-command descriptions in the host language; `DEFAULT_ASSISTANT_SLASH_COMMANDS` is
+    unchanged. Agent and tool names, ids, tool arguments, LLM output and server error texts stay as they are.
+  - i18n ratchet: baseline 0, the `deferred` map is empty.
+  - demo app: German "Suchen…", "Mehr laden…" and "Hochladen…" instead of English or three dots.
+
+- **shared-ui, i18n check: German cron lists, stricter ratchet (AB#6082 M8b-2).**
+  - shared-ui `CronHumanizerService`: German descriptions put no comma before "und" ("Montag, Mittwoch und
+    Samstag" instead of "Montag, Mittwoch, und Samstag"); English keeps the serial comma.
+  - i18n ratchet: a deferred area with no raw string left fails as stale even while its baseline is above 0
+    (`npm run i18n:baseline` drops the entry); every ratchet error carries its rule and the self-test fixtures assert
+    the rules per case, not only the error count.
+  - i18n ratchet: comments are stripped by a tokenizer, so `/*` or `//` inside a string, template literal or regular
+    expression no longer hides the raw strings after it (count unchanged at 56).
+  - demo app: German Kendo upload text "Datei(en) auswählen…" with the ellipsis character.
+
 - **shared-ui, octo-*: German typography, raw strings translated, deferred ratchet (AB#6082 M8b-1).**
   - German texts follow the glossary: the ellipsis character … instead of three dots and German quotes „…“ in
     octo-meshboard, octo-process-diagrams and octo-ui. Keys and placeholders unchanged.

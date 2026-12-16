@@ -1,7 +1,7 @@
 <div class="mm-ai-new-app">
   <header class="mm-ai-new-app__header">
     <h3 class="mm-ai-new-app__title">
-      New App
+      {{ m().NEW_APP.title }}
       @if (tenantName(); as tenant) {
         <span class="mm-ai-new-app__tenant"> · {{ tenant }}</span>
       }
@@ -10,15 +10,15 @@
       type="button"
       class="mm-ai-new-app__close"
       (click)="onCancel()"
-      aria-label="Dismiss"
+      [attr.aria-label]="m().NEW_APP.dismiss"
     >
       ×
     </button>
   </header>
 
   <div class="mm-ai-new-app__section">
-    <h4 class="mm-ai-new-app__heading">Template</h4>
-    <ul class="mm-ai-new-app__templates" role="radiogroup" aria-label="Template">
+    <h4 class="mm-ai-new-app__heading">{{ m().NEW_APP.template }}</h4>
+    <ul class="mm-ai-new-app__templates" role="radiogroup" [attr.aria-label]="m().NEW_APP.template">
       @for (template of templates(); track template.id) {
         <li>
           <label
@@ -48,26 +48,26 @@
 
   @if (selectedTemplate(); as template) {
     <div class="mm-ai-new-app__section">
-      <h4 class="mm-ai-new-app__heading">Parameters</h4>
+      <h4 class="mm-ai-new-app__heading">{{ m().NEW_APP.parameters }}</h4>
       <div class="mm-ai-new-app__field">
-        <label for="mm-ai-new-app-project-name">Project name</label>
+        <label for="mm-ai-new-app-project-name">{{ m().NEW_APP.projectName }}</label>
         <input
           id="mm-ai-new-app-project-name"
           type="text"
           [ngModel]="projectName()"
           (ngModelChange)="projectName.set($event)"
-          placeholder="e.g. customer-list"
+          [placeholder]="m().NEW_APP.projectNamePlaceholder"
           autocomplete="off"
         />
       </div>
       <div class="mm-ai-new-app__field">
-        <label for="mm-ai-new-app-primary-entity">Primary entity (CK type)</label>
+        <label for="mm-ai-new-app-primary-entity">{{ m().NEW_APP.primaryEntity }}</label>
         <input
           id="mm-ai-new-app-primary-entity"
           type="text"
           [ngModel]="primaryEntity()"
           (ngModelChange)="primaryEntity.set($event)"
-          placeholder="e.g. Customer"
+          [placeholder]="m().NEW_APP.primaryEntityPlaceholder"
           autocomplete="off"
         />
       </div>
@@ -75,11 +75,10 @@
 
     <div class="mm-ai-new-app__section">
       <h4 class="mm-ai-new-app__heading">
-        Generated Goal <span>(this is what Claude will see)</span>
+        {{ m().NEW_APP.generatedGoal }} <span>{{ m().NEW_APP.generatedGoalHint }}</span>
       </h4>
       <pre class="mm-ai-new-app__preview">{{
-        renderedGoal() ||
-          'Fill in every field above to preview the Goal that will be sent.'
+        renderedGoal() || m().NEW_APP.goalPreviewEmpty
       }}</pre>
     </div>
   }
@@ -90,7 +89,7 @@
       class="mm-ai-new-app__btn mm-ai-new-app__btn--cancel"
       (click)="onCancel()"
     >
-      Cancel
+      {{ m().NEW_APP.cancel }}
     </button>
     <button
       type="button"
@@ -98,7 +97,7 @@
       [disabled]="!allRequiredFilled()"
       (click)="onSubmit()"
     >
-      Create App Session
+      {{ m().NEW_APP.submit }}
     </button>
   </footer>
 </div>

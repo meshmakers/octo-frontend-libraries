@@ -132,6 +132,12 @@
         "copied": "{{ label }} in die Zwischenablage kopiert",
         "copyFailed": "Kopieren in die Zwischenablage fehlgeschlagen",
         "defaultLabel": "Wert"
+      },
+      "ASSISTANT_SLASH_COMMANDS": {
+        "explain": "Das Objekt im Kontext erklären",
+        "query": "Eine Frage in eine Abfrage umwandeln",
+        "summarise": "Ereignisse oder eine Auswahl zusammenfassen",
+        "draftPipeline": "Eine Pipeline als Diff entwerfen"
       }
     }
   }

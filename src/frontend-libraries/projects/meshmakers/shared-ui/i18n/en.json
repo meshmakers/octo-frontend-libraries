@@ -132,6 +132,12 @@
         "copied": "{{ label }} copied to clipboard",
         "copyFailed": "Failed to copy to clipboard",
         "defaultLabel": "Value"
+      },
+      "ASSISTANT_SLASH_COMMANDS": {
+        "explain": "Explain the object in context",
+        "query": "Turn a question into a query",
+        "summarise": "Summarise events or a selection",
+        "draftPipeline": "Draft a pipeline as a diff"
       }
     }
   }

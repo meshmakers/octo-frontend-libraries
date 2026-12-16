@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { injectMmLanguage } from '@meshmakers/shared-ui';
 import { AgentConversationSummaryDto } from '../../agent-assistant/agent-contract';
+import { injectAiConsoleMessages } from '../ai-console.messages';
 
 /** Words of {@link AgentConversationListComponent}; a host passes translations. */
 export interface AgentConversationListLabels {
@@ -38,29 +40,43 @@ export class AgentConversationListComponent {
   readonly conversations = input.required<readonly AgentConversationSummaryDto[]>();
   /** The conversation the builder chat shows now; its row is marked. */
   readonly activeSessionId = input<string | null>(null);
-  readonly labels = input<AgentConversationListLabels>(DEFAULT_AGENT_CONVERSATION_LIST_LABELS);
+  /**
+   * Host texts; every defined, non-empty member wins over the translation of `MM.AI_CONSOLE.CONVERSATION_LIST`
+   * (which falls back to {@link DEFAULT_AGENT_CONVERSATION_LIST_LABELS}). Missing members follow the host language.
+   */
+  readonly labels = input<Partial<AgentConversationListLabels> | null>(null);
+
+  private readonly m = injectAiConsoleMessages();
+  private readonly language = injectMmLanguage();
+
+  /** The texts in the host language with the host's `labels` on top (AB#10963). */
+  protected readonly texts = computed<AgentConversationListLabels>(() => {
+    const labels = this.labels() ?? {};
+    const defined = Object.fromEntries(Object.entries(labels).filter(([, v]) => typeof v === 'string' && v !== ''));
+    return { ...this.m().CONVERSATION_LIST, ...defined } as AgentConversationListLabels;
+  });
 
   /** The session id of the conversation to continue in the builder chat. */
   readonly continueRequested = output<string>();
 
   protected titleOf(conversation: AgentConversationSummaryDto): string {
-    return conversation.title || this.labels().untitled;
+    return conversation.title || this.texts().untitled;
   }
 
   protected stateLabel(conversation: AgentConversationSummaryDto): string {
     switch (conversation.state) {
-      case 'Running': return this.labels().running;
-      case 'AwaitingConfirmation': return this.labels().awaiting;
-      default: return this.labels().done;
+      case 'Running': return this.texts().running;
+      case 'AwaitingConfirmation': return this.texts().awaiting;
+      default: return this.texts().done;
     }
   }
 
   protected continueLabel(conversation: AgentConversationSummaryDto): string {
-    return this.labels().continue.replace('{title}', this.titleOf(conversation));
+    return this.texts().continue.replace('{title}', this.titleOf(conversation));
   }
 
   protected when(conversation: AgentConversationSummaryDto): string {
     const at = new Date(conversation.lastActivityAt || conversation.createdAt);
-    return Number.isNaN(at.getTime()) ? '' : at.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+    return Number.isNaN(at.getTime()) ? '' : at.toLocaleString(this.language(), { dateStyle: 'short', timeStyle: 'short' });
   }
 }

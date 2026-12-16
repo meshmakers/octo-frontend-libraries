@@ -9,10 +9,10 @@
       {{ expanded() ? '▾' : '▸' }}
     </span>
     <span class="mm-ai-tool-call__name">{{ call().toolName }}</span>
-    <span class="mm-ai-tool-call__status">{{ call().status }}</span>
+    <span class="mm-ai-tool-call__status">{{ statusLabel() }}</span>
     @if (call().durationMs != null) {
       <span class="mm-ai-tool-call__duration">
-        {{ call().durationMs }}ms
+        {{ durationText() }}
       </span>
     }
   </button>
@@ -20,13 +20,13 @@
   @if (expanded()) {
     <div class="mm-ai-tool-call__body">
       <div class="mm-ai-tool-call__section">
-        <h4 class="mm-ai-tool-call__heading">Arguments</h4>
+        <h4 class="mm-ai-tool-call__heading">{{ m().TOOL_CALL.arguments }}</h4>
         <pre class="mm-ai-tool-call__code">{{ argumentsJson() }}</pre>
       </div>
 
       @if (resultJson() !== null) {
         <div class="mm-ai-tool-call__section">
-          <h4 class="mm-ai-tool-call__heading">Result</h4>
+          <h4 class="mm-ai-tool-call__heading">{{ m().TOOL_CALL.result }}</h4>
           <pre class="mm-ai-tool-call__code">{{ resultJson() }}</pre>
         </div>
       }

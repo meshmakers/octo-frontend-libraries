@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { injectMmT } from '@meshmakers/shared-ui';
 import {
   ASSISTANT_SLASH_COMMANDS,
   AssistantAttachmentOptions,
+  DEFAULT_ASSISTANT_SLASH_COMMANDS,
   AssistantSlashCommand,
   AssistantMessages,
   assistantMessages,
@@ -10,6 +12,9 @@ import {
 } from '@meshmakers/shared-ui/assistant-core';
 import { SVGIconComponent } from '@progress/kendo-angular-icons';
 import { paperclipIcon, xIcon } from '@progress/kendo-svg-icons';
+
+/** Namespace of the default slash command descriptions in `shared-ui/i18n/<lang>.json`. */
+export const ASSISTANT_SLASH_COMMANDS_I18N_PREFIX = 'MM.SHARED_UI.ASSISTANT_SLASH_COMMANDS';
 
 let nextComposerId = 0;
 
@@ -62,6 +67,20 @@ export class AssistantComposerComponent {
   protected readonly xIcon = xIcon;
   protected readonly paperclipIcon = paperclipIcon;
   protected readonly commands: readonly AssistantSlashCommand[] = inject(ASSISTANT_SLASH_COMMANDS);
+  private readonly t = injectMmT();
+
+  /**
+   * The description of a slash command: an unchanged default (same command and English description as
+   * {@link DEFAULT_ASSISTANT_SLASH_COMMANDS}) in the host language, every other command as the host wrote it (AB#10963).
+   */
+  protected describe(command: AssistantSlashCommand): string {
+    const fallback = DEFAULT_ASSISTANT_SLASH_COMMANDS.find(c => c.command === command.command && c.description === command.description);
+    if (!fallback) {
+      return command.description;
+    }
+    const member = command.command.slice(1).replace(/-(\w)/g, (_m, c: string) => c.toUpperCase());
+    return this.t(`${ASSISTANT_SLASH_COMMANDS_I18N_PREFIX}.${member}`, null, command.description);
+  }
 
   protected readonly listId = `assistant-slash-${nextComposerId++}`;
   protected readonly activeIndex = signal(0);

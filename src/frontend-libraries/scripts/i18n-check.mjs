@@ -7,7 +7,8 @@
 //   2. placeholder — a key's placeholders (`{{ name }}` of ngx-translate, `{name}` of the *_MESSAGES
 //                    defaults) differ between the languages,
 //   3. format      — a value is not a string / an object (arrays, numbers, null),
-//   4. namespace   — a key lies outside the library's namespace `MM.<LIB>.` (e.g. `MM.SHARED_UI.`),
+//   4. namespace   — a key lies outside the library's namespace `MM.<LIB>.` (e.g. `MM.SHARED_UI.`;
+//                    a library in NAMESPACE_OVERRIDES uses its own, e.g. octo-ai-console -> `MM.AI_CONSOLE.`),
 //   5. missing     — a `MM.<LIB>.…` key literal in a library's code is not in that library's en.json,
 //   6. ratchet     — more hard-coded UI strings in a library area than recorded in
 //                    scripts/i18n-raw-strings.baseline.json (same heuristic as the Studio ratchet).
@@ -15,7 +16,8 @@
 //                    `--update-baseline` (it only lowers, never raises). Only areas listed in the
 //                    baseline's `deferred` map (area -> reason with the AB# that translates them) may
 //                    keep raw strings, up to their `areas` value; every other area is held at 0.
-//                    The deferred rule runs a self-test on fixtures on every check.
+//                    The deferred rule and the comment stripping (a tokenizer: comment openers in
+//                    strings, templates and regex literals are text) run self-tests on every check.
 //   7. locale      — more locale-less formatting calls in a library area than recorded under `locale`
 //                    in the same baseline file: a hard-coded 'en-US' literal, toLocaleString() /
 //                    toLocaleDateString() / toLocaleTimeString() without a locale argument, and
@@ -62,10 +64,16 @@ function placeholders(text) {
 
 const errors = [];
 let checked = 0;
+
+/** Libraries whose namespace is not `MM.<LIB>` (concept D4: the AI console keys are `MM.AI_CONSOLE.*`, AB#10963). */
+const NAMESPACE_OVERRIDES = { 'octo-ai-console': 'MM.AI_CONSOLE' };
+/** Library folder of a namespace, for the "missing key" message. */
+const libOfNamespace = new Map();
 for (const lib of readdirSync(libsDir)) {
   const dir = path.join(libsDir, lib, 'i18n');
   if (!existsSync(dir)) continue;
-  const namespace = `MM.${lib.replace(/-/g, '_').toUpperCase()}.`;
+  const namespace = `${NAMESPACE_OVERRIDES[lib] ?? `MM.${lib.replace(/-/g, '_').toUpperCase()}`}.`;
+  libOfNamespace.set(namespace.slice(0, -1), lib);
   const tables = {};
   for (const lang of LANGUAGES) {
     const file = path.join(dir, `${lang}.json`);
@@ -100,14 +108,14 @@ for (const lib of readdirSync(libsDir)) {
 // ---------------------------------------------------------------------------------------------
 // Source files of the libraries (key check + raw-string ratchet)
 
-/** Library code: .ts and .html, without specs, test fixtures, generated GraphQL and docs. */
+/** Library code: .ts and .html, without specs, test fixtures (`*.fixture.ts`), generated GraphQL and docs. */
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) {
       if (['graphQL', 'node_modules', 'testing', 'i18n', 'assets', 'styles', 'fonts'].includes(name)) continue;
       walk(full, out);
-    } else if (/\.(ts|html)$/.test(name) && !/\.(spec|snapshot|d|stories)\.ts$/.test(name)) {
+    } else if (/\.(ts|html)$/.test(name) && !/\.(spec|snapshot|d|stories|fixture)\.ts$/.test(name)) {
       out.push(full);
     }
   }
@@ -132,7 +140,7 @@ for (const { lib, rel, text } of libFiles) {
     const table = enKeysByNamespace.get(ns);
     if (!table) continue; // namespace of a library without translations (e.g. docs examples)
     if (!table.has(key) && ![...table.keys()].some((k) => k.startsWith(`${key}.`))) {
-      errors.push(`${lib}: "${key}" (used in ${rel}) is not in ${ns.replace('MM.', '').toLowerCase().replace(/_/g, '-')}/i18n/en.json`);
+      errors.push(`${lib}: "${key}" (used in ${rel}) is not in ${libOfNamespace.get(ns) ?? ns}/i18n/en.json`);
     }
   }
 }
@@ -239,10 +247,112 @@ const LOCALE_PATTERNS = [
   /\bIntl\.(?:\w+Format|Collator|PluralRules)\(\s*(?:\)(?!\s*\.resolvedOptions\(\))|undefined\b)/g,
 ];
 
-/** Blanks comments: block comments, and `//` comments at the start of a line or after whitespace. */
+/**
+ * Blanks comments (block and line comments) and keeps everything else in place: line breaks stay, so line numbers
+ * of the locale check do not move. It reads the source as a small tokenizer, so a comment opener inside a string,
+ * template literal or regular expression literal is text, not a comment (`'/*'`, `"http://x"`, `` `a // b` ``,
+ * `/\/*x/`): before AB#6082 M8b-2 a regex blanked from a `/*` inside a string to the next `*\/` and hid the raw
+ * strings in between. Code inside `${…}` of a template literal is read as code again (its comments are blanked,
+ * nested strings and templates are skipped). A `/` starts a regular expression literal where an expression can
+ * start (after an operator, an opening bracket, `,`, `;`, `:`, `?`, `return` and the like or at the start).
+ */
 function withoutComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1');
+  const out = text.split('');
+  const blank = (from, to) => {
+    for (let k = from; k < to; k++) if (out[k] !== '\n') out[k] = ' ';
+  };
+  const n = text.length;
+  // Each frame: 'code' (top level or inside `${`, with its brace depth) or 'template'.
+  const stack = [{ kind: 'code', depth: 0 }];
+  let lastSignificant = '';
+  let lastWord = '';
+  let i = 0;
+  const regexCanStart = () =>
+    lastSignificant === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(lastSignificant) ||
+    /^(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/.test(lastWord);
+  const skipQuoted = (quote) => {
+    i++;
+    while (i < n && text[i] !== quote && text[i] !== '\n') i += text[i] === '\\' ? 2 : 1;
+    i++;
+  };
+  while (i < n) {
+    const frame = stack[stack.length - 1];
+    const c = text[i];
+    if (frame.kind === 'template') {
+      if (c === '\\') i += 2;
+      else if (c === '`') { stack.pop(); i++; lastSignificant = '`'; lastWord = ''; }
+      else if (c === '$' && text[i + 1] === '{') { stack.push({ kind: 'code', depth: 0 }); i += 2; lastSignificant = '{'; lastWord = ''; }
+      else i++;
+      continue;
+    }
+    if (c === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      const stop = end < 0 ? n : end + 2;
+      blank(i, stop);
+      i = stop;
+    } else if (c === '/' && text[i + 1] === '/') {
+      let stop = text.indexOf('\n', i);
+      if (stop < 0) stop = n;
+      blank(i, stop);
+      i = stop;
+    } else if (c === '\'' || c === '"') {
+      skipQuoted(c);
+      lastSignificant = c; lastWord = '';
+    } else if (c === '`') {
+      stack.push({ kind: 'template' });
+      i++;
+    } else if (c === '/' && regexCanStart()) {
+      let inClass = false;
+      i++;
+      while (i < n && text[i] !== '\n' && (inClass || text[i] !== '/')) {
+        if (text[i] === '\\') i++;
+        else if (text[i] === '[') inClass = true;
+        else if (text[i] === ']') inClass = false;
+        i++;
+      }
+      i++;
+      while (i < n && /[a-z]/i.test(text[i])) i++;
+      lastSignificant = ')'; lastWord = ''; // a regex literal is a value: a following `/` divides
+    } else if (c === '{') {
+      frame.depth++; i++; lastSignificant = c; lastWord = '';
+    } else if (c === '}') {
+      if (frame.depth === 0 && stack.length > 1) { stack.pop(); i++; lastSignificant = '}'; lastWord = ''; continue; }
+      frame.depth--; i++; lastSignificant = c; lastWord = '';
+    } else if (/[A-Za-z_$]/.test(c)) {
+      let j = i + 1;
+      while (j < n && /[\w$]/.test(text[j])) j++;
+      lastWord = text.slice(i, j);
+      lastSignificant = 'a';
+      i = j;
+    } else {
+      if (!/\s/.test(c)) { lastSignificant = c; lastWord = ''; }
+      i++;
+    }
+  }
+  return out.join('');
 }
+
+/** Fixtures of {@link withoutComments}, run on every check: [name, source, raw strings the scan must find]. */
+function selfTestWithoutComments() {
+  const cases = [
+    ['a block comment hides its example', "/** e.g. title: 'Delete adapter X?' */\nconst a = 1;", []],
+    ['a line comment hides its example', "// title: 'Delete adapter X?'\nconst a = 1;", []],
+    ["'/*' in a string does not open a comment", "const open = '/*';\nconst x = { title: 'Raw after open' };\nconst close = '*/';", ['Raw after open']],
+    ['"//" in a string does not open a comment', 'const url = "http://example.com"; const x = { title: \'Raw after url\' };', ['Raw after url']],
+    ['a comment opener in a template literal is text', "const t = `a /* b ${1} c`;\nconst x = { title: 'Raw after template' };\nconst u = `*/`;", ['Raw after template']],
+    ['a comment inside ${} of a template is blanked', "const t = `${/* title: 'Hidden one' */ 1}`;\nconst x = { title: 'Raw after code' };", ['Raw after code']],
+    ['a regex literal with /* is no comment', "const re = /a\\/*b/g;\nconst x = { title: 'Raw after regex' };\nconst y = 2; // */", ['Raw after regex']],
+    ['division is not a regex', "const r = a / 2; /* title: 'Hidden two' */ const x = { title: 'Raw after division' };", ['Raw after division']],
+  ];
+  const failures = [];
+  for (const [name, source, expected] of cases) {
+    const got = tsStrings(withoutComments(source));
+    if (JSON.stringify(got) !== JSON.stringify(expected)) failures.push(`self-test "${name}": expected ${JSON.stringify(expected)}, got ${JSON.stringify(got)}`);
+  }
+  if (withoutComments('a /* x\ny */ b').split('\n').length !== 2) failures.push('self-test "line breaks stay": a blanked comment removed a line break');
+  return failures;
+}
+errors.push(...selfTestWithoutComments());
 
 const localeHits = {};
 for (const { lib, rel, text } of libFiles) {
@@ -263,24 +373,29 @@ const total = Object.values(counts).reduce((n, c) => n + c, 0);
  * Deferred areas (AB#6082 M8b): an area may keep raw strings only while the baseline's `deferred` map names it
  * with a reason that references the work item that translates it (`"<area>": "AB#<id> …"`). Every other area is
  * held at 0, whatever its `areas` value says, so a new raw string outside a deferred area always fails; a deferred
- * area may not grow beyond its `areas` value. A deferred entry whose area is clean again is stale and must go.
- * Pure function so that the self-test below runs it on fixtures.
+ * area may not grow beyond its `areas` value. A deferred entry whose area is clean again — baseline 0, or no raw
+ * string left today whatever the baseline says — is stale and must go (`--update-baseline` drops it).
+ * Pure function so that the self-test below runs it on fixtures. Every error carries the rule it broke (`rule`),
+ * so the self-test asserts the rule per fixture, not only the count: `deferred-reason`, `stale-deferred`,
+ * `not-deferred`, `over-baseline`.
  */
 function ratchetFindings(current, baselineJson, msg = (area, count, allowed) => `${area} has ${count}, baseline ${allowed}`) {
   const found = { errors: [], warnings: [] };
+  const fail = (rule, text) => found.errors.push({ rule, text: `ratchet: ${text}` });
   const areas = baselineJson.areas ?? {};
   const deferred = baselineJson.deferred ?? {};
   for (const [area, reason] of Object.entries(deferred)) {
-    if (typeof reason !== 'string' || !/AB#\d+/.test(reason)) found.errors.push(`ratchet: deferred area ${area} needs a reason with the work item that translates it (AB#<id>)`);
-    if (!(areas[area] > 0)) found.errors.push(`ratchet: deferred area ${area} has baseline ${areas[area] ?? 0} — remove the stale deferred entry`);
+    if (typeof reason !== 'string' || !/AB#\d+/.test(reason)) fail('deferred-reason', `deferred area ${area} needs a reason with the work item that translates it (AB#<id>)`);
+    if (!(areas[area] > 0)) fail('stale-deferred', `deferred area ${area} has baseline ${areas[area] ?? 0} — remove the stale deferred entry`);
+    else if (!((current[area] ?? 0) > 0)) fail('stale-deferred', `deferred area ${area} has no raw strings left (baseline ${areas[area]}) — remove the stale deferred entry (--update-baseline)`);
   }
   for (const [area, allowed] of Object.entries(areas)) {
-    if (allowed > 0 && !(area in deferred)) found.errors.push(`ratchet: ${area} has baseline ${allowed} but is not deferred — only areas in the "deferred" map may keep raw strings`);
+    if (allowed > 0 && !(area in deferred)) fail('not-deferred', `${area} has baseline ${allowed} but is not deferred — only areas in the "deferred" map may keep raw strings`);
   }
   for (const [area, count] of Object.entries(current)) {
     const allowed = area in deferred ? (areas[area] ?? 0) : 0;
-    if (count > allowed) found.errors.push(`ratchet: ${msg(area, count, allowed)}`);
-    else if (count < allowed) found.warnings.push(`ratchet: ${area} dropped to ${count} (baseline ${allowed}) — lower it with --update-baseline`);
+    if (count > allowed) fail('over-baseline', msg(area, count, allowed));
+    else if (count < allowed && count > 0) found.warnings.push(`ratchet: ${area} dropped to ${count} (baseline ${allowed}) — lower it with --update-baseline`);
   }
   return found;
 }
@@ -294,23 +409,26 @@ function loweredAreas(current, previous) {
   return Object.fromEntries(Object.keys(areas).sort().map((a) => [a, areas[a]]));
 }
 
-/** Fixtures of the deferred rule, run on every check. */
+/** Fixtures of the deferred rule, run on every check: each case names the rules its errors must break, in order. */
 function selfTestDeferred() {
   const failures = [];
   const base = { areas: { 'lib/ai': 3, 'lib/clean': 0 }, deferred: { 'lib/ai': 'AB#10963 later' } };
   const cases = [
-    ['deferred area at its baseline passes', { 'lib/ai': 3 }, base, 0],
-    ['deferred area may not grow', { 'lib/ai': 4 }, base, 1],
-    ['new raw string in a clean area fails', { 'lib/clean': 1 }, base, 1],
-    ['new raw string in an unknown area fails', { 'lib/new': 1 }, base, 1],
-    ['baseline > 0 without a deferred entry fails', {}, { areas: { 'lib/x': 2 } }, 1],
-    ['non-deferred area with a raised baseline still fails', { 'lib/x': 2 }, { areas: { 'lib/x': 2 } }, 2],
-    ['deferred reason without AB# fails', { 'lib/ai': 3 }, { areas: { 'lib/ai': 3 }, deferred: { 'lib/ai': 'later' } }, 1],
-    ['stale deferred entry fails', {}, { areas: { 'lib/ai': 0 }, deferred: { 'lib/ai': 'AB#10963 later' } }, 1],
+    ['deferred area at its baseline passes', { 'lib/ai': 3 }, base, []],
+    ['deferred area below its baseline passes', { 'lib/ai': 1 }, base, []],
+    ['deferred area may not grow', { 'lib/ai': 4 }, base, ['over-baseline']],
+    ['new raw string in a clean area fails', { 'lib/ai': 3, 'lib/clean': 1 }, base, ['over-baseline']],
+    ['new raw string in an unknown area fails', { 'lib/ai': 3, 'lib/new': 1 }, base, ['over-baseline']],
+    ['baseline > 0 without a deferred entry fails', {}, { areas: { 'lib/x': 2 } }, ['not-deferred']],
+    ['non-deferred area with a raised baseline still fails', { 'lib/x': 2 }, { areas: { 'lib/x': 2 } }, ['not-deferred', 'over-baseline']],
+    ['deferred reason without AB# fails', { 'lib/ai': 3 }, { areas: { 'lib/ai': 3 }, deferred: { 'lib/ai': 'later' } }, ['deferred-reason']],
+    ['stale deferred entry (baseline 0) fails', {}, { areas: { 'lib/ai': 0 }, deferred: { 'lib/ai': 'AB#10963 later' } }, ['stale-deferred']],
+    ['stale deferred entry (no strings left, baseline > 0) fails', {}, { areas: { 'lib/ai': 3 }, deferred: { 'lib/ai': 'AB#10963 later' } }, ['stale-deferred']],
+    ['stale deferred entry (area counted at 0) fails', { 'lib/ai': 0 }, base, ['stale-deferred']],
   ];
   for (const [name, current, baselineJson, expected] of cases) {
-    const got = ratchetFindings(current, baselineJson).errors.length;
-    if (got !== expected) failures.push(`self-test "${name}": expected ${expected} error(s), got ${got}`);
+    const got = ratchetFindings(current, baselineJson).errors.map((e) => e.rule);
+    if (JSON.stringify(got) !== JSON.stringify(expected)) failures.push(`self-test "${name}": expected ${JSON.stringify(expected)}, got ${JSON.stringify(got)}`);
   }
   const lowered = loweredAreas({ a: 5, b: 1, c: 2 }, { a: 3, b: 4 });
   if (JSON.stringify(lowered) !== JSON.stringify({ a: 3, b: 1, c: 0 })) failures.push(`self-test "update only lowers": got ${JSON.stringify(lowered)}`);
@@ -338,7 +456,7 @@ if (updateBaseline) {
     if (verbose) [...perArea[area]].forEach((s) => console.error(`      ${s}`));
     return `${area} has ${count} hard-coded UI strings, baseline ${allowed} — externalise new texts (i18n/en.json + de.json, mmT)`;
   });
-  errors.push(...found.errors);
+  errors.push(...found.errors.map((e) => e.text));
   warnings.push(...found.warnings);
   const localeBaseline = JSON.parse(readFileSync(baselineFile, 'utf8')).locale?.areas ?? {};
   for (const [area, count] of Object.entries(localeCounts)) {

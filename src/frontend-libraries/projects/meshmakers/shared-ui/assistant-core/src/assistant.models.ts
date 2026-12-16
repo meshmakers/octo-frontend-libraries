@@ -407,12 +407,16 @@ export interface AssistantSlashCommand {
   expand?: (command: string, args: string) => string | Promise<string>;
 }
 
-/** The default slash commands (English descriptions). */
+/**
+ * The default slash commands (English descriptions; keep them unchanged, other hosts match on them). The composer
+ * shows the description of an unchanged default in the host language (`MM.SHARED_UI.ASSISTANT_SLASH_COMMANDS.*`,
+ * AB#10963); a host list with descriptions of its own is shown as it is.
+ */
 export const DEFAULT_ASSISTANT_SLASH_COMMANDS: readonly AssistantSlashCommand[] = [
-  { command: '/explain', description: 'Explain the object in context' },
-  { command: '/query', description: 'Turn a question into a query' },
-  { command: '/summarise', description: 'Summarise events or a selection' },
-  { command: '/draft-pipeline', description: 'Draft a pipeline as a diff' }
+  { command: '/explain', description: 'Explain the object in context' }, // i18n-raw-ok: English default, the composer shows MM.SHARED_UI.ASSISTANT_SLASH_COMMANDS
+  { command: '/query', description: 'Turn a question into a query' }, // i18n-raw-ok: English default, the composer shows MM.SHARED_UI.ASSISTANT_SLASH_COMMANDS
+  { command: '/summarise', description: 'Summarise events or a selection' }, // i18n-raw-ok: English default, the composer shows MM.SHARED_UI.ASSISTANT_SLASH_COMMANDS
+  { command: '/draft-pipeline', description: 'Draft a pipeline as a diff' } // i18n-raw-ok: English default, the composer shows MM.SHARED_UI.ASSISTANT_SLASH_COMMANDS
 ];
 
 /** The composer's slash commands; provide your own list (or translated descriptions) to change them. */

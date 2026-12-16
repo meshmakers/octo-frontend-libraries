@@ -54,15 +54,15 @@ export interface FakeAgentConversationOptions {
 /** Default continuation turn: says what it does next and proposes the next step. */
 export function defaultFakeContinuationScript(step: number): AgentStreamEventDto[] {
   return [
-    { type: 'message-delta', messageId: 'm1', text: `Done. Next step ${step}: ` },
+    { type: 'message-delta', messageId: 'm1', text: `Done. Next step ${step}: ` }, // i18n-raw-ok: simulated agent output of the development fake (D12)
     { type: 'tool-call', call: { callId: 'c1', toolName: 'validate_pipeline', status: 'Pending', startedAt: new Date().toISOString() } },
     { type: 'tool-call', call: { callId: 'c1', toolName: 'validate_pipeline', status: 'Succeeded', startedAt: new Date().toISOString(), durationMs: 80, result: 'valid' } },
-    { type: 'message-delta', messageId: 'm1', text: 'I propose to deploy the pipeline.' },
+    { type: 'message-delta', messageId: 'm1', text: 'I propose to deploy the pipeline.' }, // i18n-raw-ok: simulated agent output of the development fake (D12)
     {
       type: 'proposal',
       proposal: {
         id: `fake-proposal-${Math.random().toString(36).slice(2, 10)}`,
-        title: `Deploy the pipeline (step ${step})`,
+        title: `Deploy the pipeline (step ${step})`, // i18n-raw-ok: simulated agent output of the development fake (D12)
         description: 'Deploys the pipeline the model needs. Nothing changes before you run it.',
         toolName: 'deploy_pipeline', parameters: [{ name: 'step', value: step }], writes: true, risk: 'Low', status: 'Proposed'
       }
@@ -73,7 +73,7 @@ export function defaultFakeContinuationScript(step: number): AgentStreamEventDto
 
 export const FAKE_BUILDER_AGENT: ChatAgentDto = {
   agentRtId: 'fake-builder-agent', wellKnownName: BUILDER_AGENT_WELL_KNOWN_NAME, name: 'System Builder',
-  description: 'Builds data models, pipelines and dashboards from a description', version: '1.0.0',
+  description: 'Builds data models, pipelines and dashboards from a description', version: '1.0.0', // i18n-raw-ok: simulated agent output of the development fake (D12)
   enabled: true, writeMode: 'Propose'
 };
 
@@ -81,7 +81,7 @@ export const FAKE_BUILDER_AGENT: ChatAgentDto = {
 export function defaultFakeAgentScript(prompt: string): AgentStreamEventDto[] {
   const proposal: AgentProposalDto = {
     id: `fake-proposal-${Math.random().toString(36).slice(2, 10)}`,
-    title: 'Create the data model for your need',
+    title: 'Create the data model for your need', // i18n-raw-ok: simulated agent output of the development fake (D12)
     description: 'Adds a construction kit type for what you described. Nothing changes before you run it.',
     toolName: 'create_ck_type',
     parameters: [{ name: 'need', value: prompt.slice(0, 80) }],
@@ -90,10 +90,10 @@ export function defaultFakeAgentScript(prompt: string): AgentStreamEventDto[] {
     status: 'Proposed'
   };
   return [
-    { type: 'message-delta', messageId: 'm1', text: 'Let me look at your tenant first. ' },
+    { type: 'message-delta', messageId: 'm1', text: 'Let me look at your tenant first. ' }, // i18n-raw-ok: simulated agent output of the development fake (D12)
     { type: 'tool-call', call: { callId: 'c1', toolName: 'list_ck_models', status: 'Pending', startedAt: new Date().toISOString() } },
     { type: 'tool-call', call: { callId: 'c1', toolName: 'list_ck_models', status: 'Succeeded', startedAt: new Date().toISOString(), durationMs: 120, result: 'System models only' } },
-    { type: 'message-delta', messageId: 'm1', text: 'Here is a first proposal.' },
+    { type: 'message-delta', messageId: 'm1', text: 'Here is a first proposal.' }, // i18n-raw-ok: simulated agent output of the development fake (D12)
     { type: 'proposal', proposal },
     { type: 'message-end', messageId: 'm1' }
   ];
@@ -137,7 +137,7 @@ export function parseFakeAgentScenario(value: string | null | undefined): FakeAg
 /** Default turn, but its proposal is `High` risk (the host's typed confirmation asks first). */
 export function highRiskFakeAgentScript(prompt: string): AgentStreamEventDto[] {
   return defaultFakeAgentScript(prompt).map(event => event.type === 'proposal'
-    ? { ...event, proposal: { ...event.proposal, title: 'Delete the existing data model', risk: 'High' } }
+    ? { ...event, proposal: { ...event.proposal, title: 'Delete the existing data model', risk: 'High' } } // i18n-raw-ok: simulated agent output of the development fake (D12)
     : event);
 }
 

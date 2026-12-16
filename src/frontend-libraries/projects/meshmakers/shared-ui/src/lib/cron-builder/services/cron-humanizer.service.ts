@@ -6,6 +6,15 @@ import 'cronstrue/locales/de.js';
 import 'cronstrue/locales/en.js';
 
 /**
+ * German has no serial comma: cronstrue joins lists of three or more with the English ", and" pattern for every
+ * locale ("Montag, Mittwoch, Freitag, und Samstag"), and its German texts for added ranges or days start with
+ * ", und" as well. German puts no comma before "und", so every ", und " becomes " und " (AB#6082).
+ */
+function germanListCommas(text: string): string {
+  return text.replace(/, und /g, ' und ');
+}
+
+/**
  * Service for converting cron expressions to human-readable text.
  * Supports multiple locales (EN, DE). Its own texts ("No schedule configured", "Invalid cron
  * expression") come from the host translation (`MM_TRANSLATE`, keys `MM.SHARED_UI.CRON_BUILDER.*`),
@@ -39,11 +48,13 @@ export class CronHumanizerService {
     }
 
     try {
-      return cronstrue.toString(expression, {
-        locale: this.normalizeLocale(locale),
+      const normalized = this.normalizeLocale(locale);
+      const text = cronstrue.toString(expression, {
+        locale: normalized,
         use24HourTimeFormat: true,
         verbose: false
       });
+      return normalized === 'de' ? germanListCommas(text) : text;
     } catch {
       // Return a friendly error message
       return this.message('invalidExpression', messages);
