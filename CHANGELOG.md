@@ -17,7 +17,9 @@ starts a new empty "Unreleased" section.
     and none were sent, so the asset repository read every query unbounded (refused by the runtime query guard in
     Enforce). Typed text searches on the server (`name` LIKE for queries, `searchFilter` for diagrams), so a query
     beyond the first page is found. A failed query load shows "Could not load the queries." instead of an endless
-    spinner.
+    spinner, a failed diagram load "Could not load the diagrams." instead of "No diagrams found".
+    A configured query or diagram beyond the first page is read by its rtId, so its settings stay when the
+    widget is edited; a failed lookup keeps them too.
   - Deleting the last entity selector in the MeshBoard settings is saved: the dialog returns an empty list and
     `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
   - The MeshBoard settings window keeps its minimum size within the viewport, so Save

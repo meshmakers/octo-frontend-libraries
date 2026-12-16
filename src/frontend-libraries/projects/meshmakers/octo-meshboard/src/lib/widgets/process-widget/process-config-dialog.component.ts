@@ -18,8 +18,13 @@ import {
   GetSystemPersistentQueriesDtoGQL
 } from '../../graphQL/getSystemPersistentQueries';
 import type { ProcessDiagramConfig, TransformProperty } from '@meshmakers/octo-process-diagrams';
-import { ProcessDataService, ProcessDiagramSummary } from './services/process-data.service';
-import { persistentQueryPickerVariables } from '../../utils/persistent-query-picker';
+import { ProcessDataError, ProcessDataService, ProcessDiagramSummary } from './services/process-data.service';
+import {
+  PersistentQueryPickerItem,
+  findPersistentQuery,
+  loadPersistentQueryItems,
+  persistentQueryPickerVariables
+} from '../../utils/persistent-query-picker';
 import {
   DEFAULT_PROCESS_BINDING_NAME,
   DiagramPropertyMapping,
@@ -64,6 +69,7 @@ import {
 } from './process-diagram-validation';
 import { ProcessBindingCardsComponent, ProcessBindingRename } from './process-binding-cards.component';
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
+import { SelectedItemOptions } from '../../utils/selected-item-options';
 import { WidgetFilterConfig, EntitySelectorConfig } from '../../models/meshboard.models';
 import { QueryFamily } from '../../utils/query-family';
 import { firstValueFrom } from 'rxjs';
@@ -81,6 +87,7 @@ export const DEFAULT_PROCESS_CONFIG_MESSAGES = {
   processDiagram: 'Process Diagram',
   diagramPlaceholder: 'Select a diagram...',
   noDiagrams: 'No diagrams found. Create diagrams using the Process Designer.',
+  loadDiagramsFailed: 'Could not load the diagrams. Type to search again or reopen the dialog.',
   previewName: 'Name:',
   previewCanvasSize: 'Canvas Size:',
   previewVersion: 'Version:',
@@ -216,13 +223,14 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                 <div class="form-field">
                   <label>{{ texts().processDiagram }} <span class="required">*</span></label>
                   <kendo-combobox
-                    [data]="storedDiagrams"
+                    [data]="diagramOptions.of(storedDiagrams, selectedDiagram)"
                     [textField]="'name'"
                     [valueField]="'rtId'"
                     [valuePrimitive]="false"
                     [(ngModel)]="selectedDiagram"
                     [filterable]="true"
                     (filterChange)="onDiagramFilterChange($event)"
+                    (closed)="diagramOptions.closed()"
                     (valueChange)="onDiagramSelected($event)"
                     [loading]="isLoadingDiagrams"
                     [placeholder]="texts().diagramPlaceholder">
@@ -233,7 +241,9 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                       </div>
                     </ng-template>
                   </kendo-combobox>
-                  @if (storedDiagrams.length === 0 && !isLoadingDiagrams) {
+                  @if (diagramLoadFailed) {
+                    <p class="field-hint warning" role="alert">{{ texts().loadDiagramsFailed }}</p>
+                  } @else if (storedDiagrams.length === 0 && !isLoadingDiagrams) {
                     <p class="field-hint warning">{{ texts().noDiagrams }}</p>
                   }
                   @if (diagramIssueHint) {
@@ -242,7 +252,7 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                 </div>
 
                 <!-- Preview Section -->
-                @if (selectedDiagram) {
+                @if (selectedDiagram && selectedDiagram !== unresolvedDiagram) {
                   <div class="preview-section">
                     <div class="preview-info">
                       <div class="preview-item">
@@ -859,8 +869,13 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   // State - Diagram
   isLoadingDiagrams = false;
+  /** The last load of the diagram list or of the configured diagram failed (an error text instead of "No diagrams found"). */
+  diagramLoadFailed = false;
   storedDiagrams: ProcessDiagramSummary[] = [];
+  protected readonly diagramOptions = new SelectedItemOptions<ProcessDiagramSummary>();
   selectedDiagram: ProcessDiagramSummary | null = null;
+  /** Stand-in for the configured diagram while only its rtId is known; it has nothing to preview. */
+  protected unresolvedDiagram: ProcessDiagramSummary | null = null;
   /** Full config of the selected diagram (properties, connections). */
   diagramConfig: ProcessDiagramConfig | null = null;
   /** Invalid diagram elements that are skipped when rendering (AB#8151). */
@@ -873,7 +888,7 @@ export class ProcessConfigDialogComponent implements OnInit {
 
   // State - Bindings (AB#8025)
   drafts: ProcessBindingDraft[] = [];
-  persistentQueries: { rtId: string; name: string; description?: string | null; ckTypeId?: string | null; queryCkTypeId?: string | null }[] = [];
+  persistentQueries: PersistentQueryPickerItem[] = [];
   isLoadingQueries = false;
   /** The last persistent-query load failed (the binding cards show an error text). */
   queryLoadFailed = false;
@@ -952,19 +967,55 @@ export class ProcessConfigDialogComponent implements OnInit {
 
     await Promise.all([this.loadStoredDiagrams(), this.loadPersistentQueries()]);
 
-    // Fill the queried CK type of query cards (filters, labels) from the list.
-    for (const draft of this.drafts) {
-      if (draft.mode === 'persistentQuery' && draft.queryRtId) {
-        draft.queryCkTypeId ??= this.persistentQueries.find(q => q.rtId === draft.queryRtId)?.queryCkTypeId ?? undefined;
-      }
-    }
     this.loadMissingAttributes();
+    await Promise.all([this.resolveQueriedCkTypes(), this.selectConfiguredDiagram()]);
+  }
 
-    if (this.initialProcessDiagramRtId) {
-      this.selectedDiagram = this.storedDiagrams.find(d => d.rtId === this.initialProcessDiagramRtId) ?? null;
-      if (this.selectedDiagram) {
-        await this.loadDiagramConfig(this.selectedDiagram.rtId);
+  /**
+   * Fills the queried CK type of the query cards (their filter editor needs it). The first page does not
+   * hold every query of the tenant; a configured query beyond it is read by its rtId.
+   */
+  private async resolveQueriedCkTypes(): Promise<void> {
+    const loaded = this.persistentQueries;
+    const rtIds = new Set(this.drafts
+      .filter(d => d.mode === 'persistentQuery' && !d.queryCkTypeId)
+      .map(d => d.queryRtId)
+      .filter((rtId): rtId is string => !!rtId));
+    await Promise.all([...rtIds].map(async rtId => {
+      const queryCkTypeId = (await findPersistentQuery(this.getSystemPersistentQueriesGQL, rtId, loaded))?.queryCkTypeId;
+      for (const draft of this.drafts) {
+        if (queryCkTypeId && draft.queryRtId === rtId) {
+          draft.queryCkTypeId ??= queryCkTypeId;
+        }
       }
+    }));
+  }
+
+  /**
+   * Selects the stored diagram. The first page does not hold every diagram of the tenant; one beyond it is
+   * described by its own configuration, which is read by rtId anyway.
+   */
+  private async selectConfiguredDiagram(): Promise<void> {
+    const rtId = this.initialProcessDiagramRtId;
+    if (!rtId) {
+      return;
+    }
+    const listed = this.storedDiagrams.find(d => d.rtId === rtId);
+    // Only the rtId is known until the configuration answers; it stays when that read fails, so Save keeps it.
+    const selected = listed ?? { rtId, name: rtId, version: '', canvasWidth: 0, canvasHeight: 0 };
+    this.unresolvedDiagram = listed ? null : selected;
+    this.selectedDiagram = selected;
+    const error = await this.loadDiagramConfig(rtId);
+    if (listed || this.selectedDiagram !== selected) {
+      return; // listed, or the author picked another diagram meanwhile
+    }
+    if (this.diagramConfig) {
+      const { name, description, version, canvas } = this.diagramConfig;
+      this.selectedDiagram = { rtId, name, description, version, canvasWidth: canvas.width, canvasHeight: canvas.height };
+    } else if (error instanceof ProcessDataError && error.code === 'diagramNotFound') {
+      this.selectedDiagram = null;
+    } else {
+      this.diagramLoadFailed = true;
     }
   }
 
@@ -991,6 +1042,7 @@ export class ProcessConfigDialogComponent implements OnInit {
   // ===========================================================================
 
   async onDiagramFilterChange(filter: string): Promise<void> {
+    this.diagramOptions.filterChanged(filter);
     await this.loadStoredDiagrams(filter);
   }
 
@@ -998,6 +1050,11 @@ export class ProcessConfigDialogComponent implements OnInit {
     this.isLoadingDiagrams = true;
     try {
       this.storedDiagrams = await this.processDataService.loadDiagramList(searchText);
+      this.diagramLoadFailed = false;
+    } catch (error) {
+      console.error('Error loading process diagrams:', error);
+      this.storedDiagrams = [];
+      this.diagramLoadFailed = true;
     } finally {
       this.isLoadingDiagrams = false;
     }
@@ -1019,7 +1076,8 @@ export class ProcessConfigDialogComponent implements OnInit {
     await this.loadDiagramConfig(diagram.rtId);
   }
 
-  private async loadDiagramConfig(diagramRtId: string): Promise<void> {
+  /** Loads the full configuration of a diagram; returns the error when that fails. */
+  private async loadDiagramConfig(diagramRtId: string): Promise<unknown> {
     this.isLoadingDiagramConfig = true;
     try {
       const loaded = await this.processDataService.loadDiagram(diagramRtId);
@@ -1034,8 +1092,10 @@ export class ProcessConfigDialogComponent implements OnInit {
       this.diagramConfig = fullDiagram ?? null;
       this.diagramExposedProperties = fullDiagram?.transformProperties ?? [];
       this.connections = findDiagramConnections(fullDiagram);
+      return undefined;
     } catch (error) {
       console.error('Error loading diagram config:', error);
+      return error;
     } finally {
       this.isLoadingDiagramConfig = false;
     }
@@ -1066,23 +1126,12 @@ export class ProcessConfigDialogComponent implements OnInit {
     const seq = ++this.queryLoadSeq;
     this.isLoadingQueries = true;
     try {
-      const result = await firstValueFrom(
-        this.getSystemPersistentQueriesGQL.fetch({ variables: persistentQueryPickerVariables(searchText) })
-      );
+      const queries = await loadPersistentQueryItems(this.getSystemPersistentQueriesGQL, persistentQueryPickerVariables(searchText));
       if (seq !== this.queryLoadSeq) {
         return; // a newer search started meanwhile; its result wins
       }
       this.queryLoadFailed = false;
-
-      this.persistentQueries = (result.data?.runtime?.systemPersistentQuery?.items ?? [])
-        .filter((item): item is NonNullable<typeof item> => item !== null)
-        .map(item => ({
-          rtId: item.rtId,
-          name: item.name,
-          description: item.description,
-          ckTypeId: item.ckTypeId,
-          queryCkTypeId: item.queryCkTypeId
-        }));
+      this.persistentQueries = queries;
     } catch (error) {
       if (seq === this.queryLoadSeq) {
         console.error('Could not load persistent queries:', error);

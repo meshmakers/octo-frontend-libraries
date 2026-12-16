@@ -29,6 +29,7 @@ import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import { EntitySelectorConfig, WidgetFilterConfig } from '../../models/meshboard.models';
 import { SdTimeFilterToggleComponent } from '../../components/sd-time-filter-toggle/sd-time-filter-toggle.component';
 import { queryFamily } from '../../utils/query-family';
+import { SelectedItemOptions } from '../../utils/selected-item-options';
 import { DiagramPropertyMapping } from './process-widget-config.model';
 import {
   DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES,
@@ -115,6 +116,7 @@ interface CardUi {
   entityDataSource?: RuntimeEntitySelectDataSource;
   entityDialogDataSource?: RuntimeEntityDialogDataSource;
   query: ProcessBindingQueryItem | null;
+  queryOptions: SelectedItemOptions<ProcessBindingQueryItem>;
   filterItems: FieldFilterItem[];
 }
 
@@ -277,10 +279,11 @@ export interface ProcessBindingRename {
                     <div class="form-field">
                       <label [for]="'binding-query-' + draft.uid">{{ texts().persistentQuery }} <span class="required">*</span></label>
                       <kendo-combobox [id]="'binding-query-' + draft.uid" [attr.data-binding-query]="i"
-                                      [data]="persistentQueries" textField="name" valueField="rtId"
+                                      [data]="ui(draft).queryOptions.of(persistentQueries, ui(draft).query)" textField="name" valueField="rtId"
                                       [valuePrimitive]="false" [filterable]="true" [loading]="isLoadingQueries"
                                       [ngModel]="ui(draft).query"
-                                      (filterChange)="queryFilterChange.emit($event)"
+                                      (filterChange)="onQueryFilter(draft, $event)"
+                                      (closed)="ui(draft).queryOptions.closed()"
                                       (valueChange)="onQuerySelected(draft, $event)"
                                       [placeholder]="texts().persistentQueryPlaceholder">
                         <ng-template kendoComboBoxNoDataTemplate>
@@ -569,6 +572,7 @@ export class ProcessBindingCardsComponent {
           displayName: draft.rtDisplayName ?? draft.rtId
         } : null,
         query: draft.queryRtId ? this.queryItem(draft) : null,
+        queryOptions: new SelectedItemOptions<ProcessBindingQueryItem>(),
         filterItems: this.toFilterItems(draft.filters)
       };
       if (draft.ckTypeId) {
@@ -798,6 +802,11 @@ export class ProcessBindingCardsComponent {
     draft.rtId = undefined;
     draft.rtDisplayName = undefined;
     this.changed();
+  }
+
+  onQueryFilter(draft: ProcessBindingDraft, text: string): void {
+    this.ui(draft).queryOptions.filterChanged(text);
+    this.queryFilterChange.emit(text);
   }
 
   onQuerySelected(draft: ProcessBindingDraft, query: ProcessBindingQueryItem | null | undefined): void {

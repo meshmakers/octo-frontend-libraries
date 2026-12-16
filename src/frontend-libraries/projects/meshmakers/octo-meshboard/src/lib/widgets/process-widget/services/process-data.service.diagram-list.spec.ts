@@ -49,11 +49,10 @@ describe('ProcessDataService - diagram list', () => {
     expect(fetch).toHaveBeenCalledWith({ variables: { first: 100, searchFilter: { searchTerm: 'Energy' } } });
   });
 
-  it('returns an empty list when the load fails, so the picker shows its empty state', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('rejects when the load fails, so the picker can tell an error from an empty list', async () => {
     fetch.mockReturnValue(throwError(() => new Error('ASSET1007')));
 
-    await expect(service.loadDiagramList()).resolves.toEqual([]);
+    await expect(service.loadDiagramList()).rejects.toThrow('ASSET1007');
   });
 
   it('builds the variables without a filter for blank text', () => {

@@ -38,7 +38,6 @@ export function meshBoardSettingsWindowSize(windowState: WindowStateService): Se
  * `WindowStateService` saves the size on every close, also one that was merely clamped to a small viewport;
  * the window would then stay small on a large screen. A dimension that still has its opening value therefore
  * goes back to the size stored before (or to the default).
- * Workaround for this one window; remove it once AB#11173 fixes `WindowStateService` for every dialog.
  */
 export function applySettingsWindowBehavior(
   windowState: WindowStateService, windowRef: WindowRef, opened: WindowDimensions

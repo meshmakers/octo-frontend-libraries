@@ -7,7 +7,8 @@ import {
   GetSystemPersistentQueriesDtoGQL,
   GetSystemPersistentQueriesQueryVariablesDto
 } from '../../graphQL/getSystemPersistentQueries';
-import { persistentQueryName, persistentQueryServerResult } from '../../testing/persistent-query-server.fixtures';
+import type { PersistentQueryCellSource } from '../../models/meshboard.models';
+import { persistentQueryName, persistentQueryRtId, persistentQueryServerResult } from '../../testing/persistent-query-server.fixtures';
 
 describe('PersistentQueryCellEditorComponent - query picker', () => {
   let fixture: ComponentFixture<PersistentQueryCellEditorComponent>;
@@ -121,5 +122,95 @@ describe('PersistentQueryCellEditorComponent - query picker', () => {
     expect(cmp.loadFailed).toBe(false);
     expect(cmp.queries).toHaveLength(9);
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeNull();
+  });
+
+  describe('configured query beyond the first page', () => {
+    const stored: PersistentQueryCellSource = {
+      queryRtId: persistentQueryRtId(142),
+      queryName: 'Stored name',
+      queryFamily: 'streamData',
+      queryMode: 'simpleCount',
+      ignoreTimeFilter: true,
+      entitySelectorId: 'site'
+    };
+
+    function variablesOf(call: unknown[]): GetSystemPersistentQueriesQueryVariablesDto | undefined {
+      return (call[0] as { variables?: GetSystemPersistentQueriesQueryVariablesDto }).variables;
+    }
+
+    /** Opens the editor for `source`, changes the query mode and returns what it emits. */
+    async function changeMode(source: PersistentQueryCellSource): Promise<PersistentQueryCellSource> {
+      const emitted: PersistentQueryCellSource[] = [];
+      cmp.sourceChange.subscribe(s => emitted.push(s));
+      cmp.initialSource = source;
+      cmp.selectors = [{ id: 'site', label: 'Site' } as (typeof cmp.selectors)[number]];
+      await render();
+      await fixture.whenStable(); // ngModel writes the combobox value asynchronously
+      fixture.detectChanges();
+      cmp.queryMode = 'aggregation';
+      cmp.emit();
+      expect(emitted).toHaveLength(1);
+      return emitted[0];
+    }
+
+    function shownQuery(): string | undefined {
+      return (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('kendo-combobox input')?.value;
+    }
+
+    function serveStreamDataTenant(lookup?: () => Observable<never>): void {
+      fetch.mockImplementation((options: { variables?: GetSystemPersistentQueriesQueryVariablesDto }) =>
+        lookup && options.variables?.first === 1
+          ? lookup()
+          : defer(() => of(persistentQueryServerResult(150, options.variables, 'System/SimpleSdQuery'))));
+    }
+
+    it('is loaded by its rtId with a bounded read and keeps family, time filter and selector', async () => {
+      serveStreamDataTenant();
+
+      // No stored family (older config): it comes from the loaded query.
+      const source = await changeMode({ ...stored, queryFamily: undefined });
+
+      expect(cmp.queries).toHaveLength(100);
+      expect(cmp.selectedQuery?.name).toBe(persistentQueryName(142));
+      expect(shownQuery()).toBe(persistentQueryName(142));
+      expect(cmp.family).toBe('streamData');
+      expect(source).toEqual(expect.objectContaining({
+        queryRtId: stored.queryRtId, queryFamily: 'streamData', queryMode: 'aggregation',
+        ignoreTimeFilter: true, entitySelectorId: 'site'
+      }));
+      expect(fetch.mock.calls.map(variablesOf)).toEqual([
+        { first: 100, fieldFilters: undefined },
+        { first: 1, fieldFilters: [{ attributePath: 'rtId', operator: FieldFilterOperatorsDto.EqualsDto, comparisonValue: stored.queryRtId }] }
+      ]);
+    });
+
+    it('keeps the stored settings when the lookup fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      serveStreamDataTenant(() => throwError(() => new Error('down')));
+
+      const source = await changeMode(stored);
+
+      expect(shownQuery()).toBe('Stored name');
+      expect(cmp.family).toBe('streamData');
+      expect(source).toEqual(expect.objectContaining({ ...stored, queryMode: 'aggregation' }));
+    });
+
+    it('keeps time filter and selector of an older config without a family when the lookup fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      serveStreamDataTenant(() => throwError(() => new Error('down')));
+
+      const source = await changeMode({ ...stored, queryFamily: undefined });
+
+      expect(source).toEqual(expect.objectContaining({ queryRtId: stored.queryRtId, ignoreTimeFilter: true, entitySelectorId: 'site' }));
+    });
+
+    it('is not looked up again when the first page holds it', async () => {
+      serveStreamDataTenant();
+
+      await changeMode({ ...stored, queryRtId: persistentQueryRtId(7) });
+
+      expect(cmp.selectedQuery?.name).toBe(persistentQueryName(7));
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
   });
 });

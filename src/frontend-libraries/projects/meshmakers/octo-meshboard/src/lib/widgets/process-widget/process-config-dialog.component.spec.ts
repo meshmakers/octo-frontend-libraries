@@ -7,7 +7,7 @@ import { TabStripComponent } from '@progress/kendo-angular-layout';
 import { FieldFilterOperatorsDto, GetCkTypeAvailableQueryColumnsDtoGQL } from '@meshmakers/octo-services';
 import type { ProcessDiagramConfig } from '@meshmakers/octo-process-diagrams';
 import { ProcessConfigDialogComponent, ProcessConfigResult } from './process-config-dialog.component';
-import { ProcessDataService } from './services/process-data.service';
+import { ProcessDataError, ProcessDataService } from './services/process-data.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { GetSystemPersistentQueriesDtoGQL } from '../../graphQL/getSystemPersistentQueries';
 import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
@@ -15,7 +15,7 @@ import { WidgetRegistryService, PersistedWidgetData } from '../../services/widge
 import { registerProcessWidget } from '../../registrations/process-widget-registration';
 import { ProcessWidgetConfig } from './process-widget-config.model';
 import type { GetSystemPersistentQueriesQueryVariablesDto } from '../../graphQL/getSystemPersistentQueries';
-import { persistentQueryName, persistentQueryServerResult } from '../../testing/persistent-query-server.fixtures';
+import { persistentQueryName, persistentQueryRtId, persistentQueryServerResult } from '../../testing/persistent-query-server.fixtures';
 
 /**
  * Process widget dialog with binding cards (AB#8025): legacy widgets open with
@@ -31,6 +31,8 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
   let selectors: { id: string; label: string }[];
   /** What the mocked ProcessDataService.loadDiagram returns; reset to `diagram` before each test. */
   let storedDiagram: ProcessDiagramConfig;
+  let loadDiagramList: ReturnType<typeof vi.fn>;
+  let loadDiagram: ReturnType<typeof vi.fn>;
 
   const diagram = {
     id: 'd', name: 'Energiefluss', version: '1', canvas: { width: 400, height: 200 }, elements: [], connections: [],
@@ -129,6 +131,8 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
   beforeEach(() => {
     close = vi.fn();
     storedDiagram = diagram;
+    loadDiagramList = vi.fn().mockResolvedValue([{ rtId: '65a1b2c3d4e5f60123456789', name: 'Energiefluss', canvasWidth: 400, canvasHeight: 200, version: '1' }]);
+    loadDiagram = vi.fn(async () => storedDiagram);
     selectors = [{ id: 'site', label: 'Site' }, { id: 'netz', label: 'Netz' }, { id: 'batterie', label: 'Batterie' }];
     TestBed.configureTestingModule({
       imports: [ProcessConfigDialogComponent],
@@ -146,10 +150,7 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
       set: {
         providers: [{
           provide: ProcessDataService,
-          useValue: {
-            loadDiagramList: vi.fn().mockResolvedValue([{ rtId: '65a1b2c3d4e5f60123456789', name: 'Energiefluss', canvasWidth: 400, canvasHeight: 200, version: '1' }]),
-            loadDiagram: vi.fn(async () => storedDiagram)
-          }
+          useValue: { loadDiagramList, loadDiagram }
         }]
       }
     });
@@ -183,6 +184,71 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
     });
   });
 
+  describe('configured diagram beyond the first page', () => {
+    const beyond = { ...legacyStored, processDiagramRtId: 'd-142' };
+
+    function button(label: string): HTMLButtonElement {
+      return Array.from(el().querySelectorAll<HTMLButtonElement>('.mm-dialog-actions button')).find(b => b.textContent?.trim() === label)!;
+    }
+
+    beforeEach(() => {
+      loadDiagramList.mockResolvedValue(Array.from({ length: 100 }, (_, i) =>
+        ({ rtId: `d-${i + 1}`, name: `Diagram ${i + 1}`, canvasWidth: 10, canvasHeight: 10, version: '1' })));
+      storedDiagram = { ...diagram, id: 'd-142', name: 'Diagram 142', version: '7' };
+    });
+
+    it('is shown and the widget can be saved without picking it again', async () => {
+      const widget = await open(beyond);
+
+      expect(loadDiagram).toHaveBeenCalledWith('d-142');
+      expect(cmp.storedDiagrams).toHaveLength(100);
+      expect(cmp.selectedDiagram).toEqual(expect.objectContaining({
+        rtId: 'd-142', name: 'Diagram 142', version: '7', canvasWidth: 400, canvasHeight: 200
+      }));
+      await fixture.whenStable(); // ngModel writes the combobox value asynchronously
+      fixture.detectChanges();
+      expect(el().querySelector('kendo-combobox input')).toHaveProperty('value', 'Diagram 142');
+      expect(cmp.diagramExposedProperties.map(p => p.id)).toEqual(['level', 'grid', 'flowDirection']);
+      expect(cmp.isValid).toBe(true);
+      expect(button('Save').disabled).toBe(false);
+      expect(saveJson(widget!)).toBe(JSON.stringify(beyond));
+    });
+
+    it('stays configured when its lookup fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      loadDiagram.mockRejectedValue(new Error('down'));
+
+      const widget = await open(beyond);
+
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('Could not load the diagrams.');
+      expect(el().querySelector('.preview-section')).toBeNull();
+      expect(cmp.isValid).toBe(true);
+      expect(saveJson(widget!)).toBe(JSON.stringify(beyond));
+    });
+
+    it('must be picked again when it does not exist any more', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      loadDiagram.mockRejectedValue(new ProcessDataError('diagramNotFound', { rtId: 'd-142' }));
+
+      await open(beyond);
+
+      expect(cmp.selectedDiagram).toBeNull();
+      expect(cmp.isValid).toBe(false);
+    });
+
+    it('a failed diagram list load shows an error, not "No diagrams found"', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      loadDiagramList.mockRejectedValue(new Error('down'));
+
+      await open(beyond);
+
+      expect(cmp.isLoadingDiagrams).toBe(false);
+      expect(el().textContent).not.toContain('No diagrams found');
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('Could not load the diagrams.');
+      expect(cmp.selectedDiagram?.name).toBe('Diagram 142');
+    });
+  });
+
   describe('persistent-query picker of the bindings', () => {
     function queryFetch(): ReturnType<typeof vi.fn> {
       return TestBed.inject(GetSystemPersistentQueriesDtoGQL).fetch as unknown as ReturnType<typeof vi.fn>;
@@ -210,6 +276,39 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
       });
       expect(cmp.persistentQueries.map(q => q.name)).toEqual([persistentQueryName(142)]);
       expect(cmp.isLoadingQueries).toBe(false);
+    });
+
+    it('loads the configured query beyond the first page, so its stored filters stay visible', async () => {
+      serveTenant();
+      const widget = await open({ ...legacyStored, bindingQueryRtId: persistentQueryRtId(142) });
+      await selectTab(1);
+
+      expect(cmp.persistentQueries).toHaveLength(100);
+      expect(cmp.drafts[0].queryCkTypeId).toBe('System/Entity');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(el().querySelector('[data-binding-query="0"] input')).toHaveProperty('value', legacyStored.bindingQueryName);
+      expect(el().querySelector('mm-field-filter-editor')).not.toBeNull();
+      expect(queryFetch()).toHaveBeenCalledWith({
+        variables: {
+          first: 1,
+          fieldFilters: [{ attributePath: 'rtId', operator: FieldFilterOperatorsDto.EqualsDto, comparisonValue: persistentQueryRtId(142) }]
+        }
+      });
+      expect(saveJson(widget!)).toBe(JSON.stringify({ ...legacyStored, bindingQueryRtId: persistentQueryRtId(142) }));
+    });
+
+    it('keeps the stored binding when the lookup of its query fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      queryFetch().mockImplementation((options: { variables?: GetSystemPersistentQueriesQueryVariablesDto }) =>
+        options.variables?.first === 1
+          ? throwError(() => new Error('down'))
+          : of(persistentQueryServerResult(150, options.variables)));
+      const stored = { ...legacyStored, bindingQueryRtId: persistentQueryRtId(142) };
+
+      const widget = await open(stored);
+
+      expect(saveJson(widget!)).toBe(JSON.stringify(stored));
     });
 
     it('shows an error in the binding card instead of an endless spinner when the load fails', async () => {

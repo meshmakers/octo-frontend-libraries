@@ -205,29 +205,24 @@ export class ProcessDataService {
    * Loads a list of available process diagrams from the backend
    *
    * @param searchText - Optional search text to filter diagrams
-   * @returns List of process diagram summaries
+   * @returns List of process diagram summaries; rejects when the read fails
    */
   async loadDiagramList(searchText?: string): Promise<ProcessDiagramSummary[]> {
-    try {
-      const result = await firstValueFrom(this.getProcessDiagramsGQL.fetch({
-        variables: processDiagramListVariables(searchText)
-      }));
+    const result = await firstValueFrom(this.getProcessDiagramsGQL.fetch({
+      variables: processDiagramListVariables(searchText)
+    }));
 
-      const items = result.data?.runtime?.systemUIProcessDiagram?.items || [];
-      return items
-        .filter((item): item is NonNullable<typeof item> => item !== null)
-        .map(item => ({
-          rtId: item.rtId,
-          name: item.name,
-          description: item.description,
-          version: item.version,
-          canvasWidth: item.canvasWidth,
-          canvasHeight: item.canvasHeight
-        }));
-    } catch (error) {
-      console.error('Error loading process diagrams:', error);
-      return [];
-    }
+    const items = result.data?.runtime?.systemUIProcessDiagram?.items || [];
+    return items
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .map(item => ({
+        rtId: item.rtId,
+        name: item.name,
+        description: item.description,
+        version: item.version,
+        canvasWidth: item.canvasWidth,
+        canvasHeight: item.canvasHeight
+      }));
   }
 
   /**

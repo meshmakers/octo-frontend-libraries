@@ -1087,6 +1087,7 @@
         "processDiagram": "Prozessdiagramm",
         "diagramPlaceholder": "Diagramm auswählen…",
         "noDiagrams": "Keine Diagramme gefunden. Legen Sie Diagramme im Process Designer an.",
+        "loadDiagramsFailed": "Die Diagramme konnten nicht geladen werden. Suchen Sie erneut oder öffnen Sie den Dialog neu.",
         "previewName": "Name:",
         "previewCanvasSize": "Zeichenfläche:",
         "previewVersion": "Version:",

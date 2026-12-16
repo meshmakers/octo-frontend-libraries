@@ -1087,6 +1087,7 @@
         "processDiagram": "Process Diagram",
         "diagramPlaceholder": "Select a diagram...",
         "noDiagrams": "No diagrams found. Create diagrams using the Process Designer.",
+        "loadDiagramsFailed": "Could not load the diagrams. Type to search again or reopen the dialog.",
         "previewName": "Name:",
         "previewCanvasSize": "Canvas Size:",
         "previewVersion": "Version:",
