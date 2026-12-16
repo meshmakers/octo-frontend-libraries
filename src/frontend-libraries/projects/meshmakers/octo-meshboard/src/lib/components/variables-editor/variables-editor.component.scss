@@ -77,8 +77,9 @@
         gap: 0.5rem;
         align-items: start;
 
+        // Fits the longest type name, the German "Datum und Uhrzeit" (about 116px text + 64px arrow and padding).
         .type-dropdown {
-          width: 110px;
+          width: 190px;
           flex-shrink: 0;
         }
 
@@ -95,8 +96,8 @@
     }
 
     // Narrow dialog: type, value and default need more than the fixed columns leave, so the name column
-    // shrinks and the default value takes a row of its own.
-    @container (max-width: 560px) {
+    // shrinks, the type takes a row of its own and value and default share the next one.
+    @container (max-width: 780px) {
       .list-header,
       .variable-row {
         grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 40px;
@@ -105,12 +106,16 @@
       .variable-row .static-config-row {
         flex-wrap: wrap;
 
+        .type-dropdown {
+          flex: 1 1 100%;
+        }
+
         .value-input {
-          flex: 1 1 100px;
+          flex: 1 1 180px;
         }
 
         .default-input {
-          flex: 1 1 100%;
+          flex: 1 1 100px;
         }
       }
     }
