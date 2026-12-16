@@ -10,6 +10,20 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **Dates and numbers follow the host's format locale (AB#11195).**
+  - New optional shared-ui token `MM_FORMAT_LOCALE` (`Signal<string | null | undefined>`) with the helpers
+    `injectMmFormatLocale()`, `injectMmHostFormatLocale()`, `resolveMmFormatLocale()`, `canonicalMmLocale()` and
+    `hasMmAngularLocaleData()` (`shared-ui/docs/i18n.md`, "Format locale"). A host value counts only when `Intl`
+    accepts it and Angular has locale data for it.
+  - Components that format dates and numbers read it and follow a language switch without a reload: shared-ui
+    `mm-list-view` (date, `iso8601`, `numeric` cells, Excel/CSV export), cron builder next runs, time-range picker
+    month names, operation progress, assistant panel; octo-ui property value display, record detail dialog (also
+    while open), entity form fields, record rows, reference field, entity list; octo-meshboard widgets, recent
+    items, time-shift caption and cockpit number locale; octo-process-diagrams property inspector, styles and
+    simulation panels; octo-ai-console session lists, chat stream, quota indicator and tool calls.
+  - A host without the token keeps the previous behaviour (`LOCALE_ID`; octo-meshboard its `MESHBOARD_LANGUAGE`
+    chain; octo-ai-console the `MM_LANGUAGE` language, else `en`).
+
 - **octo-ai-console: English and German texts (AB#10963).**
   - New package assets `i18n/en.json` and `i18n/de.json` (`MM.AI_CONSOLE.*`); hosts copy them like the other
     library translation files (README "Translations").

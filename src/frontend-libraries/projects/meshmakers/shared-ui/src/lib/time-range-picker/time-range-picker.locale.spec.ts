@@ -12,6 +12,8 @@ const GERMAN_MONTHS = [
   'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
 ];
+// Austrian German (CLDR de-AT) names January "Jänner".
+const AUSTRIAN_MONTHS = ['Jänner', ...GERMAN_MONTHS.slice(1)];
 const ENGLISH_MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
@@ -106,7 +108,7 @@ describe('TimeRangePickerComponent month names follow MM_FORMAT_LOCALE (AB#11195
     fixture.componentInstance.config = { availableTypes: ['month'] };
     fixture.detectChanges();
 
-    expect(monthLabels(fixture)).toEqual(GERMAN_MONTHS);
+    expect(monthLabels(fixture)).toEqual(AUSTRIAN_MONTHS);
 
     formatLocale.set('en-GB');
     fixture.detectChanges();
