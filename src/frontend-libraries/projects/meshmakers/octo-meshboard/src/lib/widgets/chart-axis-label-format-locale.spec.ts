@@ -13,7 +13,7 @@ import { BarChartWidgetComponent } from './bar-chart-widget/bar-chart-widget.com
 import { LineChartWidgetComponent } from './line-chart-widget/line-chart-widget.component';
 import { HeatmapWidgetComponent } from './heatmap-widget/heatmap-widget.component';
 import { BarChartWidgetConfig, HeatmapWidgetConfig, LineChartWidgetConfig } from '../models/meshboard.models';
-import { chartAxisNumberLabel, chartIntegerDataLabel, heatmapDayLabel } from '../utils/chart-locale-labels';
+import { chartAxisNumberLabel, chartIntegerDataLabel, chartValueAxisLabel, heatmapDayLabel, isKendoStack100 } from '../utils/chart-locale-labels';
 import { formatInstant } from '../utils/meshboard-datetime';
 
 type LabelFn = (e: { value: unknown }) => string;
@@ -95,13 +95,22 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
    * (`series[0].labels`). Kendo does not project the settings elements into the DOM, so they are read
    * from the chart. The data load is stubbed; one series is set directly.
    */
-  function renderedBarLabels(): { content?: LabelFn; format?: string } {
+  function renderedBarLabels(chartType: BarChartWidgetConfig['chartType'] = 'column'): { content?: LabelFn; format?: string } {
+    return renderedBar(chartType).labels;
+  }
+
+  /** Renders a bar chart (see {@link renderedBarLabels}) and returns its data labels and value axes from the store. */
+  function renderedBar(chartType: BarChartWidgetConfig['chartType']): {
+    labels: { content?: LabelFn; format?: string };
+    valueAxes: { labels?: { content?: LabelFn; format?: string } }[];
+    stack: unknown;
+  } {
     const fixture = TestBed.createComponent(BarChartWidgetComponent);
     const cmp = fixture.componentInstance;
     cmp.config = {
       id: 'b1', type: 'barChart', title: 'Bar', col: 1, row: 1, colSpan: 2, rowSpan: 2,
       dataSource: { type: 'persistentQuery', queryRtId: 'q1', queryFamily: 'runtime' },
-      chartType: 'column', categoryField: 'state', series: [{ field: 'count', name: 'Count' }],
+      chartType, categoryField: 'state', series: [{ field: 'count', name: 'Count' }],
       showDataLabels: true, dataLabelSuffix: ' kWh'
     } as BarChartWidgetConfig;
     const internals = cmp as unknown as {
@@ -116,12 +125,14 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
     const chart = fixture.debugElement.query(By.directive(ChartComponent));
     expect(chart).not.toBeNull();
     const store = (chart.componentInstance as ChartComponent).configurationService.store as {
-      series?: { labels?: { content?: LabelFn; format?: string; visible?: boolean } }[];
+      series?: { labels?: { content?: LabelFn; format?: string; visible?: boolean }; stack?: unknown }[];
+      valueAxis?: { labels?: { content?: LabelFn; format?: string } } | { labels?: { content?: LabelFn; format?: string } }[];
     };
     expect(store.series).toHaveLength(1);
     const labels = store.series?.[0].labels;
     expect(labels?.visible).toBe(true);
-    return labels ?? {};
+    const valueAxes = store.valueAxis === undefined ? [] : Array.isArray(store.valueAxis) ? store.valueAxis : [store.valueAxis];
+    return { labels: labels ?? {}, valueAxes, stack: store.series?.[0].stack };
   }
 
   afterEach(() => TestBed.resetTestingModule());
@@ -209,6 +220,39 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
       expect(labels.format).toBeUndefined();
       expect(labels.content?.({ value: 1234567.4 })).toBe(`${deAt(1234567, 0)} kWh`);
     });
+
+    // Review finding on PR 441: Kendo draws `stack: { type: '100%' }` with `P0` value axes, but the
+    // `*100` chart types bind the string `'100%'`, which Kendo reads as a stack group: absolute values,
+    // number axes (merge base). The labels keep exactly that meaning.
+    for (const chartType of ['stackedColumn100', 'stackedBar100'] as const) {
+      it(`${chartType}: the string stack keeps number value axes and raw data labels, as Kendo draws it`, () => {
+        formatLocale.set('en-US');
+        const rendered = renderedBar(chartType);
+        expect(rendered.stack).toBe('100%');
+        expect(isKendoStack100(rendered.stack)).toBe(false);
+        expect(rendered.valueAxes.length).toBeGreaterThan(0);
+        for (const axis of rendered.valueAxes) {
+          expect(axis.labels?.format).toBeUndefined();
+          expect(axis.labels?.content?.({ value: 500000 })).toBe('500,000');
+        }
+        expect(rendered.labels.content?.({ value: 1234567.4 })).toBe('1,234,567 kWh');
+      });
+    }
+
+    it('bar value axis of a stack Kendo draws as 100%: a percent like Kendo P0, in the locale', () => {
+      const cmp = bar({ chartType: 'stackedColumn100' });
+      Object.defineProperty(cmp, 'stackConfig', { value: () => ({ type: '100%' }) });
+      const percentDeAt = (value: number): string => value.toLocaleString('de-AT', { style: 'percent', maximumFractionDigits: 0 });
+      const before = axisContent(cmp.valueAxisLabels());
+      expect(before?.({ value: 0.2 })).toBe(percentDeAt(0.2));
+      expect(before?.({ value: 1 })).toBe(percentDeAt(1));
+
+      formatLocale.set('en-US');
+      const after = axisContent(cmp.valueAxisLabels());
+      expect(after?.({ value: 0.2 })).toBe('20%');
+      expect(after?.({ value: 0.4 })).toBe('40%');
+      expect(after?.({ value: 1 })).toBe('100%');
+    });
   });
 
   describe('without MM_FORMAT_LOCALE (the output before AB#11195)', () => {
@@ -225,6 +269,8 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
       expect(barCmp.valueAxisLabels()).toEqual({ color: barCmp['chartTheme']().muted });
       const lineCmp = line();
       expect(lineCmp.valueAxisLabels()).toEqual({ color: lineCmp['chartTheme']().muted });
+      const stacked100 = bar({ chartType: 'stackedBar100' });
+      expect(stacked100.valueAxisLabels()).toEqual({ color: stacked100['chartTheme']().muted });
     });
 
     it('heatmap day axis keeps the ISO text', () => {
@@ -252,6 +298,18 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
     it('leave texts that are no day and impossible days as they are', () => {
       expect(heatmapDayLabel('Week 51', 'en-US')).toBe('Week 51');
       expect(heatmapDayLabel('2026-02-30', 'en-US')).toBe('2026-02-30');
+    });
+
+    it('treat only the object stack { type: "100%" } as a Kendo 100% stack', () => {
+      expect(isKendoStack100({ type: '100%' })).toBe(true);
+      expect(isKendoStack100('100%')).toBe(false);
+      expect(isKendoStack100(true)).toBe(false);
+      expect(isKendoStack100(false)).toBe(false);
+      expect(isKendoStack100(null)).toBe(false);
+      expect(isKendoStack100({ group: 'g' })).toBe(false);
+      expect(chartValueAxisLabel('en-US', { type: '100%' })({ value: 0.25 })).toBe('25%');
+      expect(chartValueAxisLabel('en-US', '100%')({ value: 0.25 })).toBe('0.25');
+      expect(chartValueAxisLabel('en-US', { type: '100%' })({ value: 'n/a' })).toBe('n/a');
     });
 
     it('show a non-number axis or data value as Kendo would, or not at all', () => {

@@ -32,6 +32,34 @@ export function chartAxisNumberLabel(locale: string): (e: ChartLabelArgs) => str
 }
 
 /**
+ * Value axis labels of a 100% stacked chart: Kendo's default `P0` for these axes (the axis runs from
+ * 0 to 1) in `locale`, a percent without fraction digits (`20 %` de-AT, `20%` en-US). A value that is
+ * not a finite number is shown as Kendo would (`String`).
+ */
+export function chartAxisPercentLabel(locale: string): (e: ChartLabelArgs) => string {
+  const format = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+  return (e) => (typeof e.value === 'number' && Number.isFinite(e.value) ? format.format(e.value) : String(e.value ?? ''));
+}
+
+/**
+ * Whether Kendo draws a series `stack` setting as a 100% stack: only the object form
+ * `{ type: '100%' }` (kendo-charts `CategoricalPlotArea`: `stack.type === "100%"`). A string is a
+ * stack *group* name (`series.stack.group`), so `'100%'` stacks the absolute values and Kendo keeps
+ * the plain number axis.
+ */
+export function isKendoStack100(stack: unknown): boolean {
+  return typeof stack === 'object' && stack !== null && (stack as { type?: unknown }).type === '100%';
+}
+
+/**
+ * Value axis label callback in `locale` with the meaning of Kendo's default for the series' `stack`:
+ * a percent (`P0`) on a 100% stack ({@link isKendoStack100}), else the grouped number.
+ */
+export function chartValueAxisLabel(locale: string, stack: unknown): (e: ChartLabelArgs) => string {
+  return isKendoStack100(stack) ? chartAxisPercentLabel(locale) : chartAxisNumberLabel(locale);
+}
+
+/**
  * Data labels with Kendo's `{0:n0}` meaning in `locale`: rounded to an integer, grouped, plus the
  * configured suffix (`1 234 567 kWh` de-AT, `1,234,567 kWh` en-US). No value draws no text.
  */

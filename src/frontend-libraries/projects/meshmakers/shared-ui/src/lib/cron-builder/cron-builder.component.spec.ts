@@ -176,6 +176,16 @@ describe('CronBuilderComponent locale', () => {
 });
 
 describe('CronBuilderComponent next execution dates (AB#11195)', () => {
+  /**
+   * The options of `formatNextExecution`. The specs compare the rendered first run with the same
+   * `toLocaleString` call of its own date, so they hold for every date and every ICU version (month
+   * abbreviations such as en-GB "Sept" differ between ICU releases and months).
+   */
+  const NEXT_EXECUTION_OPTIONS: Intl.DateTimeFormatOptions = {
+    weekday: 'short', year: 'numeric', month: 'short', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  };
+
   function renderWith(config: CronBuilderConfig, providers: Provider[]) {
     const fixture = TestBed.configureTestingModule({ imports: [HostComponent], providers: [provideNoopAnimations(), ...providers] })
       .createComponent(HostComponent);
@@ -184,16 +194,24 @@ describe('CronBuilderComponent next execution dates (AB#11195)', () => {
     fixture.detectChanges();
     const builder = fixture.debugElement.query(By.directive(CronBuilderComponent)).componentInstance as unknown as {
       dateLocale: () => string;
+      nextExecutions: () => Date[];
     };
     const firstRun = () => (fixture.nativeElement as HTMLElement).querySelector('.next-executions-list li')?.textContent?.trim();
-    return { fixture, dateLocale: () => builder.dateLocale(), firstRun };
+    /** The first run of the schedule as `locale` writes it with the component's options. */
+    const firstRunIn = (locale: string): string => {
+      const first = builder.nextExecutions()[0];
+      expect(first).toBeInstanceOf(Date);
+      return first.toLocaleString(locale, NEXT_EXECUTION_OPTIONS).trim();
+    };
+    return { fixture, dateLocale: () => builder.dateLocale(), firstRun, firstRunIn };
   }
 
   it('formats in the host format locale even when config.locale names the language (en-GB + en)', () => {
-    const { dateLocale, firstRun } = renderWith({ locale: 'en' }, [{ provide: MM_FORMAT_LOCALE, useValue: signal('en-GB') }]);
+    const { dateLocale, firstRun, firstRunIn } = renderWith({ locale: 'en' }, [{ provide: MM_FORMAT_LOCALE, useValue: signal('en-GB') }]);
     expect(dateLocale()).toBe('en-GB');
     // en-GB puts the day before the month ("Thu, 17 Dec 2026, …"), en-US after it ("Thu, Dec 17, 2026, …").
-    expect(firstRun()).toMatch(/\d{2} [A-Z][a-z]{2} \d{4}/);
+    expect(firstRunIn('en-GB')).not.toBe(firstRunIn('en-US'));
+    expect(firstRun()).toBe(firstRunIn('en-GB'));
   });
 
   it('follows the host format locale without config.locale', () => {
@@ -215,14 +233,14 @@ describe('CronBuilderComponent next execution dates (AB#11195)', () => {
     TestBed.resetTestingModule();
     expect(renderWith({}, [{ provide: MM_LANGUAGE, useValue: signal('de') }]).dateLocale()).toBe('de');
     TestBed.resetTestingModule();
-    const { dateLocale, firstRun } = renderWith({}, []);
+    const { dateLocale, firstRun, firstRunIn } = renderWith({}, []);
     expect(dateLocale()).toBe('en');
-    expect(firstRun()).toMatch(/[A-Z][a-z]{2} \d{2}, \d{4}/);
+    expect(firstRun()).toBe(firstRunIn('en'));
   });
 
   it('never hands a malformed config.locale to toLocaleString: the dates fall back to English', () => {
-    const { dateLocale, firstRun } = renderWith({ locale: 'de AT' }, []);
+    const { dateLocale, firstRun, firstRunIn } = renderWith({ locale: 'de AT' }, []);
     expect(dateLocale()).toBe('en');
-    expect(firstRun()).toMatch(/[A-Z][a-z]{2} \d{2}, \d{4}/);
+    expect(firstRun()).toBe(firstRunIn('en'));
   });
 });

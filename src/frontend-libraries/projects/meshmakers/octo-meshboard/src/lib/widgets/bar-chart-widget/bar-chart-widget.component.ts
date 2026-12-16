@@ -17,7 +17,7 @@ import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/mes
 import { PagedReadIncompleteError, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import { isIsoDateTime, formatInstant } from '../../utils/meshboard-datetime';
 import { injectChartTheme } from '../../utils/chart-theme';
-import { chartAxisNumberLabel, chartIntegerDataLabel } from '../../utils/chart-locale-labels';
+import { chartIntegerDataLabel, chartValueAxisLabel } from '../../utils/chart-locale-labels';
 import { configuredValueLabel, resolveChartValueLabels, seriesLabelsByRawValue } from '../../utils/chart-value-labels';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
@@ -988,12 +988,16 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   /**
    * Value axis label options: the theme colour and, with a host `MM_FORMAT_LOCALE`, a callback that
    * groups the number in that locale (`500 000` / `500,000`), new per locale; without the token
-   * Kendo's default (ungrouped) labels as before (AB#11195).
+   * Kendo's default (ungrouped) labels as before (AB#11195). The callback keeps the meaning of
+   * Kendo's default for the stack (`chartValueAxisLabel`): `P0` on every value axis of a stack Kendo
+   * draws as 100% (a `content` callback overrides that format), else the number. The string stack
+   * `'100%'` of the `*100` chart types is a Kendo stack group, drawn as absolute values with number
+   * axes, so it keeps the number. The data labels show the raw value in every mode, as `{0:n0}` does.
    */
   readonly valueAxisLabels = computed(() => {
     const color = this.chartTheme().muted;
     const locale = this.hostFormatLocale();
-    return locale ? { color, content: chartAxisNumberLabel(locale) } : { color };
+    return locale ? { color, content: chartValueAxisLabel(locale, this.stackConfig()) } : { color };
   });
 
   hasColorThresholds(): boolean {
