@@ -68,6 +68,7 @@ import {
   type ScopeSourceResolution
 } from '../../utils/entity-selector-scope-source';
 import type { EntitySelectorScopeState } from '../../utils/stream-data-scope';
+import { MESHBOARD_SETTINGS_WINDOW_KEY, meshBoardSettingsWindowSize } from '../../utils/settings-window-size';
 import { AddWidgetDialogComponent } from '../../dialogs/add-widget-dialog/add-widget-dialog.component';
 import { MeshBoardEmptyStateComponent } from '../../components/meshboard-empty-state/meshboard-empty-state.component';
 import { hasTimeShiftCaption, TimeShiftCaptionComponent } from '../../components/time-shift-caption/time-shift-caption.component';
@@ -985,19 +986,19 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
    * Opens the settings dialog.
    */
   async openSettings(): Promise<void> {
-    const size = this.windowStateService.resolveWindowSize('meshboard-settings', { width: 1000, height: 750 });
+    const size = meshBoardSettingsWindowSize(this.windowStateService);
 
     const windowRef = this.windowService.open({
       content: MeshBoardSettingsDialogComponent,
       title: this.texts().meshBoardSettings,
       width: size.width,
       height: size.height,
-      minWidth: 850,
-      minHeight: 550,
+      minWidth: size.minWidth,
+      minHeight: size.minHeight,
       resizable: true
     });
 
-    this.windowStateService.applyModalBehavior('meshboard-settings', windowRef);
+    this.windowStateService.applyModalBehavior(MESHBOARD_SETTINGS_WINDOW_KEY, windowRef);
     this.followTitle(windowRef.window, () => this.texts().meshBoardSettings, windowRef.result);
 
     const contentRef = windowRef.content as { instance?: MeshBoardSettingsDialogComponent } | undefined;
