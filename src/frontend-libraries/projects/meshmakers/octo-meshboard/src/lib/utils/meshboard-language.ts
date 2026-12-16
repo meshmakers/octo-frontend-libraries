@@ -215,7 +215,10 @@ export function localizedItemTexts(item: unknown): ItemLocalizedTexts {
  * The locale of dates and numbers in MeshBoard widgets and the cockpit (AB#11195) as a signal: the
  * host's `MM_FORMAT_LOCALE` of `@meshmakers/shared-ui` (validated), else the host language of
  * {@link MESHBOARD_LANGUAGE}, else `null` (the caller's fixed default, e.g. `de-AT`). Without
- * `MM_FORMAT_LOCALE` nothing changes against the behaviour before AB#11195. Call in an injection context.
+ * `MM_FORMAT_LOCALE` nothing changes against the behaviour before AB#11195. Only for widgets that
+ * followed `MESHBOARD_LANGUAGE` before; a widget that formatted in the browser's locale or a fixed
+ * locale (stats grid, summary card, recent items) uses `injectMmHostFormatLocale()` with its earlier
+ * locale as the fallback instead. Call in an injection context.
  */
 export function injectMeshBoardFormatLocale(): Signal<string | null> {
   const hostFormatLocale = injectMmHostFormatLocale();

@@ -219,4 +219,10 @@ describe('CronBuilderComponent next execution dates (AB#11195)', () => {
     expect(dateLocale()).toBe('en');
     expect(firstRun()).toMatch(/[A-Z][a-z]{2} \d{2}, \d{4}/);
   });
+
+  it('never hands a malformed config.locale to toLocaleString: the dates fall back to English', () => {
+    const { dateLocale, firstRun } = renderWith({ locale: 'de AT' }, []);
+    expect(dateLocale()).toBe('en');
+    expect(firstRun()).toMatch(/[A-Z][a-z]{2} \d{2}, \d{4}/);
+  });
 });

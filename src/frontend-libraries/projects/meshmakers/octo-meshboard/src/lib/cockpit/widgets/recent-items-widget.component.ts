@@ -5,7 +5,7 @@ import { DashboardWidget } from '../../widgets/widget.interface';
 import { COCKPIT_RECENT_ITEMS, CockpitRecentItem, CockpitRecentItemKind } from '../cockpit-host';
 import { CockpitWidgetMessages, DEFAULT_COCKPIT_WIDGET_MESSAGES, formatCockpitMessage, injectCockpitWidgetMessages } from '../cockpit-messages';
 import { COCKPIT_WIDGET_STYLES } from './cockpit-widget.styles';
-import { injectMeshBoardFormatLocale } from '../../utils/meshboard-language';
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { reportCockpitContentHeight } from './content-height';
 
@@ -164,8 +164,11 @@ interface RecentItemView {
 export class RecentItemsWidgetComponent implements DashboardWidget<RecentItemsWidgetConfig, CockpitRecentItem[]>, OnInit, OnChanges {
   protected readonly source = inject(COCKPIT_RECENT_ITEMS, { optional: true });
   private readonly boardState = inject(MeshBoardStateService);
-  /** Locale of the absolute date (tooltip): `MM_FORMAT_LOCALE`, else the host language, else the browser's (AB#11195). */
-  private readonly formatLocale = injectMeshBoardFormatLocale();
+  /**
+   * Locale of the absolute date (tooltip): the host's validated `MM_FORMAT_LOCALE` (AB#11195), else the
+   * browser's, as before. `MESHBOARD_LANGUAGE` is deliberately no fallback here: this widget never followed it.
+   */
+  private readonly formatLocale = injectMmHostFormatLocale();
 
   @Input() config!: RecentItemsWidgetConfig;
 

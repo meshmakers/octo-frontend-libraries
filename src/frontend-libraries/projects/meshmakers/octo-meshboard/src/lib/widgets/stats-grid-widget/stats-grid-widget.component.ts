@@ -11,7 +11,8 @@ import { WidgetNotConfiguredComponent } from '../../components/widget-not-config
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { firstValueFrom } from 'rxjs';
-import { injectMeshBoardFormatLocale, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { WidgetErrorState, widgetErrorText } from '../widget.interface';
 
@@ -213,8 +214,11 @@ export class StatsGridWidgetComponent implements OnInit, OnChanges {
     }
   }
 
-  /** Locale of the values: `MM_FORMAT_LOCALE`, else the host language, else the browser's (AB#11195). */
-  private readonly formatLocale = injectMeshBoardFormatLocale();
+  /**
+   * Locale of the values: the host's validated `MM_FORMAT_LOCALE` (AB#11195), else the browser's, as
+   * before. `MESHBOARD_LANGUAGE` is deliberately no fallback here: this widget never followed it.
+   */
+  private readonly formatLocale = injectMmHostFormatLocale();
 
   formatValue(stat: StatValue): string {
     if (stat.value === null) return '-';

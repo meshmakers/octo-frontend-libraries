@@ -22,7 +22,11 @@ starts a new empty "Unreleased" section.
     items, time-shift caption and cockpit number locale; octo-process-diagrams property inspector, styles and
     simulation panels; octo-ai-console session lists, chat stream, quota indicator and tool calls.
   - A host without the token keeps the previous behaviour (`LOCALE_ID`; octo-meshboard its `MESHBOARD_LANGUAGE`
-    chain; octo-ai-console the `MM_LANGUAGE` language, else `en`; the simulation panel its raw range bounds).
+    chain, but the stats grid and recent items the browser's locale and the summary card `de-AT`, as before;
+    octo-ui reference field the browser's locale; octo-ai-console the `MM_LANGUAGE` language, else `en`; the
+    simulation panel its raw range bounds); table in `shared-ui/docs/i18n.md`. A tag `Intl` rejects (also a
+    malformed cron builder `config.locale` or reference display locale) counts as no locale instead of throwing.
+  - The octo-ui entity list formats its date columns through `mm-list-view` (`iso8601` cells in the format locale).
   - Cron builder: with a valid host format locale the next runs use it, and `CronBuilderConfig.locale` selects only
     the language of the description (an en-GB browser no longer gets en-US dates from `locale: 'en'`).
   - `hasMmAngularLocaleData` caches only positive answers (locale data registered later is found); the property

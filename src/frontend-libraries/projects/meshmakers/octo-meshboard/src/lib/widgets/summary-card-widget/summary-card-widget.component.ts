@@ -14,10 +14,10 @@ import { extractPersistentQueryCellValue } from '../../utils/persistent-query-ce
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { firstValueFrom } from 'rxjs';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
-import { injectMeshBoardFormatLocale, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
 import { WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
-import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
+import { PagedReadIncompleteError, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 
 /** Translation area of the summary card widget: keys `MM.OCTO_MESHBOARD.SUMMARY_CARD_WIDGET.<member>`. */
 export const SUMMARY_CARD_WIDGET_I18N_AREA = 'SUMMARY_CARD_WIDGET';
@@ -303,8 +303,12 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
     return attrs;
   }
 
-  /** Locale of numbers: `MM_FORMAT_LOCALE`, else the host language, else `de-AT` (AB#11195). */
-  private readonly formatLocale = injectMeshBoardFormatLocale();
+  /**
+   * Locale of numbers: the host's validated `MM_FORMAT_LOCALE` (AB#11195), else the fixed `de-AT`
+   * ({@link WIDGET_NUMBER_LOCALE}), as before. `MESHBOARD_LANGUAGE` is deliberately no fallback here:
+   * this widget never followed it.
+   */
+  private readonly formatLocale = injectMmHostFormatLocale();
 
   private formatValue(value: unknown): string {
     if (value == null) return '-';

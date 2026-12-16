@@ -17,7 +17,6 @@ import { CommandItem, CommandItemExecuteEventArgs } from '@meshmakers/shared-ser
 import {
   BadgeMappingTable,
   ConfirmationService,
-  injectMmHostFormatLocale,
   ListViewComponent,
   MM_ACTION_ICONS,
   NotificationDisplayService,
@@ -101,8 +100,6 @@ export interface EntityListCellLabels {
   no?: string;
   /** Text of a cell holding an unset placeholder (AB#5623). Default "Not configured". */
   notConfigured?: string;
-  /** Locale of date cells (AB#11195); the browser locale when omitted. */
-  locale?: string;
 }
 
 /**
@@ -349,8 +346,6 @@ export class EntityListComponent {
 
   private readonly resolveMessages = injectEntityFormsMessages();
   protected readonly msgs = computed(() => this.resolveMessages(this.messages()));
-  /** Locale of date cells: the host's `MM_FORMAT_LOCALE` (AB#11195), else the browser's, as before. */
-  private readonly formatLocale = injectMmHostFormatLocale();
 
   protected readonly listViewMessages = computed(() => ({
     searchPlaceholder: this.msgs().searchPlaceholder,
@@ -361,7 +356,7 @@ export class EntityListComponent {
 
   protected readonly columns = computed<TableColumn[]>(() => {
     const m = this.msgs();
-    const labels: EntityListCellLabels = { yes: m.toggleOn, no: m.toggleOff, notConfigured: m.notConfigured, locale: this.formatLocale() ?? undefined };
+    const labels: EntityListCellLabels = { yes: m.toggleOn, no: m.toggleOff, notConfigured: m.notConfigured };
     const model = this.model();
     const secrets = new Set(model.secretFields.map((f) => f.toLowerCase()));
     const columns = localizeEntityListColumns(model, this.labelResolver() ?? this.injectedLabelResolver, m)

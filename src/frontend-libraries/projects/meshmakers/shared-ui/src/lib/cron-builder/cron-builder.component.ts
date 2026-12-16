@@ -46,7 +46,7 @@ import {
   withCronBuilderOverrides
 } from './cron-builder.messages';
 import { injectMmLanguage, injectMmT } from '../i18n/mm-translate';
-import { injectMmHostFormatLocale } from '../i18n/mm-format-locale';
+import { canonicalMmLocale, injectMmHostFormatLocale } from '../i18n/mm-format-locale';
 
 @Component({
   selector: 'mm-cron-builder',
@@ -100,9 +100,10 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
 
   /**
    * The locale of the next execution dates (AB#11195): the host's format locale
-   * (`MM_FORMAT_LOCALE`) when the host provides a valid one, else `config.locale`, else
-   * {@link effectiveLocale}. With the token, `config.locale` (`'en'` / `'de'`) only selects the
-   * language of the description; without it the dates follow `config.locale` as before.
+   * (`MM_FORMAT_LOCALE`) when the host provides a valid one, else {@link effectiveLocale}
+   * (`config.locale`, else `MM_LANGUAGE`, else `'en'`) when `Intl` accepts it, else `'en'`. With the
+   * token, `config.locale` (`'en'` / `'de'`) only selects the language of the description; without it
+   * the dates follow `config.locale` as before.
    */
   protected readonly dateLocale: Signal<string>;
 
@@ -250,7 +251,9 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
     this.texts = computed(() => withCronBuilderOverrides(translateCronBuilderMessages(t), this.messages()));
     this.effectiveLocale = computed(() => this.config().locale || language() || 'en');
     const hostFormatLocale = injectMmHostFormatLocale();
-    this.dateLocale = computed(() => hostFormatLocale() || this.config().locale || this.effectiveLocale());
+    // effectiveLocale is config.locale, else MM_LANGUAGE, else 'en'; a malformed tag would make
+    // toLocaleString throw a RangeError, so it falls back to English instead (AB#11195).
+    this.dateLocale = computed(() => hostFormatLocale() ?? canonicalMmLocale(this.effectiveLocale()) ?? 'en');
 
     // Effect to generate expression when schedule values change
     effect(() => {
