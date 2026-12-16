@@ -5,6 +5,7 @@ import { DashboardWidget } from '../../widgets/widget.interface';
 import { COCKPIT_RECENT_ITEMS, CockpitRecentItem, CockpitRecentItemKind } from '../cockpit-host';
 import { CockpitWidgetMessages, DEFAULT_COCKPIT_WIDGET_MESSAGES, formatCockpitMessage, injectCockpitWidgetMessages } from '../cockpit-messages';
 import { COCKPIT_WIDGET_STYLES } from './cockpit-widget.styles';
+import { injectMeshBoardFormatLocale } from '../../utils/meshboard-language';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { reportCockpitContentHeight } from './content-height';
 
@@ -163,6 +164,8 @@ interface RecentItemView {
 export class RecentItemsWidgetComponent implements DashboardWidget<RecentItemsWidgetConfig, CockpitRecentItem[]>, OnInit, OnChanges {
   protected readonly source = inject(COCKPIT_RECENT_ITEMS, { optional: true });
   private readonly boardState = inject(MeshBoardStateService);
+  /** Locale of the absolute date (tooltip): `MM_FORMAT_LOCALE`, else the host language, else the browser's (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
 
   @Input() config!: RecentItemsWidgetConfig;
 
@@ -196,6 +199,7 @@ export class RecentItemsWidgetComponent implements DashboardWidget<RecentItemsWi
     const items = this._items();
     const now = this.now();
     const texts = this.texts();
+    const locale = this.formatLocale() ?? undefined;
     return items?.map(item => {
       const date = new Date(item.lastVisitedAt);
       return {
@@ -203,7 +207,7 @@ export class RecentItemsWidgetComponent implements DashboardWidget<RecentItemsWi
         glyph: GLYPH[item.kind] ?? GLYPH.page,
         when: recentRelativeTime(item.lastVisitedAt, now, texts),
         datetime: date.toISOString(),
-        absolute: date.toLocaleString()
+        absolute: date.toLocaleString(locale)
       };
     }) ?? null;
   });

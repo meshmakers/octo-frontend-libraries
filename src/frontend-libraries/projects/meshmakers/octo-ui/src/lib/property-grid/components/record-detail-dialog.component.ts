@@ -10,6 +10,7 @@ import {
   chevronRightIcon, chevronDownIcon
 } from '@progress/kendo-svg-icons';
 import { AttributeValueTypeDto } from '../models/property-grid.models';
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 
 interface RecordProperty {
   key: string;
@@ -348,6 +349,11 @@ interface RecordArrayItem {
 export class RecordDetailDialogComponent implements OnInit {
   /** Texts in the host's language (follow a language switch). */
   protected readonly texts = injectOctoUiTexts(PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES);
+  /**
+   * Locale of date/time and number values when the dialog opens: the host's `MM_FORMAT_LOCALE`
+   * (AB#11195); without it dates use the browser's locale and numbers stay locale-neutral, as before.
+   */
+  private readonly hostLocale = injectMmHostFormatLocale();
   protected readonly format = formatOctoUiText;
   @Input() attributeName = 'Record';
   @Input() value: unknown;
@@ -519,7 +525,7 @@ export class RecordDetailDialogComponent implements OnInit {
       case AttributeValueTypeDto.DateTimeOffsetDto:
         try {
           const date = value instanceof Date ? value : new Date(String(value));
-          return isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+          return isNaN(date.getTime()) ? String(value) : date.toLocaleString(this.hostLocale() ?? undefined);
         } catch {
           return String(value);
         }
@@ -528,7 +534,13 @@ export class RecordDetailDialogComponent implements OnInit {
         return JSON.stringify(value, null, 2);
       case AttributeValueTypeDto.DoubleDto: {
         const num = Number(value);
-        return isNaN(num) ? String(value) : num.toFixed(2);
+        if (isNaN(num)) {
+          return String(value);
+        }
+        const locale = this.hostLocale();
+        return locale
+          ? new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(num)
+          : num.toFixed(2);
       }
       default:
         if (Array.isArray(value)) {

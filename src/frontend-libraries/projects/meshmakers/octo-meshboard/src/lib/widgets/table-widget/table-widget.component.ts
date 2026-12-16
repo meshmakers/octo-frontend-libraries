@@ -1,14 +1,14 @@
-import { Component, Input, OnChanges, SimpleChanges, ViewChild, inject, signal, computed, ChangeDetectionStrategy, Signal, LOCALE_ID } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, ViewChild, inject, signal, computed, ChangeDetectionStrategy, Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableWidgetConfig, PersistentQueryDataSource, RuntimeEntityDataSource, TableColumnStatusIconMapping, TableColumn, TableValueMarkerConfig } from '../../models/meshboard.models';
 import { DashboardWidget } from '../widget.interface';
-import { ListViewComponent, TableColumn as ListViewTableColumn, StatusMapping, MmListRowAction, MmListRowActionEvent, MM_ACTION_ICONS } from '@meshmakers/shared-ui';
+import { ListViewComponent, TableColumn as ListViewTableColumn, StatusMapping, MmListRowAction, MmListRowActionEvent, MM_ACTION_ICONS, injectMmFormatLocale } from '@meshmakers/shared-ui';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { formatTableCellValue } from '../../utils/meshboard-datetime';
 import { TableWidgetDataSourceDirective, QueryColumn } from './table-widget-data-source.directive';
 import { injectMeshBoardMessages } from '../../utils/meshboard-messages';
 import { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel } from '../../utils/meshboard-labels';
-import { createWidgetTextResolver, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
+import { createWidgetTextResolver, injectMeshBoardFormatLocale, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
 import {
   TableColumnLabelProblems,
   emptyLabelProblems,
@@ -179,6 +179,8 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
   private readonly _queryColumnValueTypes = signal<ReadonlyMap<string, string>>(new Map());
   /** Host UI language (`MESHBOARD_LANGUAGE`, AB#7655) for column `titles` / `valueLabels`; `null` = `title` / raw texts. */
   private readonly language: Signal<string | null>;
+  /** Locale of date-time cells: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
   /** Row action label, marker and status tooltips in the host language. */
   private readonly widgetText: WidgetTextResolver;
 
@@ -192,8 +194,11 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
   private readonly warnedColumns = new Set<string>();
   /** Fallback warning key of a widget without an id. */
   private readonly instanceKey = `#${++nextTableWidgetInstance}`;
-  /** App locale for the `number` / `date` rendering of unlabelled values in value-label columns. */
-  private readonly locale = inject(LOCALE_ID);
+  /**
+   * Locale for the `number` / `date` rendering of unlabelled values in value-label columns: the
+   * host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195).
+   */
+  private readonly locale = injectMmFormatLocale();
   /**
    * Bumped on every `config` change: `config` is a plain `@Input`, so the computeds that read it
    * depend on this signal to pick up a new config on the same widget instance (AB#7655).
@@ -245,7 +250,7 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
     // the same basis the time filter is computed on. Reading it here makes the
     // columns recompute when the mode changes.
     const mode = this.stateService.timeZoneMode();
-    const locale = this.language();
+    const locale = this.formatLocale();
     // Only plain-text columns get the datetime formatter — columns the user
     // explicitly typed ('date', 'numeric', 'iso8601', …) keep their own
     // rendering, and any value that is not an ISO-8601 date-time passes through
@@ -370,7 +375,7 @@ export class TableWidgetComponent implements DashboardWidget<TableWidgetConfig, 
             const label = labels.get(String(value));
             return label
               ? { text: label.text, color: label.color }
-              : { text: formatUnlabelledValue(value, col, this.locale, textFormatter) };
+              : { text: formatUnlabelledValue(value, col, this.locale(), textFormatter) };
           }
         });
       });

@@ -11,7 +11,7 @@ import { WidgetNotConfiguredComponent } from '../../components/widget-not-config
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { firstValueFrom } from 'rxjs';
-import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { WidgetErrorState, widgetErrorText } from '../widget.interface';
 
@@ -213,10 +213,13 @@ export class StatsGridWidgetComponent implements OnInit, OnChanges {
     }
   }
 
+  /** Locale of the values: `MM_FORMAT_LOCALE`, else the host language, else the browser's (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
+
   formatValue(stat: StatValue): string {
     if (stat.value === null) return '-';
 
-    let formatted = stat.value.toLocaleString();
+    let formatted = stat.value.toLocaleString(this.formatLocale() ?? undefined);
     const prefix = this.statText(stat, 'prefixes', stat.prefix, stat.prefixes);
     const suffix = this.statText(stat, 'suffixes', stat.suffix, stat.suffixes);
     if (prefix) formatted = prefix + formatted;

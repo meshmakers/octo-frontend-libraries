@@ -19,6 +19,7 @@ import { DatePickerModule, DateTimePickerModule } from '@progress/kendo-angular-
 import { NumericTextBoxModule } from '@progress/kendo-angular-inputs';
 import { LabelModule } from '@progress/kendo-angular-label';
 import { IntlService } from '@progress/kendo-angular-intl';
+import { injectMmHostFormatLocale } from '../i18n/mm-format-locale';
 
 import {
   TimeRange,
@@ -154,10 +155,13 @@ export class TimeRangePickerComponent implements OnInit, OnChanges {
 
   private readonly intl = inject(IntlService);
   private readonly intlChange = signal(0);
+  /** The host's format locale (`MM_FORMAT_LOCALE`, AB#11195); `null` = Kendo's `IntlService` names the months. */
+  private readonly hostFormatLocale = injectMmHostFormatLocale();
 
   protected monthOptions = computed(() => {
     this.intlChange();
-    return TimeRangeUtils.generateMonthOptions(this.localeMonthNames());
+    const locale = this.hostFormatLocale();
+    return TimeRangeUtils.generateMonthOptions(locale ? intlMonthNames(locale) : this.localeMonthNames());
   });
 
   protected dayOptions = computed(() => {
@@ -417,5 +421,15 @@ export class TimeRangePickerComponent implements OnInit, OnChanges {
   // Helper for template
   protected isType(type: TimeRangeType): boolean {
     return this.selectedType() === type;
+  }
+}
+
+/** The twelve month names (stand-alone, wide) of `locale` from `Intl`, or `undefined` when `Intl` fails. */
+function intlMonthNames(locale: string): string[] | undefined {
+  try {
+    const format = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
+    return Array.from({ length: 12 }, (_, month) => format.format(new Date(Date.UTC(2000, month, 1))));
+  } catch {
+    return undefined;
   }
 }

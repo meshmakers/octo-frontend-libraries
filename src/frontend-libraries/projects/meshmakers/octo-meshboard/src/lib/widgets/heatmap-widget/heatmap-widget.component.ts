@@ -30,7 +30,7 @@ import {
 } from './heatmap-buckets';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
-import { injectMeshBoardLanguage } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale } from '../../utils/meshboard-language';
 
 /** Translation area of the heatmap widget: keys `MM.OCTO_MESHBOARD.HEATMAP_WIDGET.<member>`. */
 export const HEATMAP_WIDGET_I18N_AREA = 'HEATMAP_WIDGET';
@@ -247,8 +247,8 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
 export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConfig, HeatmapDataItem[]>, OnInit, OnChanges {
   protected readonly texts: Signal<typeof DEFAULT_HEATMAP_WIDGET_MESSAGES>;
   private readonly windowTexts: Signal<typeof DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES>;
-  /** Host language: numbers follow it. */
-  private readonly language: Signal<string | null>;
+  /** Locale of numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
+  private readonly formatLocale: Signal<string | null>;
   private readonly queryExecutor = inject(QueryExecutorService);
   /** Text / grid colours of the current theme, re-resolved on a live theme switch (AB#5568). */
   protected readonly chartTheme = injectChartTheme();
@@ -283,7 +283,7 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
   constructor() {
     this.texts = injectMeshBoardTexts(HEATMAP_WIDGET_I18N_AREA, DEFAULT_HEATMAP_WIDGET_MESSAGES);
     this.windowTexts = injectMeshBoardTexts(HEATMAP_TIME_WINDOW_I18N_AREA, DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES);
-    this.language = injectMeshBoardLanguage();
+    this.formatLocale = injectMeshBoardFormatLocale();
   }
 
   /**
@@ -344,7 +344,7 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
       return this.formatSI(displayValue, decimals);
     }
 
-    return formatWidgetNumber(displayValue, decimals, 'maximum', this.language());
+    return formatWidgetNumber(displayValue, decimals, 'maximum', this.formatLocale());
   }
 
   /**
@@ -363,11 +363,11 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
     for (const [threshold, prefix] of siPrefixes) {
       if (abs >= threshold) {
         const scaled = value / threshold;
-        return formatWidgetNumber(scaled, decimals, 'maximum', this.language()) + prefix;
+        return formatWidgetNumber(scaled, decimals, 'maximum', this.formatLocale()) + prefix;
       }
     }
 
-    return formatWidgetNumber(value, decimals, 'maximum', this.language());
+    return formatWidgetNumber(value, decimals, 'maximum', this.formatLocale());
   }
 
   cellLabelContent = (e: { value: number | null }): string => {

@@ -1,4 +1,7 @@
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeDeAt from '@angular/common/locales/de-AT';
+import { MM_FORMAT_LOCALE } from '../i18n/mm-format-locale';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CldrIntlService, IntlService } from '@progress/kendo-angular-intl';
 import '@progress/kendo-angular-intl/locales/de/all';
@@ -80,6 +83,33 @@ describe('TimeRangePickerComponent month names follow the UI language (AB#9742)'
 
   it('a locale without loaded Kendo data falls back to the English month names', () => {
     const fixture = createPicker('xx');
+
+    expect(monthLabels(fixture)).toEqual(ENGLISH_MONTHS);
+  });
+});
+
+describe('TimeRangePickerComponent month names follow MM_FORMAT_LOCALE (AB#11195)', () => {
+  beforeAll(() => registerLocaleData(localeDeAt, 'de-AT'));
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('the host format locale names the months and a switch changes them without a reload', () => {
+    const formatLocale = signal('de-AT');
+    TestBed.configureTestingModule({
+      imports: [TimeRangePickerComponent],
+      providers: [
+        provideNoopAnimations(),
+        { provide: LOCALE_ID, useValue: 'en-US' },
+        { provide: MM_FORMAT_LOCALE, useValue: formatLocale }
+      ]
+    });
+    const fixture = TestBed.createComponent(TimeRangePickerComponent);
+    fixture.componentInstance.config = { availableTypes: ['month'] };
+    fixture.detectChanges();
+
+    expect(monthLabels(fixture)).toEqual(GERMAN_MONTHS);
+
+    formatLocale.set('en-GB');
+    fixture.detectChanges();
 
     expect(monthLabels(fixture)).toEqual(ENGLISH_MONTHS);
   });

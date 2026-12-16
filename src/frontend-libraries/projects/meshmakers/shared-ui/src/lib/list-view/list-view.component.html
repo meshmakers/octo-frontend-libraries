@@ -28,7 +28,7 @@
         }
       }
       @case ('iso8601') {
-        {{ $any(getValue(element, column)) | date:column.format }}
+        {{ $any(getValue(element, column)) | date:column.format:undefined:formatLocale() }}
       }
       @case ('date') {
         <!-- One line, locale-aware; never the raw Date.toString() (AB#8630). -->
@@ -61,7 +61,7 @@
         </span>
       }
       @case ('numeric') {
-        {{ $any(getValue(element, column)) | number:column.format }}
+        {{ $any(getValue(element, column)) | number:column.format:formatLocale() }}
       }
       @case ('progressBar') {
         <span class="progress-bar-cell">

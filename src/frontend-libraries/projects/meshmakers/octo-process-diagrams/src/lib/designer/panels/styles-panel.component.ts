@@ -1,3 +1,4 @@
+import { injectMmFormatLocale } from '@meshmakers/shared-ui';
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, signal, effect, inject, Signal } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -110,7 +111,7 @@ export const DEFAULT_STYLES_PANEL_MESSAGES = {
                        min="0"
                        max="100"
                        (input)="updateStyleProperty('fill.opacity', +$any($event.target).value / 100)"/>
-                <span class="opacity-value">{{ ((selectedStyle!.style.fill?.opacity ?? 1) * 100) | number:'1.0-0' }}%</span>
+                <span class="opacity-value">{{ ((selectedStyle!.style.fill?.opacity ?? 1) * 100) | number:'1.0-0':formatLocale() }}%</span>
               </div>
             </div>
 
@@ -126,7 +127,7 @@ export const DEFAULT_STYLES_PANEL_MESSAGES = {
                        min="0"
                        max="100"
                        (input)="updateStyleProperty('stroke.opacity', +$any($event.target).value / 100)"/>
-                <span class="opacity-value">{{ ((selectedStyle!.style.stroke?.opacity ?? 1) * 100) | number:'1.0-0' }}%</span>
+                <span class="opacity-value">{{ ((selectedStyle!.style.stroke?.opacity ?? 1) * 100) | number:'1.0-0':formatLocale() }}%</span>
               </div>
             </div>
 
@@ -468,6 +469,9 @@ export const DEFAULT_STYLES_PANEL_MESSAGES = {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class StylesPanelComponent implements IDockviewPanelProps {
+  /** Locale of the numbers: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  protected readonly formatLocale = injectMmFormatLocale();
+
   private readonly cdr = inject(ChangeDetectorRef);
 
   /** Panel texts in the host language (signal). */

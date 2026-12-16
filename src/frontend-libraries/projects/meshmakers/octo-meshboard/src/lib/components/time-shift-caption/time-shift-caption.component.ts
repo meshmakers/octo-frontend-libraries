@@ -5,7 +5,7 @@ import { normalizeTimeShift } from '../../utils/time-shift';
 import { isValidHeatmapTimeWindow } from '../../widgets/heatmap-widget/heatmap-buckets';
 import { TimeShiftCaption, timeShiftCaption, TimeShiftCaptionLanguage } from '../../utils/time-shift-caption';
 import { injectMeshBoardMessages } from '../../utils/meshboard-messages';
-import { injectMeshBoardLanguage } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale } from '../../utils/meshboard-language';
 import { MeshBoardTooltipDirective } from '../meshboard-tooltip/meshboard-tooltip.directive';
 
 /**
@@ -95,13 +95,13 @@ export class TimeShiftCaptionComponent {
   readonly widget = input<AnyWidgetConfig | undefined>();
 
   private readonly messages: ReturnType<typeof injectMeshBoardMessages>;
-  private readonly language: ReturnType<typeof injectMeshBoardLanguage>;
+  private readonly formatLocale: ReturnType<typeof injectMeshBoardFormatLocale>;
 
   readonly caption = computed(() =>
-    resolveTimeShiftCaption(this.widget(), this.stateService, { messages: this.messages(), locale: this.language() }));
+    resolveTimeShiftCaption(this.widget(), this.stateService, { messages: this.messages(), locale: this.formatLocale() }));
 
   constructor() {
     this.messages = injectMeshBoardMessages();
-    this.language = injectMeshBoardLanguage();
+    this.formatLocale = injectMeshBoardFormatLocale();
   }
 }

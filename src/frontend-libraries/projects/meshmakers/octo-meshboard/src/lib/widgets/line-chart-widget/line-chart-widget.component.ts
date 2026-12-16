@@ -11,7 +11,7 @@ import { MeshBoardVariableService } from '../../services/meshboard-variable.serv
 import { catchError, firstValueFrom } from 'rxjs';
 import { CkRollupFunctionDto, FieldFilterDto, QueryModeDto, SeriesResolutionSignalDto } from '@meshmakers/octo-services';
 import { findCellForField, matchesAttributePath, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
-import { createWidgetTextResolver, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
+import { createWidgetTextResolver, injectMeshBoardFormatLocale, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
 import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/meshboard-messages';
 import { formatInstant, toInstant } from '../../utils/meshboard-datetime';
 import { streamDataRowFieldValue } from '../../utils/stream-data-row-fields';
@@ -507,6 +507,8 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
   private readonly expressionEvaluator = inject(ExpressionEvaluatorService);
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
+  /** Locale of dates and numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
   protected readonly texts: ReturnType<typeof injectMeshBoardMessages>;
   /** Texts of the line chart itself (load errors, series hints, primary source name). */
   protected readonly widgetTexts: Signal<typeof DEFAULT_LINE_CHART_WIDGET_MESSAGES>;
@@ -524,6 +526,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     let firstLanguage = true;
     effect(() => {
       this.hostLanguage();
+      this.formatLocale();
       if (firstLanguage) {
         firstLanguage = false;
         return;
@@ -588,7 +591,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
         // coarse line is still the wrong answer to "where is my history?". Always flagged.
         const availableFrom = formatInstant(s.finerRungAvailableFrom, this.stateService.timeZoneMode(), {
           day: '2-digit', month: '2-digit', year: 'numeric'
-        }, this.hostLanguage());
+        }, this.formatLocale());
         return {
           text: t.resolutionFlagNoHistory,
           title: availableFrom
@@ -634,7 +637,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
       case SeriesResolutionSignalDto.CoverageLimitedDto: {
         const availableFrom = formatInstant(s.finerRungAvailableFrom, this.stateService.timeZoneMode(), {
           day: '2-digit', month: '2-digit', year: 'numeric'
-        }, this.hostLanguage());
+        }, this.formatLocale());
         const from = availableFrom ? formatMeshBoardMessage(t.resolutionInfoNoHistoryFrom, { date: availableFrom }) : '';
         return formatMeshBoardMessage(t.resolutionInfoNoHistory, { delivered, ofRequested: ofReq, from })
           + (diag ? ` ${diag}` : '');
@@ -871,7 +874,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
   }
 
   formatValue(value: number): string {
-    return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
+    return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2
     });
@@ -1541,7 +1544,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
   /** Writes aligned series into the chart signals (multi-source path, AB#7951). */
   private applyAlignedGrid(instants: number[], series: ComposedChartSeries[]): void {
     const mode = this.stateService.timeZoneMode();
-    const days = new Set(instants.map(t => formatInstant(new Date(t), mode, { day: '2-digit', month: '2-digit', year: 'numeric' }, this.hostLanguage()) ?? '?'));
+    const days = new Set(instants.map(t => formatInstant(new Date(t), mode, { day: '2-digit', month: '2-digit', year: 'numeric' }, this.formatLocale()) ?? '?'));
     const needsTime = days.size < instants.length;
     const categories = uniqueCategoryLabels(instants, d => needsTime ? this.formatDateTime(d) : this.formatDate(d));
 
@@ -1748,7 +1751,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
     // consistent with the time filter and the rest of the board.
     const mode = this.stateService.timeZoneMode();
     const dateOnlySet = new Set(
-      sortedCategoryEntries.map(([, date]) => formatInstant(date, mode, { day: '2-digit', month: '2-digit', year: 'numeric' }, this.hostLanguage()) ?? '?')
+      sortedCategoryEntries.map(([, date]) => formatInstant(date, mode, { day: '2-digit', month: '2-digit', year: 'numeric' }, this.formatLocale()) ?? '?')
     );
     const needsTime = dateOnlySet.size < sortedCategoryEntries.length;
 
@@ -1822,7 +1825,7 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
       day: '2-digit',
       month: '2-digit',
       year: 'numeric'
-    }, this.hostLanguage()) ?? '?';
+    }, this.formatLocale()) ?? '?';
   }
 
   /**
@@ -1832,8 +1835,8 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
    */
   private formatDateTime(date: Date): string {
     const mode = this.stateService.timeZoneMode();
-    const datePart = formatInstant(date, mode, { day: '2-digit', month: '2-digit' }, this.hostLanguage());
-    const timePart = formatInstant(date, mode, { hour: '2-digit', minute: '2-digit' }, this.hostLanguage());
+    const datePart = formatInstant(date, mode, { day: '2-digit', month: '2-digit' }, this.formatLocale());
+    const timePart = formatInstant(date, mode, { hour: '2-digit', minute: '2-digit' }, this.formatLocale());
     if (datePart === null || timePart === null) return '?';
     return `${datePart} ${timePart}`;
   }

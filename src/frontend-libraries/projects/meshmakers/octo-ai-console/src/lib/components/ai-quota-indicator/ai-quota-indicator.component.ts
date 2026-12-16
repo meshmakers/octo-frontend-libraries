@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { injectMmLanguage } from '@meshmakers/shared-ui';
-import { injectAiConsoleMessages } from '../ai-console.messages';
+
+import { injectAiConsoleFormatLocale, injectAiConsoleMessages } from '../ai-console.messages';
 
 /**
  * Two-bar usage indicator (daily + monthly) with threshold colour state.
@@ -23,12 +23,12 @@ export class AiQuotaIndicatorComponent {
 
   /** Component texts in the host language (`MM.AI_CONSOLE.QUOTA`; AB#10963). */
   protected readonly m = injectAiConsoleMessages();
-  private readonly language = injectMmLanguage();
+  private readonly formatLocale = injectAiConsoleFormatLocale();
 
   /** "consumed / cap (percent)" with the numbers in the host language. */
   protected count(consumed: number | null, cap: number | null, percent: number | null): string {
-    const n = new Intl.NumberFormat(this.language());
-    const p = new Intl.NumberFormat(this.language(), { style: 'percent', maximumFractionDigits: 0 });
+    const n = new Intl.NumberFormat(this.formatLocale());
+    const p = new Intl.NumberFormat(this.formatLocale(), { style: 'percent', maximumFractionDigits: 0 });
     return `${n.format(consumed ?? 0)} / ${n.format(cap ?? 0)} (${p.format((percent ?? 0) / 100)})`;
   }
 

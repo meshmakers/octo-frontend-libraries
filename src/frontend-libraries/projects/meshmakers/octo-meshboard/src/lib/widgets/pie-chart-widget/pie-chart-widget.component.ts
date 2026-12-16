@@ -12,7 +12,7 @@ import { MeshBoardVariableService } from '../../services/meshboard-variable.serv
 import { catchError, firstValueFrom } from 'rxjs';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { findCellForField, matchesAttributePath, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
-import { createWidgetTextResolver, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
+import { createWidgetTextResolver, injectMeshBoardFormatLocale, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
 import { categoryStatus, chartSeriesColors, humanizeCategory, resolveChartColor, responsiveLegendPosition, sameChartItems, statusColor } from '../../utils/chart-categories';
 import { injectChartTheme } from '../../utils/chart-theme';
 import { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel } from '../../utils/meshboard-labels';
@@ -226,6 +226,8 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
   readonly isLoading = this._isLoading.asReadonly();
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
+  /** Locale of dates and numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
   private readonly widgetText: WidgetTextResolver;
   protected readonly texts: Signal<typeof DEFAULT_PIE_CHART_WIDGET_MESSAGES>;
 
@@ -430,7 +432,7 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
   }
 
   formatValue(value: number): string {
-    return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
+    return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2
     });

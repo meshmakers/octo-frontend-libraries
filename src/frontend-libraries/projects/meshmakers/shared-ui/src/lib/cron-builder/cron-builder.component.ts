@@ -46,6 +46,7 @@ import {
   withCronBuilderOverrides
 } from './cron-builder.messages';
 import { injectMmLanguage, injectMmT } from '../i18n/mm-translate';
+import { injectMmHostFormatLocale } from '../i18n/mm-format-locale';
 
 @Component({
   selector: 'mm-cron-builder',
@@ -96,6 +97,12 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
    * language (`MM_LANGUAGE`), else English.
    */
   protected readonly effectiveLocale: Signal<string>;
+
+  /**
+   * The locale of the next execution dates (AB#11195): `config.locale`, else the host's format
+   * locale (`MM_FORMAT_LOCALE`), else {@link effectiveLocale}.
+   */
+  protected readonly dateLocale: Signal<string>;
 
   // --- Services ---
   private readonly cronParser = inject(CronParserService);
@@ -240,6 +247,8 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
     const language = injectMmLanguage();
     this.texts = computed(() => withCronBuilderOverrides(translateCronBuilderMessages(t), this.messages()));
     this.effectiveLocale = computed(() => this.config().locale || language() || 'en');
+    const hostFormatLocale = injectMmHostFormatLocale();
+    this.dateLocale = computed(() => this.config().locale || hostFormatLocale() || this.effectiveLocale());
 
     // Effect to generate expression when schedule values change
     effect(() => {
@@ -444,7 +453,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   // --- Helper methods ---
 
   protected formatNextExecution(date: Date): string {
-    return date.toLocaleString(this.effectiveLocale(), {
+    return date.toLocaleString(this.dateLocale(), {
       weekday: 'short',
       year: 'numeric',
       month: 'short',

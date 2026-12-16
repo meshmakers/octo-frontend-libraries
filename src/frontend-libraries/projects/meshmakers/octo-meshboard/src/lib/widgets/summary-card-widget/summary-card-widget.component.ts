@@ -14,7 +14,8 @@ import { extractPersistentQueryCellValue } from '../../utils/persistent-query-ce
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { firstValueFrom } from 'rxjs';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
-import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 
@@ -302,10 +303,13 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
     return attrs;
   }
 
+  /** Locale of numbers: `MM_FORMAT_LOCALE`, else the host language, else `de-AT` (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
+
   private formatValue(value: unknown): string {
     if (value == null) return '-';
     if (typeof value === 'number') {
-      return value.toLocaleString('de-AT', {
+      return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
         minimumFractionDigits: value % 1 !== 0 ? 1 : 0,
         maximumFractionDigits: 2
       });

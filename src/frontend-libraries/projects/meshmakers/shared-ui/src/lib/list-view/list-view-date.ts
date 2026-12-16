@@ -20,7 +20,7 @@ export class ListViewDateFormatter {
   private readonly dateFormat: Intl.DateTimeFormat;
   private readonly timeFormat: Intl.DateTimeFormat;
 
-  constructor(private readonly locale: string) {
+  constructor(public readonly locale: string) {
     this.dateFormat = createFormat(locale, {year: 'numeric', month: '2-digit', day: '2-digit'});
     this.timeFormat = createFormat(locale, {hour: '2-digit', minute: '2-digit', second: '2-digit'});
   }

@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeDeAt from '@angular/common/locales/de-AT';
 import { TestBed } from '@angular/core/testing';
-import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import { MM_FORMAT_LOCALE, MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
 import DE from '../../../i18n/de.json';
 import { SimulationPanelComponent } from './simulation-panel.component';
 import { TransformProperty } from '../primitives/models/transform-property.models';
@@ -35,5 +37,30 @@ describe('SimulationPanelComponent — language', () => {
     expect(resetAll()).toBe('Alle zurücksetzen');
     expect(host.querySelector('.toggle-text')?.textContent?.trim()).toBe('Ein');
     expect(resetButton().getAttribute('aria-label')).toBe('Running auf Standardwert zurücksetzen');
+  });
+});
+
+/** The range bounds of a number property follow the host's MM_FORMAT_LOCALE without a reload (AB#11195). */
+describe('SimulationPanelComponent — format locale', () => {
+  beforeAll(() => registerLocaleData(localeDeAt, 'de-AT'));
+
+  it('formats the range bounds in the host format locale and follows a switch', () => {
+    const formatLocale = signal('de-AT');
+    TestBed.configureTestingModule({
+      imports: [SimulationPanelComponent],
+      providers: [{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }],
+    });
+    const fixture = TestBed.createComponent(SimulationPanelComponent);
+    const property: TransformProperty = { id: 'level', name: 'Level', type: 'number', defaultValue: 0, min: 0, max: 150.5 };
+    fixture.componentInstance.properties = [property];
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const max = () => host.querySelectorAll('.value-range span')[1]?.textContent?.trim();
+    expect(max()).toBe('150,5');
+
+    formatLocale.set('en-US');
+    fixture.detectChanges();
+    expect(max()).toBe('150.5');
   });
 });

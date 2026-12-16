@@ -12,7 +12,7 @@ import { MeshBoardVariableService } from '../../services/meshboard-variable.serv
 import { catchError, firstValueFrom } from 'rxjs';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { findCellForField, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
-import { createWidgetTextResolver, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
+import { createWidgetTextResolver, injectMeshBoardFormatLocale, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
 import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/meshboard-messages';
 import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 import { isIsoDateTime, formatInstant } from '../../utils/meshboard-datetime';
@@ -340,6 +340,8 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   readonly isLoading = this._isLoading.asReadonly();
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
+  /** Locale of dates and numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
   private readonly texts: ReturnType<typeof injectMeshBoardMessages>;
   /** Texts of the bar chart itself (load errors, primary source name). */
   protected readonly widgetTexts: Signal<typeof DEFAULT_BAR_CHART_WIDGET_MESSAGES>;
@@ -357,6 +359,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
     let firstLanguage = true;
     effect(() => {
       this.hostLanguage();
+      this.formatLocale();
       if (firstLanguage) {
         firstLanguage = false;
         return;
@@ -541,7 +544,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   }
 
   formatValue(value: number): string {
-    return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
+    return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2
     });
@@ -766,7 +769,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
     const mode = this.stateService.timeZoneMode();
     const allInstants = categories.length > 0 && categories.every(c => c.instant !== null);
     const dayOf = (c: CategoryValue): string =>
-      formatInstant(new Date(c.instant as number), mode, { day: '2-digit', month: '2-digit', year: 'numeric' }, this.hostLanguage()) ?? '';
+      formatInstant(new Date(c.instant as number), mode, { day: '2-digit', month: '2-digit', year: 'numeric' }, this.formatLocale()) ?? '';
     const byDay = allInstants && new Set(categories.map(dayOf)).size === categories.length;
     const categoryLabels = this.categoryLabelMap();
     return uniqueLabels(categories.map(c => {
@@ -774,7 +777,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
       if (configured !== undefined) return configured;
       if (byDay) return dayOf(c);
       if (c.instant !== null) {
-        return formatInstant(new Date(c.instant), mode, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }, this.hostLanguage()) ?? String(c.raw);
+        return formatInstant(new Date(c.instant), mode, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }, this.formatLocale()) ?? String(c.raw);
       }
       return String(c.raw ?? '');
     }));
@@ -1000,7 +1003,7 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
       const formatted = formatInstant(value, this.stateService.timeZoneMode(), {
         day: '2-digit', month: '2-digit',
         hour: '2-digit', minute: '2-digit'
-      }, this.hostLanguage());
+      }, this.formatLocale());
       if (formatted !== null) {
         return formatted;
       }
