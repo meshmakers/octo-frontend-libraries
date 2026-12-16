@@ -26,6 +26,8 @@ starts a new empty "Unreleased" section.
     octo-ui reference field the browser's locale; octo-ai-console the `MM_LANGUAGE` language, else `en`; the
     simulation panel its raw range bounds); table in `shared-ui/docs/i18n.md`. A tag `Intl` rejects (also a
     malformed cron builder `config.locale` or reference display locale) counts as no locale instead of throwing.
+  - The simulation panel keeps the configured precision of its range bounds in the format locale (`0.0005` no
+    longer shows as `0`).
   - The octo-ui entity list formats its date columns through `mm-list-view` (`iso8601` cells in the format locale).
   - Cron builder: with a valid host format locale the next runs use it, and `CronBuilderConfig.locale` selects only
     the language of the description (an en-GB browser no longer gets en-US dates from `locale: 'en'`).

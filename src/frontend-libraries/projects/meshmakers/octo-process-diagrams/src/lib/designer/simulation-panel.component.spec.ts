@@ -64,6 +64,26 @@ describe('SimulationPanelComponent — format locale', () => {
     expect(max()).toBe('150.5');
   });
 
+  it('keeps the configured precision of fine range bounds in de-AT and en-US', () => {
+    const formatLocale = signal('de-AT');
+    TestBed.configureTestingModule({
+      imports: [SimulationPanelComponent],
+      providers: [{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }],
+    });
+    const fixture = TestBed.createComponent(SimulationPanelComponent);
+    const property: TransformProperty = { id: 'flow', name: 'Flow', type: 'number', defaultValue: 0.001, min: 0.0005, max: 0.0015, step: 0.0001 };
+    fixture.componentInstance.properties = [property];
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const bounds = () => Array.from(host.querySelectorAll('.value-range span')).map(span => span.textContent?.trim());
+    expect(bounds()).toEqual(['0,0005', '0,0015']);
+
+    formatLocale.set('en-US');
+    fixture.detectChanges();
+    expect(bounds()).toEqual(['0.0005', '0.0015']);
+  });
+
   it('interpolates the range bounds raw without MM_FORMAT_LOCALE (behaviour before AB#11195)', () => {
     TestBed.configureTestingModule({ imports: [SimulationPanelComponent] });
     const fixture = TestBed.createComponent(SimulationPanelComponent);
@@ -74,5 +94,16 @@ describe('SimulationPanelComponent — format locale', () => {
     const spans = (fixture.nativeElement as HTMLElement).querySelectorAll('.value-range span');
     expect(spans[0]?.textContent?.trim()).toBe('0');
     expect(spans[1]?.textContent?.trim()).toBe('12345.5');
+  });
+
+  it('interpolates fine range bounds raw without MM_FORMAT_LOCALE', () => {
+    TestBed.configureTestingModule({ imports: [SimulationPanelComponent] });
+    const fixture = TestBed.createComponent(SimulationPanelComponent);
+    const property: TransformProperty = { id: 'flow', name: 'Flow', type: 'number', defaultValue: 0.001, min: 0.0005, max: 0.0015 };
+    fixture.componentInstance.properties = [property];
+    fixture.detectChanges();
+
+    const spans = (fixture.nativeElement as HTMLElement).querySelectorAll('.value-range span');
+    expect(Array.from(spans).map(span => span.textContent?.trim())).toEqual(['0.0005', '0.0015']);
   });
 });

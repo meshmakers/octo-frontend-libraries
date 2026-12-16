@@ -1,6 +1,9 @@
-import { signal } from '@angular/core';
+import { LOCALE_ID, Provider, signal } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeDeAt from '@angular/common/locales/de-AT';
 import { TestBed } from '@angular/core/testing';
-import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import { MM_FORMAT_LOCALE, MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import { SymbolDefinition, SymbolInstance } from '../primitives/models/symbol.model';
 import DE from '../../../i18n/de.json';
 import { PropertyInspectorComponent } from './property-inspector.component';
 import { ProcessElement } from '../process-widget.models';
@@ -87,5 +90,41 @@ describe('type label helpers', () => {
   it('label them in English by default', () => {
     expect(primitiveTypeLabel(DEFAULT_DESIGNER_CREATION_MESSAGES, 'rectangle')).toBe('Rectangle');
     expect(transformPropertyTypeLabel(DEFAULT_TRANSFORM_PROPERTY_EDITOR_MESSAGES, 'boolean')).toBe('Boolean');
+  });
+});
+
+/** The symbol size follows the host's MM_FORMAT_LOCALE, else LOCALE_ID (AB#11195). */
+describe('PropertyInspectorComponent — format locale', () => {
+  beforeAll(() => registerLocaleData(localeDeAt, 'de-AT'));
+
+  const definition = { rtId: 'sym-1', name: 'Tank', version: '1.0.0', primitives: [], bounds: { width: 12345, height: 678 } } as SymbolDefinition;
+  const instance = { id: 'i1', type: 'symbol', libraryRtId: 'lib-1', symbolRtId: 'sym-1', position: { x: 0, y: 0 } } as SymbolInstance;
+
+  function render(providers: Provider[]) {
+    TestBed.configureTestingModule({ imports: [PropertyInspectorComponent], providers });
+    const fixture = TestBed.createComponent(PropertyInspectorComponent);
+    fixture.componentInstance.symbolDefinitions = new Map([['sym-1', definition]]);
+    fixture.componentInstance.selectedSymbolInstances = [instance];
+    fixture.detectChanges();
+    const size = () => {
+      const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.property-row'));
+      return rows.find(row => row.querySelector('label')?.textContent?.trim() === 'Size')?.querySelector('.info-value')?.textContent?.trim();
+    };
+    return { fixture, size };
+  }
+
+  it('groups the symbol size in de-AT and en-US and follows a switch', () => {
+    const formatLocale = signal('de-AT');
+    const { fixture, size } = render([{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }]);
+    expect(size()).toBe('12 345 × 678');
+
+    formatLocale.set('en-US');
+    fixture.detectChanges();
+    expect(size()).toBe('12,345 × 678');
+  });
+
+  it('formats the symbol size in LOCALE_ID without MM_FORMAT_LOCALE', () => {
+    const { size } = render([{ provide: LOCALE_ID, useValue: 'de-AT' }]);
+    expect(size()).toBe('12 345 × 678');
   });
 });
