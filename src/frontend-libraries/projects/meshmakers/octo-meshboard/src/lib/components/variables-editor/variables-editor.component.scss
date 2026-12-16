@@ -33,6 +33,27 @@
       font-size: 12px;
       font-weight: 600;
       color: var(--kendo-color-subtle, #666);
+
+      // Same widths and gap as `.static-config-row`, so each heading stands above its field.
+      .col-config {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .header-config {
+        display: none;
+      }
+
+      .header-type {
+        width: 190px;
+        flex-shrink: 0;
+      }
+
+      .header-value,
+      .header-default {
+        flex: 1 1 0;
+        min-width: 0;
+      }
     }
 
     .variable-row {
@@ -83,24 +104,43 @@
           flex-shrink: 0;
         }
 
-        .value-input {
-          flex: 1;
+        .value-field,
+        .default-field {
+          flex: 1 1 0;
           min-width: 0;
         }
 
+        // The list header names the fields while they stand side by side.
+        .field-label {
+          display: none;
+        }
+
+        .value-input,
         .default-input {
-          width: 120px;
-          flex-shrink: 0;
+          width: 100%;
         }
       }
     }
 
     // Narrow dialog: type, value and default need more than the fixed columns leave, so the name column
-    // shrinks, the type takes a row of its own and value and default share the next one.
-    @container (max-width: 780px) {
+    // shrinks, the type takes a row of its own and value and default share the next one, each with its label.
+    // Above this width value and default get at least 200px each, enough for a full ISO date and time.
+    @container (max-width: 870px) {
       .list-header,
       .variable-row {
         grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 40px;
+      }
+
+      .list-header {
+        .header-config {
+          display: inline;
+        }
+
+        .header-type,
+        .header-value,
+        .header-default {
+          display: none;
+        }
       }
 
       .variable-row .static-config-row {
@@ -110,12 +150,19 @@
           flex: 1 1 100%;
         }
 
-        .value-input {
+        .value-field {
           flex: 1 1 180px;
         }
 
-        .default-input {
+        .default-field {
           flex: 1 1 100px;
+        }
+
+        .field-label {
+          display: block;
+          margin-bottom: 2px;
+          font-size: 11px;
+          color: var(--kendo-color-subtle, #666);
         }
       }
     }

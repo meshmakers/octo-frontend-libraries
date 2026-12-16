@@ -1654,6 +1654,7 @@
         "addVariable": "Variable hinzufügen",
         "columnName": "Name",
         "columnConfiguration": "Konfiguration",
+        "columnType": "Typ",
         "invalidName": "Ungültiger Name",
         "duplicate": "Doppelt",
         "typeString": "Text",

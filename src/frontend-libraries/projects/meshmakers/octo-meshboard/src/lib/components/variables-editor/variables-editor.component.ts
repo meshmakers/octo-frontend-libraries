@@ -21,6 +21,7 @@ export const DEFAULT_VARIABLES_EDITOR_MESSAGES = {
   addVariable: 'Add Variable',
   columnName: 'Name',
   columnConfiguration: 'Configuration',
+  columnType: 'Type',
   invalidName: 'Invalid name',
   duplicate: 'Duplicate',
   typeString: 'String',

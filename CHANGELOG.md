@@ -30,6 +30,8 @@ starts a new empty "Unreleased" section.
   - MeshBoard settings on a narrow window: "Specific time zone" stays on one line, and the rows of the variables editor
     fit (the type moves to its own row). The type dropdown shows every type name in full. Without entity selectors, the
     hint and "Add Entity Selector" form one centered group.
+  - Variables editor: value and default value share the free width, and both keep a visible label (column headings, or a
+    label above each field on a narrow window). New text key `VARIABLES_EDITOR.columnType`.
 
 - **shared-ui, octo-*: German typography, raw strings translated, deferred ratchet (AB#6082 M8b-1).**
   - German texts follow the glossary: the ellipsis character … instead of three dots and German quotes „…“ in
