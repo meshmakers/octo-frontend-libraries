@@ -117,7 +117,7 @@ describe('MeshBoard widgets without a host language fallback (AB#11195)', () => 
       fixture.componentInstance.config = {
         id: 'w1', type: 'summaryCard', title: 'Test', col: 1, row: 1, colSpan: 2, rowSpan: 2,
         dataSource: { type: 'runtimeEntity' }, columns: 2,
-        tiles: [{ id: 't1', label: 'Metric', aggregationSource: { ckTypeId: 'Basic/Asset', aggregation: 'count' } }]
+        tiles: [{ id: 't1', label: 'Metric', aggregationSource: { ckTypeId: 'System/Entity', aggregation: 'count' } }]
       } as SummaryCardWidgetConfig;
       fixture.detectChanges();
       await fixture.whenStable();
