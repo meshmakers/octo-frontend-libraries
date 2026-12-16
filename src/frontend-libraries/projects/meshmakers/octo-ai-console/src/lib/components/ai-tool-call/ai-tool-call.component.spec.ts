@@ -33,7 +33,7 @@ describe('AiToolCallComponent', () => {
     );
     expect(header.textContent).toContain('create_entity');
     expect(header.textContent).toContain('Succeeded');
-    expect(header.textContent).toContain('1000ms');
+    expect(header.textContent).toContain('1,000 ms');
   });
 
   it('hides the body by default and reveals it on click', () => {

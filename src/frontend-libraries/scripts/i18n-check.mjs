@@ -7,7 +7,8 @@
 //   2. placeholder — a key's placeholders (`{{ name }}` of ngx-translate, `{name}` of the *_MESSAGES
 //                    defaults) differ between the languages,
 //   3. format      — a value is not a string / an object (arrays, numbers, null),
-//   4. namespace   — a key lies outside the library's namespace `MM.<LIB>.` (e.g. `MM.SHARED_UI.`),
+//   4. namespace   — a key lies outside the library's namespace `MM.<LIB>.` (e.g. `MM.SHARED_UI.`;
+//                    a library in NAMESPACE_OVERRIDES uses its own, e.g. octo-ai-console -> `MM.AI_CONSOLE.`),
 //   5. missing     — a `MM.<LIB>.…` key literal in a library's code is not in that library's en.json,
 //   6. ratchet     — more hard-coded UI strings in a library area than recorded in
 //                    scripts/i18n-raw-strings.baseline.json (same heuristic as the Studio ratchet).
@@ -63,10 +64,16 @@ function placeholders(text) {
 
 const errors = [];
 let checked = 0;
+
+/** Libraries whose namespace is not `MM.<LIB>` (concept D4: the AI console keys are `MM.AI_CONSOLE.*`, AB#10963). */
+const NAMESPACE_OVERRIDES = { 'octo-ai-console': 'MM.AI_CONSOLE' };
+/** Library folder of a namespace, for the "missing key" message. */
+const libOfNamespace = new Map();
 for (const lib of readdirSync(libsDir)) {
   const dir = path.join(libsDir, lib, 'i18n');
   if (!existsSync(dir)) continue;
-  const namespace = `MM.${lib.replace(/-/g, '_').toUpperCase()}.`;
+  const namespace = `${NAMESPACE_OVERRIDES[lib] ?? `MM.${lib.replace(/-/g, '_').toUpperCase()}`}.`;
+  libOfNamespace.set(namespace.slice(0, -1), lib);
   const tables = {};
   for (const lang of LANGUAGES) {
     const file = path.join(dir, `${lang}.json`);
@@ -101,14 +108,14 @@ for (const lib of readdirSync(libsDir)) {
 // ---------------------------------------------------------------------------------------------
 // Source files of the libraries (key check + raw-string ratchet)
 
-/** Library code: .ts and .html, without specs, test fixtures, generated GraphQL and docs. */
+/** Library code: .ts and .html, without specs, test fixtures (`*.fixture.ts`), generated GraphQL and docs. */
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) {
       if (['graphQL', 'node_modules', 'testing', 'i18n', 'assets', 'styles', 'fonts'].includes(name)) continue;
       walk(full, out);
-    } else if (/\.(ts|html)$/.test(name) && !/\.(spec|snapshot|d|stories)\.ts$/.test(name)) {
+    } else if (/\.(ts|html)$/.test(name) && !/\.(spec|snapshot|d|stories|fixture)\.ts$/.test(name)) {
       out.push(full);
     }
   }
@@ -133,7 +140,7 @@ for (const { lib, rel, text } of libFiles) {
     const table = enKeysByNamespace.get(ns);
     if (!table) continue; // namespace of a library without translations (e.g. docs examples)
     if (!table.has(key) && ![...table.keys()].some((k) => k.startsWith(`${key}.`))) {
-      errors.push(`${lib}: "${key}" (used in ${rel}) is not in ${ns.replace('MM.', '').toLowerCase().replace(/_/g, '-')}/i18n/en.json`);
+      errors.push(`${lib}: "${key}" (used in ${rel}) is not in ${libOfNamespace.get(ns) ?? ns}/i18n/en.json`);
     }
   }
 }

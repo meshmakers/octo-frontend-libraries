@@ -5,7 +5,7 @@
         <li role="option" [id]="listId + '-' + i" [attr.aria-selected]="activeOptionId() === listId + '-' + i"
             (mousedown)="$event.preventDefault()" (click)="pick(command)">
           <span class="cmd">{{ command.command }}</span>
-          <span class="cmd-desc">{{ command.description }}</span>
+          <span class="cmd-desc">{{ describe(command) }}</span>
         </li>
       }
     </ul>

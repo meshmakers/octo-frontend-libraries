@@ -1,0 +1,102 @@
+{
+  "MM": {
+    "AI_CONSOLE": {
+      "CHAT_STREAM": {
+        "assistant": "Assistant",
+        "toolBadge": "tool",
+        "toolResult": "Tool result",
+        "errorBadge": "error",
+        "duration": "Duration",
+        "tokens": "Tokens (in/out)",
+        "cost": "Cost",
+        "status": "Status",
+        "empty": "No events yet — the worker hasn't emitted anything.",
+        "workerInitialised": "Worker initialised — {{ model }}",
+        "hookStarted": "Hook started — {{ name }}",
+        "hookCompleted": "Hook completed — {{ name }}",
+        "systemEvent": "System event",
+        "systemEventSubtype": "System event — {{ subtype }}",
+        "rateLimitEvent": "Rate-limit event",
+        "rateLimitStatus": "Rate-limit {{ status }} ({{ type }})",
+        "malformedPayload": "Malformed event payload",
+        "errorEvent": "Error event",
+        "unhandledKind": "Unhandled kind: {{ kind }}",
+        "unrecognisedFrame": "Unrecognised claude frame type: {{ type }}"
+      },
+      "TOOL_CALL": {
+        "arguments": "Arguments",
+        "result": "Result"
+      },
+      "TOOL_STATUS": {
+        "Pending": "Pending",
+        "Approved": "Approved",
+        "Rejected": "Rejected",
+        "Succeeded": "Succeeded",
+        "Failed": "Failed"
+      },
+      "APPROVAL": {
+        "title": "Approve tool call",
+        "dismiss": "Dismiss",
+        "tool": "Tool:",
+        "reason": "Reason:",
+        "session": "Session:",
+        "payload": "Payload",
+        "comment": "Comment",
+        "optional": "(optional)",
+        "commentPlaceholder": "Why is this approved or rejected?",
+        "reject": "Reject",
+        "approve": "Approve"
+      },
+      "QUOTA": {
+        "daily": "Daily",
+        "monthly": "Monthly"
+      },
+      "SESSION_STATUS": {
+        "Queued": "Queued",
+        "Running": "Running",
+        "Paused": "Paused",
+        "Completed": "Completed",
+        "Failed": "Failed",
+        "Cancelled": "Cancelled",
+        "QuotaBlocked": "QuotaBlocked",
+        "RateLimited": "RateLimited"
+      },
+      "SESSION_LIST": {
+        "preview": "Preview",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "cancelSession": "Cancel session {{ goal }}",
+        "deleteSession": "Delete session {{ goal }}",
+        "empty": "No sessions yet.",
+        "tokens": "{{ count }} tok",
+        "ageSeconds": "{{ count }}s ago",
+        "ageMinutes": "{{ count }}m ago",
+        "ageHours": "{{ count }}h ago",
+        "ageDays": "{{ count }}d ago"
+      },
+      "NEW_APP": {
+        "title": "New App",
+        "dismiss": "Dismiss",
+        "template": "Template",
+        "parameters": "Parameters",
+        "projectName": "Project name",
+        "projectNamePlaceholder": "e.g. customer-list",
+        "primaryEntity": "Primary entity (CK type)",
+        "primaryEntityPlaceholder": "e.g. Customer",
+        "generatedGoal": "Generated Goal",
+        "generatedGoalHint": "(this is what Claude will see)",
+        "goalPreviewEmpty": "Fill in every field above to preview the Goal that will be sent.",
+        "cancel": "Cancel",
+        "submit": "Create App Session"
+      },
+      "CONVERSATION_LIST": {
+        "empty": "No builder conversations yet.",
+        "continue": "Continue “{title}” in the builder chat",
+        "running": "Working",
+        "awaiting": "Waiting for confirmation",
+        "done": "Done",
+        "untitled": "Conversation"
+      }
+    }
+  }
+}

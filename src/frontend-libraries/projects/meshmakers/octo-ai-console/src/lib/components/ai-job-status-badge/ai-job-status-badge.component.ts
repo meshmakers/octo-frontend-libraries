@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AiSessionStatus } from '../../models/ai-session';
+import { injectAiConsoleMessages } from '../ai-console.messages';
 
 /**
  * Status pill that mirrors the eight values `AiSessionStatus` carries on the
@@ -16,6 +17,15 @@ import { AiSessionStatus } from '../../models/ai-session';
 })
 export class AiJobStatusBadgeComponent {
   readonly status = input.required<AiSessionStatus>();
+
+  /** Component texts in the host language (`MM.AI_CONSOLE.SESSION_STATUS`; AB#10963). */
+  private readonly m = injectAiConsoleMessages();
+
+  /** The status in the host language; an unknown status stays as it is. */
+  protected readonly label = computed(() => {
+    const status = this.status();
+    return (this.m().SESSION_STATUS as Record<string, string>)[status] ?? status;
+  });
 
   protected readonly variant = computed(() => {
     switch (this.status()) {

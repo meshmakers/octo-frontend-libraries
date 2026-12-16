@@ -41,6 +41,8 @@ export type ParsedView =
     readonly kind: 'system';
     readonly subKind: 'init' | 'hook' | 'rate-limit' | 'other';
     readonly summary: string;
+    /** The summary as a text code of `MM.AI_CONSOLE.CHAT_STREAM` with its parameters (AB#10963). */
+    readonly summaryText: ParsedSummary;
     readonly raw: unknown;
   }
   | {
@@ -75,8 +77,30 @@ export type ParsedView =
   | {
     readonly kind: 'unknown';
     readonly summary: string;
+    /** The summary as a text code with its parameters; `null` for server text that is shown as it is (D14). */
+    readonly summaryText: ParsedSummary | null;
     readonly raw: unknown;
   };
+
+/** Codes of the parser's summaries: members of `MM.AI_CONSOLE.CHAT_STREAM` (AB#10963). */
+export type ParsedSummaryCode =
+  | 'workerInitialised'
+  | 'hookStarted'
+  | 'hookCompleted'
+  | 'systemEvent'
+  | 'systemEventSubtype'
+  | 'rateLimitEvent'
+  | 'rateLimitStatus'
+  | 'malformedPayload'
+  | 'errorEvent'
+  | 'unhandledKind'
+  | 'unrecognisedFrame';
+
+/** A summary the component renders in the host language; the parameters are technical values (never translated). */
+export interface ParsedSummary {
+  readonly code: ParsedSummaryCode;
+  readonly params?: Readonly<Record<string, string>>;
+}
 
 /**
  * Result of one parse step — wraps the source event so the renderer can still
@@ -100,6 +124,7 @@ export function parseSessionEvent(event: AiSessionEventDto): ParsedEvent {
       view: {
         kind: 'unknown',
         summary: 'Malformed event payload',
+        summaryText: { code: 'malformedPayload' },
         raw: event.payload,
       },
     };
@@ -182,6 +207,7 @@ export function parseSessionEvent(event: AiSessionEventDto): ParsedEvent {
       view: {
         kind: 'unknown',
         summary: typeof payload === 'string' ? payload : 'Error event',
+        summaryText: typeof payload === 'string' ? null : { code: 'errorEvent' },
         raw: payload,
       },
     };
@@ -189,7 +215,12 @@ export function parseSessionEvent(event: AiSessionEventDto): ParsedEvent {
 
   return {
     event,
-    view: { kind: 'unknown', summary: `Unhandled kind: ${event.kind}`, raw: payload },
+    view: {
+      kind: 'unknown',
+      summary: `Unhandled kind: ${event.kind}`,
+      summaryText: { code: 'unhandledKind', params: { kind: String(event.kind) } },
+      raw: payload,
+    },
   };
 }
 
@@ -254,10 +285,12 @@ function viewFromClaudeFrame(rec: Record<string, unknown>): ParsedView {
   if (type === 'system') {
     const subtype = readString(rec, 'subtype');
     if (subtype === 'init') {
+      const model = readString(rec, 'model') ?? 'model';
       return {
         kind: 'system',
         subKind: 'init',
-        summary: `Worker initialised — ${readString(rec, 'model') ?? 'model'}`,
+        summary: `Worker initialised — ${model}`,
+        summaryText: { code: 'workerInitialised', params: { model } },
         raw: rec,
       };
     }
@@ -270,6 +303,7 @@ function viewFromClaudeFrame(rec: Record<string, unknown>): ParsedView {
           subtype === 'hook_started'
             ? `Hook started — ${hookName}`
             : `Hook completed — ${hookName}`,
+        summaryText: { code: subtype === 'hook_started' ? 'hookStarted' : 'hookCompleted', params: { name: hookName } },
         raw: rec,
       };
     }
@@ -277,6 +311,7 @@ function viewFromClaudeFrame(rec: Record<string, unknown>): ParsedView {
       kind: 'system',
       subKind: 'other',
       summary: `System event${subtype ? ' — ' + subtype : ''}`,
+      summaryText: subtype ? { code: 'systemEventSubtype', params: { subtype } } : { code: 'systemEvent' },
       raw: rec,
     };
   }
@@ -284,14 +319,16 @@ function viewFromClaudeFrame(rec: Record<string, unknown>): ParsedView {
   if (type === 'rate_limit_event') {
     const info = rec['rate_limit_info'];
     let summary = 'Rate-limit event';
+    let summaryText: ParsedSummary = { code: 'rateLimitEvent' };
     if (isRecord(info)) {
       const status = readString(info, 'status');
       const rateLimitType = readString(info, 'rateLimitType');
       if (status && rateLimitType) {
         summary = `Rate-limit ${status} (${rateLimitType})`;
+        summaryText = { code: 'rateLimitStatus', params: { status, type: rateLimitType } };
       }
     }
-    return { kind: 'system', subKind: 'rate-limit', summary, raw: rec };
+    return { kind: 'system', subKind: 'rate-limit', summary, summaryText, raw: rec };
   }
 
   if (type === 'assistant') {
@@ -347,6 +384,7 @@ function viewFromClaudeFrame(rec: Record<string, unknown>): ParsedView {
   return {
     kind: 'unknown',
     summary: `Unrecognised claude frame type: ${typeof type === 'string' ? type : 'n/a'}`,
+    summaryText: { code: 'unrecognisedFrame', params: { type: typeof type === 'string' ? type : 'n/a' } },
     raw: rec,
   };
 }

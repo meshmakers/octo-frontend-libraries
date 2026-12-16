@@ -1,8 +1,8 @@
 {
-  "total": 56,
+  "total": 0,
   "areas": {
-    "octo-ai-console/agent-assistant": 16,
-    "octo-ai-console/components": 36,
+    "octo-ai-console/agent-assistant": 0,
+    "octo-ai-console/components": 0,
     "octo-meshboard/cockpit": 0,
     "octo-meshboard/components": 0,
     "octo-meshboard/containers": 0,
@@ -41,7 +41,7 @@
     "shared-services/compat": 0,
     "shared-services/shared": 0,
     "shared-ui-legacy/progress-window": 0,
-    "shared-ui/assistant-core": 4,
+    "shared-ui/assistant-core": 0,
     "shared-ui/command-palette": 0,
     "shared-ui/copyable-text": 0,
     "shared-ui/cron-builder": 0,
@@ -53,15 +53,11 @@
     "shared-ui/shell": 0,
     "shared-ui/upload-file-dialog": 0
   },
-  "deferred": {
-    "octo-ai-console/agent-assistant": "AB#10963: AI console texts are translated with the AI workspace (M8b-2)",
-    "octo-ai-console/components": "AB#10963: AI console texts are translated with the AI workspace (M8b-2)",
-    "shared-ui/assistant-core": "AB#10963: assistant core texts are translated with the AI workspace (M8b-2)"
-  },
+  "deferred": {},
   "locale": {
-    "total": 19,
+    "total": 18,
     "areas": {
-      "octo-ai-console/components": 1,
+      "octo-ai-console/components": 0,
       "octo-meshboard/cockpit": 5,
       "octo-meshboard/utils": 1,
       "octo-meshboard/widgets": 4,
