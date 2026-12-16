@@ -21,13 +21,15 @@ starts a new empty "Unreleased" section.
   - Deleting the last entity selector in the MeshBoard settings is saved: the dialog returns an empty list and
     `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
   - The MeshBoard settings window keeps its minimum size within the viewport, so Save
-    stays reachable on a 768 px wide screen.
+    stays reachable on a 768 px wide screen. A size that was only clamped by a small screen is not remembered; a
+    dragged size is.
   - Each settings tab has one vertical scrollbar and one padding that lines up with the footer. octo-ui theme: the block
     `.meshboard-settings-dialog .settings-form` no longer sets `flex`, `min-height`, `overflow-y`, `padding` and
     `max-height`, only colours and fonts. With only octo-ui updated the second scrollbar is gone and a wider indent
     stays; with only octo-meshboard updated the old theme keeps the second scrollbar. Update both together.
   - MeshBoard settings on a narrow window: "Specific time zone" stays on one line, and the rows of the variables editor
-    fit (the default value moves to its own row).
+    fit (the default value moves to its own row). Without entity selectors, the hint and "Add Entity Selector" form one
+    centered group.
 
 - **shared-ui, octo-*: German typography, raw strings translated, deferred ratchet (AB#6082 M8b-1).**
   - German texts follow the glossary: the ellipsis character … instead of three dots and German quotes „…“ in

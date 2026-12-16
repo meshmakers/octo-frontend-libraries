@@ -78,7 +78,7 @@
 }
 
 .empty-state {
-  padding: 1.5rem;
+  padding: 1.5rem 1.5rem 0;
   text-align: center;
   color: var(--kendo-color-subtle, #757575);
   font-size: 0.875rem;
@@ -87,6 +87,11 @@
 .add-button-row {
   display: flex;
   justify-content: flex-start;
+
+  // Without entries the button forms one centered group with the empty-state text above it.
+  &.add-button-row-empty {
+    justify-content: center;
+  }
 }
 
 .edit-panel {

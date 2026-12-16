@@ -1,3 +1,4 @@
+import type { WindowRef } from '@progress/kendo-angular-dialog';
 import type { WindowDimensions, WindowStateService } from '@meshmakers/shared-ui';
 
 /** Window state key of the MeshBoard settings window. */
@@ -30,4 +31,32 @@ export function meshBoardSettingsWindowSize(windowState: WindowStateService): Se
     minWidth: Math.min(MESHBOARD_SETTINGS_WINDOW_MIN_SIZE.width, size.width),
     minHeight: Math.min(MESHBOARD_SETTINGS_WINDOW_MIN_SIZE.height, size.height)
   };
+}
+
+/**
+ * Modal behavior of the settings window, remembering only a size the user dragged.
+ * `WindowStateService` saves the size on every close, also one that was merely clamped to a small viewport;
+ * the window would then stay small on a large screen. A dimension that still has its opening value therefore
+ * goes back to the size stored before (or to the default).
+ * Workaround for this one window; remove it once AB#11173 fixes `WindowStateService` for every dialog.
+ */
+export function applySettingsWindowBehavior(
+  windowState: WindowStateService, windowRef: WindowRef, opened: WindowDimensions
+): void {
+  const stored = windowState.getDimensions(MESHBOARD_SETTINGS_WINDOW_KEY);
+  windowState.applyModalBehavior(MESHBOARD_SETTINGS_WINDOW_KEY, windowRef);
+
+  // Subscribed after applyModalBehavior, so this runs after its save.
+  const keepDraggedSizeOnly = (): void => {
+    const saved = windowState.getDimensions(MESHBOARD_SETTINGS_WINDOW_KEY);
+    if (!saved) {
+      return;
+    }
+    const before = stored ?? MESHBOARD_SETTINGS_WINDOW_DEFAULT_SIZE;
+    windowState.saveDimensions(MESHBOARD_SETTINGS_WINDOW_KEY, {
+      width: saved.width === opened.width ? before.width : saved.width,
+      height: saved.height === opened.height ? before.height : saved.height
+    });
+  };
+  windowRef.result.subscribe({ next: keepDraggedSizeOnly, error: keepDraggedSizeOnly });
 }

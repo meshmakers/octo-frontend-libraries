@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import type { WindowRef } from '@progress/kendo-angular-dialog';
 import { WindowDimensions, WindowStateService } from '@meshmakers/shared-ui';
-import { meshBoardSettingsWindowSize } from './settings-window-size';
+import { Subject } from 'rxjs';
+import { applySettingsWindowBehavior, meshBoardSettingsWindowSize } from './settings-window-size';
 
 describe('meshBoardSettingsWindowSize', () => {
   let windowState: WindowStateService;
@@ -53,5 +55,62 @@ describe('meshBoardSettingsWindowSize', () => {
 
     expect(size.width).toBe(720);
     expect(size.minWidth).toBe(720);
+  });
+
+  describe('size remembered after closing', () => {
+    /** Opens the window like MeshBoardViewComponent, optionally drags it, and closes it. */
+    function openAndClose(dragTo: Partial<WindowDimensions> = {}): void {
+      const size = meshBoardSettingsWindowSize(windowState);
+      const element = document.createElement('div');
+      element.style.width = `${size.width}px`;
+      element.style.height = `${size.height}px`;
+      const result = new Subject<unknown>();
+      const windowRef = {
+        window: { location: { nativeElement: element }, instance: { minWidth: size.minWidth, minHeight: size.minHeight } },
+        result
+      } as unknown as WindowRef;
+
+      applySettingsWindowBehavior(windowState, windowRef, size);
+      if (dragTo.width) {
+        element.style.width = `${dragTo.width}px`;
+      }
+      if (dragTo.height) {
+        element.style.height = `${dragTo.height}px`;
+      }
+      result.next({});
+    }
+
+    it('a size only clamped by a small viewport is not reused on a large screen', () => {
+      viewport(624, 768);
+      openAndClose();
+      viewport(1920, 1080);
+
+      expect(meshBoardSettingsWindowSize(windowState)).toEqual({ width: 1000, height: 750, minWidth: 850, minHeight: 550 });
+    });
+
+    it('a dragged size is remembered', () => {
+      viewport(1920, 1080);
+      openAndClose({ width: 1300, height: 900 });
+
+      expect(meshBoardSettingsWindowSize(windowState)).toMatchObject({ width: 1300, height: 900 });
+    });
+
+    it('a dragged size survives an open and close on a small viewport', () => {
+      viewport(1920, 1080);
+      openAndClose({ width: 1300, height: 900 });
+      viewport(624, 768);
+      openAndClose();
+      viewport(1920, 1080);
+
+      expect(meshBoardSettingsWindowSize(windowState)).toMatchObject({ width: 1300, height: 900 });
+    });
+
+    it('dragging one dimension on a small viewport does not store the clamped other one', () => {
+      viewport(900, 768);
+      openAndClose({ height: 600 });
+      viewport(1920, 1080);
+
+      expect(meshBoardSettingsWindowSize(windowState)).toMatchObject({ width: 1000, height: 600 });
+    });
   });
 });
