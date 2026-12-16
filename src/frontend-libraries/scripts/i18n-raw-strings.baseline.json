@@ -53,6 +53,11 @@
     "shared-ui/shell": 0,
     "shared-ui/upload-file-dialog": 0
   },
+  "deferred": {
+    "octo-ai-console/agent-assistant": "AB#10963: AI console texts are translated with the AI workspace (M8b-2)",
+    "octo-ai-console/components": "AB#10963: AI console texts are translated with the AI workspace (M8b-2)",
+    "shared-ui/assistant-core": "AB#10963: assistant core texts are translated with the AI workspace (M8b-2)"
+  },
   "locale": {
     "total": 19,
     "areas": {

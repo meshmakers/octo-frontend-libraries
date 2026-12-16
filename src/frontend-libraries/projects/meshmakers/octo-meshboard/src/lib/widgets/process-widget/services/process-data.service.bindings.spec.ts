@@ -2,7 +2,8 @@ import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { GetProcessDiagramDtoGQL, GetProcessDiagramsDtoGQL, CreateProcessDiagramDtoGQL, UpdateProcessDiagramDtoGQL } from '@meshmakers/octo-process-diagrams';
-import { ProcessDataService } from './process-data.service';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
+import { DEFAULT_PROCESS_DATA_SERVICE_MESSAGES, processDataErrorMessage, ProcessDataService } from './process-data.service';
 import { QueryExecutorService, QueryExecutionResult } from '../../../services/query-executor.service';
 import { MeshBoardStateService } from '../../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../../services/meshboard-variable.service';
@@ -250,6 +251,26 @@ describe('ProcessDataService — named bindings (AB#8023)', () => {
 
     expect(results.get('netz')?.queryResult?.rows[0].cells.get('power')).toBe(2.5);
     expect(results.get('pv')).toEqual(expect.objectContaining({ bindingName: 'pv', type: 'query', error: 'Query failed' }));
+  });
+
+  it('an incomplete paged read gives the translated listIncomplete text, never its English diagnostic (AB#6082 M8b)', async () => {
+    scopes = { netz: { kind: 'scoped', rtIds: ['g'] }, pv: { kind: 'scoped', rtIds: ['p'] } };
+    queryExecutor.execute.mockImplementation(((_f: unknown, queryRtId: string) =>
+      queryRtId === 'q-pv'
+        ? throwError(() => new PagedReadIncompleteError('Paged read got no new cursor after 3 rows; the list would be incomplete.', 3))
+        : of(rtResult(queryRtId, 2.5))
+    ) as unknown as QueryExecutorService['execute']);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const config = energyFlowConfig();
+    config.bindings = [query('netz', 'netz'), query('pv', 'pv')];
+
+    const results = await service.loadBindings(config);
+
+    const pv = results.get('pv');
+    expect(pv?.errorText).toEqual({ kind: 'data', code: 'listIncomplete', values: {} });
+    expect(processDataErrorMessage('listIncomplete')).toBe(DEFAULT_PROCESS_DATA_SERVICE_MESSAGES.listIncomplete);
+    expect(processDataErrorMessage('listIncomplete', {}, { ...DEFAULT_PROCESS_DATA_SERVICE_MESSAGES, listIncomplete: 'Die Daten konnten nicht vollständig gelesen werden' }))
+      .toBe('Die Daten konnten nicht vollständig gelesen werden');
   });
 
   describe('runtime entity binding without rtId', () => {

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 import { LineChartWidgetComponent } from './line-chart-widget.component';
 import { QueryExecutorService, QueryResultRow, SeriesResolutionResult } from '../../services/query-executor.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
@@ -165,6 +166,15 @@ describe('LineChartWidgetComponent multi-source (AB#7951)', () => {
       expect.objectContaining({ rtId: 'q-pv', from: FROM, to: TO, rtIds: ['pv-1'], queryMode: QueryModeDto.DownsamplingDto }),
       expect.objectContaining({ rtId: 'q-bat', from: FROM, to: TO, rtIds: ['bat-1'], queryMode: QueryModeDto.DownsamplingDto })
     ]);
+  });
+
+  it('an incomplete paged read: the hint shows the translated text without the English diagnostic (AB#6082 M8b)', async () => {
+    const s = setup(chartConfig(), { 'q-grid': GRID_ROWS, 'q-pv': new PagedReadIncompleteError('Paged read got no new cursor after 3 rows; the list would be incomplete.', 3), 'q-bat': BATTERY_ROWS });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await s.load();
+
+    expect(s.cmp.sourceHints()).toEqual([{ kind: 'error', sourceLabel: 'PV', text: 'PV: Failed to load data' }]);
   });
 
   it('one failing source: the others render and the hint names the source and the message', async () => {

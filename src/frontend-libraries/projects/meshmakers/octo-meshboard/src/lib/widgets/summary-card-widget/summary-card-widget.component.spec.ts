@@ -1,7 +1,8 @@
 import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
-import { of } from 'rxjs';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
+import { of, throwError } from 'rxjs';
 import { SummaryCardWidgetComponent } from './summary-card-widget.component';
 import { GetDashboardEntityDtoGQL } from '../../graphQL/getDashboardEntity';
 import { MeshBoardDataService } from '../../services/meshboard-data.service';
@@ -105,6 +106,24 @@ describe('SummaryCardWidgetComponent — stream-data persistent-query tiles', ()
     ], 2);
     await load(cmp);
     expect(cmp.tileValues()[0].value).toBe('9');
+  });
+
+  it('shows the translated load-failed text for an incomplete paged read, never its English diagnostic (AB#6082 M8b)', async () => {
+    const cmp = create({ queryRtId: 'q1', queryFamily: 'streamData', queryMode: 'simpleCount' }, [], 0);
+    const qe = TestBed.inject(QueryExecutorService) as MockedObject<QueryExecutorService>;
+    vi.mocked(qe.execute).mockReturnValue(
+      throwError(() => new PagedReadIncompleteError('Paged read got no new cursor after 3 rows; the list would be incomplete.', 3)) as ReturnType<QueryExecutorService['execute']>
+    );
+    await load(cmp);
+    expect(cmp.error()).toBe('Failed to load data');
+  });
+
+  it('still shows another error message as sent', async () => {
+    const cmp = create({ queryRtId: 'q1', queryFamily: 'streamData', queryMode: 'simpleCount' }, [], 0);
+    const qe = TestBed.inject(QueryExecutorService) as MockedObject<QueryExecutorService>;
+    vi.mocked(qe.execute).mockReturnValue(throwError(() => new Error('Server said no')) as ReturnType<QueryExecutorService['execute']>);
+    await load(cmp);
+    expect(cmp.error()).toBe('Server said no');
   });
 
   it('passes asset-scope rtIds as streamDataArgs', async () => {

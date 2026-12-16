@@ -22,6 +22,7 @@ import { alignOnFixedGrid, FixedBucketWindow, lastValue, snapWindowToBuckets } f
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { ConcurrencyLimiter, QueuedTaskCancelledError } from '../../utils/concurrency-limiter';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 import {
   composeChartSeries,
   DEFAULT_LINE_CHART_SERIES_HINTS_MESSAGES,
@@ -1574,6 +1575,10 @@ export class LineChartWidgetComponent implements DashboardWidget<LineChartWidget
 
   /** Message of an error, empty when it carries none. */
   private errorDetail(reason: unknown): string {
+    // An incomplete paged read carries an English developer diagnostic: no detail, only the translated text (AB#6082 M8b).
+    if (reason instanceof PagedReadIncompleteError) {
+      return '';
+    }
     return reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : '';
   }
 

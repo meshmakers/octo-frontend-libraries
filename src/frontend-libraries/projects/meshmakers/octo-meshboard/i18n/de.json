@@ -625,7 +625,8 @@
         "elementQueryBindingIncomplete": "Eine Bindung an eine gespeicherte Abfrage benötigt eine queryRtId",
         "entityBindingNeedsCkType": "Eine Laufzeit-Entitäts-Bindung benötigt eine CK-Typ-ID",
         "queryBindingNeedsQuery": "Eine Bindung an eine gespeicherte Abfrage benötigt eine Abfrage-rtId",
-        "unknownError": "Unbekannter Fehler"
+        "unknownError": "Unbekannter Fehler",
+        "listIncomplete": "Die Daten konnten nicht vollständig gelesen werden"
       },
       "MESHBOARD_FORMULA": {
         "formulaEmpty": "Die Formel ist leer",

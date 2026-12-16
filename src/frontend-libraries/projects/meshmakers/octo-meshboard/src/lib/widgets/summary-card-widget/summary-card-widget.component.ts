@@ -16,6 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
 import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 
 /** Translation area of the summary card widget: keys `MM.OCTO_MESHBOARD.SUMMARY_CARD_WIDGET.<member>`. */
 export const SUMMARY_CARD_WIDGET_I18N_AREA = 'SUMMARY_CARD_WIDGET';
@@ -207,7 +208,8 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
 
       this._tileValues.set(tileValues);
     } catch (err) {
-      this._error.set(err instanceof Error ? err.message : { text: 'loadFailed' });
+      // An incomplete paged read carries an English developer diagnostic: show the translated text (AB#6082 M8b).
+      this._error.set(err instanceof Error && !(err instanceof PagedReadIncompleteError) ? err.message : { text: 'loadFailed' });
     } finally {
       this._isLoading.set(false);
     }

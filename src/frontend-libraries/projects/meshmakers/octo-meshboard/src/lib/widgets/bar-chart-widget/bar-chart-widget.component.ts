@@ -14,6 +14,7 @@ import { FieldFilterDto } from '@meshmakers/octo-services';
 import { findCellForField, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { createWidgetTextResolver, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
 import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/meshboard-messages';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 import { isIsoDateTime, formatInstant } from '../../utils/meshboard-datetime';
 import { injectChartTheme } from '../../utils/chart-theme';
 import { configuredValueLabel, resolveChartValueLabels, seriesLabelsByRawValue } from '../../utils/chart-value-labels';
@@ -793,7 +794,8 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
 
   /** Short message of a failed source for its hint. */
   private errorMessage(reason: unknown): string {
-    const message = reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : '';
+    // An incomplete paged read carries an English developer diagnostic: only the translated text (AB#6082 M8b).
+    const message = reason instanceof PagedReadIncompleteError ? '' : reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : '';
     const texts = this.widgetTexts();
     return message ? formatMeshBoardMessage(texts.loadFailedWithMessage, { message }) : texts.loadFailed;
   }

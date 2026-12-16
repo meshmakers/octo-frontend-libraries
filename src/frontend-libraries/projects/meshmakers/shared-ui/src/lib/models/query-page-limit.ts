@@ -37,6 +37,23 @@ export interface QueryConnectionPage<T> {
   pageInfo?: { hasNextPage?: boolean | null; endCursor?: string | null } | null;
 }
 
+/**
+ * The rejection of {@link readAllPages} when a list cannot be read completely (lost connection, no new cursor,
+ * page limit). `message` is an English developer diagnostic for logs and is never shown in the UI: a caller that
+ * shows an error to the user checks `instanceof PagedReadIncompleteError` and shows its own translated text
+ * (AB#6082 M8b; the MeshBoard widgets show their translated "load failed" texts).
+ */
+export class PagedReadIncompleteError extends Error {
+  constructor(
+    message: string,
+    /** Rows read before the read stopped. */
+    readonly rows: number,
+  ) {
+    super(message);
+    this.name = 'PagedReadIncompleteError';
+  }
+}
+
 /** Upper bound of pages {@link readAllPages} reads (1000 pages of 1000 rows). */
 export const MAX_QUERY_PAGES = 1000;
 
@@ -56,8 +73,8 @@ export async function readAllPages<T>(
   for (let page = 0; page < MAX_QUERY_PAGES; page++) {
     const connection = await fetchPage(after);
     if (!connection && page > 0) {
-      // i18n-raw-ok: developer diagnostic of a broken paging contract; callers show their own translated error
-      throw new Error(`Paged read lost its connection after ${items.length} rows; the list would be incomplete.`);
+      // i18n-raw-ok: developer diagnostic (PagedReadIncompleteError); UI callers show their own translated text
+      throw new PagedReadIncompleteError(`Paged read lost its connection after ${items.length} rows; the list would be incomplete.`, items.length);
     }
     if (!connection?.pageInfo?.hasNextPage) {
       items.push(...(connection?.items ?? []).filter((i): i is T => i !== null && i !== undefined));
@@ -65,12 +82,12 @@ export async function readAllPages<T>(
     }
     const next = connection.pageInfo.endCursor ?? null;
     if (!next || next === after) {
-      // i18n-raw-ok: developer diagnostic of a broken paging contract; callers show their own translated error
-      throw new Error(`Paged read got no new cursor after ${items.length} rows; the list would be incomplete.`);
+      // i18n-raw-ok: developer diagnostic (PagedReadIncompleteError); UI callers show their own translated text
+      throw new PagedReadIncompleteError(`Paged read got no new cursor after ${items.length} rows; the list would be incomplete.`, items.length);
     }
     items.push(...(connection.items ?? []).filter((i): i is T => i !== null && i !== undefined));
     after = next;
   }
-  // i18n-raw-ok: developer diagnostic of a broken paging contract; callers show their own translated error
-  throw new Error(`Paged read stopped after ${MAX_QUERY_PAGES} pages (${items.length} rows); the list would be incomplete.`);
+  // i18n-raw-ok: developer diagnostic (PagedReadIncompleteError); UI callers show their own translated text
+  throw new PagedReadIncompleteError(`Paged read stopped after ${MAX_QUERY_PAGES} pages (${items.length} rows); the list would be incomplete.`, items.length);
 }
