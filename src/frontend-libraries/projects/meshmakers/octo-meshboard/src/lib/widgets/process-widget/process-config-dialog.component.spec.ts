@@ -236,6 +236,22 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
       expect(cmp.isValid).toBe(false);
     });
 
+    it('keeps the newest diagram search when an older one answers later', async () => {
+      await open(beyond);
+      const found = (n: number) => [{ rtId: `d-${n}`, name: `Diagram ${n}`, canvasWidth: 10, canvasHeight: 10, version: '1' }];
+      let releaseOld!: () => void;
+      loadDiagramList.mockImplementationOnce(() => new Promise(resolve => { releaseOld = () => resolve(found(1)); }));
+      loadDiagramList.mockResolvedValueOnce(found(117));
+
+      const old = cmp.onDiagramFilterChange('1');
+      await cmp.onDiagramFilterChange('117');
+      releaseOld();
+      await old;
+
+      expect(cmp.storedDiagrams.map(d => d.name)).toEqual(['Diagram 117']);
+      expect(cmp.isLoadingDiagrams).toBe(false);
+    });
+
     it('a failed diagram list load shows an error, not "No diagrams found"', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       loadDiagramList.mockRejectedValue(new Error('down'));

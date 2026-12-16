@@ -15,9 +15,10 @@ starts a new empty "Unreleased" section.
   - The persistent-query pickers (stats grid / summary card cell editor, process widget bindings) and the process
     diagram picker pass `first` (100) inside Apollo `variables`; before, the variables sat beside them behind a cast
     and none were sent, so the asset repository read every query unbounded (refused by the runtime query guard in
-    Enforce). Typed text searches on the server (`name` LIKE for queries, `searchFilter` for diagrams), so a query
-    beyond the first page is found. A failed query load shows "Could not load the queries." instead of an endless
-    spinner, a failed diagram load "Could not load the diagrams." instead of "No diagrams found".
+    Enforce). Typed text searches the names on the server, so a query or
+    diagram beyond the first page is found; before, the diagram search left the list unfiltered.
+    A failed query load shows "Could not load the queries." instead of an endless spinner, a failed diagram load
+    "Could not load the diagrams." instead of "No diagrams found".
     A configured query or diagram beyond the first page is read by its rtId, so its settings stay when the
     widget is edited; a failed lookup keeps them too.
   - Deleting the last entity selector in the MeshBoard settings is saved: the dialog returns an empty list and

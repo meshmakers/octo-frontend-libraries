@@ -872,6 +872,7 @@ export class ProcessConfigDialogComponent implements OnInit {
   /** The last load of the diagram list or of the configured diagram failed (an error text instead of "No diagrams found"). */
   diagramLoadFailed = false;
   storedDiagrams: ProcessDiagramSummary[] = [];
+  private diagramLoadSeq = 0;
   protected readonly diagramOptions = new SelectedItemOptions<ProcessDiagramSummary>();
   selectedDiagram: ProcessDiagramSummary | null = null;
   /** Stand-in for the configured diagram while only its rtId is known; it has nothing to preview. */
@@ -1047,16 +1048,25 @@ export class ProcessConfigDialogComponent implements OnInit {
   }
 
   private async loadStoredDiagrams(searchText?: string): Promise<void> {
+    const seq = ++this.diagramLoadSeq;
     this.isLoadingDiagrams = true;
     try {
-      this.storedDiagrams = await this.processDataService.loadDiagramList(searchText);
+      const diagrams = await this.processDataService.loadDiagramList(searchText);
+      if (seq !== this.diagramLoadSeq) {
+        return; // a newer search started meanwhile; its result wins
+      }
+      this.storedDiagrams = diagrams;
       this.diagramLoadFailed = false;
     } catch (error) {
-      console.error('Error loading process diagrams:', error);
-      this.storedDiagrams = [];
-      this.diagramLoadFailed = true;
+      if (seq === this.diagramLoadSeq) {
+        console.error('Error loading process diagrams:', error);
+        this.storedDiagrams = [];
+        this.diagramLoadFailed = true;
+      }
     } finally {
-      this.isLoadingDiagrams = false;
+      if (seq === this.diagramLoadSeq) {
+        this.isLoadingDiagrams = false;
+      }
     }
   }
 

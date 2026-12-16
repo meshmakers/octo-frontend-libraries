@@ -667,7 +667,8 @@ interface AggregationQuery {
 >   `persistentQueryPickerVariables(text)` (`utils/persistent-query-picker.ts`): `first` 100 and the
 >   typed text as a server-side `name` LIKE field filter, so a query beyond the first page is found;
 > - the process diagram picker uses `processDiagramListVariables(text)` (`process-data.service.ts`):
->   `first` 100 and the text as `searchFilter`.
+>   `first` 100 and the text as a `searchFilter` of type `ATTRIBUTE_FILTER` on `name`. Never leave out the
+>   type: the server then runs a full-text search, which returns the process diagrams unfiltered.
 >
 > A failed persistent-query load ends the loading state and shows "Could not load the queries."
 > (`role="alert"` under the combobox and as its no-data text); a newer search wins over a slower,

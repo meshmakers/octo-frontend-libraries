@@ -15,7 +15,7 @@ import {
   UpdateProcessDiagramDtoGQL
 } from '@meshmakers/octo-process-diagrams';
 import type { GetProcessDiagramsQueryVariablesDto } from '@meshmakers/octo-process-diagrams';
-import { FieldFilterDto } from '@meshmakers/octo-services';
+import { FieldFilterDto, SearchFilterTypesDto } from '@meshmakers/octo-services';
 import { MeshBoardDataService } from '../../../services/meshboard-data.service';
 import { MeshBoardVariableService } from '../../../services/meshboard-variable.service';
 import { MeshBoardStateService } from '../../../services/meshboard-state.service';
@@ -179,13 +179,16 @@ export const PROCESS_DIAGRAM_LIST_PAGE_SIZE = 100;
 
 /**
  * Variables of `getProcessDiagrams` for the diagram picker: one bounded page and the typed text as a
- * server-side search filter (same shape as the octo-process-diagrams list service).
+ * server-side "name contains" filter. The `type` is required: without it the asset repository runs a full-text
+ * search, which returns the unfiltered list for process diagrams.
  */
 export function processDiagramListVariables(searchText?: string | null): GetProcessDiagramsQueryVariablesDto {
   const text = searchText?.trim();
   return {
     first: PROCESS_DIAGRAM_LIST_PAGE_SIZE,
-    searchFilter: text ? { searchTerm: text } : undefined
+    searchFilter: text
+      ? { type: SearchFilterTypesDto.AttributeFilterDto, attributePaths: ['name'], searchTerm: text }
+      : undefined
   };
 }
 
