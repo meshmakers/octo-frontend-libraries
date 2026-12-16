@@ -159,7 +159,7 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
           <kendo-chart-tooltip>
             <ng-template kendoChartSeriesTooltipTemplate let-value="value" let-dataItem="dataItem">
               <div class="chart-tooltip">
-                <strong>{{ dataItem.date }}</strong> {{ dataItem.hour }}<br/>
+                <strong>{{ tooltipDay(dataItem.date) }}</strong> {{ dataItem.hour }}<br/>
                 @if (dataItem.value === null) {
                   {{ texts().noData }}
                 } @else {
@@ -423,13 +423,28 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
   };
 
   /**
-   * The day axis label callback bound to the chart. With a host `MM_FORMAT_LOCALE` a day shows as a
-   * short date in that locale (`16.12.26` / `12/16/26`), a new callback per locale so a live switch
-   * redraws; without the token the earlier ISO text of {@link xLabelContent} (AB#11195).
+   * The day text of a cell's `date` category, shared by the day axis and the cell tooltip. With a host
+   * `MM_FORMAT_LOCALE` the board's date format in that locale (`16.12.2026` / `12/16/2026`, a sub-hour
+   * bucket keeps its bucket part); `null` without the token, where axis and tooltip keep their earlier
+   * ISO texts (AB#11195).
+   */
+  readonly dayLabel = computed((): ((date: string) => string) | null => {
+    const locale = this.hostFormatLocale();
+    return locale ? (date: string): string => heatmapDayLabel(date, locale) : null;
+  });
+
+  /** The tooltip day: {@link dayLabel}, or the raw ISO category without the token. */
+  tooltipDay(date: string): string {
+    return this.dayLabel()?.(date) ?? date;
+  }
+
+  /**
+   * The day axis label callback bound to the chart: {@link dayLabel}, a new callback per locale so a
+   * live switch redraws; without the token the earlier ISO text of {@link xLabelContent} (AB#11195).
    */
   readonly xLabelContentForLocale = computed(() => {
-    const locale = this.hostFormatLocale();
-    return locale ? (e: { value: string }): string => heatmapDayLabel(e.value, locale) : this.xLabelContent;
+    const label = this.dayLabel();
+    return label ? (e: { value: string }): string => label(e.value) : this.xLabelContent;
   });
 
   private async loadData(): Promise<void> {

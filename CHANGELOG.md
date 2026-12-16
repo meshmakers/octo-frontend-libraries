@@ -35,9 +35,11 @@ starts a new empty "Unreleased" section.
     summary card keeps the loaded raw values and formats them in a computed (it formatted once at load before),
     the pie label options and the heatmap cell label callback are new per format locale, so Kendo redraws them.
   - octo-meshboard chart labels with a host format locale: bar data labels, bar and line value axes (now grouped)
-    and the heatmap day axis (a short date instead of ISO) format through per-locale `content` callbacks instead of
-    Kendo formats, which follow Kendo's `IntlService` and not the format locale (Kendo category axes reset it to
-    `LOCALE_ID`). Without `MM_FORMAT_LOCALE` the earlier Kendo output stays.
+    and the heatmap day axis format through per-locale `content` callbacks instead of Kendo formats, which follow
+    Kendo's `IntlService` and not the format locale (Kendo category axes reset it to `LOCALE_ID`). The heatmap day
+    axis and its cell tooltip share one day text in the board's date format (`16.12.2026` de-AT, `12/16/2026` en-US;
+    a sub-hour bucket keeps its bucket part) instead of ISO. Without `MM_FORMAT_LOCALE` the earlier Kendo output and
+    the ISO day texts stay.
   - `hasMmAngularLocaleData` caches only positive answers (locale data registered later is found); the property
     value display also re-renders when only the host locale changes.
   - Decided exception: integer attribute values in the property grid, entity card and record detail dialog stay

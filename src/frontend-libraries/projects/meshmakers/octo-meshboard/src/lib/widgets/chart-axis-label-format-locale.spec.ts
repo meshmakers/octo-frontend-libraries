@@ -2,6 +2,8 @@ import { registerLocaleData } from '@angular/common';
 import localeDeAt from '@angular/common/locales/de-AT';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ChartComponent } from '@progress/kendo-angular-charts';
 import { MM_FORMAT_LOCALE } from '@meshmakers/shared-ui';
 import { QueryExecutorService } from '../services/query-executor.service';
 import { MeshBoardDataService } from '../services/meshboard-data.service';
@@ -12,6 +14,7 @@ import { LineChartWidgetComponent } from './line-chart-widget/line-chart-widget.
 import { HeatmapWidgetComponent } from './heatmap-widget/heatmap-widget.component';
 import { BarChartWidgetConfig, HeatmapWidgetConfig, LineChartWidgetConfig } from '../models/meshboard.models';
 import { chartAxisNumberLabel, chartIntegerDataLabel, heatmapDayLabel } from '../utils/chart-locale-labels';
+import { formatInstant } from '../utils/meshboard-datetime';
 
 type LabelFn = (e: { value: unknown }) => string;
 
@@ -82,6 +85,44 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
   }
 
   const axisContent = (labels: object): LabelFn | undefined => (labels as { content?: LabelFn }).content;
+  /** The board's date format (formatBoardDate: 2-digit day and month, numeric year) of a calendar day in UTC. */
+  const boardDay = (y: number, m: number, d: number, locale: string): string | null =>
+    formatInstant(new Date(Date.UTC(y, m - 1, d)), 'utc', { day: '2-digit', month: '2-digit', year: 'numeric' }, locale);
+
+  /**
+   * Renders a bar chart with data labels and returns what its `kendo-chart-series-item-labels` bound:
+   * the labels settings component writes its inputs into the chart's configuration store
+   * (`series[0].labels`). Kendo does not project the settings elements into the DOM, so they are read
+   * from the chart. The data load is stubbed; one series is set directly.
+   */
+  function renderedBarLabels(): { content?: LabelFn; format?: string } {
+    const fixture = TestBed.createComponent(BarChartWidgetComponent);
+    const cmp = fixture.componentInstance;
+    cmp.config = {
+      id: 'b1', type: 'barChart', title: 'Bar', col: 1, row: 1, colSpan: 2, rowSpan: 2,
+      dataSource: { type: 'persistentQuery', queryRtId: 'q1', queryFamily: 'runtime' },
+      chartType: 'column', categoryField: 'state', series: [{ field: 'count', name: 'Count' }],
+      showDataLabels: true, dataLabelSuffix: ' kWh'
+    } as BarChartWidgetConfig;
+    const internals = cmp as unknown as {
+      loadData: () => Promise<void>;
+      _categories: { set(v: string[]): void };
+      _seriesData: { set(v: unknown[]): void };
+    };
+    internals.loadData = () => Promise.resolve();
+    internals._categories.set(['A']);
+    internals._seriesData.set([{ name: 'Count', data: [1234567.4] }]);
+    fixture.detectChanges();
+    const chart = fixture.debugElement.query(By.directive(ChartComponent));
+    expect(chart).not.toBeNull();
+    const store = (chart.componentInstance as ChartComponent).configurationService.store as {
+      series?: { labels?: { content?: LabelFn; format?: string; visible?: boolean } }[];
+    };
+    expect(store.series).toHaveLength(1);
+    const labels = store.series?.[0].labels;
+    expect(labels?.visible).toBe(true);
+    return labels ?? {};
+  }
 
   afterEach(() => TestBed.resetTestingModule());
 
@@ -134,18 +175,39 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
       expect(execute).not.toHaveBeenCalled();
     });
 
-    it('heatmap day axis: a short date in de-AT, then en-US', () => {
+    it('heatmap day axis: the board date format in de-AT, then en-US', () => {
       const cmp = heatmap();
       const before = cmp.xLabelContentForLocale();
-      expect(before({ value: '2026-12-16' })).toBe(new Intl.DateTimeFormat('de-AT', { dateStyle: 'short', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 16)));
+      expect(before({ value: '2026-12-16' })).toBe(boardDay(2026, 12, 16, 'de-AT'));
 
       formatLocale.set('en-US');
       const after = cmp.xLabelContentForLocale();
 
       expect(after).not.toBe(before);
-      expect(after({ value: '2026-12-16' })).toBe('12/16/26');
-      expect(after({ value: '2026-03-08 00-15' })).toBe('03/08 00-15');
+      expect(after({ value: '2026-12-16' })).toBe('12/16/2026');
+      expect(after({ value: '2026-03-08 00-15' })).toBe('03/08/2026 00-15');
       expect(execute).not.toHaveBeenCalled();
+    });
+
+    it.each(['de-AT', 'en-US'])('heatmap day axis and cell tooltip show the same day as formatInstant (%s)', (locale) => {
+      formatLocale.set(locale);
+      const cmp = heatmap();
+      const axis = cmp.xLabelContentForLocale();
+      const day = boardDay(2026, 3, 8, locale);
+
+      expect(axis({ value: '2026-03-08' })).toBe(day);
+      expect(cmp.tooltipDay('2026-03-08')).toBe(day);
+      expect(axis({ value: '2026-03-08 00-15' })).toBe(`${day} 00-15`);
+      expect(cmp.tooltipDay('2026-03-08 00-15')).toBe(`${day} 00-15`);
+      // A single-day sub-hour bucket has no day part: both keep the bucket text.
+      expect(axis({ value: '00-15' })).toBe('00-15');
+      expect(cmp.tooltipDay('00-15')).toBe('00-15');
+    });
+
+    it('bar chart renders the data labels with the per-locale content callback, not a Kendo format', () => {
+      const labels = renderedBarLabels();
+      expect(labels.format).toBeUndefined();
+      expect(labels.content?.({ value: 1234567.4 })).toBe(`${deAt(1234567, 0)} kWh`);
     });
   });
 
@@ -170,6 +232,19 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
       expect(cmp.xLabelContentForLocale()).toBe(cmp.xLabelContent);
       expect(cmp.xLabelContentForLocale()({ value: '2026-12-16' })).toBe('2026-12-16');
       expect(cmp.xLabelContentForLocale()({ value: '2026-03-08 00-15' })).toBe('03-08 00-15');
+    });
+
+    it('heatmap cell tooltip keeps the raw ISO day', () => {
+      const cmp = heatmap();
+      expect(cmp.dayLabel()).toBeNull();
+      expect(cmp.tooltipDay('2026-12-16')).toBe('2026-12-16');
+      expect(cmp.tooltipDay('2026-03-08 00-15')).toBe('2026-03-08 00-15');
+    });
+
+    it('bar chart renders the data labels with the Kendo format and no content callback', () => {
+      const labels = renderedBarLabels();
+      expect(labels.content).toBeUndefined();
+      expect(labels.format).toBe('{0:n0} kWh');
     });
   });
 

@@ -14,6 +14,8 @@
  * new callback and the labels redraw without reloading the data.
  */
 
+import { formatBoardDate } from './meshboard-datetime';
+
 /** A Kendo label callback argument: the point or axis value. */
 export interface ChartLabelArgs {
   value: unknown;
@@ -41,10 +43,11 @@ export function chartIntegerDataLabel(locale: string, suffix: string): (e: Chart
 const DAY_CATEGORY = /^(\d{4})-(\d{2})-(\d{2})(?:\s(.+))?$/;
 
 /**
- * Heatmap day axis category (`2026-12-16`, or `2026-03-08 00-15` for sub-hour buckets) in `locale`:
- * a day as a short date (`16.12.26` de-AT, `12/16/26` en-US), a sub-hour bucket as day and month
- * plus its unchanged bucket part (`08.03. 00-15`, `03/08 00-15`). The category is already a calendar
- * day, so it is formatted in UTC and never shifts. Any other text stays as it is.
+ * Heatmap day category (`2026-12-16`, or `2026-03-08 00-15` for sub-hour buckets) in `locale`, for
+ * the day axis and the cell tooltip alike: the day in the board's date format ({@link formatBoardDate}:
+ * 2-digit day, 2-digit month, numeric year; `16.12.2026` de-AT, `12/16/2026` en-US), a sub-hour
+ * bucket with its unchanged bucket part (`08.03.2026 00-15`). The category is already a calendar day,
+ * so it is formatted in UTC and never shifts. Any other text stays as it is.
  */
 export function heatmapDayLabel(value: string, locale: string): string {
   const match = DAY_CATEGORY.exec(value);
@@ -57,9 +60,6 @@ export function heatmapDayLabel(value: string, locale: string): string {
   if (date.getUTCMonth() !== month || date.getUTCDate() !== dayOfMonth) {
     return value;
   }
-  if (match[4] === undefined) {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' }).format(date);
-  }
-  const day = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(date);
-  return `${day} ${match[4]}`;
+  const day = formatBoardDate(date, 'utc', locale) ?? value;
+  return match[4] === undefined ? day : `${day} ${match[4]}`;
 }
