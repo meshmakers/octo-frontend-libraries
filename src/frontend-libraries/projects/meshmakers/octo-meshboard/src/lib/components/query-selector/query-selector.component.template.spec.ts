@@ -58,9 +58,9 @@ describe('QuerySelectorComponent — entity search through the real template', (
   }
 
   it('shows the German texts, then the English ones after a language switch', () => {
-    expect(placeholder()).toBe('Abfrage auswählen...');
-    expect(browseTitle()).toBe('Abfragen durchsuchen...');
-    expect(listHint()).toBe('Geben Sie mindestens 1 Zeichen ein, um zu suchen...');
+    expect(placeholder()).toBe('Abfrage auswählen…');
+    expect(browseTitle()).toBe('Abfragen durchsuchen…');
+    expect(listHint()).toBe('Geben Sie mindestens 1 Zeichen ein, um zu suchen…');
 
     language.set('en');
     fixture.detectChanges();

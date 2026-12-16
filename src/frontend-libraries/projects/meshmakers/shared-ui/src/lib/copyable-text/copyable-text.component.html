@@ -10,7 +10,7 @@
         type="button"
         fillMode="flat"
         [svgIcon]="copyIcon"
-        [title]="buttonTitle"
+        [title]="buttonTitle ?? text('copyToClipboard')"
         class="copy-button"
         (click)="copyToClipboard()">
       </button>

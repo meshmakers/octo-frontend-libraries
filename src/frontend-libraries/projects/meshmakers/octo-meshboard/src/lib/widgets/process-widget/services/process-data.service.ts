@@ -24,6 +24,7 @@ import { RuntimeEntityData, WidgetFilterConfig } from '../../../models/meshboard
 import { ProcessWidgetBinding, ProcessWidgetConfig } from '../process-widget-config.model';
 import { legacyProcessBinding, processBindingConfigError, resolveProcessBindings } from '../process-widget-bindings';
 import { formatMeshBoardMessage } from '../../../utils/meshboard-messages';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 
 /** Translation area of the Process Widget data errors: keys `MM.OCTO_MESHBOARD.PROCESS_DATA_SERVICE.<member>`. */
 export const PROCESS_DATA_SERVICE_I18N_AREA = 'PROCESS_DATA_SERVICE';
@@ -40,6 +41,7 @@ export const DEFAULT_PROCESS_DATA_SERVICE_MESSAGES = {
   entityBindingNeedsCkType: 'Runtime entity binding requires a CK Type ID',
   queryBindingNeedsQuery: 'Persistent query binding requires a Query rtId',
   unknownError: 'Unknown error',
+  listIncomplete: 'The data could not be read completely',
 };
 
 /** The texts of the Process Widget data errors (English defaults, or the host language from the caller). */
@@ -71,6 +73,10 @@ function boundDataErrorText(error: unknown, invalidConfig: boolean): BoundDataEr
   }
   if (error instanceof ProcessDataError) {
     return { kind: 'data', code: error.code, values: error.values };
+  }
+  if (error instanceof PagedReadIncompleteError) {
+    // Its message is an English developer diagnostic; the badge shows the translated text (AB#6082 M8b).
+    return { kind: 'data', code: 'listIncomplete', values: {} };
   }
   return error instanceof Error ? undefined : { kind: 'data', code: 'unknownError', values: {} };
 }

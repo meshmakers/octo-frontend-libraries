@@ -6,9 +6,13 @@ import EN from '../../../i18n/en.json';
 import DE from '../../../i18n/de.json';
 import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '../i18n/mm-translate';
 import { CronBuilderComponent } from './cron-builder.component';
-import { CRON_PRESETS } from './cron-builder.models';
 import {
   CRON_BUILDER_I18N_PREFIX,
+  CRON_PRESETS,
+  HOUR_INTERVALS,
+  RELATIVE_WEEKS,
+  SECOND_INTERVALS,
+  WEEKDAYS,
   CronBuilderMessages,
   DEFAULT_CRON_BUILDER_MESSAGES,
   cronPresetMessageKey
@@ -55,9 +59,24 @@ describe('cron builder texts', () => {
     const table = DEFAULT_CRON_BUILDER_MESSAGES as Record<string, string>;
     for (const preset of CRON_PRESETS) {
       const key = cronPresetMessageKey(preset.id);
-      expect(table[key], preset.id).toBe(preset.label);
-      expect(table[`${key}Hint`], preset.id).toBe(preset.description);
+      expect(table[key], preset.id).toBeTruthy();
+      expect(table[`${key}Hint`], preset.id).toBeTruthy();
+      expect(preset.label, preset.id).not.toBe(preset.id);
     }
+  });
+
+  it('keeps the English public lists of earlier versions (built from the default messages)', () => {
+    expect(CRON_PRESETS.length).toBe(16);
+    expect(CRON_PRESETS[1]).toEqual({
+      id: 'every-5-minutes', label: 'Every 5 minutes', description: 'Runs every 5 minutes', expression: '0 */5 * * * *', category: 'frequent'
+    });
+    expect(CRON_PRESETS.find(p => p.id === 'weekdays-9am')?.description).toBe('Runs Monday-Friday at 09:00');
+    expect(SECOND_INTERVALS.map(o => o.label)).toEqual([
+      'Every second', 'Every 2 seconds', 'Every 5 seconds', 'Every 10 seconds', 'Every 15 seconds', 'Every 20 seconds', 'Every 30 seconds'
+    ]);
+    expect(HOUR_INTERVALS.map(o => o.value)).toEqual([1, 2, 3, 4, 6, 8, 12]);
+    expect(WEEKDAYS[0]).toEqual({ value: 0, label: 'Sunday' });
+    expect(RELATIVE_WEEKS.map(o => o.value)).toEqual(['first', 'second', 'third', 'fourth', 'last']);
   });
 
   it('relabels on a language switch, keeps the value and lets the host messages win', () => {

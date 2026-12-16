@@ -30,12 +30,6 @@ import {
   Weekday,
   DEFAULT_CRON_BUILDER_CONFIG,
   CronPreset,
-  SECOND_INTERVALS,
-  MINUTE_INTERVALS,
-  HOUR_INTERVALS,
-  WEEKDAY_ABBREVIATIONS,
-  WEEKDAYS,
-  RELATIVE_WEEKS,
   DropdownOption,
   generateHourOptions,
   generateMinuteOptions,
@@ -198,13 +192,13 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   });
 
   // --- Dropdown options ---
-  // Same values as the exported English constants (SECOND_INTERVALS, …), labels in the host language.
-  protected get secondIntervalOptions(): typeof SECOND_INTERVALS { return this.options().secondIntervals; }
-  protected get minuteIntervalOptions(): typeof MINUTE_INTERVALS { return this.options().minuteIntervals; }
-  protected get hourIntervalOptions(): typeof HOUR_INTERVALS { return this.options().hourIntervals; }
-  protected get weekdayOptions(): typeof WEEKDAYS { return this.options().weekdays; }
-  protected get weekdayAbbreviations(): typeof WEEKDAY_ABBREVIATIONS { return this.options().weekdayAbbreviations; }
-  protected get relativeWeekOptions(): typeof RELATIVE_WEEKS { return this.options().relativeWeeks; }
+  // Same values as the exported English constants (SECOND_INTERVALS, … in cron-builder.messages.ts), labels in the host language.
+  protected get secondIntervalOptions(): DropdownOption<number>[] { return this.options().secondIntervals; }
+  protected get minuteIntervalOptions(): DropdownOption<number>[] { return this.options().minuteIntervals; }
+  protected get hourIntervalOptions(): DropdownOption<number>[] { return this.options().hourIntervals; }
+  protected get weekdayOptions(): DropdownOption<Weekday>[] { return this.options().weekdays; }
+  protected get weekdayAbbreviations(): DropdownOption<Weekday>[] { return this.options().weekdayAbbreviations; }
+  protected get relativeWeekOptions(): DropdownOption<string>[] { return this.options().relativeWeeks; }
   protected readonly hourOptions: DropdownOption<number>[];
   protected readonly minuteOptions: DropdownOption<number>[];
   protected readonly dayOfMonthOptions: DropdownOption<number>[];

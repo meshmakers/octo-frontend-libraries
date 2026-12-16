@@ -10,6 +10,28 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui, octo-*: German typography, raw strings translated, deferred ratchet (AB#6082 M8b-1).**
+  - German texts follow the glossary: the ellipsis character … instead of three dots and German quotes „…“ in
+    octo-meshboard, octo-process-diagrams and octo-ui. Keys and placeholders unchanged.
+  - shared-ui cron builder: the English public lists (`CRON_PRESETS`, `SECOND_INTERVALS`, `MINUTE_INTERVALS`,
+    `HOUR_INTERVALS`, `WEEKDAYS`, `WEEKDAY_ABBREVIATIONS`, `RELATIVE_WEEKS`) are built from
+    `DEFAULT_CRON_BUILDER_MESSAGES`; new `CRON_PRESET_DEFINITIONS`, `*_INTERVAL_VALUES` and `localizeCronPreset`.
+  - shared-ui `mm-copyable-text`: texts from `MM.SHARED_UI.COPYABLE_TEXT.*` (new exports
+    `DEFAULT_COPYABLE_TEXT_MESSAGES`, `COPYABLE_TEXT_I18N_PREFIX`, `CopyableTextMessages`).
+  - shared-ui `mm-list-view`: the `numericRange` row filter placeholders come from the new
+    `ListViewMessages.rangeFrom` / `rangeTo` (defaults "From" / "To"). The Refinery Studio passes them in the same
+    milestone; this release goes out before that Studio change.
+  - i18n ratchet: comments are not scanned; baseline 137 -> 56. Only areas in the baseline's new `deferred` map
+    (area -> reason with `AB#<id>`) may keep raw strings: `octo-ai-console/agent-assistant`,
+    `octo-ai-console/components`, `shared-ui/assistant-core` (AB#10963). Every other area is held at 0, a deferred
+    area may not grow, `--update-baseline` only lowers; fixtures run with every check (`selfTestDeferred`).
+  - CI: the lint step runs `npm run check:ck-labels`.
+  - shared-ui `readAllPages` rejects an incomplete read with the new `PagedReadIncompleteError` (`rows` = rows read);
+    its message stays an English developer diagnostic. octo-meshboard no longer shows that message: the summary card
+    and the bar/line chart source hints show their translated "Failed to load data", the process widget binding badge
+    the new translated `listIncomplete` text ("The data could not be read completely" / "Die Daten konnten nicht
+    vollständig gelesen werden").
+
 - **octo-ui: reviewed CK labels kept in the generator, drift guard (AB#6082 M8a follow-up).**
   - `scripts/ck-labels/de-attributes.mjs` now holds the reviewed German texts of the `MM.OCTO_UI.CK_ATTR` /
     `CK_ENUM` block, so `generate.mjs` reproduces the committed `de.json` byte for byte (a run no longer reverts

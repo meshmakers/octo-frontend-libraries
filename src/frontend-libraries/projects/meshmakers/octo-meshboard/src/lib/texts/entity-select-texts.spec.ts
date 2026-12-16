@@ -30,8 +30,8 @@ describe('injectEntitySelectTexts — counted minimum-length hint (AB#6082)', ()
     const one = TestBed.runInInjectionContext(() => injectEntitySelectTexts(1));
 
     language.set('de');
-    expect(one.input().minCharactersHint).toBe('Geben Sie mindestens 1 Zeichen ein, um zu suchen...');
-    expect(one.input().advancedSearchLabel).toBe('Erweiterte Suche...');
+    expect(one.input().minCharactersHint).toBe('Geben Sie mindestens 1 Zeichen ein, um zu suchen…');
+    expect(one.input().advancedSearchLabel).toBe('Erweiterte Suche…');
 
     language.set('en');
     expect(one.input().minCharactersHint).toBe('Type at least 1 character to search...');

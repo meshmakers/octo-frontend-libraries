@@ -314,6 +314,10 @@ export interface ListViewMessages {
   booleanNo?: string;
   /** Accessible name of a `booleanIcon` cell; `{column}` = column name, `{value}` = Yes / No (AB#5623). Default: "{column}: {value}". Optional. */
   booleanIconLabel?: string;
+  /** Row filter of a `numericRange` column: placeholder of the lower bound (AB#6082). Default: "From". Optional. */
+  rangeFrom?: string;
+  /** Row filter of a `numericRange` column: placeholder of the upper bound (AB#6082). Default: "To". Optional. */
+  rangeTo?: string;
 }
 
 /**
@@ -391,6 +395,8 @@ export const DEFAULT_LIST_VIEW_MESSAGES: Required<ListViewMessages> = {
   booleanYes: 'Yes',
   booleanNo: 'No',
   booleanIconLabel: '{column}: {value}',
+  rangeFrom: 'From',
+  rangeTo: 'To',
 };
 
 /**

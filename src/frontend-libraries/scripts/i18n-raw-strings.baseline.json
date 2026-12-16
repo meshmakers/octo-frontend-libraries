@@ -1,5 +1,5 @@
 {
-  "total": 137,
+  "total": 56,
   "areas": {
     "octo-ai-console/agent-assistant": 16,
     "octo-ai-console/components": 36,
@@ -41,17 +41,22 @@
     "shared-services/compat": 0,
     "shared-services/shared": 0,
     "shared-ui-legacy/progress-window": 0,
-    "shared-ui/assistant-core": 5,
-    "shared-ui/command-palette": 1,
-    "shared-ui/copyable-text": 2,
-    "shared-ui/cron-builder": 65,
-    "shared-ui/danger-confirmation": 2,
+    "shared-ui/assistant-core": 4,
+    "shared-ui/command-palette": 0,
+    "shared-ui/copyable-text": 0,
+    "shared-ui/cron-builder": 0,
+    "shared-ui/danger-confirmation": 0,
     "shared-ui/import-strategy-dialog": 0,
-    "shared-ui/list-view": 4,
-    "shared-ui/models": 3,
-    "shared-ui/operation-progress": 1,
-    "shared-ui/shell": 1,
-    "shared-ui/upload-file-dialog": 1
+    "shared-ui/list-view": 0,
+    "shared-ui/models": 0,
+    "shared-ui/operation-progress": 0,
+    "shared-ui/shell": 0,
+    "shared-ui/upload-file-dialog": 0
+  },
+  "deferred": {
+    "octo-ai-console/agent-assistant": "AB#10963: AI console texts are translated with the AI workspace (M8b-2)",
+    "octo-ai-console/components": "AB#10963: AI console texts are translated with the AI workspace (M8b-2)",
+    "shared-ui/assistant-core": "AB#10963: assistant core texts are translated with the AI workspace (M8b-2)"
   },
   "locale": {
     "total": 19,

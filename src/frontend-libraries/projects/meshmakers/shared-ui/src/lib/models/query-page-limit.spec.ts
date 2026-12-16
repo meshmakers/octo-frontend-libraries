@@ -1,4 +1,4 @@
-import { chunkForQuery, clampPageSize, MAX_QUERY_PAGES, QUERY_PAGE_LIMIT, readAllPages } from './query-page-limit';
+import { chunkForQuery, clampPageSize, MAX_QUERY_PAGES, PagedReadIncompleteError, QUERY_PAGE_LIMIT, readAllPages } from './query-page-limit';
 
 describe('QUERY_PAGE_LIMIT (AB#8905)', () => {
   it('does not exceed the page size the asset repository serves', () => {
@@ -109,6 +109,29 @@ describe('readAllPages (AB#9825)', () => {
   it('rejects when a page says there is more but sends no cursor', async () => {
     await expect(readAllPages<number>(async () => ({ items: [1], pageInfo: { hasNextPage: true, endCursor: null } })))
       .rejects.toThrow('incomplete');
+  });
+
+  it('rejects every incomplete read with a PagedReadIncompleteError, so UI callers can show their own text (AB#6082 M8b)', async () => {
+    let calls = 0;
+    const lost = readAllPages<number>(async () => {
+      calls++;
+      return calls === 1 ? { items: [1, 2], pageInfo: { hasNextPage: true, endCursor: 'c1' } } : undefined;
+    });
+    await expect(lost).rejects.toBeInstanceOf(PagedReadIncompleteError);
+    await expect(lost).rejects.toMatchObject({ name: 'PagedReadIncompleteError', rows: 2 });
+    const stuck = readAllPages<number>(async () => ({ items: [1], pageInfo: { hasNextPage: true, endCursor: null } }));
+    await expect(stuck).rejects.toBeInstanceOf(PagedReadIncompleteError);
+    let pages = 0;
+    const endless = readAllPages<number>(async () => {
+      pages++;
+      return { items: [pages], pageInfo: { hasNextPage: true, endCursor: String(pages) } };
+    });
+    await expect(endless).rejects.toMatchObject({ name: 'PagedReadIncompleteError', rows: MAX_QUERY_PAGES });
+  });
+
+  it('passes a failing page through unchanged (not a PagedReadIncompleteError)', async () => {
+    const failure = new Error('page failed');
+    await expect(readAllPages(async () => { throw failure; })).rejects.toBe(failure);
   });
 
   it('rejects when a page fails - no partial list', async () => {

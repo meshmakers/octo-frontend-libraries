@@ -126,6 +126,12 @@
         "upsertDescription": "Bestehende Entitäten aktualisieren und neue einfügen.",
         "cancel": "Abbrechen",
         "import": "Importieren"
+      },
+      "COPYABLE_TEXT": {
+        "copyToClipboard": "In die Zwischenablage kopieren",
+        "copied": "{{ label }} in die Zwischenablage kopiert",
+        "copyFailed": "Kopieren in die Zwischenablage fehlgeschlagen",
+        "defaultLabel": "Wert"
       }
     }
   }

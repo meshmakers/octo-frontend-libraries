@@ -371,7 +371,7 @@ describe('SymbolEditorPageComponent — language', () => {
     language.set('de');
     fixture.detectChanges();
 
-    expect(text()).toContain('Symbol-Editor wird geladen...');
+    expect(text()).toContain('Symbol-Editor wird geladen…');
     expect(text()).not.toContain('Loading symbol editor...');
   });
 });

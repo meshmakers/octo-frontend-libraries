@@ -409,7 +409,7 @@
               (valueChange)="onRangeFilterChange($event, column, 'gte')"
               [spinners]="false"
               [decimals]="2"
-              placeholder="From"
+              [placeholder]="_messages.rangeFrom"
               size="small"
             ></kendo-numerictextbox>
             <span class="range-separator">–</span>
@@ -418,7 +418,7 @@
               (valueChange)="onRangeFilterChange($event, column, 'lte')"
               [spinners]="false"
               [decimals]="2"
-              placeholder="To"
+              [placeholder]="_messages.rangeTo"
               size="small"
             ></kendo-numerictextbox>
           </span>

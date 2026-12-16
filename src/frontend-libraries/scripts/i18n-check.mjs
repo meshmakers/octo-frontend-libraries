@@ -12,7 +12,10 @@
 //   6. ratchet     — more hard-coded UI strings in a library area than recorded in
 //                    scripts/i18n-raw-strings.baseline.json (same heuristic as the Studio ratchet).
 //                    After externalising strings, lower the baseline with
-//                    `--update-baseline`. An area with baseline 0 accepts no raw string at all.
+//                    `--update-baseline` (it only lowers, never raises). Only areas listed in the
+//                    baseline's `deferred` map (area -> reason with the AB# that translates them) may
+//                    keep raw strings, up to their `areas` value; every other area is held at 0.
+//                    The deferred rule runs a self-test on fixtures on every check.
 //   7. locale      — more locale-less formatting calls in a library area than recorded under `locale`
 //                    in the same baseline file: a hard-coded 'en-US' literal, toLocaleString() /
 //                    toLocaleDateString() / toLocaleTimeString() without a locale argument, and
@@ -220,7 +223,8 @@ function withoutMarkedLines(text) {
 const perArea = {};
 for (const { lib, rel, text } of libFiles) {
   const source = withoutMarkedLines(text);
-  const strings = rel.endsWith('.html') ? templateStrings(source) : tsStrings(withoutDefaults(source));
+  // Comments are no UI: a JSDoc example such as `title: 'Delete adapter X?'` is not counted (AB#6082 M8b).
+  const strings = rel.endsWith('.html') ? templateStrings(source) : tsStrings(withoutDefaults(withoutComments(source)));
   if (!strings.length) continue;
   const area = areaOf(lib, rel);
   perArea[area] ??= new Set();
@@ -255,30 +259,87 @@ const localeCounts = Object.fromEntries(Object.keys(localeHits).sort().map((a) =
 const localeTotal = Object.values(localeCounts).reduce((n, c) => n + c, 0);
 const total = Object.values(counts).reduce((n, c) => n + c, 0);
 
+/**
+ * Deferred areas (AB#6082 M8b): an area may keep raw strings only while the baseline's `deferred` map names it
+ * with a reason that references the work item that translates it (`"<area>": "AB#<id> …"`). Every other area is
+ * held at 0, whatever its `areas` value says, so a new raw string outside a deferred area always fails; a deferred
+ * area may not grow beyond its `areas` value. A deferred entry whose area is clean again is stale and must go.
+ * Pure function so that the self-test below runs it on fixtures.
+ */
+function ratchetFindings(current, baselineJson, msg = (area, count, allowed) => `${area} has ${count}, baseline ${allowed}`) {
+  const found = { errors: [], warnings: [] };
+  const areas = baselineJson.areas ?? {};
+  const deferred = baselineJson.deferred ?? {};
+  for (const [area, reason] of Object.entries(deferred)) {
+    if (typeof reason !== 'string' || !/AB#\d+/.test(reason)) found.errors.push(`ratchet: deferred area ${area} needs a reason with the work item that translates it (AB#<id>)`);
+    if (!(areas[area] > 0)) found.errors.push(`ratchet: deferred area ${area} has baseline ${areas[area] ?? 0} — remove the stale deferred entry`);
+  }
+  for (const [area, allowed] of Object.entries(areas)) {
+    if (allowed > 0 && !(area in deferred)) found.errors.push(`ratchet: ${area} has baseline ${allowed} but is not deferred — only areas in the "deferred" map may keep raw strings`);
+  }
+  for (const [area, count] of Object.entries(current)) {
+    const allowed = area in deferred ? (areas[area] ?? 0) : 0;
+    if (count > allowed) found.errors.push(`ratchet: ${msg(area, count, allowed)}`);
+    else if (count < allowed) found.warnings.push(`ratchet: ${area} dropped to ${count} (baseline ${allowed}) — lower it with --update-baseline`);
+  }
+  return found;
+}
+
+/** `--update-baseline` only lowers: an area never rises above its previous value, a new area is written as 0. */
+function loweredAreas(current, previous) {
+  const areas = {};
+  for (const area of new Set([...Object.keys(previous), ...Object.keys(current)])) {
+    areas[area] = Math.min(current[area] ?? 0, previous[area] ?? 0);
+  }
+  return Object.fromEntries(Object.keys(areas).sort().map((a) => [a, areas[a]]));
+}
+
+/** Fixtures of the deferred rule, run on every check. */
+function selfTestDeferred() {
+  const failures = [];
+  const base = { areas: { 'lib/ai': 3, 'lib/clean': 0 }, deferred: { 'lib/ai': 'AB#10963 later' } };
+  const cases = [
+    ['deferred area at its baseline passes', { 'lib/ai': 3 }, base, 0],
+    ['deferred area may not grow', { 'lib/ai': 4 }, base, 1],
+    ['new raw string in a clean area fails', { 'lib/clean': 1 }, base, 1],
+    ['new raw string in an unknown area fails', { 'lib/new': 1 }, base, 1],
+    ['baseline > 0 without a deferred entry fails', {}, { areas: { 'lib/x': 2 } }, 1],
+    ['non-deferred area with a raised baseline still fails', { 'lib/x': 2 }, { areas: { 'lib/x': 2 } }, 2],
+    ['deferred reason without AB# fails', { 'lib/ai': 3 }, { areas: { 'lib/ai': 3 }, deferred: { 'lib/ai': 'later' } }, 1],
+    ['stale deferred entry fails', {}, { areas: { 'lib/ai': 0 }, deferred: { 'lib/ai': 'AB#10963 later' } }, 1],
+  ];
+  for (const [name, current, baselineJson, expected] of cases) {
+    const got = ratchetFindings(current, baselineJson).errors.length;
+    if (got !== expected) failures.push(`self-test "${name}": expected ${expected} error(s), got ${got}`);
+  }
+  const lowered = loweredAreas({ a: 5, b: 1, c: 2 }, { a: 3, b: 4 });
+  if (JSON.stringify(lowered) !== JSON.stringify({ a: 3, b: 1, c: 0 })) failures.push(`self-test "update only lowers": got ${JSON.stringify(lowered)}`);
+  return failures;
+}
+errors.push(...selfTestDeferred());
+
 if (updateBaseline) {
-  // Keep areas recorded at 0 (they are "clean" commitments) and write the current counts.
-  const previous = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')).areas ?? {} : {};
-  const areas = { ...Object.fromEntries(Object.keys(previous).map((a) => [a, 0])), ...counts };
-  const sorted = Object.fromEntries(Object.keys(areas).sort().map((a) => [a, areas[a]]));
-  const previousLocale = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')).locale?.areas ?? {} : {};
+  // Only lowers (loweredAreas); the deferred map is kept, minus entries whose area is clean now.
+  const previousJson = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')) : {};
+  const sorted = loweredAreas(counts, previousJson.areas ?? {});
+  const deferred = Object.fromEntries(Object.entries(previousJson.deferred ?? {}).filter(([a]) => sorted[a] > 0));
+  const loweredTotal = Object.values(sorted).reduce((n, c) => n + c, 0);
+  const previousLocale = previousJson.locale?.areas ?? {};
   const localeAreas = { ...Object.fromEntries(Object.keys(previousLocale).map((a) => [a, 0])), ...localeCounts };
   const localeSorted = Object.fromEntries(Object.keys(localeAreas).sort().map((a) => [a, localeAreas[a]]));
   const locale = { total: localeTotal, areas: localeSorted };
-  writeFileSync(baselineFile, JSON.stringify({ total, areas: sorted, locale }, null, 2) + '\n');
-  console.log(`i18n-check: baseline written (${total} raw strings in ${Object.keys(counts).length} areas, ${localeTotal} locale-less formatting calls)`);
+  writeFileSync(baselineFile, JSON.stringify({ total: loweredTotal, areas: sorted, deferred, locale }, null, 2) + '\n');
+  console.log(`i18n-check: baseline written (${loweredTotal} raw strings in deferred areas, ${localeTotal} locale-less formatting calls)`);
 } else if (!existsSync(baselineFile)) {
   errors.push(`ratchet: ${path.relative(root, baselineFile)} is missing (run with --update-baseline)`);
 } else {
-  const baseline = JSON.parse(readFileSync(baselineFile, 'utf8')).areas ?? {};
-  for (const [area, count] of Object.entries(counts)) {
-    const allowed = baseline[area] ?? 0;
-    if (count > allowed) {
-      errors.push(`ratchet: ${area} has ${count} hard-coded UI strings, baseline ${allowed} — externalise new texts (i18n/en.json + de.json, mmT)`);
-      if (verbose) [...perArea[area]].forEach((s) => console.error(`      ${s}`));
-    } else if (count < allowed) {
-      warnings.push(`ratchet: ${area} dropped to ${count} (baseline ${allowed}) — lower it with --update-baseline`);
-    }
-  }
+  const baselineJson = JSON.parse(readFileSync(baselineFile, 'utf8'));
+  const found = ratchetFindings(counts, baselineJson, (area, count, allowed) => {
+    if (verbose) [...perArea[area]].forEach((s) => console.error(`      ${s}`));
+    return `${area} has ${count} hard-coded UI strings, baseline ${allowed} — externalise new texts (i18n/en.json + de.json, mmT)`;
+  });
+  errors.push(...found.errors);
+  warnings.push(...found.warnings);
   const localeBaseline = JSON.parse(readFileSync(baselineFile, 'utf8')).locale?.areas ?? {};
   for (const [area, count] of Object.entries(localeCounts)) {
     const allowed = localeBaseline[area] ?? 0;

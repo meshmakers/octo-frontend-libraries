@@ -74,6 +74,7 @@ export * from './lib/save-as-dialog';
 export * from './lib/time-range-picker';
 export * from './lib/cron-builder';
 export * from './lib/copyable-text/copyable-text.component';
+export * from './lib/copyable-text/copyable-text.messages';
 export * from './lib/import-strategy-dialog/import-strategy-dialog.component';
 export * from './lib/import-strategy-dialog/import-strategy-dialog.service';
 export * from './lib/import-strategy-dialog/import-strategy-dialog.messages';

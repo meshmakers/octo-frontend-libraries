@@ -46,7 +46,7 @@ describe('QuerySelectorComponent — language', () => {
 
     language.set('de');
     fixture.detectChanges();
-    expect(browseButton().title).toBe('Abfragen durchsuchen...');
+    expect(browseButton().title).toBe('Abfragen durchsuchen…');
 
     language.set('en');
     fixture.detectChanges();
@@ -62,7 +62,7 @@ describe('QuerySelectorComponent — language', () => {
     fixture.detectChanges();
     options = await openSearchDialog();
     expect(options.title).toBe('Abfrage auswählen');
-    expect(options.messages).toMatchObject({ searchPlaceholder: 'Suchen...', cancelButton: 'Abbrechen', pagerOf: 'von', pagerNextPage: 'Zur nächsten Seite' });
+    expect(options.messages).toMatchObject({ searchPlaceholder: 'Suchen…', cancelButton: 'Abbrechen', pagerOf: 'von', pagerNextPage: 'Zur nächsten Seite' });
 
     language.set('en');
     fixture.detectChanges();
@@ -75,7 +75,7 @@ describe('QuerySelectorComponent — language', () => {
     fixture.detectChanges();
     const input = fixture.componentInstance.entitySelect;
     expect(input._messages.noEntitiesFound).toBe('Keine Entitäten für „{0}“ gefunden');
-    expect(input._messages.minCharactersHint).toBe('Geben Sie mindestens 1 Zeichen ein, um zu suchen...');
-    expect(input._messages.advancedSearchLabel).toBe('Erweiterte Suche...');
+    expect(input._messages.minCharactersHint).toBe('Geben Sie mindestens 1 Zeichen ein, um zu suchen…');
+    expect(input._messages.advancedSearchLabel).toBe('Erweiterte Suche…');
   });
 });

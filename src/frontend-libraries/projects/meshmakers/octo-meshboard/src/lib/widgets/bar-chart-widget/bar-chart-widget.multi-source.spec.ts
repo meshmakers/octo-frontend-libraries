@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
+import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
 import { BarChartWidgetComponent } from './bar-chart-widget.component';
 import { QueryExecutorService, QueryResultRow } from '../../services/query-executor.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
@@ -189,6 +190,16 @@ describe('BarChartWidgetComponent multi-source (AB#7953)', () => {
     const s = setup(cfg, { ...ROWS, 'q-batteryCharge': new Error('timeout') });
     await s.load();
     expect(s.cmp.sourceHints().map(h => h.text)).toContain('batteryCharge: Failed to load data (timeout)');
+  });
+
+  it('an incomplete paged read: the hint shows the translated text without the English diagnostic (AB#6082 M8b)', async () => {
+    const cfg = dailyConfig();
+    cfg.additionalSeries = cfg.additionalSeries!.map(d => (d.key === 'batteryCharge' ? { ...d, visible: true } : d));
+    const s = setup(cfg, { ...ROWS, 'q-batteryCharge': new PagedReadIncompleteError('Paged read got no new cursor after 3 rows; the list would be incomplete.', 3) });
+    await s.load();
+    const texts = s.cmp.sourceHints().map(h => h.text);
+    expect(texts).toContain('batteryCharge: Failed to load data');
+    expect(texts.join(' ')).not.toContain('Paged read');
   });
 
   it('a failing primary query: the query series still render', async () => {

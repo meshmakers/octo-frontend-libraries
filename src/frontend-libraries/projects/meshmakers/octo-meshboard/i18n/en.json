@@ -625,7 +625,8 @@
         "elementQueryBindingIncomplete": "Persistent query binding requires queryRtId",
         "entityBindingNeedsCkType": "Runtime entity binding requires a CK Type ID",
         "queryBindingNeedsQuery": "Persistent query binding requires a Query rtId",
-        "unknownError": "Unknown error"
+        "unknownError": "Unknown error",
+        "listIncomplete": "The data could not be read completely"
       },
       "MESHBOARD_FORMULA": {
         "formulaEmpty": "Formula is empty",
