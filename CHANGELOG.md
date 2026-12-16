@@ -10,6 +10,19 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ai-console: English and German texts (AB#10963).**
+  - New package assets `i18n/en.json` and `i18n/de.json` (`MM.AI_CONSOLE.*`); hosts copy them like the other
+    library translation files (README "Translations").
+  - The chat stream, tool-call card, approval modal, quota indicator, job status badge, session list, conversation
+    list and new-app dialog read their texts through `MM_TRANSLATE` and relabel on a `MM_LANGUAGE` switch without a
+    reload; numbers, dates and durations use the host language.
+  - New exports `DEFAULT_AI_CONSOLE_MESSAGES`, `AI_CONSOLE_MESSAGES` (host overrides, they win over the translation),
+    `resolveAiConsoleMessages`, `AiConsoleMessages`, `AiConsoleMessageOverrides`.
+  - The composer shows the slash-command descriptions in the host language; `DEFAULT_ASSISTANT_SLASH_COMMANDS` is
+    unchanged. Agent and tool names, ids, tool arguments, LLM output and server error texts stay as they are.
+  - i18n ratchet: baseline 0, the `deferred` map is empty.
+  - demo app: German "Suchen…", "Mehr laden…" and "Hochladen…" instead of English or three dots.
+
 - **shared-ui, i18n check: German cron lists, stricter ratchet (AB#6082 M8b-2).**
   - shared-ui `CronHumanizerService`: German descriptions put no comma before "und" ("Montag, Mittwoch und
     Samstag" instead of "Montag, Mittwoch, und Samstag"); English keeps the serial comma.
