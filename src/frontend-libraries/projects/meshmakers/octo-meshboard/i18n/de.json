@@ -1069,6 +1069,8 @@
         "entityHint": "Mit einem Entitätsselektor darf die Entität leer bleiben: Die aktuelle Entität des Selektors wird geladen.",
         "persistentQuery": "Gespeicherte Abfrage",
         "persistentQueryPlaceholder": "Gespeicherte Abfrage auswählen…",
+        "noQueriesFound": "Keine Abfragen gefunden.",
+        "loadQueriesFailed": "Die Abfragen konnten nicht geladen werden. Suchen Sie erneut oder öffnen Sie den Dialog neu.",
         "followsSelector": "Folgt dem Entitätsselektor",
         "followsSelectorHint": "Die aktuellen Entitäten des Selektors begrenzen diese Bindung. „Keiner“ = der eigene Bereich der Abfrage.",
         "selectorNone": "— Keiner —",
@@ -1805,7 +1807,9 @@
         "categoryField": "Kategoriefeld",
         "categoryFieldPlaceholder": "z. B. operatingstatus",
         "categoryValue": "Kategoriewert",
-        "categoryValuePlaceholder": "zu vergleichender Wert"
+        "categoryValuePlaceholder": "zu vergleichender Wert",
+        "noQueriesFound": "Keine Abfragen gefunden.",
+        "loadQueriesFailed": "Die Abfragen konnten nicht geladen werden. Suchen Sie erneut oder öffnen Sie den Dialog neu."
       },
       "SD_TIME_SHIFT_EDITOR": {
         "compareWith": "Vergleichen mit",

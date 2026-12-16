@@ -659,6 +659,21 @@ interface AggregationQuery {
 > (simpleCount / aggregation / groupedAggregation) is shared via
 > `utils/persistent-query-cell.ts`.
 
+> **Bounded picker reads.** The asset repository's runtime query guard refuses runtime-entity reads
+> without `first` or with `first` above 1000. Every picker therefore passes its variables **inside
+> `variables`** of Apollo `fetch()` (never at the top level behind a cast: Apollo then sends none of
+> them) and reads one page:
+> - persistent-query pickers (`mm-persistent-query-cell-editor`, process widget binding cards) use
+>   `persistentQueryPickerVariables(text)` (`utils/persistent-query-picker.ts`): `first` 100 and the
+>   typed text as a server-side `name` LIKE field filter, so a query beyond the first page is found;
+> - the process diagram picker uses `processDiagramListVariables(text)` (`process-data.service.ts`):
+>   `first` 100 and the text as `searchFilter`.
+>
+> A failed persistent-query load ends the loading state and shows "Could not load the queries."
+> (`role="alert"` under the combobox and as its no-data text); a newer search wins over a slower,
+> older one. `testing/persistent-query-server.fixtures.ts` answers like a guarded asset repository
+> (refuses a read without `first`, applies the LIKE filter) for specs with more than one page.
+
 > **Table row action and value markers (AB#7728).** `TableWidgetConfig.rowAction: { label }` is
 > offered as an `mm-list-view` row action (`rowActions` / `(rowAction)`, eye icon) only when the host
 > provides `MESHBOARD_TABLE_ROW_ACTION_HANDLER` (`utils/meshboard-table-row-action.ts`, same pattern as
@@ -1378,6 +1393,19 @@ For a follower: the leader's pick (by the order above) > the follower's own
 ### Persistence
 
 Entity selector configs are persisted in the MeshBoard description field alongside variables and time filter config. Transient fields (`selectedRtId`, `selectedDisplayName`) are stripped before persisting. Variables with `source: 'entitySelector'` are derived at runtime and not persisted.
+
+The settings dialog always returns its selector list in `MeshBoardSettingsResult.entitySelectors`, also when it is
+empty. `MeshBoardStateService.updateSettings` keeps the selectors only for `entitySelectors: undefined`; an empty list
+removes them all (stored as none, so the description carries no selectors). Before, the dialog sent `undefined` for an
+empty list and deleting the last selector was not saved.
+
+### Settings window size
+
+`MeshBoardViewComponent.openSettings` sizes the window with `meshBoardSettingsWindowSize` (`utils/settings-window-size.ts`):
+1000 x 750 (or the stored size), clamped to the viewport by `WindowStateService.resolveWindowSize`, and a minimum of
+850 x 550 that never exceeds that clamped size. Kendo renders `minWidth` / `minHeight` as CSS `min-width` / `min-height`,
+so a fixed minimum kept the window wider than a 768 px viewport and Save off-screen. The tab content scrolls and the
+action bar stays at the bottom of the window.
 
 ---
 

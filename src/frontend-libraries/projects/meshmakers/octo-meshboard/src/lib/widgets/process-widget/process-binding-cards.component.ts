@@ -86,6 +86,8 @@ export const DEFAULT_PROCESS_BINDING_CARDS_MESSAGES = {
   entityHint: 'With an entity selector the entity may stay empty: the selector\'s current entity is loaded.',
   persistentQuery: 'Persistent query',
   persistentQueryPlaceholder: 'Select a persistent query...',
+  noQueriesFound: 'No queries found.',
+  loadQueriesFailed: 'Could not load the queries. Type to search again or reopen the dialog.',
   followsSelector: 'Follows entity selector',
   followsSelectorHint: 'The selector\'s current entities scope this binding. "None" = the query\'s own scope.',
   selectorNone: '— None —',
@@ -281,6 +283,9 @@ export interface ProcessBindingRename {
                                       (filterChange)="queryFilterChange.emit($event)"
                                       (valueChange)="onQuerySelected(draft, $event)"
                                       [placeholder]="texts().persistentQueryPlaceholder">
+                        <ng-template kendoComboBoxNoDataTemplate>
+                          {{ queryLoadFailed ? texts().loadQueriesFailed : texts().noQueriesFound }}
+                        </ng-template>
                         <ng-template kendoComboBoxItemTemplate let-dataItem>
                           <div class="query-item">
                             <span class="query-name">{{ dataItem.name }}</span>
@@ -290,6 +295,9 @@ export interface ProcessBindingRename {
                           </div>
                         </ng-template>
                       </kendo-combobox>
+                      @if (queryLoadFailed) {
+                        <p class="field-hint error" role="alert">{{ texts().loadQueriesFailed }}</p>
+                      }
                     </div>
                     <mm-sd-time-filter-toggle [family]="draft.queryFamily"
                                               [ignoreTimeFilter]="!!draft.ignoreTimeFilter"
@@ -403,6 +411,7 @@ export interface ProcessBindingRename {
     .required, .field-error { color: var(--kendo-color-error, #dc3545); }
     .field-error { margin: 0; font-size: 0.8rem; }
     .field-hint { margin: 0; font-size: 0.8rem; color: var(--kendo-color-subtle, #6c757d); }
+    .field-hint.error { color: var(--kendo-color-error, #dc3545); }
     .field-hint.warning { margin-top: 8px; color: var(--kendo-color-warning-emphasis, var(--kendo-color-warning, #8a6d00)); }
     .empty-state {
       padding: 16px;
@@ -448,6 +457,8 @@ export class ProcessBindingCardsComponent {
   /** Persistent queries for the query picker. */
   @Input() persistentQueries: ProcessBindingQueryItem[] = [];
   @Input() isLoadingQueries = false;
+  /** The last query load failed: the picker shows an error text instead of the list. */
+  @Input() queryLoadFailed = false;
   /** MeshBoard variables for the filter editor. */
   @Input() filterVariables: FilterVariable[] = [];
   /** Current mappings (to list the properties a deletion clears). */

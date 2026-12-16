@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { WindowRef, WindowService } from '@progress/kendo-angular-dialog';
 import { TabStripComponent } from '@progress/kendo-angular-layout';
-import { GetCkTypeAvailableQueryColumnsDtoGQL } from '@meshmakers/octo-services';
+import { FieldFilterOperatorsDto, GetCkTypeAvailableQueryColumnsDtoGQL } from '@meshmakers/octo-services';
 import type { ProcessDiagramConfig } from '@meshmakers/octo-process-diagrams';
 import { ProcessConfigDialogComponent, ProcessConfigResult } from './process-config-dialog.component';
 import { ProcessDataService } from './services/process-data.service';
@@ -14,6 +14,8 @@ import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import { WidgetRegistryService, PersistedWidgetData } from '../../services/widget-registry.service';
 import { registerProcessWidget } from '../../registrations/process-widget-registration';
 import { ProcessWidgetConfig } from './process-widget-config.model';
+import type { GetSystemPersistentQueriesQueryVariablesDto } from '../../graphQL/getSystemPersistentQueries';
+import { persistentQueryName, persistentQueryServerResult } from '../../testing/persistent-query-server.fixtures';
 
 /**
  * Process widget dialog with binding cards (AB#8025): legacy widgets open with
@@ -178,6 +180,48 @@ describe('ProcessConfigDialogComponent — bindings editor (AB#8025)', () => {
       expect(el().querySelector('.diagram-issue-hint')?.textContent).toContain('Tank ohne Config');
       await selectTab(1);
       expect(el().querySelector('[data-binding-header="0"] .name')?.textContent?.trim()).toBe('Default');
+    });
+  });
+
+  describe('persistent-query picker of the bindings', () => {
+    function queryFetch(): ReturnType<typeof vi.fn> {
+      return TestBed.inject(GetSystemPersistentQueriesDtoGQL).fetch as unknown as ReturnType<typeof vi.fn>;
+    }
+
+    function serveTenant(total = 150): void {
+      queryFetch().mockImplementation((options: { variables?: GetSystemPersistentQueriesQueryVariablesDto }) =>
+        of(persistentQueryServerResult(total, options?.variables)));
+    }
+
+    it('loads a bounded first page inside variables and finds a query beyond it by server-side search', async () => {
+      serveTenant();
+      await open(legacyStored);
+
+      expect(queryFetch()).toHaveBeenCalledWith({ variables: { first: 100, fieldFilters: undefined } });
+      expect(cmp.persistentQueries).toHaveLength(100);
+
+      await cmp.onQueryFilterChange('Query 142');
+
+      expect(queryFetch().mock.lastCall?.[0]).toEqual({
+        variables: {
+          first: 100,
+          fieldFilters: [{ attributePath: 'name', operator: FieldFilterOperatorsDto.LikeDto, comparisonValue: 'Query 142' }]
+        }
+      });
+      expect(cmp.persistentQueries.map(q => q.name)).toEqual([persistentQueryName(142)]);
+      expect(cmp.isLoadingQueries).toBe(false);
+    });
+
+    it('shows an error in the binding card instead of an endless spinner when the load fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      queryFetch().mockReturnValue(throwError(() => new Error('ASSET1007')));
+
+      await open(legacyStored);
+      await selectTab(1);
+
+      expect(cmp.isLoadingQueries).toBe(false);
+      expect(cmp.queryLoadFailed).toBe(true);
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('Could not load the queries.');
     });
   });
 

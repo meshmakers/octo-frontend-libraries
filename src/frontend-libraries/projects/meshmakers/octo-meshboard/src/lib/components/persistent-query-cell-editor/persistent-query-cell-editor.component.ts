@@ -5,6 +5,7 @@ import { InputsModule } from '@progress/kendo-angular-inputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
 import { firstValueFrom } from 'rxjs';
 import { GetSystemPersistentQueriesDtoGQL } from '../../graphQL/getSystemPersistentQueries';
+import { persistentQueryPickerVariables } from '../../utils/persistent-query-picker';
 import { EntitySelectorConfig, PersistentQueryCellMode, PersistentQueryCellSource } from '../../models/meshboard.models';
 import { QueryFamily, queryFamily } from '../../utils/query-family';
 import { SdTimeFilterToggleComponent } from '../sd-time-filter-toggle/sd-time-filter-toggle.component';
@@ -27,6 +28,8 @@ export const DEFAULT_PERSISTENT_QUERY_CELL_EDITOR_MESSAGES = {
   categoryFieldPlaceholder: 'e.g. operatingstatus',
   categoryValue: 'Category Value',
   categoryValuePlaceholder: 'value to match',
+  noQueriesFound: 'No queries found.',
+  loadQueriesFailed: 'Could not load the queries. Type to search again or reopen the dialog.',
 };
 
 /**
@@ -70,7 +73,13 @@ interface QueryItem {
           (valueChange)="onQuerySelected($event)"
           [loading]="isLoading"
           [placeholder]="texts().selectQuery">
+          <ng-template kendoComboBoxNoDataTemplate>
+            {{ loadFailed ? texts().loadQueriesFailed : texts().noQueriesFound }}
+          </ng-template>
         </kendo-combobox>
+        @if (loadFailed) {
+          <p class="pq-error" role="alert">{{ texts().loadQueriesFailed }}</p>
+        }
       </div>
 
       <!-- Time filter: stream data only. Scope binding: both families (AB#7725). -->
@@ -123,6 +132,7 @@ interface QueryItem {
     .pq-field { display: flex; flex-direction: column; gap: 4px; }
     .pq-field label { font-weight: 600; font-size: 0.85rem; }
     .required { color: var(--kendo-color-error, #dc3545); }
+    .pq-error { margin: 0; font-size: 0.8rem; color: var(--kendo-color-error, #dc3545); }
   `]
 })
 export class PersistentQueryCellEditorComponent implements OnInit {
@@ -135,6 +145,9 @@ export class PersistentQueryCellEditorComponent implements OnInit {
   queries: QueryItem[] = [];
   selectedQuery: QueryItem | null = null;
   isLoading = false;
+  /** The last query load failed: the picker shows an error text instead of an endless spinner. */
+  loadFailed = false;
+  private loadSeq = 0;
 
   ignoreTimeFilter = false;
   entitySelectorId?: string;
@@ -220,15 +233,16 @@ export class PersistentQueryCellEditorComponent implements OnInit {
   }
 
   private async loadQueries(searchText?: string): Promise<void> {
+    const seq = ++this.loadSeq;
     this.isLoading = true;
     try {
       const result = await firstValueFrom(
-        this.getQueriesGQL.fetch({
-          first: 100,
-          searchFilter: searchText ? { searchTerm: searchText, language: 'de' } : undefined
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Apollo fetch requires flexible variable typing
-        } as any)
+        this.getQueriesGQL.fetch({ variables: persistentQueryPickerVariables(searchText) })
       );
+      if (seq !== this.loadSeq) {
+        return; // a newer search started meanwhile; its result wins
+      }
+      this.loadFailed = false;
       this.queries = (result.data?.runtime?.systemPersistentQuery?.items ?? [])
         .filter((item): item is NonNullable<typeof item> => item !== null)
         .map(item => ({
@@ -238,8 +252,16 @@ export class PersistentQueryCellEditorComponent implements OnInit {
           ckTypeId: item.ckTypeId,
           queryCkTypeId: item.queryCkTypeId
         }));
+    } catch (error) {
+      if (seq === this.loadSeq) {
+        console.error('Could not load persistent queries:', error);
+        this.queries = [];
+        this.loadFailed = true;
+      }
     } finally {
-      this.isLoading = false;
+      if (seq === this.loadSeq) {
+        this.isLoading = false;
+      }
     }
   }
 }

@@ -19,6 +19,7 @@ import {
 } from '../../graphQL/getSystemPersistentQueries';
 import type { ProcessDiagramConfig, TransformProperty } from '@meshmakers/octo-process-diagrams';
 import { ProcessDataService, ProcessDiagramSummary } from './services/process-data.service';
+import { persistentQueryPickerVariables } from '../../utils/persistent-query-picker';
 import {
   DEFAULT_PROCESS_BINDING_NAME,
   DiagramPropertyMapping,
@@ -279,6 +280,7 @@ export interface ProcessConfigResult extends WidgetConfigResult {
                   [selectors]="entitySelectors"
                   [persistentQueries]="persistentQueries"
                   [isLoadingQueries]="isLoadingQueries"
+                  [queryLoadFailed]="queryLoadFailed"
                   [filterVariables]="filterVariables"
                   [mappings]="propertyMappings"
                   [nextUid]="nextUid"
@@ -873,6 +875,9 @@ export class ProcessConfigDialogComponent implements OnInit {
   drafts: ProcessBindingDraft[] = [];
   persistentQueries: { rtId: string; name: string; description?: string | null; ckTypeId?: string | null; queryCkTypeId?: string | null }[] = [];
   isLoadingQueries = false;
+  /** The last persistent-query load failed (the binding cards show an error text). */
+  queryLoadFailed = false;
+  private queryLoadSeq = 0;
   entitySelectors: EntitySelectorConfig[] = [];
   filterVariables: FilterVariable[] = [];
   private uidSeed = 0;
@@ -1058,15 +1063,16 @@ export class ProcessConfigDialogComponent implements OnInit {
   }
 
   private async loadPersistentQueries(searchText?: string): Promise<void> {
+    const seq = ++this.queryLoadSeq;
     this.isLoadingQueries = true;
     try {
       const result = await firstValueFrom(
-        this.getSystemPersistentQueriesGQL.fetch({
-          first: 100,
-          searchFilter: searchText ? { searchTerm: searchText, language: 'de' } : undefined
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Apollo fetch requires flexible variable typing
-        } as any)
+        this.getSystemPersistentQueriesGQL.fetch({ variables: persistentQueryPickerVariables(searchText) })
       );
+      if (seq !== this.queryLoadSeq) {
+        return; // a newer search started meanwhile; its result wins
+      }
+      this.queryLoadFailed = false;
 
       this.persistentQueries = (result.data?.runtime?.systemPersistentQuery?.items ?? [])
         .filter((item): item is NonNullable<typeof item> => item !== null)
@@ -1077,8 +1083,16 @@ export class ProcessConfigDialogComponent implements OnInit {
           ckTypeId: item.ckTypeId,
           queryCkTypeId: item.queryCkTypeId
         }));
+    } catch (error) {
+      if (seq === this.queryLoadSeq) {
+        console.error('Could not load persistent queries:', error);
+        this.persistentQueries = [];
+        this.queryLoadFailed = true;
+      }
     } finally {
-      this.isLoadingQueries = false;
+      if (seq === this.queryLoadSeq) {
+        this.isLoadingQueries = false;
+      }
     }
   }
 

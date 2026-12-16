@@ -14,6 +14,7 @@ import {
   CreateProcessDiagramDtoGQL,
   UpdateProcessDiagramDtoGQL
 } from '@meshmakers/octo-process-diagrams';
+import type { GetProcessDiagramsQueryVariablesDto } from '@meshmakers/octo-process-diagrams';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { MeshBoardDataService } from '../../../services/meshboard-data.service';
 import { MeshBoardVariableService } from '../../../services/meshboard-variable.service';
@@ -173,6 +174,21 @@ export interface BoundDataResult {
   loadedAt: Date;
 }
 
+/** Page size of the process diagram picker (the asset repository allows at most 1000 per page). */
+export const PROCESS_DIAGRAM_LIST_PAGE_SIZE = 100;
+
+/**
+ * Variables of `getProcessDiagrams` for the diagram picker: one bounded page and the typed text as a
+ * server-side search filter (same shape as the octo-process-diagrams list service).
+ */
+export function processDiagramListVariables(searchText?: string | null): GetProcessDiagramsQueryVariablesDto {
+  const text = searchText?.trim();
+  return {
+    first: PROCESS_DIAGRAM_LIST_PAGE_SIZE,
+    searchFilter: text ? { searchTerm: text } : undefined
+  };
+}
+
 @Injectable()
 export class ProcessDataService {
 
@@ -194,10 +210,8 @@ export class ProcessDataService {
   async loadDiagramList(searchText?: string): Promise<ProcessDiagramSummary[]> {
     try {
       const result = await firstValueFrom(this.getProcessDiagramsGQL.fetch({
-        first: 100,
-        searchFilter: searchText ? { searchTerm: searchText, language: 'de' } : undefined
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Apollo fetch requires flexible variable typing
-      } as any));
+        variables: processDiagramListVariables(searchText)
+      }));
 
       const items = result.data?.runtime?.systemUIProcessDiagram?.items || [];
       return items
