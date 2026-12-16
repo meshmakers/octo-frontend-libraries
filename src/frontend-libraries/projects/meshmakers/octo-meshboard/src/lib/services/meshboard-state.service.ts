@@ -511,7 +511,10 @@ export class MeshBoardStateService {
           selection: settings.timeFilter.defaultSelection ?? config.timeFilter?.selection
         }
         : config.timeFilter,
-      entitySelectors: settings.entitySelectors ?? config.entitySelectors,
+      // `undefined` keeps the selectors, an empty list removes them all (stored as none, like a board without selectors).
+      entitySelectors: settings.entitySelectors === undefined
+        ? config.entitySelectors
+        : settings.entitySelectors.length > 0 ? settings.entitySelectors : undefined,
       autoRefreshSeconds: settings.autoRefreshSeconds
     }));
 

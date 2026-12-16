@@ -283,7 +283,8 @@ export class MeshBoardSettingsDialogComponent {
       this.variables,
       timeFilter,
       this.rtWellKnownName.trim() || undefined,
-      this.entitySelectors.length > 0 ? this.entitySelectors : undefined,
+      // Always the list, also when empty: an empty list removes the last selector, `undefined` would keep the old ones.
+      this.entitySelectors,
       this.autoRefreshSeconds > 0 ? this.autoRefreshSeconds : undefined,
       this.timeZoneMode
     );
