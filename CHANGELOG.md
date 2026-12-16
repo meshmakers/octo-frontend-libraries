@@ -10,6 +10,19 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: bounded query pickers, empty selector list saved, settings window fits small screens
+  (AB#11163, AB#11112, AB#11144).**
+  - The persistent-query pickers (stats grid / summary card cell editor, process widget bindings) and the process
+    diagram picker pass `first` (100) inside Apollo `variables`; before, the variables sat beside them behind a cast
+    and none were sent, so the asset repository read every query unbounded (refused by the runtime query guard in
+    Enforce). Typed text searches on the server (`name` LIKE for queries, `searchFilter` for diagrams), so a query
+    beyond the first page is found. A failed query load shows "Could not load the queries." instead of an endless
+    spinner.
+  - Deleting the last entity selector in the MeshBoard settings is saved: the dialog returns an empty list and
+    `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
+  - The MeshBoard settings window keeps its minimum size within the viewport, so Save
+    stays reachable on a 768 px wide screen.
+
 - **shared-ui, octo-*: German typography, raw strings translated, deferred ratchet (AB#6082 M8b-1).**
   - German texts follow the glossary: the ellipsis character … instead of three dots and German quotes „…“ in
     octo-meshboard, octo-process-diagrams and octo-ui. Keys and placeholders unchanged.
