@@ -3727,13 +3727,8 @@
     height: 100%;
     max-height: none;
 
+    // Colours and fonts only: scrolling and padding belong to the dialog's own `.tab-content`.
     .settings-form {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto !important;
-      padding: 1.5rem;
-      max-height: calc(80vh - 140px); // Account for dialog header and footer
-
       .form-group {
         label {
           color: var(--ash-blue) !important;

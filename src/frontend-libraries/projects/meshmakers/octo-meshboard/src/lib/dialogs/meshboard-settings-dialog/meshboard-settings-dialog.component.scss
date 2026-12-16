@@ -13,14 +13,18 @@
     ::ng-deep .k-tabstrip-content {
       flex: 1;
       min-height: 0;
+      // `.tab-content` is the only element that scrolls and the only one that pads.
       overflow: hidden;
+      padding: 0;
     }
   }
 
   .tab-content {
     height: 100%;
+    box-sizing: border-box;
     overflow-y: auto;
-    padding: 1.5rem;
+    // Same inline padding as the footer (`div.mm-dialog-actions`), so fields and buttons line up.
+    padding: 1.5rem var(--theme-space-4, 16px);
   }
 
   .settings-form {
@@ -76,8 +80,14 @@
         cursor: pointer;
       }
 
+      // "Specific time zone" stays on one line; the select beside it takes the remaining width.
+      .radio-label {
+        flex-shrink: 0;
+      }
+
       .tz-zone-select {
-        min-width: 12rem;
+        flex: 1 1 12rem;
+        min-width: 0;
       }
     }
 

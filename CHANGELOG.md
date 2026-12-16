@@ -10,7 +10,7 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
-- **octo-meshboard: bounded query pickers, empty selector list saved, settings window fits small screens
+- **octo-meshboard, octo-ui theme: bounded query pickers, empty selector list saved, settings window fits small screens
   (AB#11163, AB#11112, AB#11144).**
   - The persistent-query pickers (stats grid / summary card cell editor, process widget bindings) and the process
     diagram picker pass `first` (100) inside Apollo `variables`; before, the variables sat beside them behind a cast
@@ -22,6 +22,12 @@ starts a new empty "Unreleased" section.
     `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
   - The MeshBoard settings window keeps its minimum size within the viewport, so Save
     stays reachable on a 768 px wide screen.
+  - Each settings tab has one vertical scrollbar and one padding that lines up with the footer. octo-ui theme: the block
+    `.meshboard-settings-dialog .settings-form` no longer sets `flex`, `min-height`, `overflow-y`, `padding` and
+    `max-height`, only colours and fonts. With only octo-ui updated the second scrollbar is gone and a wider indent
+    stays; with only octo-meshboard updated the old theme keeps the second scrollbar. Update both together.
+  - MeshBoard settings on a narrow window: "Specific time zone" stays on one line, and the rows of the variables editor
+    fit (the default value moves to its own row).
 
 - **shared-ui, octo-*: German typography, raw strings translated, deferred ratchet (AB#6082 M8b-1).**
   - German texts follow the glossary: the ellipsis character … instead of three dots and German quotes „…“ in

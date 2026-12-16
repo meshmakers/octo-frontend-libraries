@@ -1404,8 +1404,12 @@ empty list and deleting the last selector was not saved.
 `MeshBoardViewComponent.openSettings` sizes the window with `meshBoardSettingsWindowSize` (`utils/settings-window-size.ts`):
 1000 x 750 (or the stored size), clamped to the viewport by `WindowStateService.resolveWindowSize`, and a minimum of
 850 x 550 that never exceeds that clamped size. Kendo renders `minWidth` / `minHeight` as CSS `min-width` / `min-height`,
-so a fixed minimum kept the window wider than a 768 px viewport and Save off-screen. The tab content scrolls and the
-action bar stays at the bottom of the window.
+so a fixed minimum kept the window wider than a 768 px viewport and Save off-screen.
+
+Inside the window `.tab-content` is the only element that scrolls and pads; tabs and action bar stay fixed. Kendo's tab
+panel gets no padding, and the octo-ui theme block `.meshboard-settings-dialog .settings-form` sets colours and fonts
+only: overflow or padding there gives every form tab a second scrollbar and a second indent. Below 560 px list width the
+variables editor shrinks its name column and puts the default value on a row of its own.
 
 ---
 
