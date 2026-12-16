@@ -4,7 +4,7 @@
       @case ('assistant') {
         <article class="mm-ai-chat__bubble mm-ai-chat__bubble--assistant">
           <header class="mm-ai-chat__bubble-header">
-            <span class="mm-ai-chat__role">Assistant</span>
+            <span class="mm-ai-chat__role">{{ m().CHAT_STREAM.assistant }}</span>
             @if (parsed.view.model; as model) {
               <span class="mm-ai-chat__meta">{{ model }}</span>
             }
@@ -23,7 +23,7 @@
               @case ('tool_use') {
                 <div class="mm-ai-chat__tool-use">
                   <header class="mm-ai-chat__tool-use-header">
-                    <span class="mm-ai-chat__tool-badge">tool</span>
+                    <span class="mm-ai-chat__tool-badge">{{ m().CHAT_STREAM.toolBadge }}</span>
                     <span class="mm-ai-chat__tool-name">{{ part.toolName }}</span>
                   </header>
                   <pre class="mm-ai-chat__tool-input">{{ formatRaw(part.input) }}</pre>
@@ -40,9 +40,9 @@
           [class.mm-ai-chat__tool-result--error]="parsed.view.isError"
         >
           <header class="mm-ai-chat__tool-result-header">
-            <span class="mm-ai-chat__role">Tool result</span>
+            <span class="mm-ai-chat__role">{{ m().CHAT_STREAM.toolResult }}</span>
             @if (parsed.view.isError) {
-              <span class="mm-ai-chat__error-badge">error</span>
+              <span class="mm-ai-chat__error-badge">{{ m().CHAT_STREAM.errorBadge }}</span>
             }
             <time class="mm-ai-chat__time">{{ formatTime(parsed.event.at) }}</time>
           </header>
@@ -62,11 +62,11 @@
           }
           <dl class="mm-ai-chat__result-stats">
             <div>
-              <dt>Duration</dt>
+              <dt>{{ m().CHAT_STREAM.duration }}</dt>
               <dd>{{ formatDuration(parsed.view.durationMs) }}</dd>
             </div>
             <div>
-              <dt>Tokens (in/out)</dt>
+              <dt>{{ m().CHAT_STREAM.tokens }}</dt>
               <dd>
                 @if (parsed.view.usage) {
                   {{ formatTokenCount(parsed.view.usage.input) }}
@@ -78,7 +78,7 @@
               </dd>
             </div>
             <div>
-              <dt>Cost</dt>
+              <dt>{{ m().CHAT_STREAM.cost }}</dt>
               <dd>{{ formatCost(parsed.view.costUsd) }}</dd>
             </div>
           </dl>
@@ -98,7 +98,7 @@
           <span class="mm-ai-chat__system-chevron">
             {{ isExpanded(parsed.event.sequence) ? '▾' : '▸' }}
           </span>
-          <span class="mm-ai-chat__system-summary">{{ parsed.view.summary }}</span>
+          <span class="mm-ai-chat__system-summary">{{ summaryText(parsed.view.summaryText, parsed.view.summary) }}</span>
           <time class="mm-ai-chat__time">{{ formatTime(parsed.event.at) }}</time>
         </button>
         @if (isExpanded(parsed.event.sequence)) {
@@ -108,8 +108,8 @@
 
       @case ('status-change') {
         <div class="mm-ai-chat__status">
-          <span class="mm-ai-chat__status-label">Status</span>
-          <span class="mm-ai-chat__status-value">{{ parsed.view.status }}</span>
+          <span class="mm-ai-chat__status-label">{{ m().CHAT_STREAM.status }}</span>
+          <span class="mm-ai-chat__status-value">{{ sessionStatus(parsed.view.status) }}</span>
           <time class="mm-ai-chat__time">{{ formatTime(parsed.event.at) }}</time>
         </div>
       }
@@ -124,7 +124,7 @@
           <span class="mm-ai-chat__system-chevron">
             {{ isExpanded(parsed.event.sequence) ? '▾' : '▸' }}
           </span>
-          <span class="mm-ai-chat__system-summary">{{ parsed.view.summary }}</span>
+          <span class="mm-ai-chat__system-summary">{{ summaryText(parsed.view.summaryText, parsed.view.summary) }}</span>
           <time class="mm-ai-chat__time">{{ formatTime(parsed.event.at) }}</time>
         </button>
         @if (isExpanded(parsed.event.sequence)) {
@@ -134,7 +134,7 @@
     }
   } @empty {
     <div class="mm-ai-chat__empty">
-      No events yet — the worker hasn't emitted anything.
+      {{ m().CHAT_STREAM.empty }}
     </div>
   }
 </div>

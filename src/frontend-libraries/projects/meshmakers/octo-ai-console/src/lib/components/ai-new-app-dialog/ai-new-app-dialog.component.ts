@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AiAppTemplateDto, AiNewAppSubmission } from '../../models/ai-app-template';
+import { injectAiConsoleMessages } from '../ai-console.messages';
 
 /**
  * "New App from Template" wizard (#4145). Presentation-only — the host fetches
@@ -53,6 +54,9 @@ export class AiNewAppDialogComponent {
   readonly cancelled = output<void>();
 
   /** rtId-style id of the picked template, or empty until the operator picks one. */
+  /** Component texts in the host language (`MM.AI_CONSOLE.NEW_APP`; AB#10963). The goal sent to the agent stays as the template writes it. */
+  protected readonly m = injectAiConsoleMessages();
+
   protected readonly selectedTemplateId = signal('');
   protected readonly projectName = signal('');
   protected readonly primaryEntity = signal('');

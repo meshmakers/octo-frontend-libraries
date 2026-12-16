@@ -196,7 +196,7 @@
       "invalidMaxFileSize": "Datei ist zu groß.",
       "invalidMinFileSize": "Datei ist zu klein.",
       "remove": "Entfernen",
-      "select": "Datei(en) auswählen..."
+      "select": "Datei(en) auswählen…"
     },
     "flatcolorpicker": {
       "alphaChannelLabel": "Alpha Kanal",
@@ -323,7 +323,7 @@
       "groupsSingleColumnTitle": "Groups",
       "loading": "Laden",
       "lock": "Sperren",
-      "multiCheckboxFilterSearchPlaceholder": "Search...",
+      "multiCheckboxFilterSearchPlaceholder": "Suchen…",
       "multiCheckboxFilterSelectAllLabel": "Select all",
       "multiCheckboxFilterSelectedItemsCount": "{selectedItemsCount} selected items",
       "noRecords": "Keine Datensätze verfügbar.",
@@ -360,7 +360,7 @@
       "smartBoxPreviouslyAsked": "Previously Asked",
       "smartBoxPreviouslySearched": "Previously Searched",
       "smartBoxSearchModePopupButton": "Search",
-      "smartBoxSearchPlaceholder": "Search...",
+      "smartBoxSearchPlaceholder": "Suchen…",
       "smartBoxSemanticSearchModePopupButton": "Search",
       "smartBoxSemanticSearchPlaceholder": "Semantic Search",
       "smartBoxSpeechToTextButton": "Voice input",
@@ -480,7 +480,7 @@
       "previousToolButton": "Scroll left"
     },
     "treeview": {
-      "loadMore": "Load more..."
+      "loadMore": "Mehr laden…"
     },
     "upload": {
       "cancel": "Beenden",
@@ -494,13 +494,13 @@
       "filesBatchStatusUploaded": "Dateien erfolgreich hochgeladen.",
       "headerStatusPaused": "Pausiert",
       "headerStatusUploaded": "Hochgeladen",
-      "headerStatusUploading": "Hochladen...",
+      "headerStatusUploading": "Hochladen…",
       "invalidFileExtension": "Dateityp nicht erlaubt.",
       "invalidMaxFileSize": "Datei ist zu groß.",
       "invalidMinFileSize": "Datei ist zu klein.",
       "remove": "Löschen",
       "retry": "Wiederholen",
-      "select": "Datei(en) auswählen...",
+      "select": "Datei(en) auswählen…",
       "uploadSelectedFiles": "Datei(en) hochladen"
     },
     "window": {

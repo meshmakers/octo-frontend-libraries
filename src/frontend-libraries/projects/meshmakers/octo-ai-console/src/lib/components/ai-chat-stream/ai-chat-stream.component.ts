@@ -6,8 +6,10 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { injectMmLanguage } from '@meshmakers/shared-ui';
 import { AiSessionEventDto } from '../../models/ai-session-event';
-import { ParsedEvent, parseAndOrder } from './event-parser';
+import { formatAiConsoleMessage, injectAiConsoleMessages } from '../ai-console.messages';
+import { ParsedEvent, ParsedSummary, parseAndOrder } from './event-parser';
 
 /**
  * Read-only transcript of a session, derived from the events stream.
@@ -22,6 +24,10 @@ import { ParsedEvent, parseAndOrder } from './event-parser';
  * for now the parser hands plain text to the template and the SCSS preserves
  * line breaks via `white-space: pre-wrap`. Picking a renderer (markdown-it vs
  * marked) is gated on a CSP review and a markdown-corpus regression test.
+ *
+ * Texts come from `MM.AI_CONSOLE.CHAT_STREAM` in the host language (`AI_CONSOLE_MESSAGES` overrides win) and
+ * follow a language switch without a reload; times and numbers are formatted in the host language (AB#10963).
+ * Model ids, tool names, tool input and output and agent text stay as they are (D12).
  */
 @Component({
   selector: 'mm-ai-chat-stream',
@@ -33,6 +39,10 @@ import { ParsedEvent, parseAndOrder } from './event-parser';
 })
 export class AiChatStreamComponent {
   readonly events = input.required<AiSessionEventDto[]>();
+
+  /** Component texts in the host language. */
+  protected readonly m = injectAiConsoleMessages();
+  private readonly language = injectMmLanguage();
 
   /**
    * Sorted + parsed. Recomputes whenever the input signal changes; the sort
@@ -65,6 +75,20 @@ export class AiChatStreamComponent {
     });
   }
 
+  /** A parser summary in the host language; a summary without code is server text, shown as it is (D14). */
+  protected summaryText(summary: ParsedSummary | null, fallback: string): string {
+    if (!summary) {
+      return fallback;
+    }
+    const texts = this.m().CHAT_STREAM as Record<string, string>;
+    return formatAiConsoleMessage(texts[summary.code] ?? fallback, summary.params ?? {});
+  }
+
+  /** A session status in the host language; an unknown status stays as it is. */
+  protected sessionStatus(status: string): string {
+    return (this.m().SESSION_STATUS as Record<string, string>)[status] ?? status;
+  }
+
   /**
    * `HH:MM:SS` formatter — full ISO is too noisy in a 30-event transcript.
    * Returns the input unchanged if parsing fails so we don't pretend events
@@ -75,31 +99,40 @@ export class AiChatStreamComponent {
     if (Number.isNaN(d.getTime())) {
       return iso;
     }
-    return d.toLocaleTimeString('de-AT', { hour12: false });
+    return d.toLocaleTimeString(this.language(), { hour12: false });
   }
 
   /** Compact "1234 tok" for the assistant header. */
   protected formatTokenCount(n: number): string {
     if (n >= 1000) {
-      return `${(n / 1000).toFixed(1)} ktok`;
+      return `${this.number(n / 1000, 1, 1)} ktok`;
     }
-    return `${n} tok`;
+    return `${this.number(n, 0, 0)} tok`;
   }
 
   /** Duration in either `ms` (sub-second) or `s.SS`. */
   protected formatDuration(ms: number): string {
     if (ms < 1000) {
-      return `${Math.round(ms)} ms`;
+      return `${this.number(Math.round(ms), 0, 0)} ms`;
     }
-    return `${(ms / 1000).toFixed(2)} s`;
+    return `${this.number(ms / 1000, 2, 2)} s`;
   }
 
-  /** Cost in EUR-style decimals; null + zero collapse to a dash. */
+  /** Cost in US dollars with four decimals in the host language; null + zero collapse to a dash. */
   protected formatCost(usd: number | null | undefined): string {
     if (usd == null || usd === 0) {
       return '—';
     }
-    return `$${usd.toFixed(4)}`;
+    return new Intl.NumberFormat(this.language(), {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4,
+    }).format(usd);
+  }
+
+  private number(value: number, minimumFractionDigits: number, maximumFractionDigits: number): string {
+    return new Intl.NumberFormat(this.language(), { minimumFractionDigits, maximumFractionDigits }).format(value);
   }
 
   /** Pretty-print arbitrary tool_use input or raw blocks for the expandable detail panel. */

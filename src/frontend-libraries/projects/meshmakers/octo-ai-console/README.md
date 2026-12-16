@@ -103,6 +103,25 @@ Translate the messages with `AGENT_ASSISTANT_MESSAGES`; the transport reads it a
 members may be getters that follow the current language. A transient failure of Run or Discard
 offers "Ask again"; Edit uses a parameter's `fullValue` when the card shows it cut.
 
+## Translations (AB#10963)
+
+The components (`ai-chat-stream`, `ai-tool-call`, `ai-approval-modal`, `ai-quota-indicator`,
+`ai-job-status-badge`, `ai-session-list`, `agent-conversation-list`, `ai-new-app-dialog`) read their texts from
+`MM.AI_CONSOLE.<AREA>.<member>` through `MM_TRANSLATE` and follow `MM_LANGUAGE` of `@meshmakers/shared-ui`: a
+language switch relabels them without a reload, and numbers, dates and durations use the host language.
+
+- **Assets:** the package ships `i18n/en.json` and `i18n/de.json`. A host copies them to its translation folder
+  and merges them before its own files, e.g. in `angular.json`:
+  `{ "glob": "*.json", "input": "node_modules/@meshmakers/octo-ai-console/i18n", "output": "/i18n/octo-ai-console" }`
+  (Refinery Studio: `LIB_TRANSLATION_PACKAGES` in `studio-translate.loader.ts`).
+- **Order per text:** the host override from `AI_CONSOLE_MESSAGES` (`AiConsoleMessageOverrides`, members may be
+  getters), then the host translation of `MM.AI_CONSOLE.*`, then the English default in
+  `DEFAULT_AI_CONSOLE_MESSAGES`. A host without translations keeps the English defaults.
+- **Not translated:** agent and tool names, model ids, run and session ids, tool arguments and LLM output, and the
+  server's own error text (only its client-side frame is translated).
+- The slash-command list `DEFAULT_ASSISTANT_SLASH_COMMANDS` stays English; the composer shows the translated
+  descriptions. The assistant panel texts (`ASSISTANT_MESSAGES` of shared-ui) are not part of this package.
+
 ## Styling
 
 The library ships neutral defaults — every coloured token is exposed as a CSS custom

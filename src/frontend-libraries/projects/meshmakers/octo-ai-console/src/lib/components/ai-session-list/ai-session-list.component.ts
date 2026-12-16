@@ -7,6 +7,8 @@ import {
 } from '@angular/core';
 import { AiSessionDto, AiSessionStatus } from '../../models/ai-session';
 import { AiJobStatusBadgeComponent } from '../ai-job-status-badge/ai-job-status-badge.component';
+import { injectMmLanguage } from '@meshmakers/shared-ui';
+import { AiConsoleMessages, formatAiConsoleMessage, injectAiConsoleMessages } from '../ai-console.messages';
 
 /**
  * List view of an AI Adapter tenant's sessions. The host owns data fetching —
@@ -34,6 +36,20 @@ export class AiSessionListComponent {
   readonly sessionSelected = output<string>();
   readonly cancelRequested = output<string>();
   readonly deleteRequested = output<string>();
+
+  /** Component texts in the host language (`MM.AI_CONSOLE.SESSION_LIST`; AB#10963). */
+  protected readonly m = injectAiConsoleMessages();
+  private readonly language = injectMmLanguage();
+
+  /** A text of the list with its parameters filled in. */
+  protected text(member: keyof AiConsoleMessages['SESSION_LIST'], params: Record<string, string | number>): string {
+    return formatAiConsoleMessage(this.m().SESSION_LIST[member], params);
+  }
+
+  /** The token count, grouped in the host language. */
+  protected tokens(count: number): string {
+    return this.text('tokens', { count: new Intl.NumberFormat(this.language()).format(count) });
+  }
 
   protected readonly orderedSessions = computed(() =>
     [...this.sessions()].sort((a, b) =>
@@ -83,17 +99,17 @@ export class AiSessionListComponent {
     const now = Date.now();
     const seconds = Math.floor((now - started) / 1000);
     if (seconds < 60) {
-      return `${seconds}s ago`;
+      return this.text('ageSeconds', { count: seconds });
     }
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) {
-      return `${minutes}m ago`;
+      return this.text('ageMinutes', { count: minutes });
     }
     const hours = Math.floor(minutes / 60);
     if (hours < 24) {
-      return `${hours}h ago`;
+      return this.text('ageHours', { count: hours });
     }
     const days = Math.floor(hours / 24);
-    return `${days}d ago`;
+    return this.text('ageDays', { count: days });
   }
 }
