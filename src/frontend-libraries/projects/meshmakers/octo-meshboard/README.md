@@ -653,7 +653,9 @@ interface MeshBoardConfig {
   title only; the per-language titles are copied unchanged.
 - Period labels: the time-range picker of the board takes its labels from route data `timeRangeLabels` when set
   (unchanged), else from `MeshBoardMessages.timeRangeLabels`; with a messages signal the picker relabels on a
-  language change.
+  language change. The default-selection picker of the board settings dialog shows the same labels (the view hands
+  its labels signal to the dialog; opened elsewhere, the dialog reads `MeshBoardMessages.timeRangeLabels`), also
+  after a language switch (AB#11211).
 
 Example — a statistics board in German and English:
 
@@ -774,7 +776,10 @@ exported for hosts so enum chips elsewhere read the same; the colours are resolv
 theme switch (`observeThemeChanges`: `<html data-theme|class|style>`, OS colour scheme).
 
 ### Bar Chart Widget
-Displays data as column, bar, or stacked charts.
+Displays data as column, bar, or stacked charts. `stackedColumn100` / `stackedBar100` draw every category as
+100% (Kendo `stack: { type: '100%' }`) with a percent value axis; data labels and tooltips show the raw value
+(AB#11216). On a 100% stack a series shown "as line" always uses the second value axis with its own number range,
+even when "secondary axis" is off; on other chart types that box decides.
 
 ```typescript
 interface BarChartWidgetConfig {

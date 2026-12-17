@@ -1,8 +1,8 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, Injector, ChangeDetectorRef, effect, untracked } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, Injector, ChangeDetectorRef, ComponentRef, effect, untracked } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
-import { WindowService } from '@progress/kendo-angular-dialog';
+import { WindowRef, WindowService } from '@progress/kendo-angular-dialog';
 import { chevronRightIcon, chevronDownIcon, downloadIcon, windowIcon } from '@progress/kendo-svg-icons';
 import { AttributeValueTypeDto, PropertyDisplayMode, BinaryDownloadEvent } from '../models/property-grid.models';
 import { RecordDetailDialogComponent } from './record-detail-dialog.component';
@@ -441,7 +441,10 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
 
   private readonly windowService = inject(WindowService);
   private readonly injector = inject(Injector);
-  /** Locale of the secret's "set at" date: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  /**
+   * Locale of the secret's "set at" date (AB#11195) and of the counts in the summary and window title texts
+   * (AB#11208): the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID`.
+   */
   private readonly locale = injectMmFormatLocale();
   /**
    * Locale of date/time and number values: the host's `MM_FORMAT_LOCALE` (AB#11195); without it
@@ -841,6 +844,26 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
     instance.value = this.value;
     instance.type = this.type;
     instance.recompute();
+    this.followDialogTitle(ref, instance);
+  }
+
+  /**
+   * Keeps the shown window title in the current language and format locale (AB#11208): Kendo takes the
+   * title once at open, so an effect re-reads the dialog's {@link RecordDetailDialogComponent.dialogTitle}
+   * (which reads the text and locale signals) and sets it on the window; it stops when the window closes.
+   * The dialog's own inputs are used, not this cell's: a recycled grid cell may show another value by then.
+   */
+  private followDialogTitle(ref: WindowRef, dialog: RecordDetailDialogComponent): void {
+    const windowComponent = ref.window as ComponentRef<unknown> | undefined;
+    if (!windowComponent?.setInput || !ref.result) {
+      return;
+    }
+    const watcher = effect(() => {
+      const title = dialog.dialogTitle;
+      untracked(() => windowComponent.setInput('title', title));
+    }, { injector: this.injector });
+    const stop = (): void => watcher.destroy();
+    ref.result.subscribe({ next: stop, error: stop, complete: stop });
   }
 
   private computeDialogTitle(): string {
@@ -880,8 +903,9 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
     return this.plural(count, this.texts().recordCountOne, this.texts().recordCountMany);
   }
 
+  /** A count text; the number in the format locale ({@link locale}), like the record detail dialog (AB#11208). */
   private plural(count: number, one: string, many: string): string {
-    return formatOctoUiText(count === 1 ? one : many, { count });
+    return formatOctoUiText(count === 1 ? one : many, { count: new Intl.NumberFormat(this.locale()).format(count) });
   }
 
   /**

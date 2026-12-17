@@ -221,21 +221,32 @@ describe('chart axis and data labels in the host format locale (AB#11195)', () =
       expect(labels.content?.({ value: 1234567.4 })).toBe(`${deAt(1234567, 0)} kWh`);
     });
 
-    // Review finding on PR 441: Kendo draws `stack: { type: '100%' }` with `P0` value axes, but the
-    // `*100` chart types bind the string `'100%'`, which Kendo reads as a stack group: absolute values,
-    // number axes (merge base). The labels keep exactly that meaning.
+    // AB#11216: the `*100` chart types bind `{ type: '100%' }` (before: the string `'100%'`, a Kendo stack
+    // group drawn as an absolute stack). Kendo draws them as 100% stacks with `P0` value axes; the axis
+    // callback keeps that meaning in the locale, the data labels keep the raw value.
     for (const chartType of ['stackedColumn100', 'stackedBar100'] as const) {
-      it(`${chartType}: the string stack keeps number value axes and raw data labels, as Kendo draws it`, () => {
+      it(`${chartType}: a real 100% stack with a percent value axis and raw data labels`, () => {
         formatLocale.set('en-US');
         const rendered = renderedBar(chartType);
-        expect(rendered.stack).toBe('100%');
-        expect(isKendoStack100(rendered.stack)).toBe(false);
+        expect(rendered.stack).toEqual({ type: '100%' });
+        expect(isKendoStack100(rendered.stack)).toBe(true);
         expect(rendered.valueAxes.length).toBeGreaterThan(0);
         for (const axis of rendered.valueAxes) {
           expect(axis.labels?.format).toBeUndefined();
-          expect(axis.labels?.content?.({ value: 500000 })).toBe('500,000');
+          expect(axis.labels?.content?.({ value: 0.5 })).toBe('50%');
         }
         expect(rendered.labels.content?.({ value: 1234567.4 })).toBe('1,234,567 kWh');
+      });
+    }
+
+    for (const chartType of ['stackedColumn', 'stackedBar'] as const) {
+      it(`${chartType}: an ordinary stack keeps number value axes (unchanged by AB#11216)`, () => {
+        formatLocale.set('en-US');
+        const rendered = renderedBar(chartType);
+        expect(rendered.stack).toBe(true);
+        for (const axis of rendered.valueAxes) {
+          expect(axis.labels?.content?.({ value: 500000 })).toBe('500,000');
+        }
       });
     }
 

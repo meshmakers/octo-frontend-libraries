@@ -1003,6 +1003,8 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
     const contentRef = windowRef.content as { instance?: MeshBoardSettingsDialogComponent } | undefined;
     if (contentRef?.instance) {
+      // Same picker labels as the board's own picker (route data first, then MESHBOARD_MESSAGES; AB#11211).
+      contentRef.instance.timeRangeLabels = this.timeRangeLabels;
       const currentSettings = this.stateService.getCurrentSettings();
       contentRef.instance.setInitialValues(currentSettings);
     }

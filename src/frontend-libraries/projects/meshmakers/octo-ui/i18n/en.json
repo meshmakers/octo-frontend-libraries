@@ -1180,6 +1180,8 @@
         "clearSearch": "Clear search",
         "matchCount": "{visible} of {total}",
         "noRecordsMatch": "No records match \"{term}\".",
+        "recordPropertiesOne": "{count} property",
+        "recordPropertiesMany": "{count} properties",
         "recordIdName": "Record ID",
         "recordIdDescription": "Construction kit record identifier",
         "runtimeIdName": "Runtime ID",

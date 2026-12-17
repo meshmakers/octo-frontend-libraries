@@ -10,7 +10,7 @@ import {
   chevronRightIcon, chevronDownIcon
 } from '@progress/kendo-svg-icons';
 import { AttributeValueTypeDto } from '../models/property-grid.models';
-import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
+import { injectMmFormatLocale, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 
 interface RecordProperty {
   key: string;
@@ -99,7 +99,7 @@ interface RecordArrayItem {
                   <span class="array-item-label">{{ record.label }}</span>
                 }
                 <span class="array-item-summary">
-                  {{ record.properties.length }} propert{{ record.properties.length === 1 ? 'y' : 'ies' }}
+                  {{ propertyCount(record.properties.length) }}
                 </span>
               </div>
               @if (isRecordExpanded(record)) {
@@ -354,6 +354,11 @@ export class RecordDetailDialogComponent implements OnInit {
    * the dialog is open; without it dates use the browser's locale and numbers stay locale-neutral, as before.
    */
   private readonly hostLocale = injectMmHostFormatLocale();
+  /**
+   * Locale of the counts in the texts (record header "2 properties", {@link dialogTitle}): the host's
+   * `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11208).
+   */
+  private readonly countLocale = injectMmFormatLocale();
   protected readonly format = formatOctoUiText;
   @Input() attributeName = 'Record';
   @Input() value: unknown;
@@ -398,15 +403,28 @@ export class RecordDetailDialogComponent implements OnInit {
   }
 
   /**
-   * Compute the title text for the host window. The host reads this via
-   * the component instance after construction.
+   * Compute the title text for the host window. Reads the text and locale signals: the host
+   * (`PropertyValueDisplayComponent`) reads it in an effect and sets it on the open window, so the
+   * shown title follows a language or format-locale switch (AB#11208).
    */
   get dialogTitle(): string {
     const name = this.formatAttributeName(this.attributeName);
     if (this.isRecordArray && Array.isArray(this.value)) {
-      return `${name} (${this.value.length} record${this.value.length !== 1 ? 's' : ''})`;
+      return `${name} (${this.plural(this.value.length, this.texts().recordCountOne, this.texts().recordCountMany)})`;
     }
     return name;
+  }
+
+  /**
+   * The property count of a record header ("2 properties" / "2 Eigenschaften") in the host's language, the
+   * number in the format locale. Reads the text and locale signals, so the header follows a switch (AB#11208).
+   */
+  propertyCount(count: number): string {
+    return this.plural(count, this.texts().recordPropertiesOne, this.texts().recordPropertiesMany);
+  }
+
+  private plural(count: number, one: string, many: string): string {
+    return formatOctoUiText(count === 1 ? one : many, { count: new Intl.NumberFormat(this.countLocale()).format(count) });
   }
 
   ngOnInit(): void {

@@ -344,7 +344,7 @@ of the `*_MESSAGES` defaults. `en.json` mirrors the TS defaults key by key (spec
 | `CK_TYPE_SELECTOR_INPUT` | `DEFAULT_CK_TYPE_SELECTOR_INPUT_MESSAGES` | CK type autocomplete input |
 | `ENTITY_SELECTOR` | `DEFAULT_ENTITY_SELECTOR_MESSAGES` | entity selector dialog |
 | `FIELD_FILTER_EDITOR` | `DEFAULT_FIELD_FILTER_EDITOR_MESSAGES` | field filter editor (incl. operator names) |
-| `PROPERTY_GRID` | `DEFAULT_PROPERTY_GRID_MESSAGES` | property grid, value display, record detail dialog, system property names of `PropertyConverterService` |
+| `PROPERTY_GRID` | `DEFAULT_PROPERTY_GRID_MESSAGES` | property grid, value display, record detail dialog (incl. the record header count `recordPropertiesOne` / `recordPropertiesMany` and the record count of its title, numbers in the format locale, AB#11208), system property names of `PropertyConverterService` |
 | `DATA_POINT_PICKER` | — (`mmT` fallback) | data point picker |
 | `MAPPING_COVERAGE_TREE` | `DEFAULT_MAPPING_COVERAGE_TREE_MESSAGES` | mapping coverage tree (coverage and orphan tabs, validation, generation and backup bars, status and error texts) |
 | `MAPPING_DIALOGS` | `DEFAULT_MAPPING_DIALOGS_MESSAGES` | mapping edit and bulk mapping dialogs (+ services' window titles) |

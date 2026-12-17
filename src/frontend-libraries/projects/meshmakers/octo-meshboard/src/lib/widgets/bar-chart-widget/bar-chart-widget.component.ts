@@ -4,7 +4,7 @@ import { BarChartWidgetConfig, BarChartSeries, ChartValueLabels, BarChartSeriesD
 import { DashboardWidget, WidgetErrorState, widgetErrorText } from '../widget.interface';
 import { WidgetNotConfiguredComponent } from '../../components/widget-not-configured/widget-not-configured.component';
 import { WidgetLoadingComponent } from '../../components/widget-loading/widget-loading.component';
-import { ChartsModule } from '@progress/kendo-angular-charts';
+import { ChartsModule, SeriesStack } from '@progress/kendo-angular-charts';
 import { QueryExecutorService, QueryResultRow, StreamDataExecutionArgs } from '../../services/query-executor.service';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { emptyQueryExecutionResult } from '../../utils/stream-data-scope';
@@ -17,7 +17,7 @@ import { formatMeshBoardMessage, injectMeshBoardMessages } from '../../utils/mes
 import { PagedReadIncompleteError, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import { isIsoDateTime, formatInstant } from '../../utils/meshboard-datetime';
 import { injectChartTheme } from '../../utils/chart-theme';
-import { chartIntegerDataLabel, chartValueAxisLabel } from '../../utils/chart-locale-labels';
+import { chartAxisNumberLabel, chartIntegerDataLabel, chartValueAxisLabel, isKendoStack100 } from '../../utils/chart-locale-labels';
 import { configuredValueLabel, resolveChartValueLabels, seriesLabelsByRawValue } from '../../utils/chart-value-labels';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
@@ -83,16 +83,22 @@ const PRIMARY_AXIS = 'primary';
  */
 interface KendoChartConfig {
   type: 'column' | 'bar';
-  stack: boolean | string;
+  stack: boolean | SeriesStack;
 }
+
+/**
+ * A 100% stack in the form Kendo draws as one: `{ type: '100%' }`. The plain string `'100%'` is a Kendo
+ * stack *group* name and draws an ordinary absolute stack with a number axis (AB#11216).
+ */
+const STACK_100: SeriesStack = { type: '100%' };
 
 const CHART_TYPE_MAPPING: Record<BarChartType, KendoChartConfig> = {
   column: { type: 'column', stack: false },
   bar: { type: 'bar', stack: false },
   stackedColumn: { type: 'column', stack: true },
   stackedBar: { type: 'bar', stack: true },
-  stackedColumn100: { type: 'column', stack: '100%' },
-  stackedBar100: { type: 'bar', stack: '100%' }
+  stackedColumn100: { type: 'column', stack: STACK_100 },
+  stackedBar100: { type: 'bar', stack: STACK_100 }
 };
 
 /** Translation area of the bar chart widget: keys `MM.OCTO_MESHBOARD.BAR_CHART_WIDGET.<member>`. */
@@ -161,7 +167,7 @@ export const DEFAULT_BAR_CHART_WIDGET_MESSAGES = {
               <kendo-chart-value-axis-item
                 [name]="secondaryAxisName"
                 [line]="{ visible: false }"
-                [labels]="valueAxisLabels()"
+                [labels]="secondaryValueAxisLabels()"
                 [majorGridLines]="{ visible: false }">
               </kendo-chart-value-axis-item>
             }
@@ -178,7 +184,7 @@ export const DEFAULT_BAR_CHART_WIDGET_MESSAGES = {
                 [colorField]="hasColorThresholds() && !series.asLine ? '_color' : ''"
                 [border]="{ width: 0 }"
                 [gap]="0.8"
-                [axis]="series.secondaryAxis ? secondaryAxisName : primaryAxisName"
+                [axis]="onSecondaryAxis(series) ? secondaryAxisName : primaryAxisName"
                 [dashType]="series.dashType ?? 'solid'"
                 [missingValues]="'gap'"
                 [markers]="{ visible: !!series.asLine }"
@@ -431,8 +437,23 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   /** Name of the second value axis (template binding, AB#8046). */
   get secondaryAxisName(): string { return SECONDARY_AXIS; }
 
-  /** A drawn line series uses the second value axis (AB#8046). */
-  readonly hasSecondaryAxis = computed(() => this._seriesData().some(s => s.secondaryAxis));
+  /** A drawn line series uses the second value axis (AB#8046, AB#11216). */
+  readonly hasSecondaryAxis = computed(() => this._seriesData().some(s => this.onSecondaryAxis(s)));
+
+  /**
+   * Whether a series is drawn on the second value axis: when it asks for it (AB#8046) and, on a 100% stack,
+   * every line series regardless of its checkbox (AB#11216). The primary axis of a 100% stack runs 0-1 as
+   * percent; Kendo merges each axis range from every series on it, so a line of absolute values there would
+   * stretch the axis to the line's maximum (bars shrink to a sliver, labels read `40,000%`).
+   */
+  onSecondaryAxis(series: SeriesData): boolean {
+    return !!series.secondaryAxis || (!!series.asLine && this.isStack100());
+  }
+
+  /** The chart type is a 100% stack; read from the `config` input on every call, not cached. */
+  private isStack100(): boolean {
+    return isKendoStack100(CHART_TYPE_MAPPING[this.config?.chartType ?? 'column']?.stack);
+  }
 
   /**
    * Where the value axes cross the category axis: with a second axis it sits at the far end (right),
@@ -990,14 +1011,27 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
    * groups the number in that locale (`500 000` / `500,000`), new per locale; without the token
    * Kendo's default (ungrouped) labels as before (AB#11195). The callback keeps the meaning of
    * Kendo's default for the stack (`chartValueAxisLabel`): `P0` on every value axis of a stack Kendo
-   * draws as 100% (a `content` callback overrides that format), else the number. The string stack
-   * `'100%'` of the `*100` chart types is a Kendo stack group, drawn as absolute values with number
-   * axes, so it keeps the number. The data labels show the raw value in every mode, as `{0:n0}` does.
+   * draws as 100% (a `content` callback overrides that format), else the number. The `*100` chart types
+   * pass `{ type: '100%' }` (AB#11216), so their main axis shows the share (`20 %` de-AT, `20%` en-US).
+   * The data labels and tooltips show the raw value in every mode, also on a 100% stack (the axis shows
+   * the share, the label the amount), as `{0:n0}` does.
    */
   readonly valueAxisLabels = computed(() => {
     const color = this.chartTheme().muted;
     const locale = this.hostFormatLocale();
     return locale ? { color, content: chartValueAxisLabel(locale, this.stackConfig()) } : { color };
+  });
+
+  /**
+   * Labels of the second value axis, which carries only line series (never stacked, AB#8046): always the
+   * number. On a 100% stack Kendo would format every value axis as `P0` (`50000` → `5,000,000%`), so the
+   * axis gets the number callback with a host locale and Kendo's plain `{0}` format without one (AB#11216).
+   */
+  readonly secondaryValueAxisLabels = computed(() => {
+    const color = this.chartTheme().muted;
+    const locale = this.hostFormatLocale();
+    if (locale) return { color, content: chartAxisNumberLabel(locale) };
+    return isKendoStack100(this.stackConfig()) ? { color, format: '{0}' } : { color };
   });
 
   hasColorThresholds(): boolean {

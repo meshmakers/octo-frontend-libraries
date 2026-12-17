@@ -218,6 +218,7 @@
                 <kendo-label [text]="texts().defaultSelectionLabel"></kendo-label>
                 <mm-time-range-picker
                   [initialSelection]="initialDefaultSelection"
+                  [labels]="timeRangeLabels()"
                   (selectionChange)="onDefaultSelectionChange($event)">
                 </mm-time-range-picker>
                 <kendo-formhint>{{ texts().defaultSelectionHint }}</kendo-formhint>

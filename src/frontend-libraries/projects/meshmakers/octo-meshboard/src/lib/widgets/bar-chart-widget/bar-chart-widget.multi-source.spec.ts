@@ -163,7 +163,8 @@ describe('BarChartWidgetComponent multi-source (AB#7953)', () => {
       await s.load();
       expect(data(s.cmp, 'Consumption')).toEqual([7.5, null, null]);
       expect(s.cmp.kendoChartType()).toBe(chartType.toLowerCase().includes('bar') ? 'bar' : 'column');
-      expect(s.cmp.stackConfig()).toBe(chartType.endsWith('100') ? '100%' : chartType.startsWith('stacked'));
+      // A 100% stack is Kendo's object form (AB#11216); the string '100%' would be a stack group name.
+      expect(s.cmp.stackConfig()).toEqual(chartType.endsWith('100') ? { type: '100%' } : chartType.startsWith('stacked'));
     });
 
   it('one failing source: the others render, a per-source error hint, dependent formulas say so', async () => {
