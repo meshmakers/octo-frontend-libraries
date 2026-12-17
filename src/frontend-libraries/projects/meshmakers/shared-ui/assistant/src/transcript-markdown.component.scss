@@ -1,0 +1,91 @@
+// mm-transcript-markdown (AB#11206): code-block copy button and syntax token colours. Theme tokens only; every token
+// colour is mixed with --theme-text-primary so it keeps WCAG AA (>= 4.5:1) on --theme-bg-sunken in light and dark.
+// Sizes are relative (em), so the host's font size scales them with the prose.
+
+mm-transcript-markdown {
+  display: block;
+}
+
+.mm-transcript-markdown {
+  .mm-code-block {
+    position: relative;
+  }
+
+  .mm-code-copy {
+    position: absolute;
+    top: 0.35em;
+    right: 0.35em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.2em 0.45em;
+    border: 1px solid var(--theme-border-default);
+    border-radius: var(--theme-radius-xs);
+    background: var(--theme-bg-surface);
+    color: var(--theme-text-secondary);
+    font: inherit;
+    font-size: 0.8em;
+    line-height: 1.2;
+    cursor: pointer;
+
+    svg {
+      width: 1.1em;
+      height: 1.1em;
+      fill: currentColor;
+    }
+
+    &:hover {
+      background: var(--theme-bg-hover);
+      color: var(--theme-text-primary);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--theme-focus-ring);
+    }
+
+    &--copied {
+      color: var(--theme-text-primary);
+      border-color: var(--theme-status-success);
+    }
+  }
+
+  .tk-kw {
+    color: color-mix(in srgb, var(--theme-ai) 75%, var(--theme-text-primary));
+  }
+
+  .tk-str {
+    color: color-mix(in srgb, var(--theme-status-success) 75%, var(--theme-text-primary));
+  }
+
+  .tk-com {
+    color: var(--theme-text-secondary);
+    font-style: italic;
+  }
+
+  .tk-num {
+    color: color-mix(in srgb, var(--theme-status-warning) 75%, var(--theme-text-primary));
+  }
+
+  .tk-key {
+    color: color-mix(in srgb, var(--theme-status-info) 75%, var(--theme-text-primary));
+  }
+
+  .tk-tag {
+    color: color-mix(in srgb, var(--theme-text-accent) 75%, var(--theme-text-primary));
+  }
+
+  .tk-var {
+    color: color-mix(in srgb, var(--theme-status-error) 75%, var(--theme-text-primary));
+  }
+}
+
+// Visually hidden, read by screen readers ("Copied").
+.mm-transcript-markdown__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

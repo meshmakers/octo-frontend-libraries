@@ -77,7 +77,32 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
     expect(html).toContain('<em>italic</em>');
     expect(html).toContain('<em>also</em>');
     expect(html).toContain('<code>code</code>');
-    expect(html).toContain('<pre><code class="language-ts">const a = 1 &lt; 2;</code></pre>');
+    expect(html).toContain(
+      '<pre><code class="language-ts"><span class="tk-kw">const</span> a = <span class="tk-num">1</span> &lt; ' +
+        '<span class="tk-num">2</span>;</code></pre>'
+    );
+  });
+
+  // AB#11206: highlighting adds only <span class="tk-…"> inside a code block, and its text stays the raw code.
+  it('highlights a code block without changing its text', () => {
+    const code = 'const s = "<img src=x onerror=alert(1)>"; // <script>alert(1)</script>';
+    const host = mount('```ts\n' + code + '\n```');
+    expect(host.querySelector('pre code')?.textContent).toBe(code);
+    expect(host.querySelector('pre code .tk-str')?.textContent).toBe('"<img src=x onerror=alert(1)>"');
+    expect(host.querySelector('pre code .tk-com')?.textContent).toBe('// <script>alert(1)</script>');
+    expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+    expect(eventHandlerAttributes(host)).toEqual([]);
+  });
+
+  it('keeps a link, an image and raw HTML in prose and code as text', () => {
+    const host = mount(
+      'see [x](https://attacker.example/) and ![p](https://attacker.example/p.png) <img src=x onerror=alert(1)> ' +
+        '<script>alert(1)</script>\n\n```html\n<a href="https://attacker.example/">x</a><img src=x>\n```'
+    );
+    expect(host.querySelectorAll(ACTIVE_SELECTOR).length).toBe(0);
+    expect(host.textContent).toContain('[x](https://attacker.example/)');
+    expect(host.textContent).toContain('<img src=x onerror=alert(1)>');
+    expect(host.querySelector('pre code')?.textContent).toBe('<a href="https://attacker.example/">x</a><img src=x>');
   });
 
   it('keeps line breaks of a paragraph', () => {
@@ -159,11 +184,12 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
     expect(html).toContain('~~gone~~');
   });
 
-  it('allows no attribute but a code block language class and a numeric list start', () => {
-    const host = mount('# h\n\n3. a\n\n| x |\n|---|\n| y |\n\n```ts\nz\n```\n\n- [x] t');
+  it('allows no attribute but a code block language class, a token class and a numeric list start', () => {
+    const host = mount('# h\n\n3. a\n\n| x |\n|---|\n| y |\n\n```ts\nconst z\n```\n\n- [x] t');
     const attributes = Array.from(host.querySelectorAll('*')).flatMap(el => Array.from(el.attributes)
       .map(a => `${el.tagName.toLowerCase()}[${a.name}]`));
-    expect(attributes).toEqual(['ol[start]', 'code[class]']);
+    expect(attributes).toEqual(['ol[start]', 'code[class]', 'span[class]']);
+    expect(Array.from(host.querySelectorAll('span')).every(el => /^tk-[a-z]+$/.test(el.className))).toBe(true);
   });
 
   // The structures that render now must not open a way around the strict subset: every injection payload inside a
