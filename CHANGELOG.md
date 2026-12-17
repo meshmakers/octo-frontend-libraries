@@ -28,8 +28,11 @@ starts a new empty "Unreleased" section.
   - The property count in the header of each record ("2 properties") comes from the new `PROPERTY_GRID` texts
     `recordPropertiesOne` / `recordPropertiesMany` (en: `{count} property` / `{count} properties`, de:
     `{count} Eigenschaft` / `{count} Eigenschaften`), overridable through the host translation and following a
-    language switch. `RecordDetailDialogComponent.dialogTitle` uses `recordCountOne` / `recordCountMany` instead of
-    a hard-coded "record(s)".
+    language switch.
+  - The window title of an open record detail dialog ("Sorting (2 records)" / "Sorting (2 Records)") uses
+    `recordCountOne` / `recordCountMany` instead of a hard-coded "record(s)" and follows a language or format-locale
+    switch while the window is open: Kendo takes the title once at open, so `PropertyValueDisplayComponent` keeps
+    `RecordDetailDialogComponent.dialogTitle` on the open window (`setInput('title')`) until it closes.
   - The counts of the dialog and of the property value display summaries and window title are formatted in the
     format locale (`MM_FORMAT_LOCALE`, else `LOCALE_ID`): `1,234` / `1.234`.
   - The library raw-string ratchet (`scripts/i18n-check.mjs`) now counts template text glued to an interpolation

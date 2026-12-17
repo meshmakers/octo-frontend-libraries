@@ -1,8 +1,8 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, Injector, ChangeDetectorRef, effect, untracked } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, Injector, ChangeDetectorRef, ComponentRef, effect, untracked } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
-import { WindowService } from '@progress/kendo-angular-dialog';
+import { WindowRef, WindowService } from '@progress/kendo-angular-dialog';
 import { chevronRightIcon, chevronDownIcon, downloadIcon, windowIcon } from '@progress/kendo-svg-icons';
 import { AttributeValueTypeDto, PropertyDisplayMode, BinaryDownloadEvent } from '../models/property-grid.models';
 import { RecordDetailDialogComponent } from './record-detail-dialog.component';
@@ -844,6 +844,26 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
     instance.value = this.value;
     instance.type = this.type;
     instance.recompute();
+    this.followDialogTitle(ref, instance);
+  }
+
+  /**
+   * Keeps the shown window title in the current language and format locale (AB#11208): Kendo takes the
+   * title once at open, so an effect re-reads the dialog's {@link RecordDetailDialogComponent.dialogTitle}
+   * (which reads the text and locale signals) and sets it on the window; it stops when the window closes.
+   * The dialog's own inputs are used, not this cell's: a recycled grid cell may show another value by then.
+   */
+  private followDialogTitle(ref: WindowRef, dialog: RecordDetailDialogComponent): void {
+    const windowComponent = ref.window as ComponentRef<unknown> | undefined;
+    if (!windowComponent?.setInput || !ref.result) {
+      return;
+    }
+    const watcher = effect(() => {
+      const title = dialog.dialogTitle;
+      untracked(() => windowComponent.setInput('title', title));
+    }, { injector: this.injector });
+    const stop = (): void => watcher.destroy();
+    ref.result.subscribe({ next: stop, error: stop, complete: stop });
   }
 
   private computeDialogTitle(): string {

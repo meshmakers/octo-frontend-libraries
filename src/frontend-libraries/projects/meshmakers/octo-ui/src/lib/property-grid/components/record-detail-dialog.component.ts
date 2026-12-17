@@ -403,8 +403,9 @@ export class RecordDetailDialogComponent implements OnInit {
   }
 
   /**
-   * Compute the title text for the host window. The host reads this via
-   * the component instance after construction.
+   * Compute the title text for the host window. Reads the text and locale signals: the host
+   * (`PropertyValueDisplayComponent`) reads it in an effect and sets it on the open window, so the
+   * shown title follows a language or format-locale switch (AB#11208).
    */
   get dialogTitle(): string {
     const name = this.formatAttributeName(this.attributeName);
