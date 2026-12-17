@@ -184,7 +184,7 @@ export const DEFAULT_BAR_CHART_WIDGET_MESSAGES = {
                 [colorField]="hasColorThresholds() && !series.asLine ? '_color' : ''"
                 [border]="{ width: 0 }"
                 [gap]="0.8"
-                [axis]="series.secondaryAxis ? secondaryAxisName : primaryAxisName"
+                [axis]="onSecondaryAxis(series) ? secondaryAxisName : primaryAxisName"
                 [dashType]="series.dashType ?? 'solid'"
                 [missingValues]="'gap'"
                 [markers]="{ visible: !!series.asLine }"
@@ -437,8 +437,23 @@ export class BarChartWidgetComponent implements DashboardWidget<BarChartWidgetCo
   /** Name of the second value axis (template binding, AB#8046). */
   get secondaryAxisName(): string { return SECONDARY_AXIS; }
 
-  /** A drawn line series uses the second value axis (AB#8046). */
-  readonly hasSecondaryAxis = computed(() => this._seriesData().some(s => s.secondaryAxis));
+  /** A drawn line series uses the second value axis (AB#8046, AB#11216). */
+  readonly hasSecondaryAxis = computed(() => this._seriesData().some(s => this.onSecondaryAxis(s)));
+
+  /**
+   * Whether a series is drawn on the second value axis: when it asks for it (AB#8046) and, on a 100% stack,
+   * every line series regardless of its checkbox (AB#11216). The primary axis of a 100% stack runs 0-1 as
+   * percent; Kendo merges each axis range from every series on it, so a line of absolute values there would
+   * stretch the axis to the line's maximum (bars shrink to a sliver, labels read `40,000%`).
+   */
+  onSecondaryAxis(series: SeriesData): boolean {
+    return !!series.secondaryAxis || (!!series.asLine && this.isStack100());
+  }
+
+  /** The chart type is a 100% stack; read from the `config` input on every call, not cached. */
+  private isStack100(): boolean {
+    return isKendoStack100(CHART_TYPE_MAPPING[this.config?.chartType ?? 'column']?.stack);
+  }
 
   /**
    * Where the value axes cross the category axis: with a second axis it sits at the far end (right),

@@ -778,7 +778,8 @@ theme switch (`observeThemeChanges`: `<html data-theme|class|style>`, OS colour 
 ### Bar Chart Widget
 Displays data as column, bar, or stacked charts. `stackedColumn100` / `stackedBar100` draw every category as
 100% (Kendo `stack: { type: '100%' }`) with a percent value axis; data labels and tooltips show the raw value
-(AB#11216).
+(AB#11216). On a 100% stack a series shown "as line" always uses the second value axis with its own number range,
+even when "secondary axis" is off; on other chart types that box decides.
 
 ```typescript
 interface BarChartWidgetConfig {

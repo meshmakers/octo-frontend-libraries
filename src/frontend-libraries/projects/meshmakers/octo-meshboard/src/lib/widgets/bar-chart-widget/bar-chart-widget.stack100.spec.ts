@@ -77,14 +77,14 @@ describe('bar chart 100% stacks (AB#11216)', () => {
    * The main value axis as the Kendo chart instance laid it out: its range and the texts of its labels. jsdom
    * draws no SVG text, so the axis is read from the chart model (`findAxisByName`, the axis' label elements).
    */
-  async function drawnValueAxis(fixture: ComponentFixture<BarChartWidgetComponent>): Promise<{ max: number; labels: string[] }> {
+  async function drawnValueAxis(fixture: ComponentFixture<BarChartWidgetComponent>, name = 'primary'): Promise<{ max: number; labels: string[] }> {
     // Kendo creates the chart instance after two throttled option streams (auditTime 1000/60 ms each).
     await new Promise(resolve => setTimeout(resolve, 150));
     const chart = fixture.debugElement.query(By.directive(ChartComponent));
     expect(chart, 'kendo-chart rendered').not.toBeNull();
     const component = chart.componentInstance as ChartComponent;
     expect(component.instance, 'Kendo chart instance created').toBeTruthy();
-    const axis = component.findAxisByName('primary') as unknown as { range(): { min: number; max: number }; _axis: { labels: { text: string }[] } };
+    const axis = component.findAxisByName(name) as unknown as { range(): { min: number; max: number }; _axis: { labels: { text: string }[] } };
     return { max: axis.range().max, labels: axis._axis.labels.map(l => l.text) };
   }
 
@@ -134,6 +134,40 @@ describe('bar chart 100% stacks (AB#11216)', () => {
         expect(axis.labels).toContain('400');
       });
     }
+
+    for (const chartType of ['stackedColumn100', 'stackedBar100'] as const) {
+      it(`${chartType}: a line without "secondary axis" is drawn on the second axis, the bars keep 0%-100%`, async () => {
+        const { fixture, cmp } = render(chartType, [
+          { name: 'PV', data: [30, 300] },
+          { name: 'Grid', data: [70, 100] },
+          // "as line", the secondary-axis checkbox left off: absolute values far above 1.
+          { name: 'Load', data: [400, 250], asLine: true }
+        ]);
+        expect(cmp.hasSecondaryAxis()).toBe(true);
+        expect(storeSeries(fixture).map(s => (s as { axis?: string }).axis)).toEqual(['primary', 'primary', 'secondary']);
+        expect(storeSeries(fixture).map(s => s.stack)).toEqual([{ type: '100%' }, { type: '100%' }, false]);
+        const primary = await drawnValueAxis(fixture);
+        // The line does not stretch the percent axis (before: 0-400, labels such as `40,000%`).
+        expect(primary.max).toBe(1);
+        expect(primary.labels.every(t => /^\d+%$/.test(t)), primary.labels.join(' | ')).toBe(true);
+        expect(primary.labels).toContain('100%');
+        const secondary = await drawnValueAxis(fixture, 'secondary');
+        // The second axis carries the line with its own number range.
+        expect(secondary.max).toBeGreaterThanOrEqual(400);
+        expect(secondary.labels.some(t => t.includes('%')), secondary.labels.join(' | ')).toBe(false);
+        expect(secondary.labels).toContain('400');
+      });
+    }
+
+    it('stackedColumn: a line without "secondary axis" stays on the primary number axis', async () => {
+      const { fixture, cmp } = render('stackedColumn', [
+        { name: 'PV', data: [30, 300] },
+        { name: 'Load', data: [400, 250], asLine: true }
+      ]);
+      expect(cmp.hasSecondaryAxis()).toBe(false);
+      expect(storeSeries(fixture).map(s => (s as { axis?: string }).axis)).toEqual(['primary', 'primary']);
+      expect((await drawnValueAxis(fixture)).max).toBeGreaterThanOrEqual(400);
+    });
 
     it('the second value axis of a line on a 100% stack shows numbers, not percent', () => {
       const { cmp } = render('stackedColumn100');
