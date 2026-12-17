@@ -21,6 +21,14 @@ beforeEach(() => {
   for (const f of ['i18n/en.json', 'i18n/de.json', generated]) cpSync(path.join(octoUi, f), path.join(work, f));
 });
 
+/** Gives the i18n files of the temp project the line ending `eol`, whatever the checkout has. */
+function setEol(eol) {
+  for (const f of ['i18n/en.json', 'i18n/de.json']) {
+    const full = path.join(work, f);
+    writeFileSync(full, readFileSync(full, 'utf8').replace(/\r?\n/g, eol));
+  }
+}
+
 const run = (...args) => spawnSync(process.execPath, [path.join(here, 'generate.mjs'), work, ...args], { encoding: 'utf8' });
 
 /** Replaces the first occurrence of `from` in a file of the temp project. */
@@ -65,3 +73,23 @@ test('a generator run reverts a hand edit to the de-attributes.mjs text', () => 
   );
   assert.equal(run('--check').status, 0);
 });
+
+for (const [name, eol] of [
+  ['LF', '\n'],
+  ['CRLF', '\r\n'],
+]) {
+  test(`i18n files with ${name} line endings: --check passes, a hand edit is found and reverted, the line ending stays`, () => {
+    setEol(eol);
+    const committed = readFileSync(path.join(work, 'i18n/de.json'), 'utf8');
+    const clean = run('--check');
+    assert.equal(clean.status, 0, clean.stderr);
+
+    tamper('i18n/de.json', '"rtBlueprintLocked": "Durch Blueprint gesperrt"', '"rtBlueprintLocked": "Hand edited"');
+    const drifted = run('--check');
+    assert.equal(drifted.status, 1);
+    assert.match(drifted.stderr, /CK label drift: .*de\.json/);
+
+    assert.equal(run().status, 0);
+    assert.equal(readFileSync(path.join(work, 'i18n/de.json'), 'utf8'), committed);
+  });
+}
