@@ -129,7 +129,8 @@ const transcriptMarked = new Marked({
       return blockAsText(raw);
     },
     code({ text, lang }: Tokens.Code): string {
-      const language = (lang ?? '').match(/^[A-Za-z0-9_+-]{1,32}/)?.[0];
+      // `#` for `c#`; the class value stays within these characters, none of them is markup
+      const language = (lang ?? '').match(/^[A-Za-z0-9_+#-]{1,32}/)?.[0];
       const cls = language ? ` class="language-${language}"` : '';
       // AB#11206: tokens of a known language in <span class="tk-…">; the text stays escaped, nothing else is added
       return `<pre><code${cls}>${highlightCode(text, language)}</code></pre>\n`;

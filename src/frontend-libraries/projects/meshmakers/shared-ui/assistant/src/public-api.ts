@@ -119,7 +119,7 @@ export type {
 export { renderAssistantMarkdown, classifyAssistantHref, AssistantMarkdownPipe } from './assistant-markdown';
 export { renderTranscriptMarkdown, TranscriptMarkdownPipe } from './transcript-markdown';
 export { TranscriptMarkdownComponent, TRANSCRIPT_COPY_FEEDBACK_MS } from './transcript-markdown.component';
-export { highlightCode, highlightLanguage } from './transcript-highlight';
+export { highlightCode, highlightLanguage, HIGHLIGHT_MAX_LENGTH } from './transcript-highlight';
 export type { HighlightToken } from './transcript-highlight';
 
 // --- Panel components ---

@@ -295,6 +295,11 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
     expect(html).not.toContain('onclick');
   });
 
+  it('highlights a c# fence (AB#11206)', () => {
+    const html = renderTranscriptMarkdown('```c#\npublic class A {}\n```');
+    expect(html).toContain('<pre><code class="language-c#"><span class="tk-kw">public</span>');
+  });
+
   it('treats null and undefined as empty text', () => {
     expect(renderTranscriptMarkdown(null)).toBe('');
     expect(renderTranscriptMarkdown(undefined)).toBe('');

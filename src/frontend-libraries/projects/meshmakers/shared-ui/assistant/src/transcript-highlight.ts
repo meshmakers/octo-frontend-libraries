@@ -156,13 +156,20 @@ export function highlightLanguage(lang: string | null | undefined): string | nul
 }
 
 /**
- * The code as escaped HTML with its tokens in `<span class="tk-…">`; a language the highlighter does not know gives
- * the escaped code only. The text content of the result is always exactly `code`.
+ * Code longer than this (characters) is shown escaped without highlighting: a few patterns restart inside long runs of
+ * word characters, so a large minified or encoded block would cost quadratic time on every render.
+ */
+export const HIGHLIGHT_MAX_LENGTH = 50_000;
+
+/**
+ * The code as escaped HTML with its tokens in `<span class="tk-…">`; a language the highlighter does not know, or code
+ * longer than {@link HIGHLIGHT_MAX_LENGTH}, gives the escaped code only. The text content of the result is always
+ * exactly `code`.
  */
 export function highlightCode(code: string, lang: string | null | undefined): string {
   const language = highlightLanguage(lang);
   const rules = language ? RULES[language] : undefined;
-  if (!rules) {
+  if (!rules || code.length > HIGHLIGHT_MAX_LENGTH) {
     return escapeHtml(code);
   }
   let out = '';

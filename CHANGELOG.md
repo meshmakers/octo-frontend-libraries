@@ -18,7 +18,8 @@ starts a new empty "Unreleased" section.
   - New `TranscriptMarkdownComponent` (`<mm-transcript-markdown [markdown] [copyLabel] [copiedLabel]>`): the same
     rendering plus a copy button on every code block (icon, tooltip, accessible name, "Copied" feedback and a polite
     live region); token colours from theme tokens only, sizes in `em` so the host's font size scales everything.
-  - New exports `highlightCode`, `highlightLanguage`, `HighlightToken`, `TRANSCRIPT_COPY_FEEDBACK_MS`.
+  - New exports `highlightCode`, `highlightLanguage`, `HighlightToken`, `HIGHLIGHT_MAX_LENGTH` (longer code stays
+    unhighlighted), `TRANSCRIPT_COPY_FEEDBACK_MS`; a `c#` fence is highlighted as C#.
 
 - **octo-ai-console: English and German texts (AB#10963).**
   - New package assets `i18n/en.json` and `i18n/de.json` (`MM.AI_CONSOLE.*`); hosts copy them like the other

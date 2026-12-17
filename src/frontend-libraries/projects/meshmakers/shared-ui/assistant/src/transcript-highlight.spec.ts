@@ -1,4 +1,4 @@
-import { highlightCode, highlightLanguage } from './transcript-highlight';
+import { HIGHLIGHT_MAX_LENGTH, highlightCode, highlightLanguage } from './transcript-highlight';
 
 /** The text content and the token spans of highlighted code, read back through the DOM. */
 function parse(html: string): { text: string; tokens: [string, string][] } {
@@ -120,6 +120,13 @@ describe('highlightCode (AB#11206)', () => {
       ['key', 'color'],
       ['num', '#fff']
     ]);
+  });
+
+  it('leaves very long code unhighlighted, escaped and unchanged', () => {
+    const code = 'a.'.repeat(HIGHLIGHT_MAX_LENGTH / 2) + '<b>';
+    const html = highlightCode(code, 'yaml');
+    expect(html).not.toContain('<span');
+    expect(parse(html).text).toBe(code);
   });
 
   it('escapes the code of an unknown language and adds no span', () => {

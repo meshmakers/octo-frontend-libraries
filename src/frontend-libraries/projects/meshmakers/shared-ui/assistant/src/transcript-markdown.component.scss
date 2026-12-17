@@ -11,6 +11,12 @@ mm-transcript-markdown {
     position: relative;
   }
 
+  // Room for the copy button above the first line, so it never covers code (also when the block scrolls sideways);
+  // the doubled class wins over a host's own `pre` padding.
+  .mm-code-block.mm-code-block > pre {
+    padding-top: 2.1em;
+  }
+
   .mm-code-copy {
     position: absolute;
     top: 0.35em;
