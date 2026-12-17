@@ -15,7 +15,7 @@ const MARKDOWN = [
   '```'
 ].join('\n');
 
-describe('TranscriptMarkdownComponent (AB#11206)', () => {
+describe('TranscriptMarkdownComponent', () => {
   let fixture: ComponentFixture<TranscriptMarkdownComponent>;
   let element: HTMLElement;
   let writeText: ReturnType<typeof vi.fn>;

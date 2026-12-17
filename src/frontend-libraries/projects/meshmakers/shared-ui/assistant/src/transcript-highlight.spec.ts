@@ -16,7 +16,7 @@ function tokensOf(code: string, lang: string): [string, string][] {
   return tokens;
 }
 
-describe('highlightCode (AB#11206)', () => {
+describe('highlightCode', () => {
   it('knows the fence names of the required languages and their aliases', () => {
     for (const [lang, expected] of [
       ['ts', 'ts'],

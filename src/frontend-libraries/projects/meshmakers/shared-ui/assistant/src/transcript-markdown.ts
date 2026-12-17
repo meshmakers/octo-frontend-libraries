@@ -46,7 +46,7 @@ function blockAsText(raw: string): string {
  *
  * The output contains no element with `href`, `src`, `style` or an event handler, no `input`, and no attribute other
  * than the `language-*` class marked sets on a code block, the `tk-*` class of a highlighted token span inside a code
- * block ({@link highlightCode}, AB#11206) and the numeric `start` of an ordered list. Bind it with `[innerHTML]` or use
+ * block ({@link highlightCode}) and the numeric `start` of an ordered list. Bind it with `[innerHTML]` or use
  * {@link TranscriptMarkdownComponent} (adds a copy button to every code block); Angular's sanitizer runs as a second
  * layer.
  */
@@ -132,7 +132,7 @@ const transcriptMarked = new Marked({
       // `#` for `c#`; the class value stays within these characters, none of them is markup
       const language = (lang ?? '').match(/^[A-Za-z0-9_+#-]{1,32}/)?.[0];
       const cls = language ? ` class="language-${language}"` : '';
-      // AB#11206: tokens of a known language in <span class="tk-…">; the text stays escaped, nothing else is added
+      // Tokens of a known language in <span class="tk-…">; the text stays escaped, nothing else is added
       return `<pre><code${cls}>${highlightCode(text, language)}</code></pre>\n`;
     }
   }

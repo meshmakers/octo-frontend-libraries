@@ -20,7 +20,7 @@ export const TRANSCRIPT_COPY_FEEDBACK_MS = 2000;
 
 /**
  * Untrusted transcript markdown, rendered with the strict subset of {@link renderTranscriptMarkdown} (links, images
- * and HTML stay text, I8), with highlighted fenced code blocks and a copy button on each of them (AB#11206):
+ * and HTML stay text, I8), with highlighted fenced code blocks and a copy button on each of them:
  *
  * ```html
  * <mm-transcript-markdown [markdown]="entry.content" [copyLabel]="'Copy code'" [copiedLabel]="'Copied'" />

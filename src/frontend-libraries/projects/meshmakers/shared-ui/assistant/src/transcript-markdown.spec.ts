@@ -83,7 +83,7 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
     );
   });
 
-  // AB#11206: highlighting adds only <span class="tk-…"> inside a code block, and its text stays the raw code.
+  // Highlighting adds only <span class="tk-…"> inside a code block, and its text stays the raw code.
   it('highlights a code block without changing its text', () => {
     const code = 'const s = "<img src=x onerror=alert(1)>"; // <script>alert(1)</script>';
     const host = mount('```ts\n' + code + '\n```');
@@ -295,7 +295,7 @@ describe('renderTranscriptMarkdown (strict subset)', () => {
     expect(html).not.toContain('onclick');
   });
 
-  it('highlights a c# fence (AB#11206)', () => {
+  it('highlights a c# fence', () => {
     const html = renderTranscriptMarkdown('```c#\npublic class A {}\n```');
     expect(html).toContain('<pre><code class="language-c#"><span class="tk-kw">public</span>');
   });

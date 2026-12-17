@@ -1,5 +1,5 @@
 /**
- * A small, dependency-free syntax highlighter for the fenced code blocks of transcripts (AB#11206).
+ * A small, dependency-free syntax highlighter for the fenced code blocks of transcripts.
  *
  * It only ever wraps escaped text in `<span class="tk-…">` - no other element, no other attribute - so it keeps the
  * guarantees of the strict transcript markdown (I8): nothing the code contains can become markup. A language it does
