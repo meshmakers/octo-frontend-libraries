@@ -1036,35 +1036,52 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   }
 
   /**
-   * Stores the settings. A selector deleted in the dialog first loses its pick like a selector cleared in the
-   * toolbar (variables, scope, followers, dependents, URL), so no widget stays filtered by it (AB#11112).
+   * Stores the settings. A selector deleted in the dialog, or given another CK type, first loses its pick like a
+   * selector cleared in the toolbar (variables, scope, followers, dependents, URL), so no widget stays filtered by
+   * it. An otherwise edited selector keeps its pick, resolved again with the edited settings (AB#11112).
    */
   private async applySettings(settings: MeshBoardSettingsResult): Promise<void> {
     const kept = settings.entitySelectors;
-    const deletedIds = kept
-      ? this.stateService.getEntitySelectors().map(s => s.id).filter(id => !kept.some(s => s.id === id))
+    // A follower's CK type is its leader's, so a different stored one is no change of the selector.
+    const clearedIds = kept
+      ? this.stateService.getEntitySelectors()
+        .filter(old => !kept.some(s => s.id === old.id && (s.ckTypeId === old.ckTypeId || isFollowerSelector(s))))
+        .map(old => old.id)
       : [];
-    const resolving = deletedIds.flatMap(id => {
+    const resolving: (Promise<unknown> | null)[] = clearedIds.flatMap(id => {
       this.beginLeaderChange(id);
       return [this.releaseDependentsOf(id, () => this.clearSelectorPick(id)), this.resetFollowersOf(id)];
     });
 
-    // The dialog returns the picks and variables as they were when it opened: leave out what was just cleared.
+    // The dialog returns the variables as they were when it opened, and an edited selector without its pick: leave out
+    // what was just cleared and keep the current picks.
     const variables = this.stateService.getConfig().variables ?? [];
     this.stateService.updateSettings({
       ...settings,
       variables: settings.variables.filter(v => v.source !== 'entitySelector'
         || variables.some(current => current.name === v.name && current.entitySelectorId === v.entitySelectorId)),
-      entitySelectors: kept?.map(s => s.selectedRtId && !this.stateService.getEntitySelector(s.id)?.selectedRtId
-        ? { ...s, selectedRtId: undefined, selectedDisplayName: undefined }
-        : s)
+      entitySelectors: kept?.map(s => {
+        const current = this.stateService.getEntitySelector(s.id);
+        return current ? { ...s, selectedRtId: current.selectedRtId, selectedDisplayName: current.selectedDisplayName } : s;
+      })
     });
 
-    if (deletedIds.length === 0) return;
     // Once more without the selectors: a deleted follower may be resolving its default, a deleted dependent may need a pick.
-    deletedIds.forEach(id => this.clearSelectorPick(id));
+    clearedIds.forEach(id => this.clearSelectorPick(id));
+    const selectors = this.stateService.getEntitySelectors();
+    for (const edited of selectors) {
+      if (!edited.selectedRtId || !kept?.some(s => s.id === edited.id && !s.selectedRtId)) continue;
+      // A leader's pick decides the picks of its followers and dependents, so resolve from there, as on board load.
+      const link = isFollowerSelector(edited) ? resolveFollowLeader(selectors, edited) : resolveScopeSource(selectors, edited);
+      const leader = 'leader' in link ? link.leader : undefined;
+      const { displayName, dependents } = leader?.selectedRtId
+        ? this.pickWithDependents(leader, leader.selectedRtId)
+        : this.pickWithDependents(edited, edited.selectedRtId);
+      resolving.push(displayName, dependents);
+    }
+    if (resolving.length === 0) return;
     await Promise.all(resolving);
-    this.writeEntitySelectorsToUrl(deletedIds);
+    this.writeEntitySelectorsToUrl(clearedIds);
   }
 
   /** Fills `{name}` placeholders of a view text (template helper). */

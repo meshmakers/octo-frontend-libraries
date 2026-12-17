@@ -25,6 +25,9 @@ starts a new empty "Unreleased" section.
     `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
   - Deleting an entity selector that has a pick takes its filter off the widgets when the settings are saved, without a
     page reload, and removes its `es_<id>` parameter from the URL. Its followers use their own default or no pick.
+  - Editing an entity selector that has a pick keeps the pick in the toolbar, and the widgets match the edited selector
+    without a page reload; before, the toolbar lost the pick while the widgets stayed filtered. A changed CK type clears
+    the pick and its filter.
   - The MeshBoard settings window keeps its minimum size within the viewport, so Save
     stays reachable on a 768 px wide screen. A size that was only clamped by a small screen is not remembered; a
     dragged size is.
