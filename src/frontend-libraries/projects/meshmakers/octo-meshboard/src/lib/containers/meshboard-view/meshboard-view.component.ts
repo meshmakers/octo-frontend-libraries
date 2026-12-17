@@ -1036,79 +1036,36 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   }
 
   /**
-   * Stores the settings (AB#11112). A selector deleted in the dialog first loses its pick like a selector cleared in
-   * the toolbar (variables, scope, followers, dependents, URL), so no widget stays filtered by it. An edited selector
-   * keeps its pick, resolved again with the edited settings, unless the edit takes the pick away: another CK type,
-   * another leader to follow, or a new default while the old default was the pick. Such a selector starts again as on
-   * board load: its leader's pick, else its default, else no pick.
+   * Stores the settings. A selector deleted in the dialog first loses its pick like a selector cleared in the
+   * toolbar (variables, scope, followers, dependents, URL), so no widget stays filtered by it (AB#11112).
    */
   private async applySettings(settings: MeshBoardSettingsResult): Promise<void> {
     const kept = settings.entitySelectors;
-    const before = this.stateService.getEntitySelectors();
-    const scopeSourceOf = (list: EntitySelectorConfig[], id: string): string | undefined =>
-      JSON.stringify(list.find(s => s.id === id)?.scopeSource);
-    const clearedIds = kept
-      ? before.filter(old => {
-        const edited = kept.find(s => s.id === old.id);
-        if (!edited) return true;
-        const defaultPicked = !!old.selectedRtId && old.selectedRtId === old.defaultRtId;
-        if (defaultPicked && edited.defaultRtId && edited.defaultRtId !== old.defaultRtId) return true;
-        // A follower's CK type is its leader's, so a different stored one is no change of the selector.
-        return isFollowerSelector(edited)
-          ? edited.followsSelectorId !== old.followsSelectorId
-          : edited.ckTypeId !== old.ckTypeId;
-      }).map(old => old.id)
+    const deletedIds = kept
+      ? this.stateService.getEntitySelectors().map(s => s.id).filter(id => !kept.some(s => s.id === id))
       : [];
-    const resolving: (Promise<unknown> | null)[] = clearedIds.flatMap(id => {
+    const resolving = deletedIds.flatMap(id => {
       this.beginLeaderChange(id);
       return [this.releaseDependentsOf(id, () => this.clearSelectorPick(id)), this.resetFollowersOf(id)];
     });
 
-    // The dialog returns the variables as they were when it opened, and an edited selector without its pick: leave out
-    // what was just cleared and keep the current picks.
+    // The dialog returns the picks and variables as they were when it opened: leave out what was just cleared.
     const variables = this.stateService.getConfig().variables ?? [];
     this.stateService.updateSettings({
       ...settings,
       variables: settings.variables.filter(v => v.source !== 'entitySelector'
         || variables.some(current => current.name === v.name && current.entitySelectorId === v.entitySelectorId)),
-      entitySelectors: kept?.map(s => {
-        const current = this.stateService.getEntitySelector(s.id);
-        return current ? { ...s, selectedRtId: current.selectedRtId, selectedDisplayName: current.selectedDisplayName } : s;
-      })
+      entitySelectors: kept?.map(s => s.selectedRtId && !this.stateService.getEntitySelector(s.id)?.selectedRtId
+        ? { ...s, selectedRtId: undefined, selectedDisplayName: undefined }
+        : s)
     });
 
+    if (deletedIds.length === 0) return;
     // Once more without the selectors: a deleted follower may be resolving its default, a deleted dependent may need a pick.
-    clearedIds.forEach(id => this.clearSelectorPick(id));
-    for (const { id, selectedRtId } of kept ?? []) {
-      const selectors = this.stateService.getEntitySelectors();
-      const selector = selectors.find(s => s.id === id);
-      const edited = (selector?.selectedRtId && !selectedRtId) || scopeSourceOf(before, id) !== scopeSourceOf(selectors, id);
-      if (!selector || !(edited || clearedIds.includes(id))) continue;
-      // A leader's pick decides the picks of its followers and dependents, so resolve from there, as on board load.
-      const link = isFollowerSelector(selector) ? resolveFollowLeader(selectors, selector) : resolveScopeSource(selectors, selector);
-      const leader = 'leader' in link ? link.leader : undefined;
-      this.dropPickerScope(id);
-      if (leader?.selectedRtId) {
-        resolving.push(...Object.values(this.pickWithDependents(leader, leader.selectedRtId)));
-        continue;
-      }
-      const rtId = selector.selectedRtId ?? selector.defaultRtId;
-      if (!rtId) {
-        this.clearSelectorPick(id); // without its old scope source it needs no pick any more
-        continue;
-      }
-      this.stateService.updateEntitySelectorSelection(id, rtId, selector.selectedDisplayName);
-      const { displayName, dependents } = this.pickWithDependents(selector, rtId);
-      resolving.push(dependents, displayName.then(name => {
-        if (name && this.stateService.getEntitySelector(id)?.selectedRtId === rtId) {
-          this.stateService.updateEntitySelectorSelection(id, rtId, name);
-        }
-      }));
-    }
-    if (resolving.length === 0) return;
+    deletedIds.forEach(id => this.clearSelectorPick(id));
     await Promise.all(resolving);
     // Only remove: a pick that comes from a default must not be pinned in the URL, where it would outrank the default.
-    this.writeEntitySelectorsToUrl(Object.fromEntries(clearedIds.map(id => [`es_${id}`, null])));
+    this.writeEntitySelectorsToUrl(Object.fromEntries(deletedIds.map(id => [`es_${id}`, null])));
   }
 
   /** Fills `{name}` placeholders of a view text (template helper). */
@@ -1360,18 +1317,13 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     this.stateService.clearEntitySelectorRtIds(selectorId);
     // Without a leader pick its dependents list unscoped again (AB#7915).
     for (const dependent of dependentsOf(this.stateService.getEntitySelectors(), selectorId)) {
-      this.dropPickerScope(dependent.id);
+      this.pickerScopeSeq.set(dependent.id, (this.pickerScopeSeq.get(dependent.id) ?? 0) + 1);
+      this.pickerScopeResolutions.delete(dependent.id);
+      this.stateService.clearPickerScope(dependent.id);
     }
     if (this.needsPickWithoutOwnPick(selectorId)) {
       this.stateService.setEntitySelectorScopeNeedsPick(selectorId);
     }
-  }
-
-  /** Drops a dependent selector's picker scope and any resolution of it still running. */
-  private dropPickerScope(selectorId: string): void {
-    this.pickerScopeSeq.set(selectorId, (this.pickerScopeSeq.get(selectorId) ?? 0) + 1);
-    this.pickerScopeResolutions.delete(selectorId);
-    this.stateService.clearPickerScope(selectorId);
   }
 
   /**

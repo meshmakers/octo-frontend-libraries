@@ -1402,13 +1402,9 @@ empty list and deleting the last selector was not saved.
 
 When the settings are saved, `MeshBoardViewComponent.applySettings` takes the pick of a deleted selector away like a
 clear in the toolbar: its variables, its scope and its `es_<id>` URL parameter go, its followers fall back to their own
-`defaultRtId` or no pick, its dependents keep their picks, and the widgets reload once without its filter. A selector
-whose `ckTypeId` or `followsSelectorId` changed is cleared the same way, and so is one whose `defaultRtId` changed while
-the old default was the pick. It then starts as on board load: its leader's pick, else its `defaultRtId`, else no pick.
-The editor returns an otherwise edited selector without its pick; `applySettings` keeps the pick and resolves variables,
-scope and picker scope again with the edited settings (from the leader's pick for a follower or a dependent). It only
-removes `es_<id>` parameters and adds none: a default written to the URL would outrank a later change of the default. The
-dialog returns the variables as they were when it opened, so `applySettings` leaves out what was just cleared.
+`defaultRtId` or no pick, its dependents keep their picks, and the widgets reload once without its filter. The dialog
+returns the picks and variables as they were when it opened, so `applySettings` leaves out what was just cleared. It only
+removes `es_<id>` parameters and adds none: a default written to the URL would outrank a later change of the default.
 
 ### Settings window size
 
