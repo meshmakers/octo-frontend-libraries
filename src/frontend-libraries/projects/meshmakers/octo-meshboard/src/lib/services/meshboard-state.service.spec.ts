@@ -273,6 +273,29 @@ describe('MeshBoardStateService', () => {
   });
 
   describe('Settings Management', () => {
+    describe('updateSettings entity selectors', () => {
+      const base = { name: 'Board', description: '', columns: 6, rowHeight: 200, gap: 16 };
+      const selector = { id: 'site', label: 'Site', ckTypeId: 'System/Entity', attributeMappings: [] };
+
+      it('removes the last entity selector when the dialog saves an empty list', () => {
+        service.updateSettings({ ...base, entitySelectors: [selector] });
+        expect(service.getEntitySelectors()).toHaveLength(1);
+
+        service.updateSettings({ ...base, entitySelectors: [] });
+
+        expect(service.getConfig().entitySelectors).toBeUndefined();
+        expect(service.getEntitySelectors()).toEqual([]);
+      });
+
+      it('keeps the entity selectors when the caller passes none', () => {
+        service.updateSettings({ ...base, entitySelectors: [selector] });
+
+        service.updateSettings({ ...base });
+
+        expect(service.getEntitySelectors()).toEqual([selector]);
+      });
+    });
+
     describe('updateSettings', () => {
       it('should update all settings', () => {
         service.updateSettings({

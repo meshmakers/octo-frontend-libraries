@@ -49,7 +49,7 @@
       }
     </div>
 
-    <div class="add-button-row">
+    <div class="add-button-row" [class.add-button-row-empty]="entitySelectors.length === 0">
       <button
         kendoButton
         [svgIcon]="plusIcon"

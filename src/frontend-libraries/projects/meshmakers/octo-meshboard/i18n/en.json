@@ -1069,6 +1069,8 @@
         "entityHint": "With an entity selector the entity may stay empty: the selector's current entity is loaded.",
         "persistentQuery": "Persistent query",
         "persistentQueryPlaceholder": "Select a persistent query...",
+        "noQueriesFound": "No queries found.",
+        "loadQueriesFailed": "Could not load the queries. Type to search again or reopen the dialog.",
         "followsSelector": "Follows entity selector",
         "followsSelectorHint": "The selector's current entities scope this binding. \"None\" = the query's own scope.",
         "selectorNone": "— None —",
@@ -1085,6 +1087,7 @@
         "processDiagram": "Process Diagram",
         "diagramPlaceholder": "Select a diagram...",
         "noDiagrams": "No diagrams found. Create diagrams using the Process Designer.",
+        "loadDiagramsFailed": "Could not load the diagrams. Type to search again or reopen the dialog.",
         "previewName": "Name:",
         "previewCanvasSize": "Canvas Size:",
         "previewVersion": "Version:",
@@ -1652,6 +1655,7 @@
         "addVariable": "Add Variable",
         "columnName": "Name",
         "columnConfiguration": "Configuration",
+        "columnType": "Type",
         "invalidName": "Invalid name",
         "duplicate": "Duplicate",
         "typeString": "String",
@@ -1805,7 +1809,9 @@
         "categoryField": "Category Field",
         "categoryFieldPlaceholder": "e.g. operatingstatus",
         "categoryValue": "Category Value",
-        "categoryValuePlaceholder": "value to match"
+        "categoryValuePlaceholder": "value to match",
+        "noQueriesFound": "No queries found.",
+        "loadQueriesFailed": "Could not load the queries. Type to search again or reopen the dialog."
       },
       "SD_TIME_SHIFT_EDITOR": {
         "compareWith": "Compare with",

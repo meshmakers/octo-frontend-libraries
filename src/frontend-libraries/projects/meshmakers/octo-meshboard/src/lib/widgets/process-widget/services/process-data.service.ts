@@ -14,7 +14,8 @@ import {
   CreateProcessDiagramDtoGQL,
   UpdateProcessDiagramDtoGQL
 } from '@meshmakers/octo-process-diagrams';
-import { FieldFilterDto } from '@meshmakers/octo-services';
+import type { GetProcessDiagramsQueryVariablesDto } from '@meshmakers/octo-process-diagrams';
+import { FieldFilterDto, SearchFilterTypesDto } from '@meshmakers/octo-services';
 import { MeshBoardDataService } from '../../../services/meshboard-data.service';
 import { MeshBoardVariableService } from '../../../services/meshboard-variable.service';
 import { MeshBoardStateService } from '../../../services/meshboard-state.service';
@@ -173,6 +174,24 @@ export interface BoundDataResult {
   loadedAt: Date;
 }
 
+/** Page size of the process diagram picker (the asset repository allows at most 1000 per page). */
+export const PROCESS_DIAGRAM_LIST_PAGE_SIZE = 100;
+
+/**
+ * Variables of `getProcessDiagrams` for the diagram picker: one bounded page and the typed text as a
+ * server-side "name contains" filter. The `type` is required: without it the asset repository runs a full-text
+ * search, which returns the unfiltered list for process diagrams.
+ */
+export function processDiagramListVariables(searchText?: string | null): GetProcessDiagramsQueryVariablesDto {
+  const text = searchText?.trim();
+  return {
+    first: PROCESS_DIAGRAM_LIST_PAGE_SIZE,
+    searchFilter: text
+      ? { type: SearchFilterTypesDto.AttributeFilterDto, attributePaths: ['name'], searchTerm: text }
+      : undefined
+  };
+}
+
 @Injectable()
 export class ProcessDataService {
 
@@ -189,31 +208,24 @@ export class ProcessDataService {
    * Loads a list of available process diagrams from the backend
    *
    * @param searchText - Optional search text to filter diagrams
-   * @returns List of process diagram summaries
+   * @returns List of process diagram summaries; rejects when the read fails
    */
   async loadDiagramList(searchText?: string): Promise<ProcessDiagramSummary[]> {
-    try {
-      const result = await firstValueFrom(this.getProcessDiagramsGQL.fetch({
-        first: 100,
-        searchFilter: searchText ? { searchTerm: searchText, language: 'de' } : undefined
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Apollo fetch requires flexible variable typing
-      } as any));
+    const result = await firstValueFrom(this.getProcessDiagramsGQL.fetch({
+      variables: processDiagramListVariables(searchText)
+    }));
 
-      const items = result.data?.runtime?.systemUIProcessDiagram?.items || [];
-      return items
-        .filter((item): item is NonNullable<typeof item> => item !== null)
-        .map(item => ({
-          rtId: item.rtId,
-          name: item.name,
-          description: item.description,
-          version: item.version,
-          canvasWidth: item.canvasWidth,
-          canvasHeight: item.canvasHeight
-        }));
-    } catch (error) {
-      console.error('Error loading process diagrams:', error);
-      return [];
-    }
+    const items = result.data?.runtime?.systemUIProcessDiagram?.items || [];
+    return items
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .map(item => ({
+        rtId: item.rtId,
+        name: item.name,
+        description: item.description,
+        version: item.version,
+        canvasWidth: item.canvasWidth,
+        canvasHeight: item.canvasHeight
+      }));
   }
 
   /**

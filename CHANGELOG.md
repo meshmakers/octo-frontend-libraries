@@ -10,6 +10,34 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard, octo-ui theme: bounded query pickers, empty selector list saved, settings window fits small screens
+  (AB#11163, AB#11112, AB#11144).**
+  - The persistent-query pickers (stats grid / summary card cell editor, process widget bindings) and the process
+    diagram picker pass `first` (100) inside Apollo `variables`; before, the variables sat beside them behind a cast
+    and none were sent, so the asset repository read every query unbounded (refused by the runtime query guard in
+    Enforce). Typed text searches the names on the server, so a query or
+    diagram beyond the first page is found; before, the diagram search left the list unfiltered.
+    A failed query load shows "Could not load the queries." instead of an endless spinner, a failed diagram load
+    "Could not load the diagrams." instead of "No diagrams found".
+    A configured query or diagram beyond the first page is read by its rtId, so its settings stay when the
+    widget is edited or the same query is picked again; a failed lookup keeps them too.
+  - Deleting the last entity selector in the MeshBoard settings is saved: the dialog returns an empty list and
+    `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
+  - Deleting an entity selector that has a pick takes its filter off the widgets when the settings are saved, without a
+    page reload, and removes its `es_<id>` parameter from the URL. Its followers use their own default or no pick.
+  - The MeshBoard settings window keeps its minimum size within the viewport, so Save
+    stays reachable on a 768 px wide screen. A size that was only clamped by a small screen is not remembered; a
+    dragged size is.
+  - Each settings tab has one vertical scrollbar and one padding that lines up with the footer. octo-ui theme: the block
+    `.meshboard-settings-dialog .settings-form` no longer sets `flex`, `min-height`, `overflow-y`, `padding` and
+    `max-height`, only colours and fonts. With only octo-ui updated the second scrollbar is gone and a wider indent
+    stays; with only octo-meshboard updated the old theme keeps the second scrollbar. Update both together.
+  - MeshBoard settings on a narrow window: "Specific time zone" stays on one line, and the rows of the variables editor
+    fit (type, value and default take a row each). The type dropdown shows every type name in full. Without entity selectors, the
+    hint and "Add Entity Selector" form one centered group.
+  - Variables editor: value and default value share the free width, and both keep a visible label (column headings, or a
+    label above each field on a narrow window). New text key `VARIABLES_EDITOR.columnType`.
+
 - **octo-meshboard: 100% stacked bar and column charts draw as 100% stacks (AB#11216).** `stackedColumn100` and
   `stackedBar100` pass Kendo's `stack: { type: '100%' }` instead of the string `'100%'` (a stack group name, drawn as
   an absolute stack): every category fills 100% and the value axis shows percent (`P0`, in the board format locale

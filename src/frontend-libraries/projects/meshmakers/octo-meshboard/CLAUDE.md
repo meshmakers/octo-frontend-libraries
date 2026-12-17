@@ -659,6 +659,22 @@ interface AggregationQuery {
 > (simpleCount / aggregation / groupedAggregation) is shared via
 > `utils/persistent-query-cell.ts`.
 
+> **Bounded picker reads.** The asset repository's runtime query guard refuses runtime-entity reads
+> without `first` or with `first` above 1000. Every picker therefore passes its variables **inside
+> `variables`** of Apollo `fetch()` (never at the top level behind a cast: Apollo then sends none of
+> them) and reads one page:
+> - persistent-query pickers (`mm-persistent-query-cell-editor`, process widget binding cards) use
+>   `persistentQueryPickerVariables(text)` (`utils/persistent-query-picker.ts`): `first` 100 and the
+>   typed text as a server-side `name` LIKE field filter, so a query beyond the first page is found;
+> - the process diagram picker uses `processDiagramListVariables(text)` (`process-data.service.ts`):
+>   `first` 100 and the text as a `searchFilter` of type `ATTRIBUTE_FILTER` on `name`. Never leave out the
+>   type: the server then runs a full-text search, which returns the process diagrams unfiltered.
+>
+> A failed persistent-query load ends the loading state and shows "Could not load the queries."
+> (`role="alert"` under the combobox and as its no-data text); a newer search wins over a slower,
+> older one. `testing/persistent-query-server.fixtures.ts` answers like a guarded asset repository
+> (refuses a read without `first`, applies the LIKE filter) for specs with more than one page.
+
 > **Table row action and value markers (AB#7728).** `TableWidgetConfig.rowAction: { label }` is
 > offered as an `mm-list-view` row action (`rowActions` / `(rowAction)`, eye icon) only when the host
 > provides `MESHBOARD_TABLE_ROW_ACTION_HANDLER` (`utils/meshboard-table-row-action.ts`, same pattern as
@@ -1378,6 +1394,31 @@ For a follower: the leader's pick (by the order above) > the follower's own
 ### Persistence
 
 Entity selector configs are persisted in the MeshBoard description field alongside variables and time filter config. Transient fields (`selectedRtId`, `selectedDisplayName`) are stripped before persisting. Variables with `source: 'entitySelector'` are derived at runtime and not persisted.
+
+The settings dialog always returns its selector list in `MeshBoardSettingsResult.entitySelectors`, also when it is
+empty. `MeshBoardStateService.updateSettings` keeps the selectors only for `entitySelectors: undefined`; an empty list
+removes them all (stored as none, so the description carries no selectors). Before, the dialog sent `undefined` for an
+empty list and deleting the last selector was not saved.
+
+When the settings are saved, `MeshBoardViewComponent.applySettings` takes the pick of a deleted selector away like a
+clear in the toolbar: its variables, its scope and its `es_<id>` URL parameter go, its followers fall back to their own
+`defaultRtId` or no pick, its dependents keep their picks, and the widgets reload once without its filter. The dialog
+returns the picks and variables as they were when it opened, so `applySettings` leaves out what was just cleared. It only
+removes `es_<id>` parameters and adds none: a default written to the URL would outrank a later change of the default.
+
+### Settings window size
+
+`MeshBoardViewComponent.openSettings` sizes the window with `meshBoardSettingsWindowSize` (`utils/settings-window-size.ts`):
+1000 x 750 (or the stored size), clamped to the viewport by `WindowStateService.resolveWindowSize`, and a minimum of
+850 x 550 that never exceeds that clamped size. Kendo renders `minWidth` / `minHeight` as CSS `min-width` / `min-height`,
+so a fixed minimum kept the window wider than a 768 px viewport and Save off-screen. `applySettingsWindowBehavior`
+(same file) keeps only a size the user dragged: a size that was merely clamped to a small viewport is not reused later.
+
+Inside the window `.tab-content` is the only element that scrolls and pads; tabs and action bar stay fixed. Kendo's tab
+panel gets no padding, and the octo-ui theme block `.meshboard-settings-dialog .settings-form` sets colours and fonts
+only: overflow or padding there gives every form tab a second scrollbar and a second indent. At a list width of 870 px or
+less the variables editor shrinks its name column, and type, value and default take a row
+each, value and default with their label above.
 
 ---
 

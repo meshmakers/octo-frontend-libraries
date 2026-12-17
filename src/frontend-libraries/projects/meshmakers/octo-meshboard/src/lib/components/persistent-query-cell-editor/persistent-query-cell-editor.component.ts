@@ -3,8 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InputsModule } from '@progress/kendo-angular-inputs';
 import { DropDownsModule } from '@progress/kendo-angular-dropdowns';
-import { firstValueFrom } from 'rxjs';
 import { GetSystemPersistentQueriesDtoGQL } from '../../graphQL/getSystemPersistentQueries';
+import {
+  PersistentQueryPickerItem,
+  findPersistentQuery,
+  loadPersistentQueryItems,
+  persistentQueryPickerVariables
+} from '../../utils/persistent-query-picker';
+import { SelectedItemOptions } from '../../utils/selected-item-options';
 import { EntitySelectorConfig, PersistentQueryCellMode, PersistentQueryCellSource } from '../../models/meshboard.models';
 import { QueryFamily, queryFamily } from '../../utils/query-family';
 import { SdTimeFilterToggleComponent } from '../sd-time-filter-toggle/sd-time-filter-toggle.component';
@@ -27,20 +33,9 @@ export const DEFAULT_PERSISTENT_QUERY_CELL_EDITOR_MESSAGES = {
   categoryFieldPlaceholder: 'e.g. operatingstatus',
   categoryValue: 'Category Value',
   categoryValuePlaceholder: 'value to match',
+  noQueriesFound: 'No queries found.',
+  loadQueriesFailed: 'Could not load the queries. Type to search again or reopen the dialog.',
 };
-
-/**
- * Persistent-query item for the combobox. `ckTypeId` is the query's own CK type
- * (carries the family marker, e.g. `SimpleSdQuery`); `queryCkTypeId` is the type
- * the query queries against (label only).
- */
-interface QueryItem {
-  rtId: string;
-  name: string;
-  description?: string | null;
-  ckTypeId?: string | null;
-  queryCkTypeId?: string | null;
-}
 
 /**
  * Reusable editor for a {@link PersistentQueryCellSource} (a single-value
@@ -60,17 +55,24 @@ interface QueryItem {
       <div class="pq-field">
         <label>{{ texts().persistentQuery }} <span class="required">*</span></label>
         <kendo-combobox
-          [data]="queries"
+          [data]="queryOptions.of(queries, selectedQuery)"
           [textField]="'name'"
           [valueField]="'rtId'"
           [valuePrimitive]="false"
           [(ngModel)]="selectedQuery"
           [filterable]="true"
           (filterChange)="onFilter($event)"
+          (closed)="queryOptions.closed()"
           (valueChange)="onQuerySelected($event)"
           [loading]="isLoading"
           [placeholder]="texts().selectQuery">
+          <ng-template kendoComboBoxNoDataTemplate>
+            {{ loadFailed ? texts().loadQueriesFailed : texts().noQueriesFound }}
+          </ng-template>
         </kendo-combobox>
+        @if (loadFailed) {
+          <p class="pq-error" role="alert">{{ texts().loadQueriesFailed }}</p>
+        }
       </div>
 
       <!-- Time filter: stream data only. Scope binding: both families (AB#7725). -->
@@ -123,6 +125,7 @@ interface QueryItem {
     .pq-field { display: flex; flex-direction: column; gap: 4px; }
     .pq-field label { font-weight: 600; font-size: 0.85rem; }
     .required { color: var(--kendo-color-error, #dc3545); }
+    .pq-error { margin: 0; font-size: 0.8rem; color: var(--kendo-color-error, #dc3545); }
   `]
 })
 export class PersistentQueryCellEditorComponent implements OnInit {
@@ -132,9 +135,13 @@ export class PersistentQueryCellEditorComponent implements OnInit {
   @Input() selectors: EntitySelectorConfig[] = [];
   @Output() sourceChange = new EventEmitter<PersistentQueryCellSource>();
 
-  queries: QueryItem[] = [];
-  selectedQuery: QueryItem | null = null;
+  queries: PersistentQueryPickerItem[] = [];
+  selectedQuery: PersistentQueryPickerItem | null = null;
+  protected readonly queryOptions = new SelectedItemOptions<PersistentQueryPickerItem>();
   isLoading = false;
+  /** The last query load failed: the picker shows an error text instead of an endless spinner. */
+  loadFailed = false;
+  private loadSeq = 0;
 
   ignoreTimeFilter = false;
   entitySelectorId?: string;
@@ -159,9 +166,24 @@ export class PersistentQueryCellEditorComponent implements OnInit {
     });
   }
 
-  /** Family of the picked query, derived from its own CK type. */
+  /**
+   * Family of the picked query, derived from its own CK type; the stored one while the configured query is
+   * not loaded (yet, or because its lookup failed).
+   */
   get family(): QueryFamily | undefined {
-    return queryFamily(this.selectedQuery?.ckTypeId) ?? undefined;
+    return queryFamily(this.selectedQuery?.ckTypeId)
+      ?? (this.isConfiguredQueryUnresolved ? this.initialSource?.queryFamily : undefined);
+  }
+
+  /** The configured query is still selected, but only its stored rtId and name are known. */
+  private get isConfiguredQueryUnresolved(): boolean {
+    return !!this.selectedQuery && !this.selectedQuery.ckTypeId && this.selectedQuery.rtId === this.initialSource?.queryRtId;
+  }
+
+  /** Time filter and selector apply; also while the family is unknown (older config, failed lookup), to keep what is stored. */
+  private get keepsStreamDataSettings(): boolean {
+    const family = this.family;
+    return family === 'streamData' || (!family && this.isConfiguredQueryUnresolved);
   }
 
   async ngOnInit(): Promise<void> {
@@ -173,22 +195,30 @@ export class PersistentQueryCellEditorComponent implements OnInit {
       this.queryValueField = src.queryValueField;
       this.queryCategoryField = src.queryCategoryField;
       this.queryCategoryValue = src.queryCategoryValue;
+      if (src.queryRtId) {
+        this.selectedQuery = { rtId: src.queryRtId, name: src.queryName ?? src.queryRtId };
+      }
     }
     await this.loadQueries();
     if (src?.queryRtId) {
-      this.selectedQuery = this.queries.find(q => q.rtId === src.queryRtId)
-        ?? { rtId: src.queryRtId, name: src.queryName ?? src.queryRtId, ckTypeId: undefined, queryCkTypeId: undefined };
+      // The first page does not hold every query of the tenant.
+      const configured = await findPersistentQuery(this.getQueriesGQL, src.queryRtId, this.queries);
+      // Keep a query the author picked meanwhile.
+      if (configured && this.isConfiguredQueryUnresolved) {
+        this.selectedQuery = configured;
+      }
     }
   }
 
   async onFilter(text: string): Promise<void> {
+    this.queryOptions.filterChanged(text);
     await this.loadQueries(text);
   }
 
-  onQuerySelected(query: QueryItem | null): void {
+  onQuerySelected(query: PersistentQueryPickerItem | null): void {
     this.selectedQuery = query;
     // Reset SD-only state when the picked query is not a stream-data query.
-    if (this.family !== 'streamData') {
+    if (!this.keepsStreamDataSettings) {
       this.ignoreTimeFilter = false;
       this.entitySelectorId = undefined;
     }
@@ -201,18 +231,17 @@ export class PersistentQueryCellEditorComponent implements OnInit {
       this.sourceChange.emit({ queryRtId: '', queryMode: this.queryMode });
       return;
     }
-    const family = this.family;
     const source: PersistentQueryCellSource = {
       queryRtId: this.selectedQuery.rtId,
       queryName: this.selectedQuery.name,
-      queryFamily: family,
+      queryFamily: this.family,
       queryMode: this.queryMode,
       queryValueField: this.queryValueField || undefined,
       queryCategoryField: this.queryCategoryField || undefined,
       queryCategoryValue: this.queryCategoryValue || undefined,
       filters: this.initialSource?.filters
     };
-    if (family === 'streamData') {
+    if (this.keepsStreamDataSettings) {
       if (this.ignoreTimeFilter) source.ignoreTimeFilter = true;
       if (this.entitySelectorId) source.entitySelectorId = this.entitySelectorId;
     }
@@ -220,26 +249,25 @@ export class PersistentQueryCellEditorComponent implements OnInit {
   }
 
   private async loadQueries(searchText?: string): Promise<void> {
+    const seq = ++this.loadSeq;
     this.isLoading = true;
     try {
-      const result = await firstValueFrom(
-        this.getQueriesGQL.fetch({
-          first: 100,
-          searchFilter: searchText ? { searchTerm: searchText, language: 'de' } : undefined
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Apollo fetch requires flexible variable typing
-        } as any)
-      );
-      this.queries = (result.data?.runtime?.systemPersistentQuery?.items ?? [])
-        .filter((item): item is NonNullable<typeof item> => item !== null)
-        .map(item => ({
-          rtId: item.rtId,
-          name: item.name,
-          description: item.description,
-          ckTypeId: item.ckTypeId,
-          queryCkTypeId: item.queryCkTypeId
-        }));
+      const queries = await loadPersistentQueryItems(this.getQueriesGQL, persistentQueryPickerVariables(searchText));
+      if (seq !== this.loadSeq) {
+        return; // a newer search started meanwhile; its result wins
+      }
+      this.loadFailed = false;
+      this.queries = queries;
+    } catch (error) {
+      if (seq === this.loadSeq) {
+        console.error('Could not load persistent queries:', error);
+        this.queries = [];
+        this.loadFailed = true;
+      }
     } finally {
-      this.isLoading = false;
+      if (seq === this.loadSeq) {
+        this.isLoading = false;
+      }
     }
   }
 }

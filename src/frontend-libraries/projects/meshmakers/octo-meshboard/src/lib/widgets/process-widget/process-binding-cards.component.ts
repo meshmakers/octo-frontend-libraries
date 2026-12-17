@@ -29,6 +29,7 @@ import { GetEntitiesByCkTypeDtoGQL } from '../../graphQL/getEntitiesByCkType';
 import { EntitySelectorConfig, WidgetFilterConfig } from '../../models/meshboard.models';
 import { SdTimeFilterToggleComponent } from '../../components/sd-time-filter-toggle/sd-time-filter-toggle.component';
 import { queryFamily } from '../../utils/query-family';
+import { SelectedItemOptions } from '../../utils/selected-item-options';
 import { DiagramPropertyMapping } from './process-widget-config.model';
 import {
   DEFAULT_PROCESS_BINDING_EDITOR_MESSAGES,
@@ -86,6 +87,8 @@ export const DEFAULT_PROCESS_BINDING_CARDS_MESSAGES = {
   entityHint: 'With an entity selector the entity may stay empty: the selector\'s current entity is loaded.',
   persistentQuery: 'Persistent query',
   persistentQueryPlaceholder: 'Select a persistent query...',
+  noQueriesFound: 'No queries found.',
+  loadQueriesFailed: 'Could not load the queries. Type to search again or reopen the dialog.',
   followsSelector: 'Follows entity selector',
   followsSelectorHint: 'The selector\'s current entities scope this binding. "None" = the query\'s own scope.',
   selectorNone: '— None —',
@@ -113,6 +116,7 @@ interface CardUi {
   entityDataSource?: RuntimeEntitySelectDataSource;
   entityDialogDataSource?: RuntimeEntityDialogDataSource;
   query: ProcessBindingQueryItem | null;
+  queryOptions: SelectedItemOptions<ProcessBindingQueryItem>;
   filterItems: FieldFilterItem[];
 }
 
@@ -275,12 +279,16 @@ export interface ProcessBindingRename {
                     <div class="form-field">
                       <label [for]="'binding-query-' + draft.uid">{{ texts().persistentQuery }} <span class="required">*</span></label>
                       <kendo-combobox [id]="'binding-query-' + draft.uid" [attr.data-binding-query]="i"
-                                      [data]="persistentQueries" textField="name" valueField="rtId"
+                                      [data]="ui(draft).queryOptions.of(persistentQueries, ui(draft).query)" textField="name" valueField="rtId"
                                       [valuePrimitive]="false" [filterable]="true" [loading]="isLoadingQueries"
                                       [ngModel]="ui(draft).query"
-                                      (filterChange)="queryFilterChange.emit($event)"
+                                      (filterChange)="onQueryFilter(draft, $event)"
+                                      (closed)="ui(draft).queryOptions.closed()"
                                       (valueChange)="onQuerySelected(draft, $event)"
                                       [placeholder]="texts().persistentQueryPlaceholder">
+                        <ng-template kendoComboBoxNoDataTemplate>
+                          {{ queryLoadFailed ? texts().loadQueriesFailed : texts().noQueriesFound }}
+                        </ng-template>
                         <ng-template kendoComboBoxItemTemplate let-dataItem>
                           <div class="query-item">
                             <span class="query-name">{{ dataItem.name }}</span>
@@ -290,6 +298,9 @@ export interface ProcessBindingRename {
                           </div>
                         </ng-template>
                       </kendo-combobox>
+                      @if (queryLoadFailed) {
+                        <p class="field-hint error" role="alert">{{ texts().loadQueriesFailed }}</p>
+                      }
                     </div>
                     <mm-sd-time-filter-toggle [family]="draft.queryFamily"
                                               [ignoreTimeFilter]="!!draft.ignoreTimeFilter"
@@ -403,6 +414,7 @@ export interface ProcessBindingRename {
     .required, .field-error { color: var(--kendo-color-error, #dc3545); }
     .field-error { margin: 0; font-size: 0.8rem; }
     .field-hint { margin: 0; font-size: 0.8rem; color: var(--kendo-color-subtle, #6c757d); }
+    .field-hint.error { color: var(--kendo-color-error, #dc3545); }
     .field-hint.warning { margin-top: 8px; color: var(--kendo-color-warning-emphasis, var(--kendo-color-warning, #8a6d00)); }
     .empty-state {
       padding: 16px;
@@ -448,6 +460,8 @@ export class ProcessBindingCardsComponent {
   /** Persistent queries for the query picker. */
   @Input() persistentQueries: ProcessBindingQueryItem[] = [];
   @Input() isLoadingQueries = false;
+  /** The last query load failed: the picker shows an error text instead of the list. */
+  @Input() queryLoadFailed = false;
   /** MeshBoard variables for the filter editor. */
   @Input() filterVariables: FilterVariable[] = [];
   /** Current mappings (to list the properties a deletion clears). */
@@ -558,6 +572,7 @@ export class ProcessBindingCardsComponent {
           displayName: draft.rtDisplayName ?? draft.rtId
         } : null,
         query: draft.queryRtId ? this.queryItem(draft) : null,
+        queryOptions: new SelectedItemOptions<ProcessBindingQueryItem>(),
         filterItems: this.toFilterItems(draft.filters)
       };
       if (draft.ckTypeId) {
@@ -789,10 +804,22 @@ export class ProcessBindingCardsComponent {
     this.changed();
   }
 
+  onQueryFilter(draft: ProcessBindingDraft, text: string): void {
+    this.ui(draft).queryOptions.filterChanged(text);
+    this.queryFilterChange.emit(text);
+  }
+
   onQuerySelected(draft: ProcessBindingDraft, query: ProcessBindingQueryItem | null | undefined): void {
     const state = this.ui(draft);
-    const sameCkType = (query?.queryCkTypeId ?? undefined) === draft.queryCkTypeId;
+    const sameQuery = !!query && query.rtId === draft.queryRtId;
+    const sameCkType = sameQuery || (query?.queryCkTypeId ?? undefined) === draft.queryCkTypeId;
     state.query = query ?? null;
+    // The configured query picked again, beyond the loaded page: only its rtId and name are known, so the
+    // stored settings stay.
+    if (sameQuery && !query.ckTypeId) {
+      this.changed();
+      return;
+    }
     draft.queryRtId = query?.rtId;
     draft.queryName = query?.name;
     draft.queryCkTypeId = query?.queryCkTypeId ?? undefined;

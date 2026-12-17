@@ -69,6 +69,41 @@ describe('VariablesEditorComponent — language', () => {
     expect(fixture.componentInstance.variables.map(v => v.name)).toEqual(['plant', 'bad name']);
   });
 
+  it('names type, value and default in the header and at each field, in the host language', async () => {
+    const language = signal('en');
+    TestBed.configureTestingModule({
+      imports: [VariablesEditorComponent],
+      providers: [
+        provideNoopAnimations(),
+        { provide: MM_LANGUAGE, useValue: language.asReadonly() },
+        { provide: MM_TRANSLATE, useValue: (key: string) => (language() === 'de' ? lookupMmTable(DE, key) : undefined) },
+        { provide: MeshBoardVariableService, useValue: { isValidVariableName: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(VariablesEditorComponent);
+    // Filled fields: the placeholders are gone, only the labels name them.
+    fixture.componentInstance.variables = (['string', 'number', 'boolean', 'date', 'datetime'] as const).map(type => ({
+      name: `v_${type}`, type, source: 'static', value: '2026-12-16', defaultValue: '2026-12-16',
+    }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const texts = (selector: string): string[] =>
+      Array.from(el.querySelectorAll(selector)).map(e => e.textContent?.trim() ?? '');
+    const header = '.list-header :is(.header-type, .header-value, .header-default)';
+
+    expect(texts(header)).toEqual(['Type', 'Value', 'Default']);
+    expect(texts('.value-field > .field-label')).toEqual(Array(5).fill('Value'));
+    expect(texts('.default-field > .field-label')).toEqual(Array(5).fill('Default'));
+    expect(el.querySelectorAll('.value-field > .value-input')).toHaveLength(5);
+    expect(el.querySelectorAll('.default-field > .default-input')).toHaveLength(5);
+
+    language.set('de');
+    fixture.detectChanges();
+    expect(texts(header)).toEqual(['Typ', 'Wert', 'Standard']);
+    expect(texts('.value-field > .field-label')).toEqual(Array(5).fill('Wert'));
+  });
+
   it('renders the usage hint as one sentence with the syntax as code, in German word order and in English unchanged', async () => {
     const language = signal('en');
     TestBed.configureTestingModule({

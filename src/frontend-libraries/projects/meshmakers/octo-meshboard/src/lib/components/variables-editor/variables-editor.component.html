@@ -16,7 +16,12 @@
     <div class="variables-list">
       <div class="list-header">
         <span class="col-name">{{ texts().columnName }}</span>
-        <span class="col-config">{{ texts().columnConfiguration }}</span>
+        <span class="col-config">
+          <span class="header-config">{{ texts().columnConfiguration }}</span>
+          <span class="header-type">{{ texts().columnType }}</span>
+          <span class="header-value">{{ texts().valuePlaceholder }}</span>
+          <span class="header-default">{{ texts().defaultPlaceholder }}</span>
+        </span>
         <span class="col-actions"></span>
       </div>
 
@@ -52,52 +57,58 @@
                   <ng-template kendoDropDownListValueTemplate let-dataItem>{{ dataItem?.label }}</ng-template>
                 </kendo-dropdownlist>
 
-                @switch (variable.type) {
-                  @case ('number') {
-                    <kendo-numerictextbox
-                      [value]="getNumberValue(variable)"
-                      (valueChange)="onNumberValueChange(i, $event)"
-                      class="value-input">
-                    </kendo-numerictextbox>
+                <div class="value-field">
+                  <span class="field-label">{{ texts().valuePlaceholder }}</span>
+                  @switch (variable.type) {
+                    @case ('number') {
+                      <kendo-numerictextbox
+                        [value]="getNumberValue(variable)"
+                        (valueChange)="onNumberValueChange(i, $event)"
+                        class="value-input">
+                      </kendo-numerictextbox>
+                    }
+                    @case ('boolean') {
+                      <kendo-dropdownlist
+                        [data]="booleanOptions"
+                        [value]="variable.value"
+                        (valueChange)="onValueChange(i, $event)"
+                        class="value-input">
+                      </kendo-dropdownlist>
+                    }
+                    @case ('date') {
+                      <kendo-datepicker
+                        [value]="getDateValue(variable)"
+                        (valueChange)="onDateValueChange(i, $event)"
+                        class="value-input">
+                      </kendo-datepicker>
+                    }
+                    @case ('datetime') {
+                      <kendo-datetimepicker
+                        [value]="getDateValue(variable)"
+                        (valueChange)="onDateValueChange(i, $event)"
+                        class="value-input">
+                      </kendo-datetimepicker>
+                    }
+                    @default {
+                      <kendo-textbox
+                        [value]="variable.value"
+                        (valueChange)="onValueChange(i, $event)"
+                        [placeholder]="texts().valuePlaceholder"
+                        class="value-input">
+                      </kendo-textbox>
+                    }
                   }
-                  @case ('boolean') {
-                    <kendo-dropdownlist
-                      [data]="booleanOptions"
-                      [value]="variable.value"
-                      (valueChange)="onValueChange(i, $event)"
-                      class="value-input">
-                    </kendo-dropdownlist>
-                  }
-                  @case ('date') {
-                    <kendo-datepicker
-                      [value]="getDateValue(variable)"
-                      (valueChange)="onDateValueChange(i, $event)"
-                      class="value-input">
-                    </kendo-datepicker>
-                  }
-                  @case ('datetime') {
-                    <kendo-datetimepicker
-                      [value]="getDateValue(variable)"
-                      (valueChange)="onDateValueChange(i, $event)"
-                      class="value-input">
-                    </kendo-datetimepicker>
-                  }
-                  @default {
-                    <kendo-textbox
-                      [value]="variable.value"
-                      (valueChange)="onValueChange(i, $event)"
-                      [placeholder]="texts().valuePlaceholder"
-                      class="value-input">
-                    </kendo-textbox>
-                  }
-                }
+                </div>
 
-                <kendo-textbox
-                  [value]="variable.defaultValue ?? ''"
-                  (valueChange)="onDefaultValueChange(i, $event)"
-                  [placeholder]="texts().defaultPlaceholder"
-                  class="default-input">
-                </kendo-textbox>
+                <div class="default-field">
+                  <span class="field-label">{{ texts().defaultPlaceholder }}</span>
+                  <kendo-textbox
+                    [value]="variable.defaultValue ?? ''"
+                    (valueChange)="onDefaultValueChange(i, $event)"
+                    [placeholder]="texts().defaultPlaceholder"
+                    class="default-input">
+                  </kendo-textbox>
+                </div>
               </div>
             </div>
           </div>
