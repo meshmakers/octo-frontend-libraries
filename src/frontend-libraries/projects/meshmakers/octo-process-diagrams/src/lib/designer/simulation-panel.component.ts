@@ -1,3 +1,4 @@
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 /**
  * Simulation Panel Component
  *
@@ -89,8 +90,13 @@ export interface SimulationValueChange {
                                (input)="onNumberInput(property.id, $any($event.target).value)"/>
                       </div>
                       <div class="value-range">
-                        <span>{{ property.min ?? 0 }}</span>
-                        <span>{{ property.max ?? 100 }}</span>
+                        @if (formatLocale(); as locale) {
+                          <span>{{ (property.min ?? 0) | number:rangeDigitsInfo(property.min ?? 0):locale }}</span>
+                          <span>{{ (property.max ?? 100) | number:rangeDigitsInfo(property.max ?? 100):locale }}</span>
+                        } @else {
+                          <span>{{ property.min ?? 0 }}</span>
+                          <span>{{ property.max ?? 100 }}</span>
+                        }
                       </div>
                     }
                     @case ('color') {
@@ -364,6 +370,20 @@ export interface SimulationValueChange {
   `]
 })
 export class SimulationPanelComponent {
+  /**
+   * Locale of the range numbers: the host's validated `MM_FORMAT_LOCALE` (AB#11195). Without it
+   * (`null`) the numbers are interpolated raw, as before.
+   */
+  protected readonly formatLocale = injectMmHostFormatLocale();
+
+  /**
+   * `digitsInfo` of a range bound: every fraction digit the configured value has, so a fine range
+   * (`0.0005`–`0.0015`) is not rounded by the number pipe's default `1.0-3` (AB#11195).
+   */
+  protected rangeDigitsInfo(value: number): string {
+    return `1.0-${rangeFractionDigits(value)}`;
+  }
+
   // SVG Icons
   protected readonly resetIcon = arrowRotateCcwIcon;
 
@@ -456,4 +476,17 @@ export class SimulationPanelComponent {
     this._localValues.set({});
     this.resetValues.emit();
   }
+}
+
+/**
+ * Fraction digits of the shortest representation of `value` (`0.0005` → 4, `1.5e-7` → 8),
+ * capped at 20; 0 for an integer or a non-finite value.
+ */
+function rangeFractionDigits(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  const [mantissa, exponent] = String(Math.abs(value)).split('e');
+  const digits = (mantissa.split('.')[1] ?? '').length - Number(exponent ?? 0);
+  return Math.min(Math.max(digits, 0), 20);
 }

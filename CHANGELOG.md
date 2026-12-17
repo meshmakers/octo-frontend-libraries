@@ -36,6 +36,54 @@ starts a new empty "Unreleased" section.
   - Variables editor: value and default value share the free width, and both keep a visible label (column headings, or a
     label above each field on a narrow window). New text key `VARIABLES_EDITOR.columnType`.
 
+- **shared-ui/assistant: highlighted, copyable code in transcripts (AB#11206).**
+  - `renderTranscriptMarkdown` / `TranscriptMarkdownPipe` highlight fenced code blocks of ts/js, json, yaml, bash,
+    csharp, html/xml and scss/css: tokens come out as `<span class="tk-kw|tk-str|tk-com|tk-num|tk-key|tk-tag|tk-var">`
+    inside the `<code>`, the text stays escaped and equal to the raw code. The strict subset is unchanged otherwise:
+    links, images and raw HTML stay text (I8).
+  - New `TranscriptMarkdownComponent` (`<mm-transcript-markdown [markdown] [copyLabel] [copiedLabel]>`): the same
+    rendering plus a copy button on every code block (icon, tooltip, accessible name, "Copied" feedback and a polite
+    live region); token colours from theme tokens only, sizes in `em` so the host's font size scales everything.
+  - New exports `highlightCode`, `highlightLanguage`, `HighlightToken`, `HIGHLIGHT_MAX_LENGTH` (longer code stays
+    unhighlighted), `TRANSCRIPT_COPY_FEEDBACK_MS`; a `c#` fence is highlighted as C#.
+
+- **Dates and numbers follow the host's format locale (AB#11195).**
+  - New optional shared-ui token `MM_FORMAT_LOCALE` (`Signal<string | null | undefined>`) with the helpers
+    `injectMmFormatLocale()`, `injectMmHostFormatLocale()`, `resolveMmFormatLocale()`, `canonicalMmLocale()` and
+    `hasMmAngularLocaleData()` (`shared-ui/docs/i18n.md`, "Format locale"). A host value counts only when `Intl`
+    accepts it and Angular has locale data for it.
+  - Components that format dates and numbers read it and follow a language switch without a reload: shared-ui
+    `mm-list-view` (date, `iso8601`, `numeric` cells, Excel/CSV export), cron builder next runs, time-range picker
+    month names, operation progress, assistant panel; octo-ui property value display, record detail dialog (also
+    while open), entity form fields, record rows, reference field, entity list; octo-meshboard widgets, recent
+    items, time-shift caption and cockpit number locale; octo-process-diagrams property inspector, styles and
+    simulation panels; octo-ai-console session lists, chat stream, quota indicator and tool calls.
+  - A host without the token keeps the previous behaviour (`LOCALE_ID`; octo-meshboard its `MESHBOARD_LANGUAGE`
+    chain, but the stats grid and recent items the browser's locale and the summary card `de-AT`, as before;
+    octo-ui reference field the browser's locale; octo-ai-console the `MM_LANGUAGE` language, else `en`; the
+    simulation panel its raw range bounds); table in `shared-ui/docs/i18n.md`. A tag `Intl` rejects (also a
+    malformed cron builder `config.locale` or reference display locale) counts as no locale instead of throwing.
+  - The simulation panel keeps the configured precision of its range bounds in the format locale (`0.0005` no
+    longer shows as `0`).
+  - The octo-ui entity list formats its date columns through `mm-list-view` (`iso8601` cells in the format locale).
+  - Cron builder: with a valid host format locale the next runs use it, and `CronBuilderConfig.locale` selects only
+    the language of the description (an en-GB browser no longer gets en-US dates from `locale: 'en'`).
+  - octo-meshboard summary card, pie chart labels and heatmap cell labels re-format on a live locale switch: the
+    summary card keeps the loaded raw values and formats them in a computed (it formatted once at load before),
+    the pie label options and the heatmap cell label callback are new per format locale, so Kendo redraws them.
+  - octo-meshboard chart labels with a host format locale: bar data labels, bar and line value axes (now grouped;
+    a stack Kendo draws as 100% gets a percent like Kendo's `P0`, the string stack `'100%'` of the `*100` bar types
+    is a Kendo stack group and keeps the number)
+    and the heatmap day axis format through per-locale `content` callbacks instead of Kendo formats, which follow
+    Kendo's `IntlService` and not the format locale (Kendo category axes reset it to `LOCALE_ID`). The heatmap day
+    axis and its cell tooltip share one day text in the board's date format (`16.12.2026` de-AT, `12/16/2026` en-US;
+    a sub-hour bucket keeps its bucket part) instead of ISO. Without `MM_FORMAT_LOCALE` the earlier Kendo output and
+    the ISO day texts stay.
+  - `hasMmAngularLocaleData` caches only positive answers (locale data registered later is found); the property
+    value display also re-renders when only the host locale changes.
+  - Decided exception: integer attribute values in the property grid, entity card and record detail dialog stay
+    ungrouped (ids, counters, years, codes); decimals follow the format locale's separator.
+
 - **octo-ai-console: English and German texts (AB#10963).**
   - New package assets `i18n/en.json` and `i18n/de.json` (`MM.AI_CONSOLE.*`); hosts copy them like the other
     library translation files (README "Translations").

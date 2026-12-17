@@ -46,6 +46,7 @@ import {
   withCronBuilderOverrides
 } from './cron-builder.messages';
 import { injectMmLanguage, injectMmT } from '../i18n/mm-translate';
+import { canonicalMmLocale, injectMmHostFormatLocale } from '../i18n/mm-format-locale';
 
 @Component({
   selector: 'mm-cron-builder',
@@ -96,6 +97,15 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
    * language (`MM_LANGUAGE`), else English.
    */
   protected readonly effectiveLocale: Signal<string>;
+
+  /**
+   * The locale of the next execution dates (AB#11195): the host's format locale
+   * (`MM_FORMAT_LOCALE`) when the host provides a valid one, else {@link effectiveLocale}
+   * (`config.locale`, else `MM_LANGUAGE`, else `'en'`) when `Intl` accepts it, else `'en'`. With the
+   * token, `config.locale` (`'en'` / `'de'`) only selects the language of the description; without it
+   * the dates follow `config.locale` as before.
+   */
+  protected readonly dateLocale: Signal<string>;
 
   // --- Services ---
   private readonly cronParser = inject(CronParserService);
@@ -240,6 +250,10 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
     const language = injectMmLanguage();
     this.texts = computed(() => withCronBuilderOverrides(translateCronBuilderMessages(t), this.messages()));
     this.effectiveLocale = computed(() => this.config().locale || language() || 'en');
+    const hostFormatLocale = injectMmHostFormatLocale();
+    // effectiveLocale is config.locale, else MM_LANGUAGE, else 'en'; a malformed tag would make
+    // toLocaleString throw a RangeError, so it falls back to English instead (AB#11195).
+    this.dateLocale = computed(() => hostFormatLocale() ?? canonicalMmLocale(this.effectiveLocale()) ?? 'en');
 
     // Effect to generate expression when schedule values change
     effect(() => {
@@ -444,7 +458,7 @@ export class CronBuilderComponent implements OnInit, ControlValueAccessor {
   // --- Helper methods ---
 
   protected formatNextExecution(date: Date): string {
-    return date.toLocaleString(this.effectiveLocale(), {
+    return date.toLocaleString(this.dateLocale(), {
       weekday: 'short',
       year: 'numeric',
       month: 'short',

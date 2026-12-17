@@ -12,7 +12,7 @@ import { EntityDetailDialogComponent } from './entity-detail-dialog.component';
 import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { isIsoDateTime, formatBoardDate } from '../../utils/meshboard-datetime';
 import { injectMeshBoardTexts, meshBoardCountText } from '../../texts/meshboard-texts';
-import { injectMeshBoardLanguage } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale } from '../../utils/meshboard-language';
 import { WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 
 /** Translation area of the entity associations widget: keys `MM.OCTO_MESHBOARD.ENTITY_ASSOCIATIONS_WIDGET.<member>`. */
@@ -57,11 +57,11 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
   private readonly dataService = inject(DashboardDataService);
   private readonly stateService = inject(MeshBoardStateService);
   protected readonly texts: Signal<typeof DEFAULT_ENTITY_ASSOCIATIONS_WIDGET_MESSAGES>;
-  private readonly hostLanguage: Signal<string | null>;
+  private readonly formatLocale: Signal<string | null>;
 
   constructor() {
     this.texts = injectMeshBoardTexts(ENTITY_ASSOCIATIONS_WIDGET_I18N_AREA, DEFAULT_ENTITY_ASSOCIATIONS_WIDGET_MESSAGES);
-    this.hostLanguage = injectMeshBoardLanguage();
+    this.formatLocale = injectMeshBoardFormatLocale();
   }
 
   @Input() config!: EntityWithAssociationsWidgetConfig;
@@ -286,17 +286,17 @@ export class EntityAssociationsWidgetComponent implements DashboardWidget<Entity
     if (value === null || value === undefined) return '–';
     if (typeof value === 'boolean') return value ? this.texts().yes : this.texts().no;
     if (typeof value === 'number') {
-      return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
+      return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
         minimumFractionDigits: value % 1 !== 0 ? 1 : 0,
         maximumFractionDigits: 2
       });
     }
     const mode = this.stateService.timeZoneMode();
-    if (value instanceof Date) return formatBoardDate(value, mode, this.hostLanguage()) ?? String(value);
+    if (value instanceof Date) return formatBoardDate(value, mode, this.formatLocale()) ?? String(value);
     if (typeof value === 'string') {
       // Format ISO date-time strings on the board's timezone basis
       if (isIsoDateTime(value)) {
-        return formatBoardDate(value, mode, this.hostLanguage()) ?? value;
+        return formatBoardDate(value, mode, this.formatLocale()) ?? value;
       }
       return value;
     }

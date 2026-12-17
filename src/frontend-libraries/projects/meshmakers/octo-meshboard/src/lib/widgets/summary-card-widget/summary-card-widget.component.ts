@@ -15,8 +15,9 @@ import { FieldFilterDto } from '@meshmakers/octo-services';
 import { firstValueFrom } from 'rxjs';
 import { SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
 import { injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
-import { PagedReadIncompleteError } from '@meshmakers/shared-ui';
+import { PagedReadIncompleteError, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 
 /** Translation area of the summary card widget: keys `MM.OCTO_MESHBOARD.SUMMARY_CARD_WIDGET.<member>`. */
 export const SUMMARY_CARD_WIDGET_I18N_AREA = 'SUMMARY_CARD_WIDGET';
@@ -24,6 +25,11 @@ export const SUMMARY_CARD_WIDGET_I18N_AREA = 'SUMMARY_CARD_WIDGET';
 export const DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES = {
   loadFailed: 'Failed to load data',
 };
+
+/** A loaded tile before formatting: the raw value, so a later format-locale switch re-formats it (AB#11195). */
+interface LoadedTile extends Omit<TileValue, 'value'> {
+  raw: unknown;
+}
 
 interface TileValue {
   id: string;
@@ -141,12 +147,20 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
 
   private readonly _isLoading = signal(false);
   private readonly _error = signal<WidgetErrorState<Extract<keyof typeof DEFAULT_SUMMARY_CARD_WIDGET_MESSAGES, string>>>(null);
-  private readonly _tileValues = signal<TileValue[]>([]);
+  /** Raw tile values of the last load; formatted in {@link tileValues}, never at load time (AB#11195). */
+  private readonly _loadedTiles = signal<LoadedTile[]>([]);
 
   readonly isLoading = this._isLoading.asReadonly();
   readonly error = computed(() => widgetErrorText(this._error(), this.texts()));
-  readonly data = this._tileValues.asReadonly();
-  readonly tileValues = this._tileValues.asReadonly();
+  /**
+   * Tiles with their value formatted in the current format locale: a computed over the loaded raw values
+   * and the format locale signal, so a language switch re-formats them without reloading data (AB#11195).
+   */
+  readonly tileValues = computed<TileValue[]>(() => {
+    const locale = this.formatLocale() ?? WIDGET_NUMBER_LOCALE;
+    return this._loadedTiles().map(({ raw, ...tile }) => ({ ...tile, value: this.formatValue(raw, locale) }));
+  });
+  readonly data = this.tileValues;
 
   isNotConfigured(): boolean {
     return !this.config?.tiles?.length;
@@ -193,10 +207,10 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
         this.config.tiles.map(tile => this.fetchTileValue(tile, entityCache))
       );
 
-      const tileValues: TileValue[] = this.config.tiles.map((tile, i) => ({
+      const loadedTiles: LoadedTile[] = this.config.tiles.map((tile, i) => ({
         id: tile.id,
         label: tile.label,
-        value: this.formatValue(results[i]),
+        raw: results[i],
         prefix: tile.prefix ?? '',
         suffix: tile.suffix ?? '',
         ...(tile.labels !== undefined ? { labels: tile.labels } : {}),
@@ -206,7 +220,7 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
         fullWidth: tile.size === 'full'
       }));
 
-      this._tileValues.set(tileValues);
+      this._loadedTiles.set(loadedTiles);
     } catch (err) {
       // An incomplete paged read carries an English developer diagnostic: show the translated text (AB#6082 M8b).
       this._error.set(err instanceof Error && !(err instanceof PagedReadIncompleteError) ? err.message : { text: 'loadFailed' });
@@ -302,10 +316,17 @@ export class SummaryCardWidgetComponent implements DashboardWidget<SummaryCardWi
     return attrs;
   }
 
-  private formatValue(value: unknown): string {
+  /**
+   * Locale of numbers: the host's validated `MM_FORMAT_LOCALE` (AB#11195), else the fixed `de-AT`
+   * ({@link WIDGET_NUMBER_LOCALE}), as before. `MESHBOARD_LANGUAGE` is deliberately no fallback here:
+   * this widget never followed it.
+   */
+  private readonly formatLocale = injectMmHostFormatLocale();
+
+  private formatValue(value: unknown, locale: string = this.formatLocale() ?? WIDGET_NUMBER_LOCALE): string {
     if (value == null) return '-';
     if (typeof value === 'number') {
-      return value.toLocaleString('de-AT', {
+      return value.toLocaleString(locale, {
         minimumFractionDigits: value % 1 !== 0 ? 1 : 0,
         maximumFractionDigits: 2
       });

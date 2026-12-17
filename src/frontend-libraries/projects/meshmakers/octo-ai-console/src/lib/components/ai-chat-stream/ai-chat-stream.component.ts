@@ -6,9 +6,9 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { injectMmLanguage } from '@meshmakers/shared-ui';
+
 import { AiSessionEventDto } from '../../models/ai-session-event';
-import { formatAiConsoleMessage, injectAiConsoleMessages } from '../ai-console.messages';
+import { formatAiConsoleMessage, injectAiConsoleFormatLocale, injectAiConsoleMessages } from '../ai-console.messages';
 import { ParsedEvent, ParsedSummary, parseAndOrder } from './event-parser';
 
 /**
@@ -42,7 +42,7 @@ export class AiChatStreamComponent {
 
   /** Component texts in the host language. */
   protected readonly m = injectAiConsoleMessages();
-  private readonly language = injectMmLanguage();
+  private readonly formatLocale = injectAiConsoleFormatLocale();
 
   /**
    * Sorted + parsed. Recomputes whenever the input signal changes; the sort
@@ -99,7 +99,7 @@ export class AiChatStreamComponent {
     if (Number.isNaN(d.getTime())) {
       return iso;
     }
-    return d.toLocaleTimeString(this.language(), { hour12: false });
+    return d.toLocaleTimeString(this.formatLocale(), { hour12: false });
   }
 
   /** Compact "1234 tok" for the assistant header. */
@@ -123,7 +123,7 @@ export class AiChatStreamComponent {
     if (usd == null || usd === 0) {
       return '—';
     }
-    return new Intl.NumberFormat(this.language(), {
+    return new Intl.NumberFormat(this.formatLocale(), {
       style: 'currency',
       currency: 'USD',
       minimumFractionDigits: 4,
@@ -132,7 +132,7 @@ export class AiChatStreamComponent {
   }
 
   private number(value: number, minimumFractionDigits: number, maximumFractionDigits: number): string {
-    return new Intl.NumberFormat(this.language(), { minimumFractionDigits, maximumFractionDigits }).format(value);
+    return new Intl.NumberFormat(this.formatLocale(), { minimumFractionDigits, maximumFractionDigits }).format(value);
   }
 
   /** Pretty-print arbitrary tool_use input or raw blocks for the expandable detail panel. */

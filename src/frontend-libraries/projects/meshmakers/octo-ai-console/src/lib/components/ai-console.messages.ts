@@ -1,5 +1,17 @@
 import { computed, inject, InjectionToken, Signal } from '@angular/core';
-import { injectMmLanguage, injectMmT, interpolateMm, MmTranslate } from '@meshmakers/shared-ui';
+import { canonicalMmLocale, injectMmHostFormatLocale, injectMmLanguage, injectMmT, interpolateMm, MmTranslate } from '@meshmakers/shared-ui';
+
+/**
+ * The locale of the AI console's dates and numbers (AB#11195) as a signal: the host's
+ * `MM_FORMAT_LOCALE` (validated), else the host language of `MM_LANGUAGE` when `Intl` accepts it
+ * (`Intl.getCanonicalLocales`), else `'en'`. A malformed language never reaches `Intl` unchecked.
+ * Injection context only.
+ */
+export function injectAiConsoleFormatLocale(): Signal<string> {
+  const host = injectMmHostFormatLocale();
+  const language = injectMmLanguage();
+  return computed(() => host() ?? canonicalMmLocale(language()) ?? 'en');
+}
 
 /** Namespace of the component texts in `octo-ai-console/i18n/<lang>.json` (AB#10963). */
 export const AI_CONSOLE_I18N_PREFIX = 'MM.AI_CONSOLE';

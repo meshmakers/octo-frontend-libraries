@@ -1,4 +1,6 @@
-import { Component, Directive, forwardRef, inject, LOCALE_ID, ViewChild } from '@angular/core';
+import { Component, Directive, forwardRef, inject, LOCALE_ID, signal, ViewChild, WritableSignal } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeDeAt from '@angular/common/locales/de-AT';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
@@ -6,6 +8,7 @@ import { CommandSettingsService } from '@meshmakers/shared-services';
 import { Observable, of } from 'rxjs';
 
 import { ListViewComponent } from './list-view.component';
+import { MM_FORMAT_LOCALE } from '../i18n/mm-format-locale';
 import { TableColumn } from './list-view.model';
 import { DataSourceBase, FetchDataOptions } from '../data-sources/data-source-base';
 import { FetchResult, FetchResultBase } from '../models/fetchResult';
@@ -133,3 +136,61 @@ class ListViewDateText {
     return `${day} ${time}`;
   }
 }
+
+/** Date and number cells follow the host's MM_FORMAT_LOCALE, also after a switch at runtime (AB#11195). */
+describe('ListViewComponent format locale (AB#11195)', () => {
+  beforeAll(() => registerLocaleData(localeDeAt, 'de-AT'));
+
+  async function renderWith(formatLocale: WritableSignal<string> | null): Promise<ComponentFixture<HostComponent>> {
+    await TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [
+        provideNoopAnimations(),
+        { provide: LOCALE_ID, useValue: 'en-US' },
+        ...(formatLocale ? [{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }] : []),
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: CommandSettingsService, useValue: { navigateRelativeToRoute: {}, commandItems: [] } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const body = (fixture: ComponentFixture<HostComponent>) =>
+    spaces((fixture.nativeElement as HTMLElement).querySelector('tbody')?.textContent ?? '') ?? '';
+
+  it('formats date, iso8601 and numeric cells in the host format locale and follows a switch without a reload', async () => {
+    const formatLocale = signal('de-AT');
+    const fixture = await renderWith(formatLocale);
+    const listView = fixture.componentInstance.listView;
+
+    expect(body(fixture)).toContain('01.01.2025 01:00:00');
+    expect(body(fixture)).toContain('01.03.2025');
+    expect(body(fixture)).toContain('1,5');
+
+    formatLocale.set('en-US');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.listView).toBe(listView);
+    expect(body(fixture)).toContain('01/01/2025 01:00:00 AM');
+    expect(body(fixture)).toContain('03/01/2025');
+    expect(body(fixture)).toContain('1.5');
+    expect(body(fixture)).not.toContain('1,5');
+  });
+
+  it('keeps LOCALE_ID without MM_FORMAT_LOCALE (behaviour before AB#11195)', async () => {
+    const fixture = await renderWith(null);
+    expect(body(fixture)).toContain('01/01/2025 01:00:00 AM');
+    expect(body(fixture)).toContain('1.5');
+  });
+
+  it('falls back to LOCALE_ID when the host value is no valid locale', async () => {
+    const fixture = await renderWith(signal('de AT'));
+    expect(body(fixture)).toContain('01/01/2025 01:00:00 AM');
+  });
+});

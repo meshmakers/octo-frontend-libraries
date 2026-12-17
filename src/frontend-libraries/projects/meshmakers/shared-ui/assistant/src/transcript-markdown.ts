@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { Marked, Tokens } from 'marked';
+import { highlightCode } from './transcript-highlight';
 
 function escapeHtml(value: string): string {
   return value
@@ -44,8 +45,10 @@ function blockAsText(raw: string): string {
  * - block quotes, rules and strike-through stay text.
  *
  * The output contains no element with `href`, `src`, `style` or an event handler, no `input`, and no attribute other
- * than the `language-*` class marked sets on a code block and the numeric `start` of an ordered list. Bind it with
- * `[innerHTML]`; Angular's sanitizer runs as a second layer.
+ * than the `language-*` class marked sets on a code block, the `tk-*` class of a highlighted token span inside a code
+ * block ({@link highlightCode}) and the numeric `start` of an ordered list. Bind it with `[innerHTML]` or use
+ * {@link TranscriptMarkdownComponent} (adds a copy button to every code block); Angular's sanitizer runs as a second
+ * layer.
  */
 const transcriptMarked = new Marked({
   async: false,
@@ -126,9 +129,11 @@ const transcriptMarked = new Marked({
       return blockAsText(raw);
     },
     code({ text, lang }: Tokens.Code): string {
-      const language = (lang ?? '').match(/^[A-Za-z0-9_+-]{1,32}/)?.[0];
+      // `#` for `c#`; the class value stays within these characters, none of them is markup
+      const language = (lang ?? '').match(/^[A-Za-z0-9_+#-]{1,32}/)?.[0];
       const cls = language ? ` class="language-${language}"` : '';
-      return `<pre><code${cls}>${escapeHtml(text)}</code></pre>\n`;
+      // Tokens of a known language in <span class="tk-…">; the text stays escaped, nothing else is added
+      return `<pre><code${cls}>${highlightCode(text, language)}</code></pre>\n`;
     }
   }
 });

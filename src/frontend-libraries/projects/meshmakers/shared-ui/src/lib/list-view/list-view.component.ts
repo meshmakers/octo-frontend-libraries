@@ -1,5 +1,5 @@
 import { PopupRef, PopupService } from '@progress/kendo-angular-popup';
-import { afterEveryRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, EventEmitter, HostBinding, Input, NgZone, Output, TemplateRef, ViewChild, effect, inject, OnDestroy, AfterViewInit, signal, untracked, LOCALE_ID } from '@angular/core';
+import { afterEveryRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, EventEmitter, HostBinding, Input, NgZone, Output, TemplateRef, ViewChild, effect, inject, OnDestroy, AfterViewInit, signal, untracked } from '@angular/core';
 import {
   BooleanFilterCellComponent,
   CellClickEvent,
@@ -30,6 +30,7 @@ import {SeparatorComponent, CheckBoxComponent, NumericTextBoxComponent} from '@p
 import {checkIcon, fileCsvIcon, fileExcelIcon, filePdfIcon, filterIcon, filterClearIcon, moreVerticalIcon, slidersIcon, arrowRotateCwIcon, xIcon} from '@progress/kendo-svg-icons';
 import {MmListViewDataBindingDirective} from '../directives/mm-list-view-data-binding.directive';
 import {MM_LANGUAGE} from '../i18n/mm-translate';
+import {injectMmFormatLocale} from '../i18n/mm-format-locale';
 import type {ListLoadError} from '../data-sources/data-source-base';
 import {SVGIcon} from '@progress/kendo-svg-icons/dist/svg-icon.interface';
 import {ButtonComponent, DropDownButtonComponent, SplitButtonComponent} from '@progress/kendo-angular-buttons';
@@ -314,12 +315,17 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
   /** Field separator of the CSV export (AB#8123). Default `;`, so the file opens in columns in German Excel. */
   @Input() public csvSeparator = ';';
   /**
-   * Locale for numbers and dates in the CSV export (AB#8123). `undefined` (default) = the app's
-   * `LOCALE_ID` (`de-AT`: `1234,5`, `31.12.2025 23:45:00`); `null` = locale-neutral (`1234.5`, ISO 8601).
+   * Locale for numbers and dates in the CSV export (AB#8123). `undefined` (default) = the format
+   * locale of the list ({@link formatLocale}: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID`; `de-AT`:
+   * `1234,5`, `31.12.2025 23:45:00`); `null` = locale-neutral (`1234.5`, ISO 8601).
    */
   @Input() public csvLocale: string | null | undefined;
-  private readonly localeId = inject(LOCALE_ID);
-  /** Formatter of `date` cells, created on first use for {@link localeId} (AB#8630). */
+  /**
+   * Locale of date and number cells and of the Excel/CSV exports (AB#11195): the host's
+   * `MM_FORMAT_LOCALE` (follows a language switch without a reload), else `LOCALE_ID`.
+   */
+  protected readonly formatLocale = injectMmFormatLocale();
+  /** Formatter of `date` cells for the current {@link formatLocale}, created on first use (AB#8630). */
   private dateFormatter: ListViewDateFormatter | null = null;
 
   /**
@@ -764,7 +770,7 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
         return column.formatter ? this.getFormattedValue(element, column) : this.getValue(element, column);
       }
     }));
-    applyExcelDisplayValues(event.workbook, rows, columns, this.localeId);
+    applyExcelDisplayValues(event.workbook, rows, columns, this.formatLocale());
   }
 
   private writeExport(format: ListViewExportFormat, result: ExportFetchResult | null): void {
@@ -838,7 +844,7 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
         return column.formatter ? this.getFormattedValue(element, column) : this.getValue(element, column);
       }
     }));
-    const locale = this.csvLocale === undefined ? this.localeId : this.csvLocale;
+    const locale = this.csvLocale === undefined ? this.formatLocale() : this.csvLocale;
     downloadCsv(buildCsv(rows, columns, {separator: this.csvSeparator, locale}), this.csvExportFileName);
   }
 
@@ -1445,11 +1451,14 @@ export class ListViewComponent extends CommandBaseService implements OnDestroy, 
   }
 
   /**
-   * Text of a `date` cell (AB#8630): one line, locale-aware (`LOCALE_ID`), `column.format` as an
+   * Text of a `date` cell (AB#8630): one line, in the {@link formatLocale} (AB#11195), `column.format` as an
    * Angular date format when set — never the raw `Date.toString()`. See {@link ListViewDateFormatter}.
    */
   protected getDateText(element: Record<string, unknown>, column: TableColumn): string {
-    this.dateFormatter ??= new ListViewDateFormatter(this.localeId);
+    const locale = this.formatLocale();
+    if (this.dateFormatter?.locale !== locale) {
+      this.dateFormatter = new ListViewDateFormatter(locale);
+    }
     return this.dateFormatter.format(this.getValue(element, column), column.format);
   }
 

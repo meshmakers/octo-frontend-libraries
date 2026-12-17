@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { injectMmFormatLocale } from '../i18n/mm-format-locale';
 import { ButtonComponent } from '@progress/kendo-angular-buttons';
 import { ProgressBarComponent } from '@progress/kendo-angular-progressbar';
 import { OperationProgressStatus, OperationProgressView } from './operation-progress.model';
@@ -51,6 +52,8 @@ export class OperationProgressComponent {
   readonly openOperations = output<void>();
 
   protected readonly dateFormat = DATE_FORMAT;
+  /** Locale of the dates: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  protected readonly formatLocale = injectMmFormatLocale();
 
   protected readonly text = computed<OperationProgressMessages>(() => ({
     ...DEFAULT_OPERATION_PROGRESS_MESSAGES,

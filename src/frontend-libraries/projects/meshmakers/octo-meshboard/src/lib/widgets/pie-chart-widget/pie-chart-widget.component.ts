@@ -12,7 +12,7 @@ import { MeshBoardVariableService } from '../../services/meshboard-variable.serv
 import { catchError, firstValueFrom } from 'rxjs';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { findCellForField, matchesAttributePath, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
-import { createWidgetTextResolver, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
+import { createWidgetTextResolver, injectMeshBoardFormatLocale, injectMeshBoardLanguage, WidgetTextResolver } from '../../utils/meshboard-language';
 import { categoryStatus, chartSeriesColors, humanizeCategory, resolveChartColor, responsiveLegendPosition, sameChartItems, statusColor } from '../../utils/chart-categories';
 import { injectChartTheme } from '../../utils/chart-theme';
 import { MESHBOARD_LABEL_RESOLVER, resolveMeshBoardLabel } from '../../utils/meshboard-labels';
@@ -226,6 +226,8 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
   readonly isLoading = this._isLoading.asReadonly();
 
   private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
+  /** Locale of dates and numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
+  private readonly formatLocale = injectMeshBoardFormatLocale();
   private readonly widgetText: WidgetTextResolver;
   protected readonly texts: Signal<typeof DEFAULT_PIE_CHART_WIDGET_MESSAGES>;
 
@@ -368,8 +370,15 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
     visible: false,
     content: (e) => e.category
   });
-  /** Series label options incl. the theme text colour (new object only when either changes). */
-  readonly labelSettings = computed(() => ({ ...this._labelSettings(), color: this.chartTheme().text }));
+  /**
+   * Series label options incl. the theme text colour (new object only when either changes). It also
+   * depends on the format locale: the label `content` callback formats when Kendo draws, and Kendo
+   * redraws the labels only for a new options object, so a live locale switch needs one (AB#11195).
+   */
+  readonly labelSettings = computed(() => {
+    this.formatLocale();
+    return { ...this._labelSettings(), color: this.chartTheme().text };
+  });
 
   /** Connector lines of outside labels: theme coloured when `labelPosition: 'outside'` is set, else the chart default (AB#5622). */
   private readonly _explicitOutsideLabels = signal(false);
@@ -430,7 +439,7 @@ export class PieChartWidgetComponent implements DashboardWidget<PieChartWidgetCo
   }
 
   formatValue(value: number): string {
-    return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
+    return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2
     });

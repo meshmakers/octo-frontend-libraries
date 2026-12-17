@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
-import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, untracked } from '@angular/core';
+import { injectMmFormatLocale } from '@meshmakers/shared-ui';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DialogRef } from '@progress/kendo-angular-dialog';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
@@ -121,7 +122,8 @@ import {
 })
 export class EntityFormRecordRowDialogComponent {
   private readonly dialogRef = inject(DialogRef, { optional: true });
-  private readonly locale = inject(LOCALE_ID);
+  /** Locale of dates: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  private readonly locale = injectMmFormatLocale();
 
   /** CK metadata of the record; set by the opener (`ComponentRef.setInput`). */
   readonly record = input<CkRecordInfo | null>(null);
@@ -163,7 +165,7 @@ export class EntityFormRecordRowDialogComponent {
   protected secretBadge(field: RecordFieldModel): string {
     const m = this.msg();
     return formatRecordSecretCell(this.row()?.[field.attributeName], secretStatusLabelsOf(m), m.secretRecordMemberNewValue,
-      (date) => formatDate(date, 'medium', this.locale));
+      (date) => formatDate(date, 'medium', this.locale()));
   }
 
   protected secretStateKey(field: RecordFieldModel): string {

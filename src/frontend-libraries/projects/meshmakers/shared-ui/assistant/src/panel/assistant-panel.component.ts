@@ -17,7 +17,7 @@ import { SVGIconComponent } from '@progress/kendo-angular-icons';
 import { clockArrowRotateIcon, plusIcon, trashIcon, xIcon } from '@progress/kendo-svg-icons';
 import { AssistantComposerComponent } from '../composer/assistant-composer.component';
 import { AssistantThreadComponent } from '../thread/assistant-thread.component';
-import { OctoBotComponent } from '@meshmakers/shared-ui';
+import { OctoBotComponent, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 
 /** Width of the panel before anyone resized it (CSS: 400 px, 340 px ≤ 1180 px), used until measured. */
 const FALLBACK_WIDTH = 400;
@@ -140,6 +140,8 @@ export class AssistantPanelComponent {
   protected readonly trashIcon = trashIcon;
 
   private readonly options = inject(ASSISTANT_PANEL_OPTIONS, { optional: true });
+  /** The host's format locale (`MM_FORMAT_LOCALE`, AB#11195); `null` = the browser's locale, as before. */
+  private readonly formatLocale = injectMmHostFormatLocale();
 
   protected readonly effectiveMode = computed<AssistantPanelMode>(() => this.mode() ?? this.options?.mode ?? 'docked');
   protected readonly overlay = computed(() => this.effectiveMode() === 'overlay' && !this.isPhone());
@@ -416,7 +418,9 @@ export class AssistantPanelComponent {
       return '';
     }
     const date = new Date(session.createdAt);
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+    return Number.isNaN(date.getTime())
+      ? ''
+      : date.toLocaleString(this.formatLocale() ?? undefined, { dateStyle: 'short', timeStyle: 'short' });
   }
 
   /** First chat of the list, else the back button. */

@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, LOCALE_ID, inject, Injector, ChangeDetectorRef, effect, untracked } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, Injector, ChangeDetectorRef, effect, untracked } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { SVGIconModule } from '@progress/kendo-angular-icons';
 import { ButtonModule } from '@progress/kendo-angular-buttons';
@@ -10,6 +10,7 @@ import { emitOrDownloadBinary } from '../services/binary-download';
 import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA } from '../property-grid.messages';
 import { formatOctoUiText, injectOctoUiTexts } from '../../texts/octo-ui-texts';
 import { formatSecretStatus, isSecretStateObject, SecretStatus, secretStatusOf, toSecretState } from '@meshmakers/octo-services';
+import { injectMmFormatLocale, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 
 /**
  * A secret record member as projected by the server (AB#5528): the marker `{ isSet }` (optionally
@@ -440,18 +441,34 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
 
   private readonly windowService = inject(WindowService);
   private readonly injector = inject(Injector);
-  private readonly locale = inject(LOCALE_ID);
+  /** Locale of the secret's "set at" date: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  private readonly locale = injectMmFormatLocale();
+  /**
+   * Locale of date/time and number values: the host's `MM_FORMAT_LOCALE` (AB#11195); without it
+   * dates use the browser's locale and numbers stay locale-neutral, as before.
+   */
+  private readonly hostLocale = injectMmHostFormatLocale();
   private readonly cdr = inject(ChangeDetectorRef);
   /** Texts in the host's language; the derived strings are recomputed on a language switch. */
   protected readonly texts = injectOctoUiTexts(PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES);
   private lastTexts = this.texts();
+  private lastLocale = this.locale();
+  /**
+   * Kept apart from {@link lastLocale}: the host locale can change while the resolved locale stays
+   * the same (`null` → `'en-US'` with `LOCALE_ID` `'en-US'`), and dates and numbers read it directly.
+   */
+  private lastHostLocale = this.hostLocale();
 
   constructor() {
     effect(() => {
       const texts = this.texts();
+      const locale = this.locale();
+      const hostLocale = this.hostLocale();
       untracked(() => {
-        if (texts !== this.lastTexts) {
+        if (texts !== this.lastTexts || locale !== this.lastLocale || hostLocale !== this.lastHostLocale) {
           this.lastTexts = texts;
+          this.lastLocale = locale;
+          this.lastHostLocale = hostLocale;
           this.recomputeDerivedValues();
           this.cdr.markForCheck();
         }
@@ -550,7 +567,7 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
       const v = (this.value ?? {}) as { isSet?: boolean; keyMissing?: boolean; setAt?: string | Date | null };
       const t = this.texts();
       return formatSecretStatus(toSecretState({ isSet: v.isSet === true, keyMissing: v.keyMissing, setAt: v.setAt }),
-        (date) => formatDate(date, 'medium', this.locale),
+        (date) => formatDate(date, 'medium', this.locale()),
         { set: t.secretSet, setAt: t.secretSetAt, notSet: t.secretNotSet, keyMissing: t.secretKeyMissing });
     }
     if (this.value === null) {
@@ -711,7 +728,7 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
       if (isNaN(date.getTime())) {
         return String(value);
       }
-      return date.toLocaleString();
+      return date.toLocaleString(this.hostLocale() ?? undefined);
     } catch {
       return String(value);
     }
@@ -778,6 +795,11 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
     const num = Number(value);
     if (isNaN(num)) {
       return String(value);
+    }
+    const locale = this.hostLocale();
+    if (locale) {
+      // No grouping: integers here are often ids, years or counts (`2026`, not `2,026`).
+      return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }).format(num);
     }
     return decimals > 0 ? num.toFixed(decimals) : num.toString();
   }

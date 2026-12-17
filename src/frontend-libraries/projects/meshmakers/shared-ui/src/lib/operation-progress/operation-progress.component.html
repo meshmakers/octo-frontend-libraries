@@ -18,13 +18,13 @@
   @if (v.startedAt) {
     <div class="mm-operation-progress__fact">
       <dt>{{ t.startedLabel }}</dt>
-      <dd data-started>{{ v.startedAt | date: dateFormat }}</dd>
+      <dd data-started>{{ v.startedAt | date: dateFormat : undefined : formatLocale() }}</dd>
     </div>
   }
   @if (isFinal() && v.completedAt) {
     <div class="mm-operation-progress__fact">
       <dt>{{ t.finishedLabel }}</dt>
-      <dd data-finished>{{ v.completedAt | date: dateFormat }}</dd>
+      <dd data-finished>{{ v.completedAt | date: dateFormat : undefined : formatLocale() }}</dd>
     </div>
   }
 </dl>
@@ -50,7 +50,7 @@
     <div class="mm-operation-progress__outcome mm-operation-progress__outcome--success" role="status" data-outcome>
       <p class="mm-operation-progress__outcome-title">{{ t.succeededText }}</p>
       @if (v.expiresAt) {
-        <p data-expires>{{ availableUntilParts().before }}<time>{{ v.expiresAt | date: dateFormat }}</time>{{ availableUntilParts().after }}</p>
+        <p data-expires>{{ availableUntilParts().before }}<time>{{ v.expiresAt | date: dateFormat : undefined : formatLocale() }}</time>{{ availableUntilParts().after }}</p>
       }
     </div>
   }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { injectMmLanguage } from '@meshmakers/shared-ui';
+
 import { AgentConversationSummaryDto } from '../../agent-assistant/agent-contract';
-import { injectAiConsoleMessages } from '../ai-console.messages';
+import { injectAiConsoleFormatLocale, injectAiConsoleMessages } from '../ai-console.messages';
 
 /** Words of {@link AgentConversationListComponent}; a host passes translations. */
 export interface AgentConversationListLabels {
@@ -47,7 +47,7 @@ export class AgentConversationListComponent {
   readonly labels = input<Partial<AgentConversationListLabels> | null>(null);
 
   private readonly m = injectAiConsoleMessages();
-  private readonly language = injectMmLanguage();
+  private readonly formatLocale = injectAiConsoleFormatLocale();
 
   /** The texts in the host language with the host's `labels` on top (AB#10963). */
   protected readonly texts = computed<AgentConversationListLabels>(() => {
@@ -77,6 +77,6 @@ export class AgentConversationListComponent {
 
   protected when(conversation: AgentConversationSummaryDto): string {
     const at = new Date(conversation.lastActivityAt || conversation.createdAt);
-    return Number.isNaN(at.getTime()) ? '' : at.toLocaleString(this.language(), { dateStyle: 'short', timeStyle: 'short' });
+    return Number.isNaN(at.getTime()) ? '' : at.toLocaleString(this.formatLocale(), { dateStyle: 'short', timeStyle: 'short' });
   }
 }
