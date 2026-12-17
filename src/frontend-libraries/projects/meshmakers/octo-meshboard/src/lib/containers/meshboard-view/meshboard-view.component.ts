@@ -1017,11 +1017,7 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
       }
 
       if (result && typeof result === 'object' && 'name' in result && 'columns' in result) {
-        const settingsResult = result as MeshBoardSettingsResult;
-        this.stateService.updateSettings({
-          ...settingsResult,
-          entitySelectors: settingsResult.entitySelectors
-        });
+        await this.applySettings(result as MeshBoardSettingsResult);
 
         // The timezone mode and/or default selection may have changed — recompute
         // the active time-filter range on the new basis so $timeRangeFrom/To and
@@ -1037,6 +1033,38 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     } catch {
       // Window was closed without action
     }
+  }
+
+  /**
+   * Stores the settings. A selector deleted in the dialog first loses its pick like a selector cleared in the
+   * toolbar (variables, scope, followers, dependents, URL), so no widget stays filtered by it (AB#11112).
+   */
+  private async applySettings(settings: MeshBoardSettingsResult): Promise<void> {
+    const kept = settings.entitySelectors;
+    const deletedIds = kept
+      ? this.stateService.getEntitySelectors().map(s => s.id).filter(id => !kept.some(s => s.id === id))
+      : [];
+    const resolving = deletedIds.flatMap(id => {
+      this.beginLeaderChange(id);
+      return [this.releaseDependentsOf(id, () => this.clearSelectorPick(id)), this.resetFollowersOf(id)];
+    });
+
+    // The dialog returns the picks and variables as they were when it opened: leave out what was just cleared.
+    const variables = this.stateService.getConfig().variables ?? [];
+    this.stateService.updateSettings({
+      ...settings,
+      variables: settings.variables.filter(v => v.source !== 'entitySelector'
+        || variables.some(current => current.name === v.name && current.entitySelectorId === v.entitySelectorId)),
+      entitySelectors: kept?.map(s => s.selectedRtId && !this.stateService.getEntitySelector(s.id)?.selectedRtId
+        ? { ...s, selectedRtId: undefined, selectedDisplayName: undefined }
+        : s)
+    });
+
+    if (deletedIds.length === 0) return;
+    // Once more without the selectors: a deleted follower may be resolving its default, a deleted dependent may need a pick.
+    deletedIds.forEach(id => this.clearSelectorPick(id));
+    await Promise.all(resolving);
+    this.writeEntitySelectorsToUrl(deletedIds);
   }
 
   /** Fills `{name}` placeholders of a view text (template helper). */
@@ -2560,13 +2588,14 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   /**
    * Writes entity selector selections to URL query parameters.
-   * Format: es_<selectorId>=<rtId>
+   * Format: es_<selectorId>=<rtId>. The parameters of `deletedIds` are removed.
    */
-  private writeEntitySelectorsToUrl(): void {
+  private writeEntitySelectorsToUrl(deletedIds: readonly string[] = []): void {
     // Same single-URL serialization as writeTimeFilterToUrl: no relative
     // navigation off a possibly stale route, and no no-op navigation that
     // would cancel an in-flight rtId navigation.
-    const targetUrl = applyQueryParams(this.router.url, this.entitySelectorUrlParams());
+    const deleted = Object.fromEntries(deletedIds.map(id => [`es_${id}`, null]));
+    const targetUrl = applyQueryParams(this.router.url, { ...deleted, ...this.entitySelectorUrlParams() });
     if (targetUrl !== this.router.url) {
       this.router.navigateByUrl(targetUrl, { replaceUrl: true });
     }

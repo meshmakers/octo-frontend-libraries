@@ -1400,6 +1400,11 @@ empty. `MeshBoardStateService.updateSettings` keeps the selectors only for `enti
 removes them all (stored as none, so the description carries no selectors). Before, the dialog sent `undefined` for an
 empty list and deleting the last selector was not saved.
 
+When the settings are saved, `MeshBoardViewComponent.applySettings` takes the pick of a deleted selector away like a
+clear in the toolbar: its variables, its scope and its `es_<id>` URL parameter go, its followers fall back to their own
+`defaultRtId` or no pick, its dependents keep their picks, and the widgets reload once without its filter. The dialog
+returns the picks and variables as they were when it opened, so `applySettings` leaves out what was just cleared.
+
 ### Settings window size
 
 `MeshBoardViewComponent.openSettings` sizes the window with `meshBoardSettingsWindowSize` (`utils/settings-window-size.ts`):

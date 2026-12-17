@@ -23,6 +23,8 @@ starts a new empty "Unreleased" section.
     widget is edited or the same query is picked again; a failed lookup keeps them too.
   - Deleting the last entity selector in the MeshBoard settings is saved: the dialog returns an empty list and
     `MeshBoardStateService.updateSettings` treats `entitySelectors: []` as "remove all" (`undefined` still keeps them).
+  - Deleting an entity selector that has a pick takes its filter off the widgets when the settings are saved, without a
+    page reload, and removes its `es_<id>` parameter from the URL. Its followers use their own default or no pick.
   - The MeshBoard settings window keeps its minimum size within the viewport, so Save
     stays reachable on a 768 px wide screen. A size that was only clamped by a small screen is not remembered; a
     dragged size is.
