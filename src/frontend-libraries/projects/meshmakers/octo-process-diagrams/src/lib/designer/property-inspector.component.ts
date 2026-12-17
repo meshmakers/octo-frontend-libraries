@@ -1,3 +1,4 @@
+import { injectMmFormatLocale } from '@meshmakers/shared-ui';
 import {
   Component,
   Input,
@@ -285,7 +286,7 @@ export interface PropertyChangeEvent {
               <div class="property-group">
                 <div class="property-row">
                   <label>{{ texts().size }}</label>
-                  <span class="info-value">{{ symbolDef.bounds.width | number:'1.0-0' }} × {{ symbolDef.bounds.height | number:'1.0-0' }}</span>
+                  <span class="info-value">{{ symbolDef.bounds.width | number:'1.0-0':formatLocale() }} × {{ symbolDef.bounds.height | number:'1.0-0':formatLocale() }}</span>
                 </div>
                 @if (symbolDef.description) {
                   <div class="property-row">
@@ -397,7 +398,7 @@ export interface PropertyChangeEvent {
                          min="0"
                          max="100"
                          (input)="onPrimitivePropertyChange(primitive.id, 'style.fill.opacity', +$any($event.target).value / 100)"/>
-                  <span class="opacity-value">{{ ((primitive.style?.fill?.opacity ?? 1) * 100) | number:'1.0-0' }}%</span>
+                  <span class="opacity-value">{{ ((primitive.style?.fill?.opacity ?? 1) * 100) | number:'1.0-0':formatLocale() }}%</span>
                 </div>
               </div>
               <div class="property-row">
@@ -412,7 +413,7 @@ export interface PropertyChangeEvent {
                          min="0"
                          max="100"
                          (input)="onPrimitivePropertyChange(primitive.id, 'style.stroke.opacity', +$any($event.target).value / 100)"/>
-                  <span class="opacity-value">{{ ((primitive.style?.stroke?.opacity ?? 1) * 100) | number:'1.0-0' }}%</span>
+                  <span class="opacity-value">{{ ((primitive.style?.stroke?.opacity ?? 1) * 100) | number:'1.0-0':formatLocale() }}%</span>
                 </div>
               </div>
               <div class="property-row">
@@ -1431,6 +1432,9 @@ export interface PropertyChangeEvent {
   `]
 })
 export class PropertyInspectorComponent {
+  /** Locale of the numbers: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  protected readonly formatLocale = injectMmFormatLocale();
+
 
   protected readonly texts = injectProcessDiagramTexts(PROPERTY_INSPECTOR_I18N_AREA, DEFAULT_PROPERTY_INSPECTOR_MESSAGES);
   /** Type names of primitives, elements and exposed properties (shared with the palette and the property editor). */

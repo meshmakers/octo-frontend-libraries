@@ -13,7 +13,7 @@ import { arrowUpIcon, arrowDownIcon, minusIcon } from '@progress/kendo-svg-icons
 import { catchError, of, firstValueFrom } from 'rxjs';
 import { FieldFilterDto } from '@meshmakers/octo-services';
 import { applyValueMultiplier, findCellForField, formatWidgetNumber, getNumberFormat, matchesAttributePath, WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
-import { injectMeshBoardLanguage, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
 import {
   DEFAULT_MESHBOARD_FORMULA_MESSAGES,
   evaluateFormula,
@@ -103,7 +103,7 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
     return this._config() ?? this.config;
   }
 
-  private readonly hostLanguage: ReturnType<typeof injectMeshBoardLanguage>;
+  private readonly formatLocale: ReturnType<typeof injectMeshBoardFormatLocale>;
   private readonly widgetText: WidgetTextResolver;
   /** Texts of the widget itself (load errors, formula cycle) in the host language. */
   protected readonly widgetTexts: Signal<typeof DEFAULT_KPI_WIDGET_MESSAGES>;
@@ -121,14 +121,14 @@ export class KpiWidgetComponent implements DashboardWidget<KpiWidgetConfig, Runt
   }
 
   private get numberLocale(): string {
-    return this.hostLanguage() ?? WIDGET_NUMBER_LOCALE;
+    return this.formatLocale() ?? WIDGET_NUMBER_LOCALE;
   }
 
   constructor() {
     this.widgetTexts = injectMeshBoardTexts(KPI_WIDGET_I18N_AREA, DEFAULT_KPI_WIDGET_MESSAGES);
     this.formulaTexts = injectMeshBoardTexts(MESHBOARD_FORMULA_I18N_AREA, DEFAULT_MESHBOARD_FORMULA_MESSAGES);
     this.widgetText = injectWidgetTextResolver();
-    this.hostLanguage = injectMeshBoardLanguage();
+    this.formatLocale = injectMeshBoardFormatLocale();
     // Publishes the raw value as runtime MeshBoard variable (AB#5364).
     effect(() => {
       const config = this.currentConfig();

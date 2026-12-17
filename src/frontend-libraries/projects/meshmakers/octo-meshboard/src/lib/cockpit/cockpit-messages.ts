@@ -1,7 +1,7 @@
 import { InjectionToken, Signal, computed, inject, isSignal } from '@angular/core';
 import { injectMmT } from '@meshmakers/shared-ui';
 import { translateMeshBoardTexts } from '../texts/meshboard-texts';
-import { injectMeshBoardLanguage } from '../utils/meshboard-language';
+import { injectMeshBoardFormatLocale } from '../utils/meshboard-language';
 
 /**
  * Translatable texts of the cockpit widgets (AB#5622): "Attention list", the KPI tiles
@@ -516,13 +516,13 @@ export const DEFAULT_COCKPIT_WIDGET_TEXTS = Object.fromEntries(
  * The resolved messages of a widget or provider. Order per member: the widget's own `messages`
  * input, then the host token {@link COCKPIT_WIDGET_MESSAGES}, then the library translation
  * (`MM.OCTO_MESHBOARD.COCKPIT_WIDGETS.*` through `MM_TRANSLATE`), then the English default.
- * `numberLocale` follows `MESHBOARD_LANGUAGE` unless the host or input sets it. Reads the
+ * `numberLocale` follows `MM_FORMAT_LOCALE`, else `MESHBOARD_LANGUAGE`, unless the host or input sets it (AB#11195). Reads the
  * language signals, so a switch relabels without a reload. Call in an injection context.
  */
 export function injectCockpitWidgetMessages(input?: () => Partial<CockpitWidgetMessages> | null | undefined): Signal<Required<CockpitWidgetMessages>> {
   const source = inject(COCKPIT_WIDGET_MESSAGES, { optional: true });
   const t = injectMmT();
-  const language = injectMeshBoardLanguage();
+  const language = injectMeshBoardFormatLocale();
   return computed(() => {
     const lang = language();
     return resolveCockpitWidgetMessages(

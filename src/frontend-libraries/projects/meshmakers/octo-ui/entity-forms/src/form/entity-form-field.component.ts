@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, output, LOCALE_ID, afterRenderEffect, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, output, afterRenderEffect, computed, inject, input } from '@angular/core';
+import { injectMmFormatLocale } from '@meshmakers/shared-ui';
 import { AbstractControl } from '@angular/forms';
 import { formatSecretStatus } from '@meshmakers/octo-services';
 import { EntityFormsMessages, formatEntityFormsMessage, secretStatusLabelsOf } from '../entity-forms.messages';
@@ -92,7 +93,8 @@ export class EntityFormFieldComponent {
   /** Change counter from the parent form; read so `errorText` recomputes on every form event. */
   readonly revision = input(0);
 
-  private readonly locale = inject(LOCALE_ID);
+  /** Locale of dates: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  private readonly locale = injectMmFormatLocale();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly errorId = computed(() => `mm-ef-error-${this.field().key}`);
@@ -147,7 +149,7 @@ export class EntityFormFieldComponent {
       case 'keyMissing':
         return formatSecretStatus(
           { isSet: state === 'set', keyMissing: state === 'keyMissing', setAt: state === 'set' ? this.secretSetAt() : null },
-          (date) => formatDate(date, 'medium', this.locale),
+          (date) => formatDate(date, 'medium', this.locale()),
           secretStatusLabelsOf(m),
         );
       case 'needsReEntry':

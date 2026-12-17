@@ -1,3 +1,4 @@
+import { canonicalMmLocale } from '@meshmakers/shared-ui';
 import type { CkAttributeInfo } from '../../models/entity-form.models';
 
 /**
@@ -12,7 +13,10 @@ export interface ReferenceDisplayFormat {
   yes?: string;
   /** Label of `false` (default "No"). */
   no?: string;
-  /** Locale of dates; the browser locale when omitted. */
+  /**
+   * Locale of dates (the reference field passes the host's `MM_FORMAT_LOCALE`, AB#11195); the browser
+   * locale when omitted or malformed.
+   */
   locale?: string;
 }
 
@@ -39,11 +43,13 @@ function booleanLabel(value: unknown, format: ReferenceDisplayFormat): string | 
   return b ? (format.yes ?? 'Yes') : (format.no ?? 'No');
 }
 
-function dateLabel(value: unknown, type: string, locale?: string): string {
+function dateLabel(value: unknown, type: string, requestedLocale?: string): string {
   const date = value instanceof Date ? value : new Date(String(value));
   if (isNaN(date.getTime())) {
     return String(value);
   }
+  // A malformed tag would make Intl throw a RangeError: it counts as "no locale" (AB#11195).
+  const locale = canonicalMmLocale(requestedLocale) ?? undefined;
   return type === 'DATE'
     ? date.toLocaleDateString(locale, { dateStyle: 'medium' })
     : date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });

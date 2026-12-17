@@ -7,8 +7,8 @@ import {
 } from '@angular/core';
 import { AiSessionDto, AiSessionStatus } from '../../models/ai-session';
 import { AiJobStatusBadgeComponent } from '../ai-job-status-badge/ai-job-status-badge.component';
-import { injectMmLanguage } from '@meshmakers/shared-ui';
-import { AiConsoleMessages, formatAiConsoleMessage, injectAiConsoleMessages } from '../ai-console.messages';
+
+import { AiConsoleMessages, formatAiConsoleMessage, injectAiConsoleFormatLocale, injectAiConsoleMessages } from '../ai-console.messages';
 
 /**
  * List view of an AI Adapter tenant's sessions. The host owns data fetching —
@@ -39,7 +39,7 @@ export class AiSessionListComponent {
 
   /** Component texts in the host language (`MM.AI_CONSOLE.SESSION_LIST`; AB#10963). */
   protected readonly m = injectAiConsoleMessages();
-  private readonly language = injectMmLanguage();
+  private readonly formatLocale = injectAiConsoleFormatLocale();
 
   /** A text of the list with its parameters filled in. */
   protected text(member: keyof AiConsoleMessages['SESSION_LIST'], params: Record<string, string | number>): string {
@@ -48,7 +48,7 @@ export class AiSessionListComponent {
 
   /** The token count, grouped in the host language. */
   protected tokens(count: number): string {
-    return this.text('tokens', { count: new Intl.NumberFormat(this.language()).format(count) });
+    return this.text('tokens', { count: new Intl.NumberFormat(this.formatLocale()).format(count) });
   }
 
   protected readonly orderedSessions = computed(() =>

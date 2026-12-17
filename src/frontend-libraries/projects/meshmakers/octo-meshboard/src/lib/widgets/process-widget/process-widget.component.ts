@@ -79,7 +79,7 @@ import {
   evaluateTextValue,
   applyTextValueToPrimitive
 } from '@meshmakers/octo-process-diagrams';
-import { injectMeshBoardLanguage } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale } from '../../utils/meshboard-language';
 import { WIDGET_NUMBER_LOCALE } from '../../utils/widget-data-utils';
 import { DiagramPropertyMapping } from './process-widget-config.model';
 import { RuntimeEntityData } from '../../models/meshboard.models';
@@ -1343,7 +1343,7 @@ export class ProcessWidgetComponent implements DashboardWidget<ProcessWidgetConf
   private readonly sanitizer = inject(DomSanitizer);
   private readonly expressionEvaluator = inject(ExpressionEvaluatorService);
   /** Host language for `text.value` bindings (AB#8022); no language = de-AT. */
-  private readonly hostLanguage = injectMeshBoardLanguage();
+  private readonly formatLocale = injectMeshBoardFormatLocale();
 
   /** Texts of the widget and of its helpers in the host language; they follow a language switch. */
   protected readonly texts: Signal<typeof DEFAULT_PROCESS_WIDGET_MESSAGES>;
@@ -3306,7 +3306,7 @@ export class ProcessWidgetComponent implements DashboardWidget<ProcessWidgetConf
           const input = noValue?.has(binding.propertyId) ? undefined : propertyValue;
           const text = evaluateTextValue(input, binding, {
             evaluator: this.expressionEvaluator,
-            locale: this.hostLanguage() ?? WIDGET_NUMBER_LOCALE,
+            locale: this.formatLocale() ?? WIDGET_NUMBER_LOCALE,
             property: properties?.find(p => p.id === binding.propertyId)
           });
           modified = applyTextValueToPrimitive(modified, text);
