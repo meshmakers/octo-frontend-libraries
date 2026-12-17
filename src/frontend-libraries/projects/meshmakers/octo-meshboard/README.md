@@ -653,7 +653,9 @@ interface MeshBoardConfig {
   title only; the per-language titles are copied unchanged.
 - Period labels: the time-range picker of the board takes its labels from route data `timeRangeLabels` when set
   (unchanged), else from `MeshBoardMessages.timeRangeLabels`; with a messages signal the picker relabels on a
-  language change.
+  language change. The default-selection picker of the board settings dialog shows the same labels (the view hands
+  its labels signal to the dialog; opened elsewhere, the dialog reads `MeshBoardMessages.timeRangeLabels`), also
+  after a language switch (AB#11211).
 
 Example — a statistics board in German and English:
 

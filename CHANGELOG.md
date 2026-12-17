@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: settings dialog time-range picker in the host's language (AB#11211).** The default-selection
+  picker of the MeshBoard settings dialog passes the translated `MeshBoardMessages.timeRangeLabels` (Studio:
+  Zeitraumtyp, Jahr, Quartal, Monat, Tag, Relativ) like the board's own picker and relabels on a language switch.
+  The MeshBoard view hands its own labels signal (route data `timeRangeLabels` first) to the dialog, so both pickers
+  always agree (`MeshBoardSettingsDialogComponent.timeRangeLabels`).
+
 - **octo-ui: record detail dialog counts in the host's language (AB#11208).**
   - The property count in the header of each record ("2 properties") comes from the new `PROPERTY_GRID` texts
     `recordPropertiesOne` / `recordPropertiesMany` (en: `{count} property` / `{count} properties`, de:

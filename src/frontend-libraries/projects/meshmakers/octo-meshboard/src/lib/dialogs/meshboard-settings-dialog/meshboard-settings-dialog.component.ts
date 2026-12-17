@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy, Signal } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, Signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WindowRef } from '@progress/kendo-angular-dialog';
@@ -13,9 +13,11 @@ import { VariablesEditorComponent } from '../../components/variables-editor/vari
 import { EntitySelectorEditorComponent } from '../../components/entity-selector-editor/entity-selector-editor.component';
 import {
   TimeRangePickerComponent,
+  TimeRangePickerLabels,
   TimeRangeSelection as SharedTimeRangeSelection
 } from '@meshmakers/shared-ui';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
+import { injectMeshBoardMessages } from '../../utils/meshboard-messages';
 
 /** Translation area of the MeshBoard settings dialog: keys `MM.OCTO_MESHBOARD.MESHBOARD_SETTINGS.<member>`. */
 export const MESHBOARD_SETTINGS_I18N_AREA = 'MESHBOARD_SETTINGS';
@@ -110,6 +112,14 @@ export class MeshBoardSettingsDialogComponent {
   /** Texts of the dialog in the host's language. */
   protected readonly texts: Signal<typeof DEFAULT_MESHBOARD_SETTINGS_MESSAGES>;
 
+  /**
+   * Labels of the default-selection time-range picker (AB#11211): the host's translated
+   * `MESHBOARD_MESSAGES.timeRangeLabels`, as on the board's own picker, following a language switch.
+   * The MeshBoard view replaces it with its own labels signal (route data `timeRangeLabels` first), so
+   * both pickers always show the same labels.
+   */
+  timeRangeLabels: Signal<TimeRangePickerLabels>;
+
   // Form fields
   name = '';
   description = '';
@@ -162,6 +172,8 @@ export class MeshBoardSettingsDialogComponent {
     // "Vite/esbuild class-field snapshot").
     this.timeZoneMode = DEFAULT_TIME_ZONE_MODE;
     this.texts = injectMeshBoardTexts(MESHBOARD_SETTINGS_I18N_AREA, DEFAULT_MESHBOARD_SETTINGS_MESSAGES);
+    const messages = injectMeshBoardMessages();
+    this.timeRangeLabels = computed(() => messages().timeRangeLabels ?? {});
   }
 
   /** True when the board zone is an explicit IANA id (i.e. neither `'local'` nor `'utc'`). */
