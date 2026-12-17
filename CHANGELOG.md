@@ -10,6 +10,17 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **shared-ui/assistant: highlighted, copyable code in transcripts (AB#11206).**
+  - `renderTranscriptMarkdown` / `TranscriptMarkdownPipe` highlight fenced code blocks of ts/js, json, yaml, bash,
+    csharp, html/xml and scss/css: tokens come out as `<span class="tk-kw|tk-str|tk-com|tk-num|tk-key|tk-tag|tk-var">`
+    inside the `<code>`, the text stays escaped and equal to the raw code. The strict subset is unchanged otherwise:
+    links, images and raw HTML stay text (I8).
+  - New `TranscriptMarkdownComponent` (`<mm-transcript-markdown [markdown] [copyLabel] [copiedLabel]>`): the same
+    rendering plus a copy button on every code block (icon, tooltip, accessible name, "Copied" feedback and a polite
+    live region); token colours from theme tokens only, sizes in `em` so the host's font size scales everything.
+  - New exports `highlightCode`, `highlightLanguage`, `HighlightToken`, `HIGHLIGHT_MAX_LENGTH` (longer code stays
+    unhighlighted), `TRANSCRIPT_COPY_FEEDBACK_MS`; a `c#` fence is highlighted as C#.
+
 - **Dates and numbers follow the host's format locale (AB#11195).**
   - New optional shared-ui token `MM_FORMAT_LOCALE` (`Signal<string | null | undefined>`) with the helpers
     `injectMmFormatLocale()`, `injectMmHostFormatLocale()`, `resolveMmFormatLocale()`, `canonicalMmLocale()` and

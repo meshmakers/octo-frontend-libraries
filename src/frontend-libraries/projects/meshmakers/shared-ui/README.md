@@ -360,7 +360,8 @@ The entry point `@meshmakers/shared-ui/assistant` (needs `marked`) adds two mark
 | Pipe | For | Renders |
 |------|-----|---------|
 | `AssistantMarkdownPipe` (`assistantMarkdown`) | answers of the Studio assistant | GFM; raw HTML as text, images as their alt text, http(s)/mailto/relative links only |
-| `TranscriptMarkdownPipe` (`transcriptMarkdown`) | content another party may have written (session transcripts, tool results) | bold, italic, inline code, code blocks, line breaks, headings (as `h4`-`h6`), ordered and unordered lists (task boxes as text) and tables (no alignment attribute); links of every kind, images, raw HTML, quotes, rules and strike-through stay as their source text, also inside a heading, list item or table cell, so nothing is clickable and the browser fetches nothing |
+| `TranscriptMarkdownPipe` (`transcriptMarkdown`) | content another party may have written (session transcripts, tool results) | bold, italic, inline code, code blocks, line breaks, headings (as `h4`-`h6`), ordered and unordered lists (task boxes as text) and tables (no alignment attribute); links of every kind, images, raw HTML, quotes, rules and strike-through stay as their source text, also inside a heading, list item or table cell, so nothing is clickable and the browser fetches nothing; fenced code blocks of ts/js, json, yaml, bash, csharp, html/xml and scss/css are highlighted (only `<span class="tk-…">`, text unchanged) |
+| `TranscriptMarkdownComponent` (`<mm-transcript-markdown [markdown] [copyLabel] [copiedLabel]>`) | the same content, read in a page (Studio session conversation) | the `transcriptMarkdown` subset plus a copy button on every code block (icon, tooltip, "Copied" feedback, keyboard reachable) that copies the raw code; sizes in `em`, colours from theme tokens |
 
 ## Models
 
