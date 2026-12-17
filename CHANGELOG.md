@@ -36,7 +36,7 @@ starts a new empty "Unreleased" section.
     `max-height`, only colours and fonts. With only octo-ui updated the second scrollbar is gone and a wider indent
     stays; with only octo-meshboard updated the old theme keeps the second scrollbar. Update both together.
   - MeshBoard settings on a narrow window: "Specific time zone" stays on one line, and the rows of the variables editor
-    fit (the type moves to its own row). The type dropdown shows every type name in full. Without entity selectors, the
+    fit (type, value and default take a row each). The type dropdown shows every type name in full. Without entity selectors, the
     hint and "Add Entity Selector" form one centered group.
   - Variables editor: value and default value share the free width, and both keep a visible label (column headings, or a
     label above each field on a narrow window). New text key `VARIABLES_EDITOR.columnType`.
