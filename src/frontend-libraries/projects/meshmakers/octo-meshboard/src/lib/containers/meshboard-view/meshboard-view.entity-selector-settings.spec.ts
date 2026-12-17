@@ -20,7 +20,8 @@ import { EntitySelectorConfig, MeshBoardConfig, RuntimeEntityData, RuntimeEntity
 /**
  * Entity selectors changed in the board settings (AB#11112), effective when the settings are saved, without a page
  * reload. Deleted: everything its pick had set is gone, as if the pick had been cleared first. Edited: the pick
- * stays and is resolved again with the edited selector; a changed CK type clears it.
+ * stays and is resolved again with the edited selector; a changed CK type or leader clears it, and a changed default
+ * replaces it when the old default was the pick.
  * Neutral fixtures only.
  */
 describe('MeshBoardViewComponent — entity selectors changed in the settings (AB#11112)', () => {
@@ -399,6 +400,118 @@ describe('MeshBoardViewComponent — entity selectors changed in the settings (A
       expect(state.getEntitySelector('room')?.selectedRtId).toBe('room-1');
       expect(state.resolveEntitySelectorScope('room')).toEqual({ kind: 'scoped', rtIds: ['room-1'] });
       expect(state.getEntitySelector('site')?.selectedRtId).toBe('site-1');
+    });
+
+    it('uses a changed default when the old default was the pick, and pins neither in the URL', async () => {
+      const fixture = setup([{ ...SITE, showInToolbar: false, defaultRtId: 'site-1' }]);
+      await settle(fixture);
+      expect(state.getEntitySelector('site')?.selectedRtId).toBe('site-1');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      await saveEdited(fixture, 'site', { label: 'Location' });
+      expect(state.getEntitySelector('site')?.selectedRtId).toBe('site-1');
+
+      await saveEdited(fixture, 'site', { defaultRtId: 'site-2' });
+      const selector = state.getEntitySelector('site');
+      expect([selector?.selectedRtId, selector?.selectedDisplayName]).toEqual(['site-2', 'Display site-2']);
+      expect(value('siteName')).toBe('Name of site-2');
+      expect(state.resolveEntitySelectorScope('site')).toEqual({ kind: 'scoped', rtIds: ['site-2'] });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('keeps a pick that is not the default when the default changed', async () => {
+      const fixture = setup([{ ...SITE, defaultRtId: 'site-1' }]);
+      await settle(fixture);
+      await pick(fixture, 'site', 'site-3');
+
+      await saveEdited(fixture, 'site', { defaultRtId: 'site-2' });
+
+      expect(state.getEntitySelector('site')?.selectedRtId).toBe('site-3');
+      expect(value('siteName')).toBe('Name of site-3');
+    });
+
+    it('clears the own pick of a selector that now follows a leader without a pick', async () => {
+      const fixture = setup([SITE, YEAR]);
+      await settle(fixture);
+      await pick(fixture, 'year', 'year-1');
+
+      await saveEdited(fixture, 'year', { ckTypeId: 'Test/Site', showInToolbar: false, followsSelectorId: 'site' });
+
+      expect(state.getEntitySelector('year')?.selectedRtId).toBeUndefined();
+      expect(variableNames()).toEqual(['limit']);
+      expect(state.resolveEntitySelectorScope('year')).toEqual({ kind: 'unscoped' });
+    });
+
+    it('gives a selector that now follows a leader its leader\'s pick, else its own default', async () => {
+      const follow = { ckTypeId: 'Test/Site', showInToolbar: false, followsSelectorId: 'site', defaultRtId: 'site-9' };
+      const fixture = setup([SITE, YEAR]);
+      await settle(fixture);
+      await pick(fixture, 'year', 'year-1');
+
+      await saveEdited(fixture, 'year', follow);
+      expect(state.getEntitySelector('year')?.selectedRtId).toBe('site-9');
+      expect(value('yearName')).toBe('Name of site-9');
+
+      await saveEdited(fixture, 'year', { followsSelectorId: undefined });
+      await pick(fixture, 'site', 'site-1');
+      await saveEdited(fixture, 'year', follow);
+      expect(state.getEntitySelector('year')?.selectedRtId).toBe('site-1');
+      expect(value('yearName')).toBe('Name of site-1');
+    });
+
+    it('reads the picker scope of a dependent selector again when its CK type changed', async () => {
+      const fixture = setup([SITE, DEPENDENT]);
+      await settle(fixture);
+      await pick(fixture, 'site', 'site-1');
+      await pick(fixture, 'room', 'room-1');
+      vi.mocked(TestBed.inject(MeshBoardDataService).fetchAssociationTargetRtIds).mockReturnValue(of(['desk-1']));
+
+      await saveEdited(fixture, 'room', {
+        ckTypeId: 'Test/Desk',
+        scopeSource: { selectorId: 'site', path: [{ roleId: 'System/ParentChild', direction: 'in', targetCkTypeId: 'Test/Desk' }] }
+      });
+
+      expect(state.getEntitySelector('room')?.selectedRtId).toBeUndefined();
+      expect(state.resolveEntitySelectorScope('room')).toEqual({ kind: 'empty', reason: 'noPick' });
+      await pick(fixture, 'room', 'desk-1');
+      expect(state.getEntitySelector('room')?.selectedRtId).toBe('desk-1');
+    });
+
+    it('starts a selector with another CK type from its new default', async () => {
+      const fixture = setup([SITE]);
+      await settle(fixture);
+      await pick(fixture, 'site', 'site-1');
+
+      await saveEdited(fixture, 'site', { ckTypeId: 'Test/Plant', defaultRtId: 'plant-1' });
+
+      expect(state.getEntitySelector('site')?.selectedRtId).toBe('plant-1');
+      expect(value('siteName')).toBe('Name of plant-1');
+      expect(value('site_rtCkTypeId')).toBe('Test/Plant');
+    });
+
+    it('lists a selector without restriction again once its scope source was removed', async () => {
+      const fixture = setup([SITE, DEPENDENT]);
+      await settle(fixture);
+      await pick(fixture, 'site', 'site-1');
+      await pick(fixture, 'room', 'room-1');
+      expect(state.getPickerScopeState('room')).toBeDefined();
+
+      await saveEdited(fixture, 'room', { scopeSource: undefined });
+
+      expect(state.getPickerScopeState('room')).toBeUndefined();
+      expect(state.getEntitySelector('room')?.selectedRtId).toBe('room-1');
+    });
+
+    it('asks for no pick any more once the scope source of a selector without a pick was removed', async () => {
+      const fixture = setup([SITE, DEPENDENT]);
+      await settle(fixture);
+      await pick(fixture, 'site', 'site-1');
+      expect(state.resolveEntitySelectorScope('room')).toEqual({ kind: 'empty', reason: 'noPick' });
+
+      await saveEdited(fixture, 'room', { scopeSource: undefined });
+
+      expect(state.getPickerScopeState('room')).toBeUndefined();
+      expect(state.resolveEntitySelectorScope('room')).toEqual({ kind: 'unscoped' });
     });
   });
 });

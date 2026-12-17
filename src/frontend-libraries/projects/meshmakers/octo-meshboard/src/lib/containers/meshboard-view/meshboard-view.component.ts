@@ -1036,17 +1036,28 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
   }
 
   /**
-   * Stores the settings. A selector deleted in the dialog, or given another CK type, first loses its pick like a
-   * selector cleared in the toolbar (variables, scope, followers, dependents, URL), so no widget stays filtered by
-   * it. An otherwise edited selector keeps its pick, resolved again with the edited settings (AB#11112).
+   * Stores the settings (AB#11112). A selector deleted in the dialog first loses its pick like a selector cleared in
+   * the toolbar (variables, scope, followers, dependents, URL), so no widget stays filtered by it. An edited selector
+   * keeps its pick, resolved again with the edited settings, unless the edit takes the pick away: another CK type,
+   * another leader to follow, or a new default while the old default was the pick. Such a selector starts again as on
+   * board load: its leader's pick, else its default, else no pick.
    */
   private async applySettings(settings: MeshBoardSettingsResult): Promise<void> {
     const kept = settings.entitySelectors;
-    // A follower's CK type is its leader's, so a different stored one is no change of the selector.
+    const before = this.stateService.getEntitySelectors();
+    const scopeSourceOf = (list: EntitySelectorConfig[], id: string): string | undefined =>
+      JSON.stringify(list.find(s => s.id === id)?.scopeSource);
     const clearedIds = kept
-      ? this.stateService.getEntitySelectors()
-        .filter(old => !kept.some(s => s.id === old.id && (s.ckTypeId === old.ckTypeId || isFollowerSelector(s))))
-        .map(old => old.id)
+      ? before.filter(old => {
+        const edited = kept.find(s => s.id === old.id);
+        if (!edited) return true;
+        const defaultPicked = !!old.selectedRtId && old.selectedRtId === old.defaultRtId;
+        if (defaultPicked && edited.defaultRtId && edited.defaultRtId !== old.defaultRtId) return true;
+        // A follower's CK type is its leader's, so a different stored one is no change of the selector.
+        return isFollowerSelector(edited)
+          ? edited.followsSelectorId !== old.followsSelectorId
+          : edited.ckTypeId !== old.ckTypeId;
+      }).map(old => old.id)
       : [];
     const resolving: (Promise<unknown> | null)[] = clearedIds.flatMap(id => {
       this.beginLeaderChange(id);
@@ -1068,20 +1079,36 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
     // Once more without the selectors: a deleted follower may be resolving its default, a deleted dependent may need a pick.
     clearedIds.forEach(id => this.clearSelectorPick(id));
-    const selectors = this.stateService.getEntitySelectors();
-    for (const edited of selectors) {
-      if (!edited.selectedRtId || !kept?.some(s => s.id === edited.id && !s.selectedRtId)) continue;
+    for (const { id, selectedRtId } of kept ?? []) {
+      const selectors = this.stateService.getEntitySelectors();
+      const selector = selectors.find(s => s.id === id);
+      const edited = (selector?.selectedRtId && !selectedRtId) || scopeSourceOf(before, id) !== scopeSourceOf(selectors, id);
+      if (!selector || !(edited || clearedIds.includes(id))) continue;
       // A leader's pick decides the picks of its followers and dependents, so resolve from there, as on board load.
-      const link = isFollowerSelector(edited) ? resolveFollowLeader(selectors, edited) : resolveScopeSource(selectors, edited);
+      const link = isFollowerSelector(selector) ? resolveFollowLeader(selectors, selector) : resolveScopeSource(selectors, selector);
       const leader = 'leader' in link ? link.leader : undefined;
-      const { displayName, dependents } = leader?.selectedRtId
-        ? this.pickWithDependents(leader, leader.selectedRtId)
-        : this.pickWithDependents(edited, edited.selectedRtId);
-      resolving.push(displayName, dependents);
+      this.dropPickerScope(id);
+      if (leader?.selectedRtId) {
+        resolving.push(...Object.values(this.pickWithDependents(leader, leader.selectedRtId)));
+        continue;
+      }
+      const rtId = selector.selectedRtId ?? selector.defaultRtId;
+      if (!rtId) {
+        this.clearSelectorPick(id); // without its old scope source it needs no pick any more
+        continue;
+      }
+      this.stateService.updateEntitySelectorSelection(id, rtId, selector.selectedDisplayName);
+      const { displayName, dependents } = this.pickWithDependents(selector, rtId);
+      resolving.push(dependents, displayName.then(name => {
+        if (name && this.stateService.getEntitySelector(id)?.selectedRtId === rtId) {
+          this.stateService.updateEntitySelectorSelection(id, rtId, name);
+        }
+      }));
     }
     if (resolving.length === 0) return;
     await Promise.all(resolving);
-    this.writeEntitySelectorsToUrl(clearedIds);
+    // Only remove: a pick that comes from a default must not be pinned in the URL, where it would outrank the default.
+    this.writeEntitySelectorsToUrl(Object.fromEntries(clearedIds.map(id => [`es_${id}`, null])));
   }
 
   /** Fills `{name}` placeholders of a view text (template helper). */
@@ -1333,13 +1360,18 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
     this.stateService.clearEntitySelectorRtIds(selectorId);
     // Without a leader pick its dependents list unscoped again (AB#7915).
     for (const dependent of dependentsOf(this.stateService.getEntitySelectors(), selectorId)) {
-      this.pickerScopeSeq.set(dependent.id, (this.pickerScopeSeq.get(dependent.id) ?? 0) + 1);
-      this.pickerScopeResolutions.delete(dependent.id);
-      this.stateService.clearPickerScope(dependent.id);
+      this.dropPickerScope(dependent.id);
     }
     if (this.needsPickWithoutOwnPick(selectorId)) {
       this.stateService.setEntitySelectorScopeNeedsPick(selectorId);
     }
+  }
+
+  /** Drops a dependent selector's picker scope and any resolution of it still running. */
+  private dropPickerScope(selectorId: string): void {
+    this.pickerScopeSeq.set(selectorId, (this.pickerScopeSeq.get(selectorId) ?? 0) + 1);
+    this.pickerScopeResolutions.delete(selectorId);
+    this.stateService.clearPickerScope(selectorId);
   }
 
   /**
@@ -2605,14 +2637,13 @@ export class MeshBoardViewComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   /**
    * Writes entity selector selections to URL query parameters.
-   * Format: es_<selectorId>=<rtId>. The parameters of `deletedIds` are removed.
+   * Format: es_<selectorId>=<rtId>.
    */
-  private writeEntitySelectorsToUrl(deletedIds: readonly string[] = []): void {
+  private writeEntitySelectorsToUrl(params: Record<string, string | null> = this.entitySelectorUrlParams()): void {
     // Same single-URL serialization as writeTimeFilterToUrl: no relative
     // navigation off a possibly stale route, and no no-op navigation that
     // would cancel an in-flight rtId navigation.
-    const deleted = Object.fromEntries(deletedIds.map(id => [`es_${id}`, null]));
-    const targetUrl = applyQueryParams(this.router.url, { ...deleted, ...this.entitySelectorUrlParams() });
+    const targetUrl = applyQueryParams(this.router.url, params);
     if (targetUrl !== this.router.url) {
       this.router.navigateByUrl(targetUrl, { replaceUrl: true });
     }
