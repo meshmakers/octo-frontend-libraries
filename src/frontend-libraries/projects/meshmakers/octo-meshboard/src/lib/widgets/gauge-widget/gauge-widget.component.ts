@@ -20,7 +20,7 @@ import {
   requireNumericFormulaResult
 } from '../../utils/meshboard-formula';
 import { ExpressionEvaluatorService } from '@meshmakers/octo-process-diagrams';
-import { injectMeshBoardLanguage, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale, injectWidgetTextResolver, WidgetTextResolver } from '../../utils/meshboard-language';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 
 /** Translation area of the gauge widget: keys `MM.OCTO_MESHBOARD.GAUGE_WIDGET.<member>`. */
@@ -384,12 +384,12 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
   protected readonly texts: Signal<typeof DEFAULT_GAUGE_WIDGET_MESSAGES>;
   /** Formula messages in the host language. */
   private readonly formulaTexts: Signal<typeof DEFAULT_MESHBOARD_FORMULA_MESSAGES>;
-  private readonly hostLanguage: Signal<string | null>;
+  private readonly formatLocale: Signal<string | null>;
 
   constructor() {
     this.texts = injectMeshBoardTexts(GAUGE_WIDGET_I18N_AREA, DEFAULT_GAUGE_WIDGET_MESSAGES);
     this.formulaTexts = injectMeshBoardTexts(MESHBOARD_FORMULA_I18N_AREA, DEFAULT_MESHBOARD_FORMULA_MESSAGES);
-    this.hostLanguage = injectMeshBoardLanguage();
+    this.formatLocale = injectMeshBoardFormatLocale();
     this.widgetText = injectWidgetTextResolver();
   }
 
@@ -507,7 +507,7 @@ export class GaugeWidgetComponent implements DashboardWidget<GaugeWidgetConfig, 
     // formula: no value, not "0".
     if (!this.hasValue()) return '-';
     const value = this.numericValue();
-    return value.toLocaleString(this.hostLanguage() ?? WIDGET_NUMBER_LOCALE, {
+    return value.toLocaleString(this.formatLocale() ?? WIDGET_NUMBER_LOCALE, {
       minimumFractionDigits: value % 1 !== 0 ? 1 : 0,
       maximumFractionDigits: 2
     });

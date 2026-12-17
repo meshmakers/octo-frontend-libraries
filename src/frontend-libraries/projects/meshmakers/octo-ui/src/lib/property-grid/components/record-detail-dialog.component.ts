@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, ChangeDetectionStrategy, effect, untracked } from '@angular/core';
 import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA } from '../property-grid.messages';
 import { formatOctoUiText, injectOctoUiTexts } from '../../texts/octo-ui-texts';
 import { CommonModule } from '@angular/common';
@@ -10,6 +10,7 @@ import {
   chevronRightIcon, chevronDownIcon
 } from '@progress/kendo-svg-icons';
 import { AttributeValueTypeDto } from '../models/property-grid.models';
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 
 interface RecordProperty {
   key: string;
@@ -348,6 +349,11 @@ interface RecordArrayItem {
 export class RecordDetailDialogComponent implements OnInit {
   /** Texts in the host's language (follow a language switch). */
   protected readonly texts = injectOctoUiTexts(PROPERTY_GRID_I18N_AREA, DEFAULT_PROPERTY_GRID_MESSAGES);
+  /**
+   * Locale of date/time and number values: the host's `MM_FORMAT_LOCALE` (AB#11195), followed live while
+   * the dialog is open; without it dates use the browser's locale and numbers stay locale-neutral, as before.
+   */
+  private readonly hostLocale = injectMmHostFormatLocale();
   protected readonly format = formatOctoUiText;
   @Input() attributeName = 'Record';
   @Input() value: unknown;
@@ -372,6 +378,20 @@ export class RecordDetailDialogComponent implements OnInit {
   readonly listUnorderedIcon = listUnorderedIcon;
   readonly chevronRightIcon = chevronRightIcon;
   readonly chevronDownIcon = chevronDownIcon;
+
+  constructor() {
+    // A language switch while the dialog is open reformats the values in place (search term and
+    // expanded state stay); the first run only registers the dependency.
+    let first = true;
+    effect(() => {
+      this.hostLocale();
+      if (first) {
+        first = false;
+        return;
+      }
+      untracked(() => this.reformatValues());
+    });
+  }
 
   get isRecordArray(): boolean {
     return this.type === AttributeValueTypeDto.RecordArrayDto;
@@ -494,6 +514,14 @@ export class RecordDetailDialogComponent implements OnInit {
     return type.replace('_DTO', '').replace('DTO', '').replace('_', ' ');
   }
 
+  /** Formats every shown value again in the current locale (new objects, so the grids re-render). */
+  private reformatValues(): void {
+    const reformat = (props: RecordProperty[]): RecordProperty[] =>
+      props.map(p => ({ ...p, formattedValue: this.formatValue(p.value, p.type) }));
+    this.singleRecordProperties = reformat(this.singleRecordProperties);
+    this.recordItems = this.recordItems.map(item => ({ ...item, properties: reformat(item.properties) }));
+  }
+
   private toRecordProperties(obj: unknown): RecordProperty[] {
     const props = this.getObjectProperties(obj);
     return props.map(prop => {
@@ -519,7 +547,7 @@ export class RecordDetailDialogComponent implements OnInit {
       case AttributeValueTypeDto.DateTimeOffsetDto:
         try {
           const date = value instanceof Date ? value : new Date(String(value));
-          return isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+          return isNaN(date.getTime()) ? String(value) : date.toLocaleString(this.hostLocale() ?? undefined);
         } catch {
           return String(value);
         }
@@ -528,7 +556,13 @@ export class RecordDetailDialogComponent implements OnInit {
         return JSON.stringify(value, null, 2);
       case AttributeValueTypeDto.DoubleDto: {
         const num = Number(value);
-        return isNaN(num) ? String(value) : num.toFixed(2);
+        if (isNaN(num)) {
+          return String(value);
+        }
+        const locale = this.hostLocale();
+        return locale
+          ? new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(num)
+          : num.toFixed(2);
       }
       default:
         if (Array.isArray(value)) {

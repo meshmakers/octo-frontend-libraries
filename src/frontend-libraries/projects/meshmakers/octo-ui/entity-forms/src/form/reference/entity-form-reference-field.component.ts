@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
-import { EntitySelectInputComponent } from '@meshmakers/shared-ui';
+import { EntitySelectInputComponent, injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import { EntityFormGetReferenceOptionsDtoGQL } from '../../graphQL/getEntityFormReferenceOptions';
 import { EntityFormGetReferenceOptionsWithAttributesDtoGQL } from '../../graphQL/getEntityFormReferenceOptionsWithAttributes';
 import { EntityFormsMessages, formatEntityFormsMessage, injectEntityFormsMessages } from '../../entity-forms.messages';
@@ -112,6 +112,8 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
 
   private readonly resolveMessages = injectEntityFormsMessages();
   protected readonly msg = computed(() => this.resolveMessages(this.messages()));
+  /** Locale of display dates: the host's `MM_FORMAT_LOCALE` (AB#11195), else the browser's, as before. */
+  private readonly formatLocale = injectMmHostFormatLocale();
   protected readonly value = signal<EntityFormReferenceValue[]>([]);
   private readonly disabledByForm = signal(false);
   protected readonly isDisabled = computed(() => this.readOnly() || this.disabledByForm());
@@ -138,7 +140,8 @@ export class EntityFormReferenceFieldComponent implements ControlValueAccessor, 
     }, this.displayAttributes(), this.attributesGql, {
       attributes: this.displayAttributeInfo(),
       yes: m.toggleOn,
-      no: m.toggleOff
+      no: m.toggleOff,
+      locale: this.formatLocale() ?? undefined
     });
   });
 

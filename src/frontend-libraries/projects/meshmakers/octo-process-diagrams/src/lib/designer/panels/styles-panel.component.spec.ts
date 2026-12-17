@@ -4,10 +4,12 @@ import type { Mock } from 'vitest';
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { LOCALE_ID, Provider, signal } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeDeAt from '@angular/common/locales/de-AT';
 import { StylesPanelComponent } from './styles-panel.component';
 import { StyleClass, createStyleClass } from '../../primitives';
-import { MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
+import { MM_FORMAT_LOCALE, MM_LANGUAGE, MM_TRANSLATE, lookupMmTable } from '@meshmakers/shared-ui';
 import DE from '../../../../i18n/de.json';
 
 describe('StylesPanelComponent', () => {
@@ -489,5 +491,43 @@ describe('StylesPanelComponent — language', () => {
 
     expect(text()).toContain('+ Stil hinzufügen');
     expect(text()).toContain('Keine Stile definiert');
+  });
+});
+
+/** The opacity percentages follow the host's MM_FORMAT_LOCALE, else LOCALE_ID (AB#11195). */
+describe('StylesPanelComponent — format locale', () => {
+  beforeAll(() => registerLocaleData(localeDeAt, 'de-AT'));
+
+  // An out-of-range opacity (123.45 → 12345 %) makes the grouping separator visible.
+  const style: StyleClass = {
+    id: 'style-1',
+    name: 'wide',
+    style: { fill: { color: '#ff0000', opacity: 123.45 }, stroke: { color: '#000000', width: 1, opacity: 0.5 } }
+  };
+
+  function render(providers: Provider[]) {
+    TestBed.configureTestingModule({ imports: [StylesPanelComponent], providers });
+    const fixture = TestBed.createComponent(StylesPanelComponent);
+    fixture.componentInstance.params = { styleClasses: [style] };
+    fixture.componentInstance.selectStyle(style);
+    fixture.detectChanges();
+    const opacities = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.opacity-value'))
+      .map(span => span.textContent?.trim());
+    return { fixture, opacities };
+  }
+
+  it('groups the fill and stroke opacity in de-AT and en-US and follows a switch', () => {
+    const formatLocale = signal('de-AT');
+    const { fixture, opacities } = render([{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }]);
+    expect(opacities()).toEqual(['12 345%', '50%']);
+
+    formatLocale.set('en-US');
+    fixture.detectChanges();
+    expect(opacities()).toEqual(['12,345%', '50%']);
+  });
+
+  it('formats the opacity in LOCALE_ID without MM_FORMAT_LOCALE', () => {
+    const { opacities } = render([{ provide: LOCALE_ID, useValue: 'de-AT' }]);
+    expect(opacities()).toEqual(['12 345%', '50%']);
   });
 });

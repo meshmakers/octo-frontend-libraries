@@ -1,12 +1,12 @@
 import { formatDate } from '@angular/common';
-import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, effect, forwardRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { GridModule } from '@progress/kendo-angular-grid';
 import { ButtonsModule } from '@progress/kendo-angular-buttons';
 import { DialogCloseResult, DialogService } from '@progress/kendo-angular-dialog';
 import { arrowDownIcon, arrowUpIcon } from '@progress/kendo-svg-icons';
-import { MM_ACTION_ICONS } from '@meshmakers/shared-ui';
+import { MM_ACTION_ICONS, injectMmFormatLocale } from '@meshmakers/shared-ui';
 import type { CkRecordInfo } from '../../models/entity-form.models';
 import { DEFAULT_ENTITY_FORMS_MESSAGES, EntityFormsMessages, formatEntityFormsMessage, injectEntityFormsMessages, secretStatusLabelsOf } from '../../entity-forms.messages';
 import { EntityFormService } from '../../services/entity-form.service';
@@ -111,7 +111,8 @@ interface GridRow {
 export class EntityFormRecordsFieldComponent implements ControlValueAccessor {
   private readonly entityFormService = inject(EntityFormService);
   private readonly dialogService = inject(DialogService);
-  private readonly locale = inject(LOCALE_ID);
+  /** Locale of dates: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  private readonly locale = injectMmFormatLocale();
 
   readonly ckRecordId = input.required<string>();
   readonly columns = input<EntityFormRecordColumn[] | null | undefined>([]);
@@ -221,7 +222,7 @@ export class EntityFormRecordsFieldComponent implements ControlValueAccessor {
     if (this.secretAttributes().has(path.toLowerCase())) {
       const m = this.msg();
       return formatRecordSecretCell(row[key], secretStatusLabelsOf(m), m.secretRecordMemberNewValue,
-        (date) => formatDate(date, 'medium', this.locale));
+        (date) => formatDate(date, 'medium', this.locale()));
     }
     return formatRecordCell(row[key], this.enumOptionsByAttribute().get(path.toLowerCase()));
   }

@@ -5,9 +5,9 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { injectMmLanguage } from '@meshmakers/shared-ui';
+
 import { AiToolCallDto } from '../../models/ai-session-event';
-import { injectAiConsoleMessages } from '../ai-console.messages';
+import { injectAiConsoleFormatLocale, injectAiConsoleMessages } from '../ai-console.messages';
 
 /**
  * Expandable card surface for one tool invocation in a session transcript.
@@ -28,7 +28,7 @@ export class AiToolCallComponent {
 
   /** Component texts in the host language (`MM.AI_CONSOLE.TOOL_CALL`, `TOOL_STATUS`; AB#10963). */
   protected readonly m = injectAiConsoleMessages();
-  private readonly language = injectMmLanguage();
+  private readonly formatLocale = injectAiConsoleFormatLocale();
 
   /** The status in the host language; an unknown status stays as it is. */
   protected readonly statusLabel = computed(() => {
@@ -39,7 +39,7 @@ export class AiToolCallComponent {
   /** The duration in milliseconds, grouped in the host language. */
   protected readonly durationText = computed(() => {
     const ms = this.call().durationMs;
-    return ms == null ? '' : `${new Intl.NumberFormat(this.language()).format(ms)} ms`;
+    return ms == null ? '' : `${new Intl.NumberFormat(this.formatLocale()).format(ms)} ms`;
   });
 
   protected readonly statusVariant = computed(() => {

@@ -14,6 +14,8 @@ import { FieldFilterDto } from '@meshmakers/octo-services';
 import { findCellForField, formatWidgetNumber, matchesAttributePath } from '../../utils/widget-data-utils';
 import { toInstant } from '../../utils/meshboard-datetime';
 import { injectChartTheme } from '../../utils/chart-theme';
+import { heatmapDayLabel } from '../../utils/chart-locale-labels';
+import { injectMmHostFormatLocale } from '@meshmakers/shared-ui';
 import {
   aggregateHeatmapEntries,
   HeatmapEntry,
@@ -30,7 +32,7 @@ import {
 } from './heatmap-buckets';
 import { injectMeshBoardTexts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
-import { injectMeshBoardLanguage } from '../../utils/meshboard-language';
+import { injectMeshBoardFormatLocale } from '../../utils/meshboard-language';
 
 /** Translation area of the heatmap widget: keys `MM.OCTO_MESHBOARD.HEATMAP_WIDGET.<member>`. */
 export const HEATMAP_WIDGET_I18N_AREA = 'HEATMAP_WIDGET';
@@ -125,7 +127,7 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
               <kendo-chart-x-axis-item-labels
                 [rotation]="-45"
                 [color]="chartTheme().muted"
-                [content]="xLabelContent">
+                [content]="xLabelContentForLocale()">
               </kendo-chart-x-axis-item-labels>
             </kendo-chart-x-axis-item>
           </kendo-chart-x-axis>
@@ -143,7 +145,7 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
               yField="hour"
               field="value"
               colorField="color">
-              <kendo-chart-series-item-labels [content]="cellLabelContent">
+              <kendo-chart-series-item-labels [content]="cellLabelContentForLocale()">
               </kendo-chart-series-item-labels>
             </kendo-chart-series-item>
           </kendo-chart-series>
@@ -157,7 +159,7 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
           <kendo-chart-tooltip>
             <ng-template kendoChartSeriesTooltipTemplate let-value="value" let-dataItem="dataItem">
               <div class="chart-tooltip">
-                <strong>{{ dataItem.date }}</strong> {{ dataItem.hour }}<br/>
+                <strong>{{ tooltipDay(dataItem.date) }}</strong> {{ dataItem.hour }}<br/>
                 @if (dataItem.value === null) {
                   {{ texts().noData }}
                 } @else {
@@ -247,11 +249,13 @@ function buildGradientRanges(min: number, max: number, colors: string[]): Heatma
 export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConfig, HeatmapDataItem[]>, OnInit, OnChanges {
   protected readonly texts: Signal<typeof DEFAULT_HEATMAP_WIDGET_MESSAGES>;
   private readonly windowTexts: Signal<typeof DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES>;
-  /** Host language: numbers follow it. */
-  private readonly language: Signal<string | null>;
+  /** Locale of numbers: `MM_FORMAT_LOCALE`, else the host language (AB#11195). */
+  private readonly formatLocale: Signal<string | null>;
   private readonly queryExecutor = inject(QueryExecutorService);
   /** Text / grid colours of the current theme, re-resolved on a live theme switch (AB#5568). */
   protected readonly chartTheme = injectChartTheme();
+  /** The host's `MM_FORMAT_LOCALE` only (`null` without the token): the day axis labels (AB#11195). */
+  private readonly hostFormatLocale = injectMmHostFormatLocale();
 
 
   private static readonly SUPPORTED_ROW_TYPES: ReadonlySet<string> = new Set([
@@ -283,7 +287,7 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
   constructor() {
     this.texts = injectMeshBoardTexts(HEATMAP_WIDGET_I18N_AREA, DEFAULT_HEATMAP_WIDGET_MESSAGES);
     this.windowTexts = injectMeshBoardTexts(HEATMAP_TIME_WINDOW_I18N_AREA, DEFAULT_HEATMAP_TIME_WINDOW_MESSAGES);
-    this.language = injectMeshBoardLanguage();
+    this.formatLocale = injectMeshBoardFormatLocale();
   }
 
   /**
@@ -344,7 +348,7 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
       return this.formatSI(displayValue, decimals);
     }
 
-    return formatWidgetNumber(displayValue, decimals, 'maximum', this.language());
+    return formatWidgetNumber(displayValue, decimals, 'maximum', this.formatLocale());
   }
 
   /**
@@ -363,17 +367,27 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
     for (const [threshold, prefix] of siPrefixes) {
       if (abs >= threshold) {
         const scaled = value / threshold;
-        return formatWidgetNumber(scaled, decimals, 'maximum', this.language()) + prefix;
+        return formatWidgetNumber(scaled, decimals, 'maximum', this.formatLocale()) + prefix;
       }
     }
 
-    return formatWidgetNumber(value, decimals, 'maximum', this.language());
+    return formatWidgetNumber(value, decimals, 'maximum', this.formatLocale());
   }
 
   cellLabelContent = (e: { value: number | null }): string => {
     if (this.isEmptyCell(e.value)) return '';
     return this.formatValue(e.value as number);
   };
+
+  /**
+   * The cell label callback bound to the chart: a new function per format locale. Kendo formats the
+   * labels when it draws and redraws them only for a changed input, so a live locale switch needs a
+   * new callback (AB#11195).
+   */
+  readonly cellLabelContentForLocale = computed(() => {
+    this.formatLocale();
+    return (e: { value: number | null }): string => this.cellLabelContent(e);
+  });
 
   /**
    * An empty cell shows no label and no colour: `null` always; 0 too, except for `weightedAvg`,
@@ -407,6 +421,31 @@ export class HeatmapWidgetComponent implements DashboardWidget<HeatmapWidgetConf
     }
     return e.value;
   };
+
+  /**
+   * The day text of a cell's `date` category, shared by the day axis and the cell tooltip. With a host
+   * `MM_FORMAT_LOCALE` the board's date format in that locale (`16.12.2026` / `12/16/2026`, a sub-hour
+   * bucket keeps its bucket part); `null` without the token, where axis and tooltip keep their earlier
+   * ISO texts (AB#11195).
+   */
+  readonly dayLabel = computed((): ((date: string) => string) | null => {
+    const locale = this.hostFormatLocale();
+    return locale ? (date: string): string => heatmapDayLabel(date, locale) : null;
+  });
+
+  /** The tooltip day: {@link dayLabel}, or the raw ISO category without the token. */
+  tooltipDay(date: string): string {
+    return this.dayLabel()?.(date) ?? date;
+  }
+
+  /**
+   * The day axis label callback bound to the chart: {@link dayLabel}, a new callback per locale so a
+   * live switch redraws; without the token the earlier ISO text of {@link xLabelContent} (AB#11195).
+   */
+  readonly xLabelContentForLocale = computed(() => {
+    const label = this.dayLabel();
+    return label ? (e: { value: string }): string => label(e.value) : this.xLabelContent;
+  });
 
   private async loadData(): Promise<void> {
     if (this.isNotConfigured()) {
