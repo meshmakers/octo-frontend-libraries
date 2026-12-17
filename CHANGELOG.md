@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: 100% stacked bar and column charts draw as 100% stacks (AB#11216).** `stackedColumn100` and
+  `stackedBar100` pass Kendo's `stack: { type: '100%' }` instead of the string `'100%'` (a stack group name, drawn as
+  an absolute stack): every category fills 100% and the value axis shows percent (`P0`, in the board format locale
+  with `MM_FORMAT_LOCALE`). Data labels and tooltips keep the raw value. The second value axis of a line over the
+  bars keeps numbers (`secondaryValueAxisLabels`). Ordinary stacked types are unchanged.
+
 - **octo-meshboard: settings dialog time-range picker in the host's language (AB#11211).** The default-selection
   picker of the MeshBoard settings dialog passes the translated `MeshBoardMessages.timeRangeLabels` (Studio:
   Zeitraumtyp, Jahr, Quartal, Monat, Tag, Relativ) like the board's own picker and relabels on a language switch.

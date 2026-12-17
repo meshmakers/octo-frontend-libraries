@@ -776,7 +776,9 @@ exported for hosts so enum chips elsewhere read the same; the colours are resolv
 theme switch (`observeThemeChanges`: `<html data-theme|class|style>`, OS colour scheme).
 
 ### Bar Chart Widget
-Displays data as column, bar, or stacked charts.
+Displays data as column, bar, or stacked charts. `stackedColumn100` / `stackedBar100` draw every category as
+100% (Kendo `stack: { type: '100%' }`) with a percent value axis; data labels and tooltips show the raw value
+(AB#11216).
 
 ```typescript
 interface BarChartWidgetConfig {
