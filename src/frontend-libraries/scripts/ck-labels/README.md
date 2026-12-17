@@ -18,4 +18,5 @@ Run it again when a System CK model gains attributes or enum values; `npm run i1
 `generate.mjs` again, otherwise the next run reverts the edit. `npm run check:ck-labels` (part of `npm run lint`) guards
 this: it runs `node scripts/ck-labels/generate.mjs projects/meshmakers/octo-ui --check`, which writes nothing and fails
 with `CK label drift: <files>` when a committed file differs from the generator output, and the tests of that check
-(`node --test scripts/ck-labels/generate.test.mjs`).
+(`node --test scripts/ck-labels/generate.test.mjs`). `en.json` / `de.json` may have LF or CRLF line endings (Windows
+checkout); the generator keeps the ending it finds.

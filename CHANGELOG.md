@@ -10,6 +10,9 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **CK label generator: works on a Windows checkout (AB#11169).** `scripts/ck-labels/generate.mjs` and its check
+  (`npm run check:ck-labels`, part of `npm run lint`) crashed when `en.json` / `de.json` of octo-ui had CRLF line
+  endings. Both now accept LF and CRLF, and the generator keeps the line ending it finds.
 - **octo-meshboard, octo-ui theme: bounded query pickers, empty selector list saved, settings window fits small screens
   (AB#11163, AB#11112, AB#11144).**
   - The persistent-query pickers (stats grid / summary card cell editor, process widget bindings) and the process

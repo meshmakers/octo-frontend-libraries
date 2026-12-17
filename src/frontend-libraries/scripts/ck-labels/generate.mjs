@@ -77,13 +77,14 @@ if (missing.length) {
   process.exit(1);
 }
 
-/** Returns the file text with `"CK_ATTR": {...}, "CK_ENUM": {...}` inserted / replaced at the end of MM.OCTO_UI (6-space indent). */
+/** Returns the file text with `"CK_ATTR": {...}, "CK_ENUM": {...}` inserted / replaced at the end of MM.OCTO_UI (6-space indent). Keeps the file's line ending (CRLF on a Windows checkout). */
 function withBlock(file, block) {
   const text = readFileSync(file, 'utf8');
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const body = ['CK_ATTR', 'CK_ENUM']
     .map((k) => `      ${JSON.stringify(k)}: ${JSON.stringify(block[k], null, 2).replace(/\n/g, '\n      ')}`)
     .join(',\n');
-  const lines = text.split('\n');
+  const lines = text.split(/\r?\n/);
   const start = lines.findIndex((l) => l === '      "CK_ATTR": {');
   let out;
   if (start >= 0) {
@@ -101,7 +102,7 @@ function withBlock(file, block) {
     out = [...lines.slice(0, close), body, ...lines.slice(close)].join('\n');
   }
   JSON.parse(out); // must stay valid JSON
-  return out;
+  return out.replaceAll('\n', eol);
 }
 
 const drift = [];
