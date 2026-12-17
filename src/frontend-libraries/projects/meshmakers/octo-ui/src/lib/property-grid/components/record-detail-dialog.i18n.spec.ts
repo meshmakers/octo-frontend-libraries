@@ -77,6 +77,8 @@ describe('RecordDetailDialogComponent texts (AB#11208)', () => {
   });
 
   it('formats the count in the host format locale and follows a switch', () => {
+    // Only the header is read: the record stays collapsed, because jsdom needs many seconds for a grid of 1234 rows.
+    vi.spyOn(RecordDetailDialogComponent.prototype, 'isRecordExpanded').mockReturnValue(false);
     const many = Object.fromEntries(Array.from({ length: 1234 }, (_, i) => [`p${i}`, i]));
     const formatLocale = signal('de-AT');
     const fixture = create([many, { a: 1 }], { language: signal('de'), formatLocale });
@@ -152,6 +154,8 @@ describe('record detail window title (AB#11208)', () => {
 
   it('formats the count in the format locale and follows a switch', () => {
     const formatLocale = signal('de-AT');
+    // Only the title is read: the window lists no records, because jsdom needs far too long to render 1234 of them.
+    vi.spyOn(RecordDetailDialogComponent.prototype, 'visibleRecords', 'get').mockReturnValue([]);
     const records = Array.from({ length: 1234 }, (_, i) => ({ i }));
     const { fixture } = open(records, { language: signal('en'), formatLocale });
     expect(shownTitle()).toBe(`Sorting (${new Intl.NumberFormat('de-AT').format(1234)} records)`);
