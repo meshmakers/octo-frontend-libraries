@@ -57,6 +57,10 @@ export interface PropertyGridMessages {
   matchCount?: string;
   /** `{term}` = search term. */
   noRecordsMatch?: string;
+  /** Property count in the header of a record of the dialog; `{count}` = number of properties (exactly one). */
+  recordPropertiesOne?: string;
+  /** Property count in the header of a record of the dialog; `{count}` = number of properties. */
+  recordPropertiesMany?: string;
 
   // --- System properties (property converter) ---
   recordIdName?: string;
@@ -113,6 +117,8 @@ export const DEFAULT_PROPERTY_GRID_MESSAGES: Required<PropertyGridMessages> = {
   clearSearch: 'Clear search',
   matchCount: '{visible} of {total}',
   noRecordsMatch: 'No records match "{term}".',
+  recordPropertiesOne: '{count} property',
+  recordPropertiesMany: '{count} properties',
 
   recordIdName: 'Record ID',
   recordIdDescription: 'Construction kit record identifier',

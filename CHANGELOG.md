@@ -10,6 +10,34 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: 100% stacked bar and column charts draw as 100% stacks (AB#11216).** `stackedColumn100` and
+  `stackedBar100` pass Kendo's `stack: { type: '100%' }` instead of the string `'100%'` (a stack group name, drawn as
+  an absolute stack): every category fills 100% and the value axis shows percent (`P0`, in the board format locale
+  with `MM_FORMAT_LOCALE`). Data labels and tooltips keep the raw value. On a 100% stack every "as line" series is
+  drawn on the second value axis, whether or not its "secondary axis" box is ticked (`onSecondaryAxis`): on the
+  0-1 percent axis a line of absolute values would stretch the axis to its maximum. The second value axis keeps
+  numbers (`secondaryValueAxisLabels`). Ordinary stacked types are unchanged.
+
+- **octo-meshboard: settings dialog time-range picker in the host's language (AB#11211).** The default-selection
+  picker of the MeshBoard settings dialog passes the translated `MeshBoardMessages.timeRangeLabels` (Studio:
+  Zeitraumtyp, Jahr, Quartal, Monat, Tag, Relativ) like the board's own picker and relabels on a language switch.
+  The MeshBoard view hands its own labels signal (route data `timeRangeLabels` first) to the dialog, so both pickers
+  always agree (`MeshBoardSettingsDialogComponent.timeRangeLabels`).
+
+- **octo-ui: record detail dialog counts in the host's language (AB#11208).**
+  - The property count in the header of each record ("2 properties") comes from the new `PROPERTY_GRID` texts
+    `recordPropertiesOne` / `recordPropertiesMany` (en: `{count} property` / `{count} properties`, de:
+    `{count} Eigenschaft` / `{count} Eigenschaften`), overridable through the host translation and following a
+    language switch.
+  - The window title of an open record detail dialog ("Sorting (2 records)" / "Sorting (2 Records)") uses
+    `recordCountOne` / `recordCountMany` instead of a hard-coded "record(s)" and follows a language or format-locale
+    switch while the window is open: Kendo takes the title once at open, so `PropertyValueDisplayComponent` keeps
+    `RecordDetailDialogComponent.dialogTitle` on the open window (`setInput('title')`) until it closes.
+  - The counts of the dialog and of the property value display summaries and window title are formatted in the
+    format locale (`MM_FORMAT_LOCALE`, else `LOCALE_ID`): `1,234` / `1.234`.
+  - The library raw-string ratchet (`scripts/i18n-check.mjs`) now counts template text glued to an interpolation
+    (`propert{{ n === 1 ? 'y' : 'ies' }}`), which it read as an identifier before; fixtures `selfTestTemplateStrings`.
+
 - **shared-ui/assistant: highlighted, copyable code in transcripts (AB#11206).**
   - `renderTranscriptMarkdown` / `TranscriptMarkdownPipe` highlight fenced code blocks of ts/js, json, yaml, bash,
     csharp, html/xml and scss/css: tokens come out as `<span class="tk-kw|tk-str|tk-com|tk-num|tk-key|tk-tag|tk-var">`
