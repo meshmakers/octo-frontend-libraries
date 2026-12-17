@@ -441,7 +441,10 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
 
   private readonly windowService = inject(WindowService);
   private readonly injector = inject(Injector);
-  /** Locale of the secret's "set at" date: the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID` (AB#11195). */
+  /**
+   * Locale of the secret's "set at" date (AB#11195) and of the counts in the summary and window title texts
+   * (AB#11208): the host's `MM_FORMAT_LOCALE`, else `LOCALE_ID`.
+   */
   private readonly locale = injectMmFormatLocale();
   /**
    * Locale of date/time and number values: the host's `MM_FORMAT_LOCALE` (AB#11195); without it
@@ -880,8 +883,9 @@ export class PropertyValueDisplayComponent implements OnInit, OnChanges {
     return this.plural(count, this.texts().recordCountOne, this.texts().recordCountMany);
   }
 
+  /** A count text; the number in the format locale ({@link locale}), like the record detail dialog (AB#11208). */
   private plural(count: number, one: string, many: string): string {
-    return formatOctoUiText(count === 1 ? one : many, { count });
+    return formatOctoUiText(count === 1 ? one : many, { count: new Intl.NumberFormat(this.locale()).format(count) });
   }
 
   /**

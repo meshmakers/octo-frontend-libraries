@@ -1180,6 +1180,8 @@
         "clearSearch": "Suche löschen",
         "matchCount": "{visible} von {total}",
         "noRecordsMatch": "Keine Records passen zu „{term}“.",
+        "recordPropertiesOne": "{count} Eigenschaft",
+        "recordPropertiesMany": "{count} Eigenschaften",
         "recordIdName": "Record-ID",
         "recordIdDescription": "Construction-Kit-Record-Kennung",
         "runtimeIdName": "Runtime-ID",

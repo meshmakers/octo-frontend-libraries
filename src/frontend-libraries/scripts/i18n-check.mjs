@@ -16,7 +16,9 @@
 //                    `--update-baseline` (it only lowers, never raises). Only areas listed in the
 //                    baseline's `deferred` map (area -> reason with the AB# that translates them) may
 //                    keep raw strings, up to their `areas` value; every other area is held at 0.
-//                    The deferred rule and the comment stripping (a tokenizer: comment openers in
+//                    Template text glued to an interpolation (`propert{{ n === 1 ? 'y' : 'ies' }}`)
+//                    counts as raw (AB#11208).
+//                    The deferred rule, the interpolation rule and the comment stripping (a tokenizer: comment openers in
 //                    strings, templates and regex literals are text) run self-tests on every check.
 //   7. locale      — more locale-less formatting calls in a library area than recorded under `locale`
 //                    in the same baseline file: a hard-coded 'en-US' literal, toLocaleString() /
@@ -157,11 +159,27 @@ function isRaw(s) {
   return true;
 }
 
+/**
+ * Text glued to an interpolation (`propert{{ n === 1 ? 'y' : 'ies' }}`, `{{ n }}items`): blanking the
+ * interpolation leaves a word fragment that looks like an identifier ("propert") and passed the scan
+ * (AB#11208). Such a text node counts as raw, with `…` for each interpolation.
+ */
+function gluedInterpolationStrings(html) {
+  const found = [];
+  for (const m of html.matchAll(/>([^<>]*)</g)) {
+    const text = m[1];
+    if (/[A-Za-z]{2}\{\{|\}\}[A-Za-z]{2}/.test(text)) found.push(text.replace(/\{\{[\s\S]*?\}\}/g, '…').replace(/\s+/g, ' ').trim());
+  }
+  return found;
+}
+
 function templateStrings(html) {
   const found = [];
-  const cleaned = html
+  const withoutCode = html
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
+    .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ');
+  found.push(...gluedInterpolationStrings(withoutCode));
+  const cleaned = withoutCode
     .replace(/\{\{[\s\S]*?\}\}/g, ' ')
     .replace(/@(if|else if|for|switch|case|defer|let)\b[^{]*\{/g, ' ')
     .replace(/@else\s*\{|@default\s*\{|@empty\s*\{|@placeholder\s*\{|@loading\s*\{/g, ' ');
@@ -353,6 +371,24 @@ function selfTestWithoutComments() {
   return failures;
 }
 errors.push(...selfTestWithoutComments());
+
+/** Fixtures of the interpolation rule of {@link templateStrings} (AB#11208), run on every check. */
+function selfTestTemplateStrings() {
+  const cases = [
+    ['a plural suffix glued to an interpolation is raw', "<span>{{ n }} propert{{ n === 1 ? 'y' : 'ies' }}</span>", ['… propert…']],
+    ['a word glued after an interpolation is raw', '<b>{{ n }}items</b>', ['…items']],
+    ['interpolations alone are no text', '<span>{{ count }} {{ unit }}</span>', []],
+    ['a translated count is no text', '<span>{{ propertyCount(n) }}</span>', []],
+    ['an interpolation inside a comment is ignored', '<!-- <i>a{{ x }}</i> --><span>{{ x }}</span>', []],
+  ];
+  const failures = [];
+  for (const [name, source, expected] of cases) {
+    const got = templateStrings(source);
+    if (JSON.stringify(got) !== JSON.stringify(expected)) failures.push(`self-test "${name}": expected ${JSON.stringify(expected)}, got ${JSON.stringify(got)}`);
+  }
+  return failures;
+}
+errors.push(...selfTestTemplateStrings());
 
 const localeHits = {};
 for (const { lib, rel, text } of libFiles) {

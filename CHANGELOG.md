@@ -10,6 +10,17 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ui: record detail dialog counts in the host's language (AB#11208).**
+  - The property count in the header of each record ("2 properties") comes from the new `PROPERTY_GRID` texts
+    `recordPropertiesOne` / `recordPropertiesMany` (en: `{count} property` / `{count} properties`, de:
+    `{count} Eigenschaft` / `{count} Eigenschaften`), overridable through the host translation and following a
+    language switch. `RecordDetailDialogComponent.dialogTitle` uses `recordCountOne` / `recordCountMany` instead of
+    a hard-coded "record(s)".
+  - The counts of the dialog and of the property value display summaries and window title are formatted in the
+    format locale (`MM_FORMAT_LOCALE`, else `LOCALE_ID`): `1,234` / `1.234`.
+  - The library raw-string ratchet (`scripts/i18n-check.mjs`) now counts template text glued to an interpolation
+    (`propert{{ n === 1 ? 'y' : 'ies' }}`), which it read as an identifier before; fixtures `selfTestTemplateStrings`.
+
 - **shared-ui/assistant: highlighted, copyable code in transcripts (AB#11206).**
   - `renderTranscriptMarkdown` / `TranscriptMarkdownPipe` highlight fenced code blocks of ts/js, json, yaml, bash,
     csharp, html/xml and scss/css: tokens come out as `<span class="tk-kw|tk-str|tk-com|tk-num|tk-key|tk-tag|tk-var">`

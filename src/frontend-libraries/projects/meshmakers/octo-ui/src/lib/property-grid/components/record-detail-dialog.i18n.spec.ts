@@ -1,0 +1,89 @@
+import { registerLocaleData } from '@angular/common';
+import localeDeAt from '@angular/common/locales/de-AT';
+import { LOCALE_ID, WritableSignal, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MM_FORMAT_LOCALE, MM_LANGUAGE, MM_TRANSLATE, MmTranslationTable, lookupMmTable } from '@meshmakers/shared-ui';
+import EN from '../../../../i18n/en.json';
+import DE from '../../../../i18n/de.json';
+import { octoUiTextKey } from '../../texts/octo-ui-texts';
+import { AttributeValueTypeDto } from '../models/property-grid.models';
+import { DEFAULT_PROPERTY_GRID_MESSAGES, PROPERTY_GRID_I18N_AREA } from '../property-grid.messages';
+import { RecordDetailDialogComponent } from './record-detail-dialog.component';
+
+/** A host translation store as ngx-translate would answer it: `undefined` for unknown keys and in English. */
+function host(table: MmTranslationTable, language: () => string) {
+  return (key: string): string | undefined => (language() === 'de' ? lookupMmTable(table, key) : undefined);
+}
+
+/**
+ * The property count in the header of a record ("2 properties") and the window title come from the octo-ui
+ * texts, follow a language switch and format the number in the host's format locale (AB#11208).
+ */
+describe('RecordDetailDialogComponent texts (AB#11208)', () => {
+  beforeAll(() => registerLocaleData(localeDeAt, 'de-AT'));
+
+  function create(value: unknown, options: { language?: WritableSignal<string>; formatLocale?: WritableSignal<string> } = {}) {
+    const { language, formatLocale } = options;
+    const languageProviders = language
+      ? [{ provide: MM_LANGUAGE, useValue: language.asReadonly() }, { provide: MM_TRANSLATE, useValue: host(DE, language) }]
+      : [];
+    TestBed.configureTestingModule({
+      imports: [RecordDetailDialogComponent],
+      providers: [
+        { provide: LOCALE_ID, useValue: 'en-US' },
+        ...languageProviders,
+        ...(formatLocale ? [{ provide: MM_FORMAT_LOCALE, useValue: formatLocale }] : []),
+      ],
+    });
+    const fixture = TestBed.createComponent(RecordDetailDialogComponent);
+    fixture.componentInstance.attributeName = 'meterReadings';
+    fixture.componentInstance.value = value;
+    fixture.componentInstance.type = AttributeValueTypeDto.RecordArrayDto;
+    fixture.componentInstance.recompute();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const headers = (fixture: ReturnType<typeof create>): string[] =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.array-item-summary')).map(e => e.textContent?.trim() ?? '');
+
+  const records = [{ a: 1 }, { a: 1, b: 2 }];
+
+  it('en.json mirrors the new English defaults, de.json translates them with both plural forms', () => {
+    for (const member of ['recordPropertiesOne', 'recordPropertiesMany'] as const) {
+      const key = octoUiTextKey(PROPERTY_GRID_I18N_AREA, member);
+      expect(lookupMmTable(EN, key), key).toBe(DEFAULT_PROPERTY_GRID_MESSAGES[member]);
+    }
+    expect(lookupMmTable(DE, octoUiTextKey(PROPERTY_GRID_I18N_AREA, 'recordPropertiesOne'))).toBe('{count} Eigenschaft');
+    expect(lookupMmTable(DE, octoUiTextKey(PROPERTY_GRID_I18N_AREA, 'recordPropertiesMany'))).toBe('{count} Eigenschaften');
+  });
+
+  it('shows the English singular and plural without a host translation', () => {
+    const fixture = create(records);
+    expect(headers(fixture)).toEqual(['1 property', '2 properties']);
+    expect(fixture.componentInstance.dialogTitle).toBe('Meter Readings (2 records)');
+  });
+
+  it('shows the German texts and follows a language switch while open', () => {
+    const language = signal('de');
+    const fixture = create(records, { language });
+    expect(headers(fixture)).toEqual(['1 Eigenschaft', '2 Eigenschaften']);
+    expect(fixture.componentInstance.dialogTitle).toBe('Meter Readings (2 Records)');
+
+    language.set('en');
+    fixture.detectChanges();
+    expect(headers(fixture)).toEqual(['1 property', '2 properties']);
+    expect(fixture.componentInstance.dialogTitle).toBe('Meter Readings (2 records)');
+  });
+
+  it('formats the count in the host format locale and follows a switch', () => {
+    const many = Object.fromEntries(Array.from({ length: 1234 }, (_, i) => [`p${i}`, i]));
+    const formatLocale = signal('de-AT');
+    const fixture = create([many, { a: 1 }], { language: signal('de'), formatLocale });
+    expect(headers(fixture)[0]).toBe(`${new Intl.NumberFormat('de-AT').format(1234)} Eigenschaften`);
+
+    formatLocale.set('en-US');
+    fixture.detectChanges();
+    expect(headers(fixture)[0]).toBe('1,234 Eigenschaften');
+  });
+});
