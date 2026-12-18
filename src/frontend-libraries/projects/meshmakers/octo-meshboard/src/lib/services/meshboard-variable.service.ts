@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { FieldFilterDto, FieldFilterOperatorsDto } from '@meshmakers/octo-services';
 import { MeshBoardVariable, MeshBoardVariableType, WidgetFilterConfig } from '../models/meshboard.models';
+import { toLocalDateKey } from '../utils/variable-date';
 
 /**
  * Service for resolving MeshBoard variables in filter values.
@@ -194,7 +195,8 @@ export class MeshBoardVariableService {
         defaultValue = 'false';
         break;
       case 'date':
-        defaultValue = new Date().toISOString().split('T')[0];
+        // Today's local calendar day, not the UTC day (the day before shortly after midnight east of UTC).
+        defaultValue = toLocalDateKey(new Date());
         break;
       case 'datetime':
         defaultValue = new Date().toISOString();

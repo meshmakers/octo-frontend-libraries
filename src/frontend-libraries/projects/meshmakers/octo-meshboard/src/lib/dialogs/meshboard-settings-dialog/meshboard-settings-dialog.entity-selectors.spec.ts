@@ -41,4 +41,13 @@ describe('MeshBoardSettingsDialogComponent - entity selector list on save', () =
 
     expect(savedResult(cmp).entitySelectors).toEqual([selector]);
   });
+
+  it('edits the attribute mappings on a copy, never the selectors it was opened with', () => {
+    const given: EntitySelectorConfig = { ...selector, attributeMappings: [{ attributePath: 'name', variableName: 'siteName' }] };
+    const cmp = openDialog([given]);
+
+    cmp.entitySelectors[0].attributeMappings[0].variableName = 'siteTitle';
+
+    expect(given.attributeMappings).toEqual([{ attributePath: 'name', variableName: 'siteName' }]);
+  });
 });

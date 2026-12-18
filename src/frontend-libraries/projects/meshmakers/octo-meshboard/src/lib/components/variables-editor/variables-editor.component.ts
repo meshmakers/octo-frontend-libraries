@@ -12,6 +12,7 @@ import { MeshBoardVariable, MeshBoardVariableType } from '../../models/meshboard
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { MeshBoardTextPart, injectMeshBoardTexts, meshBoardTextParts } from '../../texts/meshboard-texts';
 import { formatMeshBoardMessage } from '../../utils/meshboard-messages';
+import { parseLocalDateKey, toLocalDateKey } from '../../utils/variable-date';
 
 /** Translation area of the variables editor: keys `MM.OCTO_MESHBOARD.VARIABLES_EDITOR.<member>`. */
 export const VARIABLES_EDITOR_I18N_AREA = 'VARIABLES_EDITOR';
@@ -175,7 +176,8 @@ export class VariablesEditorComponent {
   }
 
   /**
-   * Handles date value change.
+   * Handles date value change. A `date` variable stores the local calendar day the user picked (`yyyy-MM-dd`), a
+   * `datetime` variable the exact instant.
    */
   onDateValueChange(index: number, value: Date | null): void {
     const variable = this.variables[index];
@@ -184,7 +186,7 @@ export class VariablesEditorComponent {
     if (value) {
       strValue = variable.type === 'datetime'
         ? value.toISOString()
-        : value.toISOString().split('T')[0];
+        : toLocalDateKey(value);
     } else {
       strValue = '';
     }
@@ -213,12 +215,11 @@ export class VariablesEditorComponent {
   }
 
   /**
-   * Gets the Date value for a variable.
+   * Gets the Date value for a variable: a stored `yyyy-MM-dd` day as its local midnight, so the picker shows that day
+   * in every time zone; a stored instant as it is.
    */
   getDateValue(variable: MeshBoardVariable): Date | null {
-    if (!variable.value) return null;
-    const date = new Date(variable.value);
-    return isNaN(date.getTime()) ? null : date;
+    return parseLocalDateKey(variable.value);
   }
 
   /**
