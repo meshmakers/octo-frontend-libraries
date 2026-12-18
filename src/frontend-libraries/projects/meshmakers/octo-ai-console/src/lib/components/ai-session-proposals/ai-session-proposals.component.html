@@ -1,0 +1,70 @@
+@switch (view()) {
+  @case ('loading') {
+    <div class="mm-session-proposals__skeleton" role="status" aria-busy="true" data-testid="session-proposals-loading">
+      <span class="mm-session-proposals__sr-only">{{ texts().loading }}</span>
+      <div class="mm-session-proposals__skeleton-card" aria-hidden="true">
+        <span class="mm-session-proposals__skeleton-line mm-session-proposals__skeleton-line--short"></span>
+        <span class="mm-session-proposals__skeleton-line"></span>
+        <span class="mm-session-proposals__skeleton-line"></span>
+      </div>
+    </div>
+  }
+  @case ('noAccess') {
+    <p class="mm-session-proposals__line" role="status" data-testid="session-proposals-no-access">{{ texts().noAccess }}</p>
+  }
+  @case ('error') {
+    <p class="mm-session-proposals__line" role="alert" data-testid="session-proposals-error">
+      {{ texts().loadFailed }}
+      <button type="button" class="mm-session-proposals__retry" data-testid="session-proposals-retry" (click)="retryLoad()">{{ texts().retry }}</button>
+    </p>
+  }
+  @case ('empty') {
+    <p class="mm-session-proposals__line mm-session-proposals__line--muted" data-testid="session-proposals-empty">{{ texts().empty }}</p>
+  }
+  @case ('list') {
+    <section class="mm-session-proposals" [attr.aria-label]="heading()">
+      <button
+        type="button"
+        class="mm-session-proposals__toggle"
+        data-testid="session-proposals-toggle"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-controls]="sectionId"
+        (click)="toggle()"
+      >
+        <span class="mm-session-proposals__chevron" [class.mm-session-proposals__chevron--open]="expanded()" aria-hidden="true">▸</span>
+        {{ heading() }}
+      </button>
+      @if (expanded()) {
+        <div
+          class="mm-session-proposals__list"
+          [class.mm-session-proposals__list--scroll]="cards().length > 3"
+          [id]="sectionId"
+          data-testid="session-proposals-list"
+        >
+          @for (card of cards(); track card.id) {
+            <div class="mm-session-proposals__item" [attr.data-proposal-id]="card.id" data-testid="session-proposal">
+              @if (riskLabel(card.proposal.risk); as risk) {
+                <span
+                  class="mm-session-proposals__risk"
+                  [class.mm-session-proposals__risk--high]="card.proposal.risk === 'High'"
+                  [class.mm-session-proposals__risk--medium]="card.proposal.risk === 'Medium'"
+                  data-testid="session-proposal-risk"
+                >{{ risk }}</span>
+              }
+              <mm-assistant-proposal-card
+                [proposal]="card.proposal"
+                [decision]="card.decision"
+                [outcome]="card.outcome"
+                [messages]="cardMessages()"
+                (run)="confirm(card)"
+                (discard)="reject(card)"
+                (edit)="editRequested.emit($event)"
+                (askAgain)="retryDecision(card)"
+              />
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+}

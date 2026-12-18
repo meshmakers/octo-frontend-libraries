@@ -96,6 +96,21 @@
         "awaiting": "Wartet auf Bestätigung",
         "done": "Fertig",
         "untitled": "Gespräch"
+      },
+      "SESSION_PROPOSALS": {
+        "title": "Offene Vorschläge ({{ count }})",
+        "openBadge": "{{ count }} offen",
+        "loading": "Die Vorschläge dieser Sitzung werden geladen…",
+        "empty": "Keine offenen Vorschläge in dieser Sitzung",
+        "noAccess": "Sie können nur Vorschläge Ihrer eigenen Sitzungen entscheiden",
+        "loadFailed": "Die Vorschläge konnten nicht geladen werden.",
+        "retry": "Erneut versuchen",
+        "confirm": "Bestätigen",
+        "reject": "Ablehnen",
+        "risk": "Risiko: {{ risk }}",
+        "riskLow": "Niedrig",
+        "riskMedium": "Mittel",
+        "riskHigh": "Hoch"
       }
     }
   }

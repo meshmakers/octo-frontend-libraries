@@ -1,0 +1,152 @@
+// Kendo theme variables only (AB#11298): the host's theme decides every colour.
+:host {
+  display: block;
+}
+
+.mm-session-proposals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--kendo-color-border);
+  border-radius: var(--kendo-border-radius-md, 0.375rem);
+  background: var(--kendo-color-surface);
+
+  &__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    align-self: flex-start;
+    min-height: 32px;
+    padding: 0.25rem 0.5rem;
+    border: none;
+    border-radius: var(--kendo-border-radius-md, 0.375rem);
+    background: transparent;
+    color: var(--kendo-color-on-app-surface);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--kendo-color-base-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kendo-color-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &__chevron {
+    display: inline-block;
+    transition: transform 0.15s ease;
+
+    &--open {
+      transform: rotate(90deg);
+    }
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    // More than three cards: the section scrolls inside, so the stream below stays visible.
+    &--scroll {
+      max-height: 40vh;
+      overflow-y: auto;
+    }
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+
+    // Narrow window: the card's buttons wrap below its text, every target at least 32 px.
+    ::ng-deep .proposal-foot {
+      flex-wrap: wrap;
+    }
+
+    ::ng-deep .proposal-foot button {
+      min-height: 32px;
+    }
+  }
+
+  &__risk {
+    align-self: flex-start;
+    padding: 0 0.4rem;
+    border: 1px solid var(--kendo-color-border);
+    border-radius: var(--kendo-border-radius-md, 0.375rem);
+    color: var(--kendo-color-subtle);
+    font-size: 0.75rem;
+
+    &--medium {
+      border-color: var(--kendo-color-warning);
+      color: var(--kendo-color-warning);
+    }
+
+    &--high {
+      border-color: var(--kendo-color-error);
+      color: var(--kendo-color-error);
+    }
+  }
+
+  &__line {
+    margin: 0;
+    padding: 0.25rem 0;
+    color: var(--kendo-color-on-app-surface);
+    font-size: 0.85rem;
+
+    &--muted {
+      color: var(--kendo-color-subtle);
+    }
+  }
+
+  &__retry {
+    min-height: 32px;
+    margin-left: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--kendo-color-border);
+    border-radius: var(--kendo-border-radius-md, 0.375rem);
+    background: var(--kendo-color-base);
+    color: var(--kendo-color-on-base);
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--kendo-color-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &__skeleton-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.75rem;
+    border: 1px solid var(--kendo-color-border);
+    border-radius: var(--kendo-border-radius-md, 0.375rem);
+  }
+
+  &__skeleton-line {
+    display: block;
+    height: 0.7rem;
+    border-radius: 0.25rem;
+    background: var(--kendo-color-base-subtle);
+
+    &--short {
+      width: 40%;
+    }
+  }
+
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

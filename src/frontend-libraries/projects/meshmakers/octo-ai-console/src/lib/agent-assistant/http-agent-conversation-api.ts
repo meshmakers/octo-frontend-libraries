@@ -2,7 +2,7 @@ import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, catchError, of, throwError } from 'rxjs';
 import { AI_SESSION_STREAM_CONNECTION_FACTORY, AiHubConnectionLike } from '../services/ai-adapter-options';
-import { AGENT_ERROR_CODES, AGENT_HUB_EVENT_CALLBACK, AGENT_HUB_SUBSCRIBE_METHOD, AgentConversationSummaryDto, AgentErrorCode, AgentProposalDecisionResponseDto, AgentSessionViewDto, AgentStreamEnvelopeDto, CancelAgentTurnResponseDto, ChatAgentDto, CreateAgentSessionRequestDto, CreateAgentSessionResponseDto, PostAgentMessageRequestDto, PostAgentMessageResponseDto } from './agent-contract';
+import { AGENT_ERROR_CODES, AGENT_HUB_EVENT_CALLBACK, AGENT_HUB_SUBSCRIBE_METHOD, AgentConversationSummaryDto, AgentErrorCode, AgentProposalDecisionResponseDto, AgentProposalViewDto, AgentSessionViewDto, AgentStreamEnvelopeDto, CancelAgentTurnResponseDto, ChatAgentDto, CreateAgentSessionRequestDto, CreateAgentSessionResponseDto, PostAgentMessageRequestDto, PostAgentMessageResponseDto } from './agent-contract';
 import { AgentApiError, AgentConversationApi } from './agent-conversation-api';
 import { SequenceTracker } from './sequence-tracker';
 
@@ -80,6 +80,11 @@ export class HttpAgentConversationApi implements AgentConversationApi {
 
   cancel(sessionId: string): Observable<CancelAgentTurnResponseDto> {
     return this.http.post<CancelAgentTurnResponseDto>(`${this.session(sessionId)}/cancel`, {}, this.requestOptions())
+      .pipe(catchError(e => throwError(() => toAgentApiError(e))));
+  }
+
+  listProposals(sessionId: string): Observable<AgentProposalViewDto[]> {
+    return this.http.get<AgentProposalViewDto[]>(`${this.session(sessionId)}/proposals`, this.requestOptions())
       .pipe(catchError(e => throwError(() => toAgentApiError(e))));
   }
 

@@ -119,6 +119,21 @@ export const DEFAULT_AI_CONSOLE_MESSAGES = {
     done: 'Done',
     untitled: 'Conversation',
   },
+  SESSION_PROPOSALS: {
+    title: 'Open proposals ({{ count }})',
+    openBadge: '{{ count }} open',
+    loading: 'Loading the proposals of this session…',
+    empty: 'No open proposals for this session',
+    noAccess: 'You can only decide proposals of your own sessions',
+    loadFailed: 'The proposals could not be loaded.',
+    retry: 'Retry',
+    confirm: 'Confirm',
+    reject: 'Reject',
+    risk: 'Risk: {{ risk }}',
+    riskLow: 'Low',
+    riskMedium: 'Medium',
+    riskHigh: 'High',
+  },
 };
 
 type Defaults = typeof DEFAULT_AI_CONSOLE_MESSAGES;

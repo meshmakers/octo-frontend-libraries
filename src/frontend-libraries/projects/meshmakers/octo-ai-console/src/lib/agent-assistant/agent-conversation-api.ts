@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import {
   AgentErrorCode,
   AgentProposalDecisionResponseDto,
+  AgentProposalViewDto,
   AgentStreamEnvelopeDto,
   AgentConversationSummaryDto,
   AgentSessionViewDto,
@@ -51,6 +52,12 @@ export interface AgentConversationApi {
   postMessage(sessionId: string, request: PostAgentMessageRequestDto): Observable<PostAgentMessageResponseDto>;
   /** `POST /agent-sessions/{sessionId}/cancel`. */
   cancel(sessionId: string): Observable<CancelAgentTurnResponseDto>;
+  /**
+   * `GET /agent-sessions/{sessionId}/proposals`: the proposals of the caller's own conversation or AI Console
+   * session with their status (AB#11298); open ones have the status `Proposed`. A foreign or unknown session is
+   * `SessionNotFound` (`404`), a token that may not talk to an agent `NotAuthorized` (`403`).
+   */
+  listProposals(sessionId: string): Observable<AgentProposalViewDto[]>;
   /** `POST /agent-sessions/{sessionId}/proposals/{proposalId}/confirm` (a `409` refusal is a value, not an error). */
   confirmProposal(sessionId: string, proposalId: string): Observable<AgentProposalDecisionResponseDto>;
   /** `POST /agent-sessions/{sessionId}/proposals/{proposalId}/reject`. */
