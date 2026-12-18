@@ -10,6 +10,22 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: an edited entity selector keeps its pick, runtime-query cells keep their selector, date variables
+  keep the picked day (AB#11239, AB#11197, AB#11186).**
+  - Saving the MeshBoard settings after an edit of a selector's label, filters, attribute mappings or child scope keeps
+    its pick in the toolbar and the widgets filtered by it, without a page reload; before, the toolbar field was empty
+    while the widgets stayed filtered. A change of the CK type or of the followed selector (also when following starts
+    or stops) clears the pick and its filter, and the selector starts as on a fresh load of the board. A changed
+    default entity replaces the pick only when the old default was the pick. A dependent keeps its pick only when it is
+    inside its new picker scope.
+  - A stats-grid stat or summary-card tile with a runtime persistent query keeps its entity selector when it is saved
+    and when another query of either family is picked; before, the selector was dropped and the cell counted every
+    entity. The time filter setting stays limited to stream-data queries.
+  - A MeshBoard variable of type Date stores the calendar day picked or typed in the browser's time zone and shows the
+    stored day; before, it stored the UTC day (the day before east of UTC after the field was cleared) and showed the
+    day before west of UTC. A new Date variable gets today's local date, also shortly after midnight. DateTime
+    variables still store the exact instant. Values stored one day early before this fix stay as they are.
+
 - **CK label generator: works on a Windows checkout (AB#11169).** `scripts/ck-labels/generate.mjs` and its check
   (`npm run check:ck-labels`, part of `npm run lint`) crashed when `en.json` / `de.json` of octo-ui had CRLF line
   endings. Both now accept LF and CRLF, and the generator keeps the line ending it finds.
