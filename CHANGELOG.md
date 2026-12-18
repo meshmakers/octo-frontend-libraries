@@ -17,7 +17,8 @@ starts a new empty "Unreleased" section.
     while the widgets stayed filtered. A change of the CK type or of the followed selector (also when following starts
     or stops) clears the pick and its filter, and the selector starts as on a fresh load of the board. A changed
     default entity replaces the pick only when the old default was the pick. A dependent keeps its pick only when it is
-    inside its new picker scope.
+    inside its new picker scope. A variable name changed in an attribute mapping now reaches the widgets at once
+    (before they kept the old variable until a page reload), and Cancel in the selector editor keeps the old name.
   - A stats-grid stat or summary-card tile with a runtime persistent query keeps its entity selector when it is saved
     and when another query of either family is picked; before, the selector was dropped and the cell counted every
     entity. The time filter setting stays limited to stream-data queries.

@@ -1426,6 +1426,13 @@ selector that still exists. Which edited selectors keep it:
 object keys sorted and `undefined` left out. A new selector starts as on board load too. Spec:
 `containers/meshboard-view/meshboard-view.entity-selector-edit.spec.ts` (one case per row).
 
+The comparison only works while the board state stays untouched until `applySettings`: the name inputs of the attribute
+mappings bind with `ngModel` to the mapping objects. So the selectors are copied down to their mappings three times:
+`MeshBoardStateService.getCurrentSettings`, the dialog's `setInitialValues` and the editor's `editSelector`. A shallow
+copy at any of them let a typed variable name change the state, `applySettings` saw no change and the widgets kept the
+old variable until a reload; Cancel kept the typed name. Specs: the in-place case of the view spec, the copy cases of
+`entity-selector-editor.component.spec.ts` and `meshboard-settings-dialog.entity-selectors.spec.ts`.
+
 ### Settings window size
 
 `MeshBoardViewComponent.openSettings` sizes the window with `meshBoardSettingsWindowSize` (`utils/settings-window-size.ts`):

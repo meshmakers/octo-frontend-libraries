@@ -551,7 +551,9 @@ export class MeshBoardStateService {
       variables: config.variables ?? [],
       timeFilter: config.timeFilter,
       timeZoneMode: config.timeZoneMode,
-      entitySelectors: config.entitySelectors,
+      // Copies down to the attribute mappings: the settings dialog edits what it gets, and only applySettings may
+      // change the board state (it compares the edit with the state to see what changed).
+      entitySelectors: config.entitySelectors?.map(es => ({ ...es, attributeMappings: (es.attributeMappings ?? []).map(m => ({ ...m })) })),
       autoRefreshSeconds: config.autoRefreshSeconds
     };
   }
