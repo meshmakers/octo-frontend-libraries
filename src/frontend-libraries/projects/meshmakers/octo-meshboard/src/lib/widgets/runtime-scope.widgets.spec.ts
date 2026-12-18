@@ -10,6 +10,7 @@ import { MeshBoardVariableService } from '../services/meshboard-variable.service
 import { MeshBoardDataService } from '../services/meshboard-data.service';
 import { QueryExecutionOptions, QueryExecutionResult, QueryExecutorService } from '../services/query-executor.service';
 import { GetEntitiesByCkTypeDtoGQL } from '../graphQL/getEntitiesByCkType';
+import { GetDashboardEntityDtoGQL } from '../graphQL/getDashboardEntity';
 import { ExecuteRuntimeQueryDtoGQL } from '../graphQL/executeRuntimeQuery';
 import { ExecuteStreamDataQueryDtoGQL } from '../graphQL/executeStreamDataQuery';
 import { GetSystemPersistentQueriesDtoGQL } from '../graphQL/getSystemPersistentQueries';
@@ -21,6 +22,7 @@ import { PieChartWidgetComponent } from './pie-chart-widget/pie-chart-widget.com
 import { KpiWidgetComponent } from './kpi-widget/kpi-widget.component';
 import { GaugeWidgetComponent } from './gauge-widget/gauge-widget.component';
 import { StatsGridWidgetComponent } from './stats-grid-widget/stats-grid-widget.component';
+import { SummaryCardWidgetComponent } from './summary-card-widget/summary-card-widget.component';
 import { TableWidgetDataSourceDirective } from './table-widget/table-widget-data-source.directive';
 import {
   BarChartWidgetConfig,
@@ -30,6 +32,7 @@ import {
   PersistentQueryDataSource,
   PieChartWidgetConfig,
   StatsGridWidgetConfig,
+  SummaryCardWidgetConfig,
   TableWidgetConfig
 } from '../models/meshboard.models';
 import type { QueryFamily } from '../utils/query-family';
@@ -80,6 +83,7 @@ describe('runtime and grouping widgets — entity-selector scope (AB#7725)', () 
         { provide: MeshBoardDataService, useValue: { fetchAggregations: vi.fn().mockResolvedValue(new Map()) } },
         { provide: QueryExecutorService, useValue: queryExecutor },
         { provide: GetEntitiesByCkTypeDtoGQL, useValue: {} },
+        { provide: GetDashboardEntityDtoGQL, useValue: {} },
         { provide: SecretSafeAttributeNamesService, useValue: {} },
         { provide: ListViewComponent, useValue: {} }
       ]
@@ -497,6 +501,52 @@ describe('runtime and grouping widgets — entity-selector scope (AB#7725)', () 
 
       expect(queryExecutor.execute).toHaveBeenCalledTimes(1);
       expect(lastOptions().scopeRtIds).toBeUndefined();
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // Summary card (persistent-query tiles)
+  // --------------------------------------------------------------------------
+
+  describe('summary card', () => {
+    function create(): SummaryCardWidgetComponent {
+      const cmp = TestBed.createComponent(SummaryCardWidgetComponent).componentInstance;
+      cmp.config = {
+        id: 'summary', type: 'summaryCard', title: 'Summary', col: 1, row: 1, colSpan: 2, rowSpan: 1,
+        dataSource: { type: 'static' },
+        tiles: []
+      } as unknown as SummaryCardWidgetConfig;
+      return cmp;
+    }
+
+    const tile = (family: QueryFamily): PersistentQueryCellSource =>
+      ({ queryRtId: 'q-1', queryFamily: family, queryMode: 'simpleCount', entitySelectorId: 'site' } as PersistentQueryCellSource);
+
+    const loadTile = (cmp: SummaryCardWidgetComponent, source: PersistentQueryCellSource): Promise<unknown> =>
+      (cmp as unknown as { fetchPersistentQueryValue(s: PersistentQueryCellSource): Promise<unknown> }).fetchPersistentQueryValue(source);
+
+    it('restricts a runtime tile to the resolved rtIds', async () => {
+      state.setEntitySelectorRtIds('site', ['dev-1', 'dev-2']);
+
+      await loadTile(create(), tile('runtime'));
+
+      expect(lastOptions().scopeRtIds).toEqual(['dev-1', 'dev-2']);
+    });
+
+    it('passes the resolved rtIds to a stream-data tile', async () => {
+      queryExecutor.execute.mockReturnValue(of(result('streamData', 'StreamDataQueryRow')));
+      state.setEntitySelectorRtIds('site', ['dev-1']);
+
+      await loadTile(create(), tile('streamData'));
+
+      expect(lastOptions().streamDataArgs?.rtIds).toEqual(['dev-1']);
+    });
+
+    it('shows no value and sends no query for an empty runtime scope', async () => {
+      state.setEntitySelectorRtIds('site', []);
+
+      expect(await loadTile(create(), tile('runtime'))).toBeNull();
+      expect(queryExecutor.execute).not.toHaveBeenCalled();
     });
   });
 });
