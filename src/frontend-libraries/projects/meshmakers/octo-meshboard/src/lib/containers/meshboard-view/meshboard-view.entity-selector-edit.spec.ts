@@ -265,6 +265,22 @@ describe('MeshBoardViewComponent — entity selectors edited in the settings', (
       expect(variable('siteCode')).toBe('Code of site-1');
     });
 
+    it('a variable name changed in place on the opened settings: the new variable is set without a reload', async () => {
+      const fixture = setup([{ ...SITE, attributeMappings: SITE.attributeMappings.map(m => ({ ...m })) }]);
+      await settle(fixture);
+      await pick(fixture, 'site', 'site-1');
+
+      // The editor binds the name input to the mapping object it got from the settings it was opened with.
+      await saveEdited(fixture, 'site', s => {
+        s.attributeMappings[0].variableName = 'siteTitle';
+        return s;
+      });
+
+      expect(selection('site')).toEqual(['site-1', 'Display site-1']);
+      expect(variableNames()).toEqual(['limit', 'siteTitle', 'site_rtCkTypeId', 'site_rtId']);
+      expect(variable('siteTitle')).toBe('Name of site-1');
+    });
+
     it('child scope: the widgets are scoped by the new child scope of the same pick', async () => {
       const fixture = setup([SITE]);
       await settle(fixture);
