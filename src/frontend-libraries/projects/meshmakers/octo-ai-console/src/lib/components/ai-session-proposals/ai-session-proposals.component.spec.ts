@@ -11,7 +11,7 @@ import { AiSessionProposalsComponent, SESSION_PROPOSAL_SETTLED_MS } from './ai-s
 function proposalDto(id: string, overrides: Partial<AgentProposalDto> = {}): AgentProposalDto {
   return {
     id, title: `Create ${id}`, description: `Creates the entity ${id}.`, toolName: 'create_entity',
-    parameters: [{ name: 'ckTypeId', value: 'Basic/Tree' }, { name: 'attributes', value: { name: id } }],
+    parameters: [{ name: 'ckTypeId', value: 'System.Ai/AiAgentConfig' }, { name: 'attributes', value: { name: id } }],
     writes: true, risk: 'Low', status: 'Proposed', ...overrides
   };
 }
@@ -116,7 +116,7 @@ describe('AiSessionProposalsComponent (AB#11298)', () => {
       expect(text).toContain('Creates the entity p1.');
       expect(text).toContain('create_entity');
       expect(text).toContain('ckTypeId');
-      expect(text).toContain('Basic/Tree');
+      expect(text).toContain('System.Ai/AiAgentConfig');
       expect(text).toContain('{"name":"p1"}');
       expect(cards[0].querySelector('.proposal-head')?.textContent).toContain('writes to the tenant');
       expect(cards[0].querySelector('[data-testid="session-proposal-risk"]')?.textContent?.trim()).toBe('Risk: High');
