@@ -10,6 +10,14 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-ai-console: the AI Console shows the open proposals of a session (AB#11298).** New component
+  `mm-ai-session-proposals` (`AiSessionProposalsComponent`): the open proposals of one AI Console session
+  (`GET agent-sessions/{sessionId}/proposals`) on the existing `mm-assistant-proposal-card` with Confirm and Reject,
+  loading, empty, "no access" (403/404) and load-error states, reload on the host's `refreshKey` and when the tab
+  becomes visible again. `AgentConversationApi` gains `listProposals(sessionId)` (HTTP and fake); an own implementation
+  of the interface must add it. The card and refusal mapping of the transport moved to `agent-proposal.mapping.ts`
+  (`assistantProposalOf`, `proposalOutcomeOf`, `proposalCardOf`, also `proposalParameterText`), exported as before
+  from the package. New texts `MM.AI_CONSOLE.SESSION_PROPOSALS.*` (en, de).
 - **CK label generator: works on a Windows checkout (AB#11169).** `scripts/ck-labels/generate.mjs` and its check
   (`npm run check:ck-labels`, part of `npm run lint`) crashed when `en.json` / `de.json` of octo-ui had CRLF line
   endings. Both now accept LF and CRLF, and the generator keeps the line ending it finds.

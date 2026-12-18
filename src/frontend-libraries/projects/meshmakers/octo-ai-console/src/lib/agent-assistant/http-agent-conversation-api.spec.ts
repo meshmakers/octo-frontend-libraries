@@ -127,6 +127,76 @@ describe('HttpAgentConversationApi', () => {
     expect(error?.status).toBe(503);
   });
 
+  describe('listProposals (AB#11298)', () => {
+    it('reads GET agent-sessions/{sessionId}/proposals of the tenant and returns the list as sent', () => {
+      let list: unknown;
+      api.listProposals('w 1').subscribe(value => (list = value));
+
+      const request = http.expectOne('https://ai.example/t1/v1/agent-sessions/w%201/proposals');
+      expect(request.request.method).toBe('GET');
+      const body = [
+        { proposalId: 'p1', status: 'Proposed', runId: 'r1', proposal: { id: 'p1', title: 'Create', toolName: 'create_entity', parameters: [], writes: true, risk: 'Low', status: 'Proposed' } },
+        { proposalId: 'p2', status: 'Executed', actionRecordRtId: 'ar2' }
+      ];
+      request.flush(body);
+
+      expect(list).toEqual(body);
+    });
+
+    it('an empty session answers an empty list', () => {
+      let list: unknown;
+      api.listProposals('w1').subscribe(value => (list = value));
+      http.expectOne('https://ai.example/t1/v1/agent-sessions/w1/proposals').flush([]);
+      expect(list).toEqual([]);
+    });
+
+    it.each([
+      [404, { code: 'SessionNotFound', message: 'x' }, 'SessionNotFound'],
+      [403, { code: 'NotAuthorized', message: 'x' }, 'NotAuthorized'],
+      [403, null, 'NotAuthorized'],
+      [500, null, 'Unknown']
+    ])('a %i fails with an AgentApiError (%j -> %s), never as an empty list', (status, body, code) => {
+      let error: AgentApiError | undefined;
+      let list: unknown;
+      api.listProposals('w1').subscribe({ next: value => (list = value), error: e => (error = e) });
+
+      http.expectOne('https://ai.example/t1/v1/agent-sessions/w1/proposals').flush(body, { status, statusText: 'x' });
+
+      expect(list).toBeUndefined();
+      expect(error).toBeInstanceOf(AgentApiError);
+      expect(error?.code).toBe(code);
+      expect(error?.status).toBe(status);
+    });
+
+    it('sends the host\'s HTTP context', () => {
+      const marker = new HttpContextToken<string>(() => 'unset');
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(), provideHttpClientTesting(), HttpAgentConversationApi,
+          { provide: AGENT_CONVERSATION_OPTIONS, useValue: { baseUrl: () => 'https://ai.example', tenantId: () => 't1', httpContext: () => new HttpContext().set(marker, 'agent') } }
+        ]
+      });
+      const withContext = TestBed.inject(HttpAgentConversationApi);
+      const controller = TestBed.inject(HttpTestingController);
+      withContext.listProposals('w1').subscribe();
+      const request = controller.expectOne('https://ai.example/t1/v1/agent-sessions/w1/proposals');
+      expect(request.request.context.get(marker)).toBe('agent');
+      request.flush([]);
+      controller.verify();
+    });
+  });
+
+  it('a reject refused as expired (decided before, e.g. in another tab) is a value, not an error', () => {
+    let response: unknown;
+    api.rejectProposal('s1', 'p1').subscribe(value => (response = value));
+
+    http.expectOne('https://ai.example/t1/v1/agent-sessions/s1/proposals/p1/reject')
+      .flush({ status: 'Expired', code: 'ProposalExpired' }, { status: 409, statusText: 'Conflict' });
+
+    expect(response).toEqual({ status: 'Expired', code: 'ProposalExpired' });
+  });
+
   it('a 409 refusal of confirm is a value, not an error', () => {
     let response: unknown;
     api.confirmProposal('s1', 'p1').subscribe(value => (response = value));

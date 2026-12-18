@@ -16,7 +16,6 @@ import {
   AgentContextChipDto,
   AgentConversationSummaryDto,
   AgentProposalDecisionResponseDto,
-  AgentProposalRefusalCode,
   AgentProposalViewDto,
   AgentSessionViewDto,
   AgentStreamEventDto,
@@ -25,6 +24,7 @@ import {
 } from './agent-contract';
 import { AGENT_CONVERSATION_API, AgentApiError } from './agent-conversation-api';
 import { SequenceTracker } from './sequence-tracker';
+import { assistantProposalOf, proposalCardOf, proposalOutcomeOf } from './agent-proposal.mapping';
 import {
   AGENT_ASSISTANT_MESSAGES,
   AgentAssistantErrorCode,
@@ -69,52 +69,11 @@ export function mapAgentStreamEvent(event: AgentStreamEventDto, messages: AgentA
         }
       };
     case 'proposal':
-      return {
-        type: 'proposal',
-        proposal: {
-          id: event.proposal.id, title: event.proposal.title, description: event.proposal.description,
-          toolName: event.proposal.toolName,
-          parameters: event.proposal.parameters.map(parameter => {
-            const fullValue = proposalParameterFullText(parameter.value);
-            const value = proposalParameterText(parameter.value);
-            return value === fullValue ? { name: parameter.name, value } : { name: parameter.name, value, fullValue };
-          }),
-          writes: event.proposal.writes,
-          risk: event.proposal.risk
-        }
-      };
+      return { type: 'proposal', proposal: assistantProposalOf(event.proposal) };
     case 'error':
       return agentErrorEvent(event.code, messages);
     default:
       return null;
-  }
-}
-
-/** Longest parameter text a proposal card shows; the rest is cut with an ellipsis. */
-export const PROPOSAL_PARAMETER_MAX_LENGTH = 300;
-
-/**
- * Text of a proposal parameter for the card. The contract allows any JSON value (an object or an
- * array, e.g. the files of `import_ck_model`); it is shown as compact JSON, never as
- * `[object Object]`, and cut at {@link PROPOSAL_PARAMETER_MAX_LENGTH} characters.
- */
-export function proposalParameterText(value: unknown): string {
-  const text = proposalParameterFullText(value);
-  return text.length > PROPOSAL_PARAMETER_MAX_LENGTH ? `${text.slice(0, PROPOSAL_PARAMETER_MAX_LENGTH - 1)}…` : text;
-}
-
-/** Full text of a proposal parameter (compact JSON for objects and arrays), never shortened. */
-export function proposalParameterFullText(value: unknown): string {
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (value === undefined) {
-    return '';
-  }
-  try {
-    return JSON.stringify(value) ?? String(value);
-  } catch {
-    return String(value);
   }
 }
 
@@ -631,41 +590,14 @@ export class AgentAssistantTransport implements AssistantTransport {
 
   /** A card of a reopened conversation with its decision: open cards stay decidable. */
   private cardOf(entry: AgentProposalViewDto): AssistantThreadItem {
-    const mapped = mapAgentStreamEvent({ type: 'proposal', proposal: entry.proposal! }, this.messages) as Extract<AssistantStreamEvent, { type: 'proposal' }>;
-    const id = `proposal:${entry.proposalId}`;
-    switch (entry.status) {
-      case 'Executed':
-        return {
-          kind: 'proposal', id, proposal: mapped.proposal, decision: 'run',
-          outcome: { status: 'executed', auditLink: entry.actionRecordRtId ? this.config.auditLink?.(entry.actionRecordRtId) ?? null : null }
-        };
-      case 'Refused':
-        if (!entry.code || entry.code === REJECTED_BY_USER) {
-          return { kind: 'proposal', id, proposal: mapped.proposal, decision: 'discard', outcome: { status: 'refused', message: this.messages.discarded } };
-        }
-        return { kind: 'proposal', id, proposal: mapped.proposal, decision: 'run', outcome: this.outcomeOf('run', { status: 'Refused', code: entry.code as AgentProposalRefusalCode }) };
-      case 'Expired':
-        return { kind: 'proposal', id, proposal: mapped.proposal, decision: 'run', outcome: this.outcomeOf('run', { status: 'Expired', code: 'ProposalExpired' }) };
-      default:
-        return { kind: 'proposal', id, proposal: mapped.proposal, decision: null };
-    }
+    const card = proposalCardOf(entry as AgentProposalViewDto & { proposal: NonNullable<AgentProposalViewDto['proposal']> },
+      this.messages, this.config.auditLink);
+    const item: AssistantThreadItem = { kind: 'proposal', id: `proposal:${entry.proposalId}`, proposal: card.proposal, decision: card.decision };
+    return card.outcome ? { ...item, outcome: card.outcome } : item;
   }
 
   private outcomeOf(kind: 'run' | 'discard', response: AgentProposalDecisionResponseDto): AssistantProposalOutcome {
-    if (response.status === 'Executed') {
-      const rtId = response.actionRecordRtId ?? null;
-      return { status: 'executed', auditLink: rtId ? this.config.auditLink?.(rtId) ?? null : null };
-    }
-    // A proposal rejected before (e.g. in another tab) comes back as ProposalExpired: it is discarded either way.
-    if (kind === 'discard' && (!response.code || response.code === 'ProposalExpired')) {
-      return { status: 'refused', message: this.messages.discarded };
-    }
-    const code = response.code ?? (response.status === 'Expired' ? 'ProposalExpired' : 'MissingRights');
-    return {
-      status: 'refused', code, message: this.messages.refusals[code] ?? this.messages.errors.Unknown,
-      // Stale, expired and failed proposals have one way on: the agent proposes again with the current data.
-      askAgain: code === 'ProposalStale' || code === 'ProposalExpired' || code === 'ExecutionFailed'
-    };
+    return proposalOutcomeOf(kind, response, this.messages, this.config.auditLink);
   }
 
   private resolveAgentId(): Observable<string> {
@@ -778,7 +710,6 @@ function retryTransient<T>(): MonoTypeOperatorFunction<T> {
 const TURN_IN_PROGRESS_PAUSE_MS = 1000;
 
 /** Outcome code of a proposal the person discarded. */
-const REJECTED_BY_USER = 'RejectedByUser';
 
 /** The panel state of a listed conversation. */
 export function conversationState(conversation: AgentConversationSummaryDto): AssistantSessionSummary['state'] {

@@ -99,6 +99,36 @@ holds the code of the last failed turn (`null` after a new chat or send): togeth
 action per row (`continueRequested` emits the session id); the host opens the chat. Labels come from the `labels`
 input (`DEFAULT_AGENT_CONVERSATION_LIST_LABELS`). Refinery Studio uses it in its AI console.
 
+### Open proposals of a session (AB#11298)
+
+`AiSessionProposalsComponent` (`mm-ai-session-proposals`) lists the open proposals of one AI Console session (worker
+sessions run as the System Builder, so their writes become proposals, AB#11294) and lets the session owner confirm or
+reject each one on the existing `mm-assistant-proposal-card` (labels Confirm / Reject):
+
+- `sessionId` input: the session; `GET /{tenantId}/v1/agent-sessions/{sessionId}/proposals`
+  (`AgentConversationApi.listProposals`) loads it, with a skeleton while it runs. Only proposals with status `Proposed`
+  are shown, each with a risk label.
+- `refreshKey` input: bump it (e.g. on every status change of the session, i.e. after a run end) to reload; the list
+  also reloads when the browser tab becomes visible again (a decision in another tab). It never polls.
+- Confirm calls `POST .../proposals/{id}/confirm` once (a `High` risk proposal asks `ASSISTANT_PROPOSAL_CONFIRMATION`
+  first), Reject `POST .../reject`. A decided card shows its outcome (with the audit link of
+  `AGENT_ASSISTANT_CONFIG.auditLink`, if any) for `SESSION_PROPOSAL_SETTLED_MS` (5 s), then leaves; the focus moves to
+  the next card or the section heading.
+- A refusal (`ProposalExpired`, `ProposalStale`, `MissingRights`, `ExecutionFailed`, already decided) shows the text of
+  `AgentAssistantMessages.refusals` (never the server's text) and the list reloads; the text stays until the host's
+  next reload. A network or 5xx failure offers Retry on its card; the other cards stay usable. A load failure shows a
+  line with Retry.
+- `403`/`404` (not the owner, another tenant) shows one neutral line "You can only decide proposals of your own
+  sessions" without buttons, never an empty list. No open proposal: one muted line "No open proposals for this
+  session".
+- The heading "Open proposals (n)" is a button that collapses the section (per session, not persisted); with more
+  than three cards the section scrolls inside. `openCountChange` emits the open count for a header badge (null while
+  unknown or without access); `editRequested` emits the card's Edit.
+
+It needs `AGENT_CONVERSATION_API` (e.g. from `provideAgentAssistant`); texts are `MM.AI_CONSOLE.SESSION_PROPOSALS.*`.
+The card and refusal mapping are shared with the transport (`agent-proposal.mapping.ts`: `assistantProposalOf`,
+`proposalOutcomeOf`, `proposalCardOf`).
+
 Translate the messages with `AGENT_ASSISTANT_MESSAGES`; the transport reads it at every use, so its
 members may be getters that follow the current language. A transient failure of Run or Discard
 offers "Ask again"; Edit uses a parameter's `fullValue` when the card shows it cut.

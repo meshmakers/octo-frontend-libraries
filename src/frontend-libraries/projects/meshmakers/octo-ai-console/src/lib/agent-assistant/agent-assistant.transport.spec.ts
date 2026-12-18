@@ -2,9 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AssistantContextChip, AssistantProposalOutcome, AssistantStreamEvent, AssistantThreadItem } from '@meshmakers/shared-ui/assistant-core';
 import { Observable, Subject, defer, of, throwError } from 'rxjs';
-import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentConversationSummaryDto, AgentProposalDecisionResponseDto, AgentSessionViewDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
+import { AGENT_ERROR_CODES, AGENT_PROPOSAL_REFUSAL_CODES, AgentConversationSummaryDto, AgentProposalDecisionResponseDto, AgentProposalViewDto, AgentSessionViewDto, AgentStreamEnvelopeDto, CreateAgentSessionRequestDto, PostAgentMessageRequestDto } from './agent-contract';
 import { AGENT_ERROR_EVENT_FIXTURE, AGENT_STREAM_FIXTURE } from './agent-contract.fixture';
-import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport, PROPOSAL_PARAMETER_MAX_LENGTH, mapAgentStreamEvent, proposalParameterText } from './agent-assistant.transport';
+import { AGENT_ASSISTANT_CONFIG, AgentAssistantConfig, AgentAssistantTransport, mapAgentStreamEvent } from './agent-assistant.transport';
+import { PROPOSAL_PARAMETER_MAX_LENGTH, proposalParameterText } from './agent-proposal.mapping';
 import { AGENT_ASSISTANT_MESSAGES, BLOCKING_AGENT_ERROR_CODES, DEFAULT_AGENT_ASSISTANT_MESSAGES } from './agent-assistant.messages';
 import { AGENT_CONVERSATION_API, AgentApiError, AgentConversationApi } from './agent-conversation-api';
 import { FAKE_AGENT_SCENARIOS, FAKE_BUILDER_AGENT, FakeAgentConversationApi, FakeAgentConversationOptions, FakeAgentScenario, fakeAgentScenarioOptions, parseFakeAgentScenario } from './fake-agent-conversation-api';
@@ -36,6 +37,7 @@ class StubApi implements AgentConversationApi {
   });
   confirmProposal = vi.fn(() => of({ status: 'Executed' as const, actionRecordRtId: 'ar-1' }));
   rejectProposal = vi.fn(() => of({ status: 'Refused' as const }));
+  listProposals = vi.fn(() => of([] as AgentProposalViewDto[]));
   listSessions = vi.fn(() => of([] as AgentConversationSummaryDto[]));
   getSession = vi.fn((sessionId: string): Observable<AgentSessionViewDto> => of({
     sessionId, agent: FAKE_BUILDER_AGENT, status: 'Idle' as const, createdAt: '', lastSequence: 0, turns: [], proposals: []
