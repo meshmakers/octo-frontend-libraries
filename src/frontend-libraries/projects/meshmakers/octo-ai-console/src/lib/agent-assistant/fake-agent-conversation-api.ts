@@ -1,10 +1,11 @@
-import { Observable, Subject, defer, of, throwError } from 'rxjs';
+import { Observable, Subject, defer, map, of, throwError } from 'rxjs';
 import {
   AgentContextChipDto,
   AgentErrorCode,
   AgentProposalDecisionResponseDto,
   AgentProposalDto,
   AgentProposalRefusalCode,
+  AgentProposalViewDto,
   AgentConversationSummaryDto,
   AgentSessionViewDto,
   AgentStreamEnvelopeDto,
@@ -280,6 +281,10 @@ export class FakeAgentConversationApi implements AgentConversationApi {
         }))
       } as AgentSessionViewDto);
     });
+  }
+
+  listProposals(sessionId: string): Observable<AgentProposalViewDto[]> {
+    return this.getSession(sessionId).pipe(map(view => view.proposals));
   }
 
   cancel(sessionId: string): Observable<CancelAgentTurnResponseDto> {
