@@ -445,6 +445,10 @@ interface TableWidgetConfig {
 }
 ```
 
+**Small tiles (AB#11810).** The table keeps its height for rows at every Studio density: the pager is hidden while
+every row fits on the first page, and below a tile height of 14rem (196 px at the default density, 252 px at
+'extra large') the toolbar with the export and refresh commands is hidden. Make the tile taller to get the toolbar back.
+
 **Row action (AB#7728).** A board author switches on *Row Action* in the table's configuration
 dialog and gives it a label (e.g. "Details"); it is stored as `rowAction: { label }` in the widget's
 `Config` JSON. The table offers it as a row action button **only when the host app provides

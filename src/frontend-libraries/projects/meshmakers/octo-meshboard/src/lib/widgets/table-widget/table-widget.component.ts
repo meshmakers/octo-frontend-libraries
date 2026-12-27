@@ -127,6 +127,7 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
           [actionsColumnWidth]="90"
           [messages]="texts().tableList"
           (rowAction)="onRowAction($event)"
+          [class.table-widget-single-page]="dataSource.fitsOnOnePage()"
           (queryColumnsLoaded)="onQueryColumnsLoaded($event)">
         </mm-list-view>
       } @else {
@@ -138,11 +139,18 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
+    /*
+     * The tile height is fixed in px (rowSpan x rowHeight), while the toolbar, column header and pager
+     * are sized in rem and grow with the Studio density (AB#11810). The widget is a size container, so
+     * the toolbar can give way in a low tile; the threshold is in rem and scales with the density, too.
+     */
     .table-widget {
       height: 100%;
       width: 100%;
       display: flex;
       flex-direction: column;
+      container-type: size;
+      container-name: mm-table-widget;
     }
 
     .no-config-overlay {
@@ -155,11 +163,28 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
     }
 
     :host ::ng-deep mm-list-view {
+      flex: 1 1 auto;
+      min-height: 0;
       height: 100%;
     }
 
     :host ::ng-deep .k-grid {
       height: 100%;
+    }
+
+    /* Every row fits on one page: the pager would only show "1 of 1" (AB#11810). */
+    mm-list-view.table-widget-single-page ::ng-deep .k-grid-pager {
+      display: none;
+    }
+
+    /*
+     * Too low for toolbar, header, pager and a few rows: the row area wins over the export and
+     * refresh commands (AB#11810). 14rem = 196 px at the default density, 252 px at extra large.
+     */
+    @container mm-table-widget (max-height: 14rem) {
+      :host ::ng-deep .k-grid-toolbar {
+        display: none;
+      }
     }
   `]
 })

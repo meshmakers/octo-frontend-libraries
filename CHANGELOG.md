@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: a table widget in a small tile shows its rows at every Studio density (AB#11810).** The tile height
+  is fixed in px (rowSpan x rowHeight), while the grid toolbar, column header and pager are sized in rem and grow with
+  the density; at 'extra large' they took the whole tile and the row area was 0 px. The table now hides the pager when
+  the fetched first page holds every row (`TableWidgetDataSourceDirective.fitsOnOnePage`), and the widget is a CSS size
+  container whose toolbar (export and refresh commands) gives way below a tile height of 14rem, a threshold that
+  scales with the density. Taller tiles and tables with more than one page look as before.
 - **octo-meshboard: a table column `timestamp` shows the time of stream-data rows (AB#11807).** Stream-data rows carry
   their time stamp and source entity as row properties, not as cells, so a table widget column `{ "field": "timestamp" }`
   (or `rtId`) stayed empty. The table data source now adds `timestamp` (as ISO-8601, rendered in the board's time zone
