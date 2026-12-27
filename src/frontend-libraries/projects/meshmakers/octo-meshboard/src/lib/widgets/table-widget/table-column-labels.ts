@@ -222,12 +222,17 @@ export function mergeRuntimeEntityColumns(
  *   whose field the query still returns, unchanged and in their order, followed by the query's other
  *   fields as derived columns (`defaultTitle(field)`, like the widget derives them);
  * - the same query, `queryFields` unknown (`null`, empty, or the lookup failed): the explicit columns unchanged.
+ *
+ * `rowFields` are fields every row has although the query does not list them as columns (the
+ * `timestamp` / `rtId` of stream-data rows, AB#11807): an explicit column of such a field is kept,
+ * but none is added as a derived column.
  */
 export function mergePersistentQueryColumns(
   initialColumns: readonly TableColumn[] | undefined,
   sameQuery: boolean,
   queryFields?: readonly string[] | null,
-  defaultTitle: (field: string) => string = field => field
+  defaultTitle: (field: string) => string = field => field,
+  rowFields: readonly string[] = []
 ): TableColumn[] {
   if (!sameQuery || !initialColumns || initialColumns.length === 0) {
     return [];
@@ -236,7 +241,8 @@ export function mergePersistentQueryColumns(
     return [...initialColumns];
   }
   const returned = new Set(queryFields);
-  const kept = initialColumns.filter(column => column && typeof column.field === 'string' && returned.has(column.field));
+  const keep = new Set([...queryFields, ...rowFields]);
+  const kept = initialColumns.filter(column => column && typeof column.field === 'string' && keep.has(column.field));
   const keptFields = new Set(kept.map(column => column.field));
   const added = [...returned]
     .filter(field => !keptFields.has(field))

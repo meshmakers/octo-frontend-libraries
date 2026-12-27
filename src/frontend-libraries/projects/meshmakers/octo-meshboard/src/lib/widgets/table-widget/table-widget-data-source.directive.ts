@@ -10,6 +10,7 @@ import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { QueryExecutorService, QueryResultRow, StreamDataExecutionArgs } from '../../services/query-executor.service';
 import { matchesAttributePath } from '../../utils/widget-data-utils';
+import { STREAM_DATA_RTID_FIELD, STREAM_DATA_TIMESTAMP_FIELD, streamDataRowFieldValue } from '../../utils/stream-data-row-fields';
 import { normalizeTimeShift } from '../../utils/time-shift';
 import { generatedQueryColumnTitle } from './table-column-labels';
 
@@ -396,7 +397,31 @@ export class TableWidgetDataSourceDirective extends OctoGraphQlDataSource<Record
       }
     }
 
+    if (row.__typename === 'StreamDataQueryRow') {
+      TableWidgetDataSourceDirective.addStreamDataRowFields(row, record);
+    }
+
     return record;
+  }
+
+  /**
+   * A stream-data row carries its time stamp and its source entity as row properties, not as cells
+   * (AB#8069), so a table column `timestamp` (or `rtId`) stayed empty (AB#11807). They are added
+   * under these names unless a query column of that name already filled the record. The time stamp
+   * is stored as an ISO-8601 string, which the table's date-time formatter renders in the board's
+   * time zone like the other date-time cells.
+   */
+  private static addStreamDataRowFields(row: QueryResultRow, record: Record<string, unknown>): void {
+    for (const field of [STREAM_DATA_TIMESTAMP_FIELD, STREAM_DATA_RTID_FIELD]) {
+      if (record[field] !== undefined) {
+        continue;
+      }
+      const value = streamDataRowFieldValue(row, field);
+      if (value === undefined || value === null) {
+        continue;
+      }
+      record[field] = value instanceof Date ? value.toISOString() : value;
+    }
   }
 
   /**

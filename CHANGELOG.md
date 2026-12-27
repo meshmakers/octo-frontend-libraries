@@ -10,6 +10,12 @@ starts a new empty "Unreleased" section.
 
 ## Unreleased
 
+- **octo-meshboard: a table column `timestamp` shows the time of stream-data rows (AB#11807).** Stream-data rows carry
+  their time stamp and source entity as row properties, not as cells, so a table widget column `{ "field": "timestamp" }`
+  (or `rtId`) stayed empty. The table data source now adds `timestamp` (as ISO-8601, rendered in the board's time zone
+  by the existing date-time formatter) and `rtId` to every stream-data record, unless a query column of that name
+  exists. Saving the table dialog on the same stream-data query keeps an explicit `timestamp` / `rtId` column instead of
+  dropping it (`mergePersistentQueryColumns` gains an optional `rowFields` argument).
 - **octo-ai-console: the AI Console shows the open proposals of a session (AB#11298).** New component
   `mm-ai-session-proposals` (`AiSessionProposalsComponent`): the open proposals of one AI Console session
   (`GET agent-sessions/{sessionId}/proposals`) on the existing `mm-assistant-proposal-card` with Confirm and Reject,
