@@ -92,4 +92,15 @@ describe('TableWidgetComponent — small tiles at every density (AB#11810)', () 
     expect(styles).toMatch(/@container mm-table-widget \(max-height:\s*14rem\)[\s\S]*\.k-grid-toolbar[\s\S]*display:\s*none/);
     expect(styles).toMatch(/table-widget-single-page[\s\S]*\.k-grid-pager[\s\S]*display:\s*none/);
   });
+
+  it('gives header and data cells a compact rem padding only in a low tile, so one row fits under the header', () => {
+    // AB#11810 follow-up: at extra large (18 px) the default cell padding (0.75rem) left only half a row
+    // in a three-row tile (166 px); the compact padding is in rem and applies only inside the low-tile rule.
+    const styles = (TableWidgetComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    const lowTileStart = styles.indexOf('@container mm-table-widget');
+
+    expect(lowTileStart).toBeGreaterThan(-1);
+    expect(styles.slice(lowTileStart)).toMatch(/\.k-table-th[\s\S]*\.k-table-td[\s\S]*padding-block:\s*0\.25rem/);
+    expect(styles.slice(0, lowTileStart)).not.toMatch(/padding-block/);
+  });
 });

@@ -2007,14 +2007,15 @@ Current test files:
 - `widgets/table-widget/table-widget-data-source.paging.spec.ts` - table paging: variable / time filter / scope / runtime filter change returns to page 1, plain refresh keeps the page, out-of-range page (Apollo 4 and 3 error shapes) re-queries page 1 without console error, no loop at offset 0, other errors unchanged (AB#8801)
 - `widgets/table-widget/table-widget-data-source.list-binding.spec.ts` - the same through the real `mm-list-view` binding against a simulated asset repository (16 → 6 rows, INCOMPLETE_SLICE beyond the result): variable change queries OFFSET 0, unchanged refresh keeps page 2, shrunk data falls back to page 1 without console error (AB#8801)
 - `widgets/table-widget/table-widget-data-source.single-page.spec.ts` - `isSinglePageResult` and `fitsOnOnePage`: first page holding every row, more rows, later page, failed fetch (AB#11810)
-- `widgets/table-widget/table-widget.density.spec.ts` - the rendered table marks a single page (pager hidden) and keeps the pager otherwise; size container with the rem-based toolbar threshold (AB#11810)
+- `widgets/table-widget/table-widget.density.spec.ts` - the rendered table marks a single page (pager hidden) and keeps the pager otherwise; size container with the rem-based toolbar threshold; compact cell padding only inside the low-tile rule (AB#11810)
 
 ## Table in small tiles (AB#11810)
 
 The tile height is fixed in px, the Kendo grid's toolbar, header and pager are in rem and grow with the Studio density
 (root font size 12/14/16/18 px). `.table-widget` is a size container (`container-name: mm-table-widget`):
-`@container mm-table-widget (max-height: 14rem)` hides `.k-grid-toolbar`; the threshold is in rem, so it scales with the
-density. The data source sets `fitsOnOnePage` after every fetch (`isSinglePageResult`: skip 0 and total <= take); the
+`@container mm-table-widget (max-height: 14rem)` hides `.k-grid-toolbar` and sets `padding-block: 0.25rem` on
+`.k-table-th` / `.k-table-td` (default 0.75rem), so one row fits under the header in a three-row tile at 18 px; the
+threshold and the padding are in rem, so they scale with the density. The data source sets `fitsOnOnePage` after every fetch (`isSinglePageResult`: skip 0 and total <= take); the
 component binds it to the class `table-widget-single-page` on `mm-list-view`, which hides `.k-grid-pager`. A later page
 of a shrunken result keeps the pager so the user can page back. `mm-list-view` is a flex item with `min-height: 0`.
 
