@@ -153,6 +153,15 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
       container-name: mm-table-widget;
     }
 
+    /*
+     * The banner zone (also legacy chromeless widgets without a zone) gives the widget no fixed height:
+     * there the table must grow with its rows. A size container would collapse it to 0 px, so the
+     * widget is no size container there and the low-tile rule below never applies (AB#11810).
+     */
+    :host-context(.banner-zone-item) .table-widget {
+      container-type: normal;
+    }
+
     .no-config-overlay {
       display: flex;
       align-items: center;
