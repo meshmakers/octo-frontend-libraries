@@ -93,6 +93,24 @@ describe('TableWidgetComponent — small tiles at every density (AB#11810)', () 
     expect(styles).toMatch(/table-widget-single-page[\s\S]*\.k-grid-pager[\s\S]*display:\s*none/);
   });
 
+  it('is no size container in the banner zone, where the table grows with its rows', () => {
+    // Banner widgets (zone 'banner', and legacy `chromeless: true` without a zone, which the registry maps
+    // to 'banner') sit in `.banner-zone-item` without a fixed height; size containment would make the
+    // widget 0 px high there.
+    const styles = (TableWidgetComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+
+    expect(styles).toMatch(/\.banner-zone-item[^{]*\.table-widget[^{]*\{\s*container-type:\s*normal/);
+  });
+
+  it('places the banner-zone opt-out after the size container rule, so it wins at equal or higher specificity', () => {
+    const styles = (TableWidgetComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+
+    const sizeAt = styles.search(/container-type:\s*size/);
+
+    expect(sizeAt).toBeGreaterThan(-1);
+    expect(styles.search(/container-type:\s*normal/)).toBeGreaterThan(sizeAt);
+  });
+
   it('gives header and data cells a compact rem padding only in a low tile, so one row fits under the header', () => {
     // AB#11810 follow-up: at extra large (18 px) the default cell padding (0.75rem) left only half a row
     // in a three-row tile (166 px); the compact padding is in rem and applies only inside the low-tile rule.

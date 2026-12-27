@@ -14,6 +14,8 @@ starts a new empty "Unreleased" section.
   the same 14rem tile height that hides the toolbar, header and data cells drop from 0.75rem to 0.25rem vertical
   padding, so a single row is fully visible under the column header in a three-row tile (166 px) at 'extra large'.
   Taller tiles look as before; a table with more than one page in such a tile still needs the pager and shows no row.
+  A table in the banner zone (also legacy chromeless widgets without a zone) is no size container any more: it grows
+  with its rows again instead of collapsing to 0 px.
 - **octo-meshboard: a table widget in a small tile shows its rows at every Studio density (AB#11810).** The tile height
   is fixed in px (rowSpan x rowHeight), while the grid toolbar, column header and pager are sized in rem and grow with
   the density; at 'extra large' they took the whole tile and the row area was 0 px. The table now hides the pager when
