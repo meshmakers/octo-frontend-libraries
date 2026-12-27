@@ -247,6 +247,15 @@ describe('mergePersistentQueryColumns - query columns changed (AB#7655 review)',
     expect(mergePersistentQueryColumns(columns, true, [], title)).toEqual(columns);
   });
 
+  it('keeps explicit columns of row fields the query does not list, without adding them (AB#11807)', () => {
+    const withTime: TableColumn[] = [{ field: 'timestamp', title: 'Time' }, columns[1]];
+    expect(mergePersistentQueryColumns(withTime, true, ['a', 'c'], title, ['timestamp', 'rtId'])).toEqual([
+      withTime[0], withTime[1], { field: 'c', title: 'C' }
+    ]);
+    // Without row fields (runtime queries) the column is dropped as before.
+    expect(mergePersistentQueryColumns(withTime, true, ['a'], title)).toEqual([withTime[1]]);
+  });
+
   it('a different query or no explicit columns give []', () => {
     expect(mergePersistentQueryColumns(columns, false, ['a'], title)).toEqual([]);
     expect(mergePersistentQueryColumns([], true, ['a'], title)).toEqual([]);

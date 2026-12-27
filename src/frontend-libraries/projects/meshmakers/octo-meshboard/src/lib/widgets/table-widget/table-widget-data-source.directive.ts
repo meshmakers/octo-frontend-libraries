@@ -1,6 +1,6 @@
 import { Directive, forwardRef, inject, Input, signal, Signal, Output, EventEmitter } from '@angular/core';
 import { EMPTY, NEVER, Observable, from, of } from 'rxjs';
-import { map, catchError, switchMap } from 'rxjs/operators';
+import { map, catchError, switchMap, tap } from 'rxjs/operators';
 import { OctoGraphQlDataSource, SecretSafeAttributeNamesService } from '@meshmakers/octo-ui';
 import { DataSourceBase, FetchDataOptions, FetchResultTyped, ListViewComponent } from '@meshmakers/shared-ui';
 import { GraphQL, FieldFilterDto } from '@meshmakers/octo-services';
@@ -10,8 +10,23 @@ import { MeshBoardStateService } from '../../services/meshboard-state.service';
 import { MeshBoardVariableService } from '../../services/meshboard-variable.service';
 import { QueryExecutorService, QueryResultRow, StreamDataExecutionArgs } from '../../services/query-executor.service';
 import { matchesAttributePath } from '../../utils/widget-data-utils';
+import { STREAM_DATA_RTID_FIELD, STREAM_DATA_TIMESTAMP_FIELD, streamDataRowFieldValue } from '../../utils/stream-data-row-fields';
 import { normalizeTimeShift } from '../../utils/time-shift';
 import { generatedQueryColumnTitle } from './table-column-labels';
+
+/**
+ * Whether a fetch result holds every row of the result set (AB#11810): the first page, and the
+ * total is at most the requested page size. A later page of a result that shrank is no single
+ * page, so the pager stays and the user can go back.
+ */
+export function isSinglePageResult(result: FetchResultTyped<unknown> | null, queryOptions: FetchDataOptions): boolean {
+  if (!result) {
+    return false;
+  }
+  const skip = queryOptions.state.skip ?? 0;
+  const take = queryOptions.state.take;
+  return skip === 0 && take !== undefined && take > 0 && result.totalCount <= take;
+}
 
 /**
  * Column info derived from a persistent query response
@@ -61,6 +76,14 @@ export class TableWidgetDataSourceDirective extends OctoGraphQlDataSource<Record
   /** Derived TableColumn array from persistent query columns */
   readonly derivedColumns: Signal<TableColumn[]> = signal([]);
 
+  private readonly _fitsOnOnePage = signal(false);
+
+  /**
+   * `true` when the last fetch returned every row on its first page (AB#11810). The table widget
+   * then hides the pager, which would only show "1 of 1" and take height a small tile needs for rows.
+   */
+  readonly fitsOnOnePage: Signal<boolean> = this._fitsOnOnePage.asReadonly();
+
   /** Event emitted when query columns are loaded from a persistent query */
   @Output() queryColumnsLoaded = new EventEmitter<QueryColumn[]>();
 
@@ -101,6 +124,12 @@ export class TableWidgetDataSourceDirective extends OctoGraphQlDataSource<Record
   }
 
   public override fetchData(queryOptions: FetchDataOptions): Observable<FetchResultTyped<Record<string, unknown>> | null> {
+    return this.fetchRows(queryOptions).pipe(
+      tap(result => this._fitsOnOnePage.set(isSinglePageResult(result, queryOptions)))
+    );
+  }
+
+  private fetchRows(queryOptions: FetchDataOptions): Observable<FetchResultTyped<Record<string, unknown>> | null> {
     this._lastQueryInputs = this.queryInputsSignature();
 
     if (!this._config) {
@@ -396,7 +425,31 @@ export class TableWidgetDataSourceDirective extends OctoGraphQlDataSource<Record
       }
     }
 
+    if (row.__typename === 'StreamDataQueryRow') {
+      TableWidgetDataSourceDirective.addStreamDataRowFields(row, record);
+    }
+
     return record;
+  }
+
+  /**
+   * A stream-data row carries its time stamp and its source entity as row properties, not as cells
+   * (AB#8069), so a table column `timestamp` (or `rtId`) stayed empty (AB#11807). They are added
+   * under these names unless a query column of that name already filled the record. The time stamp
+   * is stored as an ISO-8601 string, which the table's date-time formatter renders in the board's
+   * time zone like the other date-time cells.
+   */
+  private static addStreamDataRowFields(row: QueryResultRow, record: Record<string, unknown>): void {
+    for (const field of [STREAM_DATA_TIMESTAMP_FIELD, STREAM_DATA_RTID_FIELD]) {
+      if (record[field] !== undefined) {
+        continue;
+      }
+      const value = streamDataRowFieldValue(row, field);
+      if (value === undefined || value === null) {
+        continue;
+      }
+      record[field] = value instanceof Date ? value.toISOString() : value;
+    }
   }
 
   /**

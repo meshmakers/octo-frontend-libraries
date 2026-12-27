@@ -95,6 +95,7 @@ export const DEFAULT_TABLE_CONFIG_MESSAGES = {
 import { LoadingOverlayComponent } from '../../components/loading-overlay/loading-overlay.component';
 import { generatedColumnTitle, mergePersistentQueryColumns, mergeRuntimeEntityColumns } from './table-column-labels';
 import { columnProbeWindow } from '../../utils/column-probe-window';
+import { STREAM_DATA_RTID_FIELD, STREAM_DATA_TIMESTAMP_FIELD } from '../../utils/stream-data-row-fields';
 
 /**
  * Data source type for table widget
@@ -1080,8 +1081,11 @@ export class TableConfigDialogComponent implements OnInit {
       const queryFields = sameQuery && (this.initialColumns?.length ?? 0) > 0
         ? await this.loadQueryFields(query.rtId)
         : null;
+      // A hand-authored `timestamp` / `rtId` column of a stream-data table reads the row fields
+      // (AB#11807); the query does not list them as columns, so they are kept explicitly.
+      const rowFields = family === 'streamData' ? [STREAM_DATA_TIMESTAMP_FIELD, STREAM_DATA_RTID_FIELD] : [];
       const columns = mergePersistentQueryColumns(
-        this.initialColumns, sameQuery, queryFields, field => this.formatColumnTitle(field));
+        this.initialColumns, sameQuery, queryFields, field => this.formatColumnTitle(field), rowFields);
 
       this.windowRef.close({
         dataSourceType: 'persistentQuery',
