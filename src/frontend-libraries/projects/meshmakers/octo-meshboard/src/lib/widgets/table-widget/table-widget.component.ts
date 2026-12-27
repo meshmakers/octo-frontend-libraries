@@ -127,6 +127,7 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
           [actionsColumnWidth]="90"
           [messages]="texts().tableList"
           (rowAction)="onRowAction($event)"
+          [class.table-widget-single-page]="dataSource.fitsOnOnePage()"
           (queryColumnsLoaded)="onQueryColumnsLoaded($event)">
         </mm-list-view>
       } @else {
@@ -138,11 +139,27 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
+    /*
+     * The tile height is fixed in px (rowSpan x rowHeight), while the toolbar, column header and pager
+     * are sized in rem and grow with the Studio density (AB#11810). The widget is a size container, so
+     * the toolbar can give way in a low tile; the threshold is in rem and scales with the density, too.
+     */
     .table-widget {
       height: 100%;
       width: 100%;
       display: flex;
       flex-direction: column;
+      container-type: size;
+      container-name: mm-table-widget;
+    }
+
+    /*
+     * The banner zone (also legacy chromeless widgets without a zone) gives the widget no fixed height:
+     * there the table must grow with its rows. A size container would collapse it to 0 px, so the
+     * widget is no size container there and the low-tile rule below never applies (AB#11810).
+     */
+    :host-context(.banner-zone-item) .table-widget {
+      container-type: normal;
     }
 
     .no-config-overlay {
@@ -155,11 +172,35 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
     }
 
     :host ::ng-deep mm-list-view {
+      flex: 1 1 auto;
+      min-height: 0;
       height: 100%;
     }
 
     :host ::ng-deep .k-grid {
       height: 100%;
+    }
+
+    /* Every row fits on one page: the pager would only show "1 of 1" (AB#11810). */
+    mm-list-view.table-widget-single-page ::ng-deep .k-grid-pager {
+      display: none;
+    }
+
+    /*
+     * Too low for toolbar, header, pager and a few rows: the row area wins over the export and
+     * refresh commands, and header and data cells drop to a compact vertical padding, so one row fits
+     * under the column header in a three-row tile at extra large (AB#11810).
+     * 14rem = 196 px at the default density, 252 px at extra large.
+     */
+    @container mm-table-widget (max-height: 14rem) {
+      :host ::ng-deep .k-grid-toolbar {
+        display: none;
+      }
+
+      :host ::ng-deep .k-grid .k-table-th,
+      :host ::ng-deep .k-grid .k-table-td {
+        padding-block: 0.25rem;
+      }
     }
   `]
 })

@@ -141,7 +141,9 @@ result.rows = [
 ]
 ```
 
-For SD rows the executor additionally lifts `timestamp`, `rtWellKnownName`, `rtCreationDateTime`, and `rtChangedDateTime` onto the row. Widgets that draw time series (`LineChart`, `BarChart` time axis) read `row.timestamp` directly without digging into `cells`.
+For SD rows the executor additionally lifts `timestamp`, `rtWellKnownName`, `rtCreationDateTime`, and `rtChangedDateTime` onto the row. Widgets that draw time series (`LineChart`, `BarChart` time axis) read `row.timestamp` directly without digging into `cells`. The `Table` widget copies `row.timestamp` (as ISO-8601
+string) and `row.rtId` into each record under `timestamp` / `rtId`, unless a query column of that name exists, so a
+table column `{ "field": "timestamp" }` shows the row's time in the board's time zone (AB#11807).
 
 ## Widget consumption patterns
 
