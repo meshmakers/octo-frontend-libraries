@@ -179,11 +179,18 @@ function withValueMarker(column: ListViewTableColumn, marker: TableValueMarkerCo
 
     /*
      * Too low for toolbar, header, pager and a few rows: the row area wins over the export and
-     * refresh commands (AB#11810). 14rem = 196 px at the default density, 252 px at extra large.
+     * refresh commands, and header and data cells drop to a compact vertical padding, so one row fits
+     * under the column header in a three-row tile at extra large (AB#11810).
+     * 14rem = 196 px at the default density, 252 px at extra large.
      */
     @container mm-table-widget (max-height: 14rem) {
       :host ::ng-deep .k-grid-toolbar {
         display: none;
+      }
+
+      :host ::ng-deep .k-grid .k-table-th,
+      :host ::ng-deep .k-grid .k-table-td {
+        padding-block: 0.25rem;
       }
     }
   `]
