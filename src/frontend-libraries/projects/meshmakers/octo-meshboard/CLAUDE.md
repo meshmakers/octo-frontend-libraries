@@ -783,6 +783,12 @@ interface MeshBoardVariable {
 - `entitySelector` - Auto-generated from entity selector selections (toolbar or fixed)
 - `widget` - Published at runtime by a widget's output variable (see below); never persisted
 
+**Date values.** A `date` variable stores a calendar day `yyyy-MM-dd` in the browser's local time zone
+(`utils/variable-date.ts`: `toLocalDateKey` to store, `parseLocalDateKey` to show it as local midnight); never use
+`toISOString()` (UTC day) or `new Date('yyyy-MM-dd')` (UTC midnight) for it. A `datetime` variable stores the exact
+instant (`toISOString()`). Spec: `components/variables-editor/variables-editor.date-time-zone.spec.ts` (Vienna and
+New York, cleared field, midnight).
+
 **Usage in Widget Configs:**
 - `${variableName}` - Bracket syntax (recommended)
 
@@ -1405,6 +1411,27 @@ clear in the toolbar: its variables, its scope and its `es_<id>` URL parameter g
 `defaultRtId` or no pick, its dependents keep their picks, and the widgets reload once without its filter. The dialog
 returns the picks and variables as they were when it opened, so `applySettings` leaves out what was just cleared. It only
 removes `es_<id>` parameters and adds none: a default written to the URL would outrank a later change of the default.
+
+The editor writes an edited selector anew, without its pick, so `applySettings` takes the pick from the state for every
+selector that still exists. Which edited selectors keep it:
+
+| Edit | Pick |
+|---|---|
+| label, picker filter, attribute mappings, child scope (anything `selectorSettingsKey` sees except the cases below) | kept; variables and scope resolved again with the edited settings, widgets reload once, no page reload |
+| CK type, followed selector, following starts or stops (`editTakesPickAway`) | cleared like a deleted selector, then the selector starts as on board load: its leader's pick, else its default, else no pick |
+| default entity, while the old default was the pick | cleared the same way and replaced by the new default; a pick other than the old default stays |
+| scope source of a dependent | kept only when it lies inside the new picker scope (`pickWithDependents`); a dropped pick leaves the URL |
+
+`utils/entity-selector-settings.ts` `selectorSettingsKey` compares the stored settings without the transient pick, with
+object keys sorted and `undefined` left out. A new selector starts as on board load too. Spec:
+`containers/meshboard-view/meshboard-view.entity-selector-edit.spec.ts` (one case per row).
+
+The comparison only works while the board state stays untouched until `applySettings`: the name inputs of the attribute
+mappings bind with `ngModel` to the mapping objects. So the selectors are copied down to their mappings three times:
+`MeshBoardStateService.getCurrentSettings`, the dialog's `setInitialValues` and the editor's `editSelector`. A shallow
+copy at any of them let a typed variable name change the state, `applySettings` saw no change and the widgets kept the
+old variable until a reload; Cancel kept the typed name. Specs: the in-place case of the view spec, the copy cases of
+`entity-selector-editor.component.spec.ts` and `meshboard-settings-dialog.entity-selectors.spec.ts`.
 
 ### Settings window size
 

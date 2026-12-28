@@ -242,7 +242,7 @@ export class MeshBoardSettingsDialogComponent {
       }
     }
     this.variables = settings.variables ? [...settings.variables] : [];
-    this.entitySelectors = settings.entitySelectors ? settings.entitySelectors.map(es => ({ ...es })) : [];
+    this.entitySelectors = settings.entitySelectors ? settings.entitySelectors.map(es => ({ ...es, attributeMappings: (es.attributeMappings ?? []).map(m => ({ ...m })) })) : [];
     this.timeFilterEnabled = settings.timeFilter?.enabled ?? false;
     this.defaultSelection = settings.timeFilter?.defaultSelection;
     if (this.defaultSelection) {

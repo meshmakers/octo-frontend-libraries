@@ -180,7 +180,7 @@ export class PersistentQueryCellEditorComponent implements OnInit {
     return !!this.selectedQuery && !this.selectedQuery.ckTypeId && this.selectedQuery.rtId === this.initialSource?.queryRtId;
   }
 
-  /** Time filter and selector apply; also while the family is unknown (older config, failed lookup), to keep what is stored. */
+  /** The time filter applies; also while the family is unknown (older config, failed lookup), to keep what is stored. */
   private get keepsStreamDataSettings(): boolean {
     const family = this.family;
     return family === 'streamData' || (!family && this.isConfiguredQueryUnresolved);
@@ -217,10 +217,9 @@ export class PersistentQueryCellEditorComponent implements OnInit {
 
   onQuerySelected(query: PersistentQueryPickerItem | null): void {
     this.selectedQuery = query;
-    // Reset SD-only state when the picked query is not a stream-data query.
+    // The time filter applies to stream-data queries only; the entity selector scopes both families and stays.
     if (!this.keepsStreamDataSettings) {
       this.ignoreTimeFilter = false;
-      this.entitySelectorId = undefined;
     }
     this.emit();
   }
@@ -241,10 +240,8 @@ export class PersistentQueryCellEditorComponent implements OnInit {
       queryCategoryValue: this.queryCategoryValue || undefined,
       filters: this.initialSource?.filters
     };
-    if (this.keepsStreamDataSettings) {
-      if (this.ignoreTimeFilter) source.ignoreTimeFilter = true;
-      if (this.entitySelectorId) source.entitySelectorId = this.entitySelectorId;
-    }
+    if (this.keepsStreamDataSettings && this.ignoreTimeFilter) source.ignoreTimeFilter = true;
+    if (this.entitySelectorId) source.entitySelectorId = this.entitySelectorId;
     this.sourceChange.emit(source);
   }
 

@@ -296,3 +296,60 @@ describe('EntitySelectorEditorComponent — child scope path (AB#7723)', () => {
     expect(el.querySelector('[data-test="scope-path"]')?.textContent).toContain('Test/Site → Test/System → Test/Device');
   });
 });
+
+/**
+ * The edit form works on its own copy of the attribute mappings: typing a variable name must not change the
+ * selector the editor was given (the board state), so Save reports a change and Cancel keeps the old name.
+ */
+describe('EntitySelectorEditorComponent — attribute mappings are edited on a copy', () => {
+  interface EditorForm {
+    editMappings: { attributePath: string; variableName: string }[];
+  }
+
+  function siteSelector(): EntitySelectorConfig {
+    return { id: 'site', label: 'Site', ckTypeId: 'Test/Site', attributeMappings: [{ attributePath: 'name', variableName: 'siteName' }] };
+  }
+
+  function create(selectors: EntitySelectorConfig[]) {
+    TestBed.configureTestingModule({
+      imports: [EntitySelectorEditorComponent],
+      providers: [
+        { provide: AttributeSelectorDialogService, useValue: {} },
+        { provide: MeshBoardVariableService, useValue: {} },
+        { provide: GetEntitiesByCkTypeDtoGQL, useValue: {} }
+      ]
+    });
+    const fixture = TestBed.createComponent(EntitySelectorEditorComponent);
+    fixture.componentInstance.entitySelectors = selectors;
+    const emitted: EntitySelectorConfig[][] = [];
+    fixture.componentInstance.entitySelectorsChange.subscribe(v => emitted.push(v));
+    return { editor: fixture.componentInstance, form: fixture.componentInstance as unknown as EditorForm, emitted };
+  }
+
+  it('typing a variable name leaves the given selector unchanged and saves the new name', () => {
+    const given = siteSelector();
+    const { editor, form, emitted } = create([given]);
+    editor.editSelector(0);
+
+    form.editMappings[0].variableName = 'siteTitle';
+
+    expect(given.attributeMappings).toEqual([{ attributePath: 'name', variableName: 'siteName' }]);
+    editor.saveEdit();
+    expect(emitted[0][0].attributeMappings).toEqual([{ attributePath: 'name', variableName: 'siteTitle' }]);
+    expect(emitted[0][0].attributeMappings[0]).not.toBe(given.attributeMappings[0]);
+  });
+
+  it('Cancel keeps the old variable name', () => {
+    const given = siteSelector();
+    const { editor, form, emitted } = create([given]);
+    editor.editSelector(0);
+    form.editMappings[0].variableName = 'siteTitle';
+
+    editor.cancelEdit();
+    editor.editSelector(0);
+
+    expect(emitted).toEqual([]);
+    expect(editor.entitySelectors[0].attributeMappings).toEqual([{ attributePath: 'name', variableName: 'siteName' }]);
+    expect(form.editMappings).toEqual([{ attributePath: 'name', variableName: 'siteName' }]);
+  });
+});

@@ -334,7 +334,8 @@ export class EntitySelectorEditorComponent {
       isAbstract: false,
       isFinal: false
     };
-    this.editMappings = [...selector.attributeMappings];
+    // A copy of every mapping: the name inputs bind to these objects, and the selector belongs to the board state.
+    this.editMappings = selector.attributeMappings.map(m => ({ ...m }));
     this.editShowInToolbar = selector.showInToolbar !== false;
     this.editDefaultRtId = selector.defaultRtId ?? '';
     this.editScopeHops = scopeHopsOf(selector.childScope);
