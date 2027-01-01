@@ -756,6 +756,9 @@ describe('KpiWidgetComponent — change to the current period (AB#9245)', () => 
       slowCurrent.next(rows(42990.484));
       slowCurrent.complete();
       await fixture.whenStable();
+      // The component settles the query through a promise chain (firstValueFrom -> queryValue -> signal);
+      // whenStable does not track it, so let one macrotask drain those microtasks.
+      await new Promise<void>(resolve => setTimeout(resolve));
       fixture.detectChanges();
 
       expect(plain(el.querySelector('.kpi-change-text')?.textContent)).toBe('+2 316,17 kWh (+5,7 %)');
