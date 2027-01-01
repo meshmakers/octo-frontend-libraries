@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { DEJAVU_SANS_BOLD_TTF_BASE64, DEJAVU_SANS_TTF_BASE64 } from './list-view-pdf-font-data';
 import { loadPdfExportFont, registerPdfExportFont } from './list-view-pdf-font';
 
@@ -72,6 +73,17 @@ describe('PDF export font (AB#8630)', () => {
     });
   }
 
+  // jsdom 31.3 changed its Blob internals and Vitest's own URL.createObjectURL can no longer read
+  // them ("Vitest cannot read the bytes of a jsdom Blob"); the Blob is still recorded, only the
+  // blob: URL is faked.
+  let createObjectURL: MockInstance<typeof URL.createObjectURL>;
+  beforeEach(() => {
+    createObjectURL = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:pdf-font-${crypto.randomUUID()}`);
+  });
+  afterEach(() => {
+    createObjectURL.mockRestore();
+  });
+
   it('loads the font once per page', async () => {
     // Other specs of the same worker may have loaded it already (the Angular unit-test builder
     // runs Vitest with isolate: false), so only the memoisation is asserted here.
@@ -81,7 +93,7 @@ describe('PDF export font (AB#8630)', () => {
   });
 
   it('hands Kendo a TrueType URL per weight', async () => {
-    const createObjectURL = vi.spyOn(URL, 'createObjectURL');
+    createObjectURL.mockClear();
 
     const urls = await registerPdfExportFont(DEJAVU_SANS_TTF_BASE64, DEJAVU_SANS_BOLD_TTF_BASE64);
 
